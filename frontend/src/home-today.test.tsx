@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { session, type DividingDuel, type LovedSong } from "@choosy/shared/api";
+import { session, type ActiveGroup, type DividingDuel, type HomeToday, type LovedSong, type SongOfTheDay } from "@choosy/shared/api";
 import { contender, fakeApi, playlist, renderApp, track } from "@/test/render";
 
 const person = (user_id: number, username: string) => ({ user_id, username, code: username.toLowerCase(), avatar_url: null, avatar_design: null, record_skin: null });
@@ -9,7 +9,7 @@ const trip = playlist({ nb_comparisons: 9 });
 const duel: DividingDuel = { playlist_id: 1, track_a: contender(11), track_b: contender(12), friends_a: [chloe], friends_b: [bob, hugo], share_a: null, chosen: null, comparison_id: null };
 const song: LovedSong = { friend: chloe, track: track(21), playlist_id: 90, kind: "album", deezer_id: 50, title: "Ctrl" };
 
-function open(today: { duel: DividingDuel | null; song: LovedSong | null }, over: Parameters<typeof fakeApi>[0] = {}) {
+function open(today: HomeToday, over: Parameters<typeof fakeApi>[0] = {}) {
   const calls = fakeApi({
     "GET /users/me": () => ({ ...person(1, "lea"), email: "lea@example.com", is_guest: false }),
     "GET /playlists": () => [trip],
@@ -31,7 +31,7 @@ beforeEach(() => session.set("token"));
 
 test("one answers the duel that divides one's friends on Home, sees who is on the same side, and may undo it", async () => {
   const calls = open(
-    { duel, song: null },
+    { duel, song: null, day_song: null, group: null },
     { "POST /matchups/result": () => ({ comparison_id: 70, result: "B", next: null, move: null, nb_comparisons: 10, placement_progress: 0.4, nb_rounds: 0, record_progress: 0.4 }), "DELETE /matchups/70": () => ({ ok: true }) },
   );
   const part = within(await screen.findByRole("region", { name: "Your friends are split" }));
@@ -40,27 +40,28 @@ test("one answers the duel that divides one's friends on Home, sees who is on th
   expect(await part.findByText("You’re with Bob and Hugo")).toBeInTheDocument();
   expect(calls.find((c) => c.key === "POST /matchups/result")!.body).toMatchObject({ playlist_id: 1, track_a_id: 11, track_b_id: 12, result: "B" });
   expect(part.getByRole("button", { name: "Prefer Song 11 by Artist 11" })).toBeDisabled();
+  expect(part.getByRole("button", { name: "Keep ranking Road trip" })).toBeEnabled();
   await userEvent.click(await part.findByRole("button", { name: "Undo" }));
   expect(await part.findByText("Which side are you on?")).toBeInTheDocument();
   expect(calls.some((c) => c.key === "DELETE /matchups/70")).toBe(true);
 });
 
 test("an answer that is not saved is taken back", async () => {
-  open({ duel, song: null }, { "POST /matchups/result": () => Response.json({ detail: "Not now" }, { status: 409 }) });
+  open({ duel, song: null, day_song: null, group: null }, { "POST /matchups/result": () => Response.json({ detail: "Not now" }, { status: 409 }) });
   await userEvent.click(await screen.findByRole("button", { name: "Prefer Song 12 by Artist 12" }));
   expect(await screen.findByText("Not now")).toBeInTheDocument();
   expect(await screen.findByText("Which side are you on?")).toBeInTheDocument();
 });
 
 test("without friends, it is about everyone", async () => {
-  open({ duel: { ...duel, friends_a: [], friends_b: [], share_a: 0.51, chosen: "A" }, song: null });
+  open({ duel: { ...duel, friends_a: [], friends_b: [], share_a: 0.51, chosen: "A" }, song: null, day_song: null, group: null });
   const part = within(await screen.findByRole("region", { name: "The one that divides us" }));
   expect(part.getByText("51% agree with you")).toBeInTheDocument();
   expect(part.queryByRole("button", { name: "Undo" })).toBeNull();
 });
 
 test("the favourite of a friend can be heard, opened, and put away", async () => {
-  const calls = open({ duel: null, song }, { "POST /put-away": () => [{ kind: "album", target_id: 50, friend_id: 0 }] });
+  const calls = open({ duel: null, song, day_song: null, group: null }, { "POST /put-away": () => [{ kind: "album", target_id: 50, friend_id: 0 }] });
   const part = within(await screen.findByRole("region", { name: "Chloe loves this one" }));
   expect(part.getByRole("button", { name: "Play Song 21" })).toBeInTheDocument();
   expect(part.getByRole("link", { name: "See the album" })).toHaveAttribute("href", "/albums/50");
@@ -68,4 +69,16 @@ test("the favourite of a friend can be heard, opened, and put away", async () =>
   await userEvent.click(await screen.findByRole("menuitem", { name: "Not interested" }));
   await waitFor(() => expect(screen.queryByRole("region", { name: "Chloe loves this one" })).toBeNull());
   expect(calls.some((c) => c.key.includes("/put-away") && !c.key.startsWith("GET"))).toBe(true);
+});
+
+test("the song of the day and the ranking of a group say what they have to do with me", async () => {
+  const day_song: SongOfTheDay = { track: track(31), album_id: 60, title: "Discovery", friend: chloe, friend_place: 2, my_place: 5, like_title: null, like_place: null };
+  const group: ActiveGroup = { code: "colocs", name: "Les colocs", people: [bob, hugo], nb_people: 3, music: { kind: "album", deezer_id: 60, title: "Discovery", artist: null, picture_med: null }, top: [{ track: track(41), moved: 2 }, { track: track(42), moved: -1 }], players: [bob, hugo] } as never;
+  open({ duel: null, song: null, day_song, group });
+  const day = within(await screen.findByRole("region", { name: "Song of the day" }));
+  expect(day.getByText("Chloe ranks it 2nd")).toBeInTheDocument();
+  expect(day.getByRole("link", { name: "See the album" })).toHaveAttribute("href", "/albums/60");
+  const lately = within(screen.getByRole("region", { name: "Les colocs" }));
+  expect(lately.getByText("Bob and Hugo played this week")).toBeInTheDocument();
+  expect(lately.getByRole("link", { name: "The ranking of Discovery" })).toHaveAttribute("href", "/groups/colocs/album/60");
 });

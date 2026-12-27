@@ -13,7 +13,7 @@ function setUp(of = duel) {
   session.set("a-token");
   const client = testClient();
   const key = homeTodayQuery().queryKey;
-  client.setQueryData<HomeToday>(key, { duel: of, song: null });
+  client.setQueryData<HomeToday>(key, { duel: of, song: null, day_song: null, group: null });
   const sound = { heard: null as number | null, tell: () => undefined as void };
   const player = {
     stop: jest.fn(),

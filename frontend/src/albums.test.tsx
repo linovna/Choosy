@@ -29,7 +29,8 @@ test("an album shows its artist, and no update date", async () => {
   const calls = fakeApi({ ...base, "GET /playlists": () => [album()], "GET /playlists/2": () => album(), "PATCH /playlists/2": () => album() });
   renderApp("/playlists/2");
   expect(await screen.findByText("Daft Punk, 2001")).toBeInTheDocument();
-  expect(await screen.findByPlaceholderText("Search in this album")).toBeInTheDocument();
+  // Its songs are few: one finds them by looking.
+  expect(screen.queryByRole("searchbox")).toBeNull();
   // Its title and its cover are the same for everyone.
   await userEvent.click(screen.getByRole("button", { name: "Options for Discovery" }));
   const hide = await screen.findByRole("menuitem", { name: "Hide from profile" });

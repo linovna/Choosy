@@ -32,7 +32,7 @@ function open(path: string, over: Parameters<typeof fakeApi>[0] = {}) {
     "GET /put-away": () => [],
     "GET /suggestions": () => suggested,
     "GET /suggestions/artist": () => ({ artist: "Frank Ocean", albums: frank }),
-    "GET /home/today": () => ({ duel: null, song: null }),
+    "GET /home/today": () => ({ duel: null, song: null, day_song: null, group: null }),
     ...over,
   });
   return { calls, router: renderApp(path) };
@@ -80,15 +80,14 @@ test("the challengers of a final already played stay next to the mix", async () 
   expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label")).slice(0, 3)).toEqual(["Your mix", "The final", "Album of the week"]);
 });
 
-test("what friends ranked takes the place of the artist, and is not suggested twice", async () => {
+test("what friends ranked is not suggested twice", async () => {
   const activity = { kind: "album", deezer_id: 50, title: "Ctrl", artist: "SZA", picture_med: null, picture_big: null, playlist_id: 77, friends: [person], nb_friends: 1 };
-  const { calls } = open("/", { "GET /friends/activity": () => [activity] });
+  open("/", { "GET /friends/activity": () => [activity] });
   const friends = await region("From your friends");
   expect(friends.getByRole("link", { name: "Ctrl" })).toHaveAttribute("href", "/playlists/77");
   expect(friends.getByText("max")).toBeInTheDocument();
   expect(friends.getByText("New to you")).toBeInTheDocument();
   expect((await region("Something new")).queryByText("Ctrl")).not.toBeInTheDocument();
-  expect(calls.some((c) => c.key === "GET /suggestions/artist")).toBe(false);
 });
 
 test("of a music that I rank too, how much we agree, and nothing to put away", async () => {

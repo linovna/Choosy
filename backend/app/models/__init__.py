@@ -6,6 +6,7 @@ from app.models.app_user import AppUser
 from app.models.apple_account import AppleAccount
 from app.models.block import Block
 from app.models.comparison import Comparison
+from app.models.day_song import DaySong
 from app.models.deezer_playlist import DeezerPlaylist
 from app.models.device import Device
 from app.models.feedback import Feedback
@@ -37,6 +38,7 @@ __all__ = [
     "AppleAccount",
     "Block",
     "Comparison",
+    "DaySong",
     "DeezerOpening",
     "DeezerPlaylist",
     "Device",

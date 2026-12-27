@@ -3,7 +3,6 @@ import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
 import { finalQuery } from "@choosy/shared/queries";
 import { duelsLeft } from "@choosy/shared/ranking";
 import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
-import { View } from "react-native";
 import { Undoing } from "@/design/undone";
 import { player } from "@/device/player";
 import { inApp, testClient } from "@/test/in-app";
@@ -30,6 +29,8 @@ const lina = { user_id: 2, username: "Lina", avatar_url: null, avatar_design: nu
 const album = (playlist_id: number, over: Partial<Playlist> = {}) =>
   ({ playlist_id, deezer_id: playlist_id, kind: "album", title: `Album ${playlist_id}`, artist: "Someone", role: "owner", nb_tracks: 10, nb_comparisons: 0, placement_progress: 0, nb_rounds: 0, record_progress: 0, last_duel_at: null, picture_med: null, picture_big: null, ...over }) as unknown as Playlist;
 
+const NOTHING_TODAY: HomeToday = { duel: null, song: null, day_song: null, group: null };
+
 beforeEach(() => {
   session.set("a-token");
   mockPush.mockReset();
@@ -40,7 +41,7 @@ beforeEach(() => {
   jest.spyOn(api, "putAway").mockResolvedValue([]);
   jest.spyOn(api, "friendActivity").mockReset().mockResolvedValue([]);
   jest.spyOn(api, "clearestFavourite").mockResolvedValue(null);
-  jest.spyOn(api, "homeToday").mockReset().mockResolvedValue({ duel: null, song: null });
+  jest.spyOn(api, "homeToday").mockReset().mockResolvedValue(NOTHING_TODAY);
   jest.spyOn(api, "moreFromArtist").mockReset().mockResolvedValue(null);
 });
 
@@ -77,8 +78,8 @@ test("someone new finds what they picked, the first duel first, while the rest i
   willCome([pick]);
   await inApp(<Home />);
   await waitFor(() => expect(screen.getByText("Your first duel")).toBeOnTheScreen());
-  const names = screen.getAllByText(/^(You|Album \d|Add|Your first duel|Album of the week)$/).map((text) => text.props.children);
-  expect(names).toEqual(["You", "Album 1", "Album 2", "Album 3", "Add", "Your first duel", "Album 1", "Album of the week"]);
+  const names = screen.getAllByText(/^(Album \d|Add|Your first duel|Album of the week)$/).map((text) => text.props.children);
+  expect(names).toEqual(["Album 1", "Album 2", "Album 3", "Add", "Your first duel", "Album 1", "Album of the week"]);
   expect(screen.getByLabelText("Album 3, being added")).toBeOnTheScreen();
   expect(screen.queryByLabelText(/^Your mix/)).toBeNull();
   await act(async () => came(pick));
@@ -123,9 +124,12 @@ test("an album that I put away is no longer among those I might like, whoever fo
 
 const song = (track_id: number) => ({ track_id, title: `Song ${track_id}`, artist: "Someone", album: "", duration_sec: 200, preview_url: "https://sound", cover_url: null });
 const contender = (track_id: number) => ({ track: song(track_id), elo_rating: 800, matches_played: 9 });
+const loved: LovedSong = { friend: lina, track: song(21), playlist_id: 90, kind: "album", deezer_id: 50, title: "Album 50" };
 const split = (over: Partial<DividingDuel> = {}): HomeToday => ({
   duel: { playlist_id: 1, track_a: contender(11), track_b: contender(12), friends_a: [lina], friends_b: [{ ...lina, user_id: 3, username: "Bob" }], share_a: null, chosen: null, comparison_id: null, ...over },
   song: null,
+  day_song: null,
+  group: null,
 });
 
 test("the duel that divides my friends says who is with me, and can be undone", async () => {
@@ -142,9 +146,8 @@ test("the duel that divides my friends says who is with me, and can be undone", 
 });
 
 test("the favourite of a friend is heard at once, and leaves once put away", async () => {
-  const loved: LovedSong = { friend: lina, track: song(21), playlist_id: 90, kind: "album", deezer_id: 50, title: "Album 50" };
   jest.spyOn(api, "playlists").mockResolvedValue([album(1)]);
-  jest.spyOn(api, "homeToday").mockResolvedValue({ duel: null, song: loved });
+  jest.spyOn(api, "homeToday").mockResolvedValue({ ...NOTHING_TODAY, song: loved });
   jest.spyOn(api, "addPutAway").mockImplementation(async (what) => [what]);
   await inApp(<Home />);
   await waitFor(() => expect(screen.getByText("Lina loves this one")).toBeOnTheScreen());
@@ -168,25 +171,14 @@ test("a final that opens meanwhile does not push what is being read", async () =
   final.mockRestore();
 });
 
-describe("the albums of an artist", () => {
+test("the albums of an artist wait for the next visit when they come late, not to push what is being read", async () => {
   const albums = [61, 62, 63].map((album_id) => ({ album_id, title: `Album ${album_id}`, artist: "Someone", nb_tracks: 10, picture_med: null, picture_big: null, reason: null }));
-  const at = (y: number) => jest.spyOn(View.prototype as never, "measureInWindow").mockImplementation(((then: (...at: number[]) => void) => then(0, y, 0, 0)) as never);
-  beforeEach(() => {
-    jest.spyOn(api, "playlists").mockResolvedValue([album(1, { nb_comparisons: 5 })]);
-    jest.spyOn(api, "moreFromArtist").mockResolvedValue({ artist: "Someone", albums } as never);
-  });
-
-  test("take their place under the screen", async () => {
-    at(5000);
-    await inApp(<Home />);
-    await waitFor(() => expect(screen.getByText("More from Someone")).toBeOnTheScreen());
-  });
-
-  test("do not push what is being read", async () => {
-    at(300);
-    await inApp(<Home />);
-    await waitFor(() => expect(api.moreFromArtist).toHaveBeenCalled());
-    await act(async () => undefined);
-    expect(screen.queryByText("More from Someone")).toBeNull();
-  });
+  jest.spyOn(api, "playlists").mockResolvedValue([album(1, { nb_comparisons: 5 })]);
+  jest.spyOn(api, "homeToday").mockResolvedValue({ ...NOTHING_TODAY, song: loved });
+  let give: (found: unknown) => void = () => undefined;
+  jest.spyOn(api, "moreFromArtist").mockReturnValue(new Promise((resolve) => (give = resolve)) as never);
+  await inApp(<Home />);
+  await waitFor(() => expect(screen.getByText(/loves this one/)).toBeOnTheScreen());
+  await act(async () => give({ artist: "Someone", albums }));
+  expect(screen.queryByText("More from Someone")).toBeNull();
 });

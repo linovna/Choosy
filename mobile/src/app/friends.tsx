@@ -61,7 +61,7 @@ export default function Friends() {
               <View style={styles.order}>
                 <Menu
                   label={t("Order: {label}", { label: t(FRIEND_ORDERS[order].label) })}
-                  choices={ORDER_NAMES.map((name) => ({ title: t(FRIEND_ORDERS[name].label), symbol: name === order ? "checkmark" : undefined, onPress: () => setOrder(name) }))}
+                  choices={ORDER_NAMES.map((name) => ({ title: t(FRIEND_ORDERS[name].label), isOn: name === order, onPress: () => setOrder(name) }))}
                 >
                   <View style={styles.by}>
                     <Icon name="order" size={20} color={order === "closest" ? colors.quiet : colors.text} />

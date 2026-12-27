@@ -129,19 +129,17 @@ interface ChoicesProps {
   onLook: () => void;
 }
 
-const checked = (is: boolean) => (is ? { symbol: "checkmark" as const } : {});
-
 /** In what order, and which ones. */
 function Choices({ playlists, shown, onChange, inCovers, onLook }: ChoicesProps) {
   const { order, kind, step } = shown;
-  const orders = (Object.keys(ORDERS) as Order[]).map((key): Choice => ({ title: t(ORDERS[key].label), ...checked(key === order), onPress: () => onChange({ ...shown, order: key }) }));
+  const orders = (Object.keys(ORDERS) as Order[]).map((key): Choice => ({ title: t(ORDERS[key].label), isOn: key === order, onPress: () => onChange({ ...shown, order: key }) }));
   const ofKind = playlists.filter((p) => !kind || p.kind === kind);
   const parts: Choice[] = [
-    { title: t("Everything"), ...checked(!kind && !step), onPress: () => onChange({ order, kind: null, step: null }) },
-    ...(Object.keys(KINDS) as Kind[]).map((key) => ({ title: t(KINDS[key]), ...checked(key === kind), isOff: !playlists.some((p) => p.kind === key), onPress: () => onChange({ ...shown, kind: key === kind ? null : key }) })),
+    { title: t("Everything"), isOn: !kind && !step, onPress: () => onChange({ order, kind: null, step: null }) },
+    ...(Object.keys(KINDS) as Kind[]).map((key) => ({ title: t(KINDS[key]), isOn: key === kind, isOff: !playlists.some((p) => p.kind === key), onPress: () => onChange({ ...shown, kind: key === kind ? null : key }) })),
     ...(Object.keys(STEPS) as Step[]).map((key, i) => ({
       title: t(STEPS[key].label),
-      ...checked(key === step),
+      isOn: key === step,
       isApart: i === 0,
       isOff: !ofKind.some(STEPS[key].has),
       onPress: () => onChange({ ...shown, step: key === step ? null : key }),

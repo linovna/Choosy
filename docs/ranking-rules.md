@@ -96,14 +96,16 @@ comfort: what one plays these days, moving towards its next record, without hear
   so that each moves forward. The same one never comes twice in a row, waits a few duels to fully count again, and steps
   back as its [dose](#dose) runs out. The artist just heard seldom comes next (`MIX_SAME_ARTIST`).
 - One never started comes now and then (`MIX_NEW_CHANCE`), and as much as the others with fewer than four rankings under way.
-- Three other kinds keep to a part of the rankings. Each ranking has a score from 0 to 1 for each kind, and is one of it from a half on:
-  - **close to a record**: a half at 15 duels from it;
-  - **forgotten**: a half once this person has been away from it for `MIX_FORGOTTEN_VISITS` times the usual time between two days they play,
+- Three other kinds keep to a part of the rankings. Each ranking has a score from 0 to 1 for each kind, and is one of it from a given score on (`STANDS_OUT`):
+  - **close to a record**: a half at 15 duels from it, and one of them from a third on, 30 duels: what one mix may win;
+  - **forgotten**, from a half on: a half once this person has been away from it for `MIX_FORGOTTEN_VISITS` times the usual time between two days they play,
     and never sooner than 5 days nor later than 60. Their rhythm is the median of their last days played, so a long break does not change it;
-  - **new**: 1 without a duel, 0 once its songs have played one each on average. So 10 duels leave a playlist of 200 songs new, not an album of 8.
+  - **new**, until it reaches 0: 1 without a duel, 0 once its songs have played one each on average. So 10 duels leave a playlist of 200 songs new, not an album of 8.
     One just added has better chances.
-- What is new counts less as close or forgotten, so no ranking is both new and forgotten. In every kind, the chances follow the cube
+- What is new counts less as close or forgotten, and what is forgotten is not new. In every kind, the chances follow the cube
   of the score: the accent is on the first ones.
+- With these scores, simulated people who come from once a week to every day have at least two mixes on nine visits in ten or more after a week, unless they rank next to nothing new; asking for a half
+  everywhere, a third to a half of their visits of the first month had only the first one.
 - A kind exists with two rankings. With nothing but new music, the first mix is enough. What is played in the session changes neither what is new nor
   what is forgotten. When the records of a mix are won on the way, it goes on with the next closest ones.
 - The apps ask which mixes there are, and which covers show them (`GET /suggestions`): the rules are only on the server.
@@ -122,6 +124,18 @@ Once a day, Home asks the duel of one of my rankings that divides people most (`
 - The five best take turns, day after day. The choice of the day is kept, so that it is the same after a reload and on every device.
 
 My answer is an ordinary one: it goes to the ranking, and is undone, as any other.
+
+## The song of the day
+
+Home plays one song a day, the same for everyone (`day_song_service.py`): the first of the [common ranking](ranking/everyone.md) of an album.
+
+- **Enough people**: at least as many as a common score takes (`MIN_PEOPLE_FOR_COMMON_SCORES`), among the 200 most ranked albums (`MOST_ALBUMS`). Without any, there is none.
+- **In turn**: the albums that gave the fewest songs first, and among them the most ranked. An album gives its first song, then its second and its third (`SONGS_PER_ALBUM`), each once, before any comes back.
+- **Not the same artist** within fourteen days (`ARTIST_RESTS`), nor a song tied with another or in an album that is not ranked whole, if one of the five albums next in turn (`ALBUMS_TRIED`) has better.
+- It is chosen at the first visit of the day, by whoever comes, and kept.
+
+With it comes one thing about me: the place that [a friend](social-rules.md#the-song-of-the-day) gives it, and mine, each once the ranking has a top three (`PODIUM_FROM`) and the song two duels. Without
+either, one of my own first three songs of a ranking, by the same artist.
 
 ## The final
 

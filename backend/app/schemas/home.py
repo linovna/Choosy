@@ -2,6 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.schemas.groups import GroupMusic
 from app.schemas.matchups import TrackInMatchup
 from app.schemas.social import UserSummary
 from app.schemas.tracks import TrackPublic
@@ -33,6 +34,43 @@ class LovedSong(BaseModel):
     title: str = Field(description="Of the album or the playlist")
 
 
+class SongOfTheDay(BaseModel):
+    """The same for everyone on a given day, with what makes one line about it for the current user."""
+
+    track: TrackPublic
+    album_id: int = Field(description="Its album on Deezer")
+    title: str = Field(description="Of the album")
+    friend: UserSummary | None = Field(description="Of the friends who rank this album, the one whose taste is closest")
+    friend_place: int | None = Field(description="The place that this friend gives to the song")
+    my_place: int | None = Field(description="The one that the current user gives it, once the album is ranked enough")
+    like_title: str | None = Field(
+        description="Without any of these places: a song that the current user puts among their first ones and that "
+        "resembles this one"
+    )
+    like_place: int | None = Field(description="Its place in their ranking, 1 to 3")
+
+
+class MovingTrack(BaseModel):
+    track: TrackPublic
+    moved: int = Field(description="Places won in 7 days, negative when lost. 0 when it is not known")
+
+
+class ActiveGroup(BaseModel):
+    """A ranking of a group of the current user in which several members played lately."""
+
+    code: str = Field(description="The end of the address of the group")
+    name: str
+    people: list[UserSummary] = Field(description="A few of the members that the reader may see")
+    nb_people: int
+    music: GroupMusic
+    top: list[MovingTrack] = Field(description="The first songs of the ranking, three at most")
+    players: list[UserSummary] = Field(
+        description="The other members who played in it in the last 7 days, the latest first"
+    )
+
+
 class HomeToday(BaseModel):
     duel: DividingDuel | None
     song: LovedSong | None
+    day_song: SongOfTheDay | None
+    group: ActiveGroup | None

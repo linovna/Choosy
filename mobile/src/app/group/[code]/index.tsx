@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ask } from "@/design/ask";
 import { Button } from "@/design/button";
 import { Cover } from "@/design/cover";
-import { Face } from "@/design/face";
+import { Circle, Face } from "@/design/face";
 import { Fade } from "@/design/fade";
 import { Foot, FOOT } from "@/design/foot";
 import type { GlassButton } from "@/design/glass";
@@ -26,11 +26,10 @@ import { Row } from "@/design/row";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { ahead } from "@/device/ahead";
-import { GroupPicture } from "@/groups/group-row";
 import { inviteTo } from "@/groups/links";
 import { goBack } from "@/pages/go-home";
 import { Over, OVER_HEAD } from "@/pages/over";
-import { COVER, TopOf } from "@/ranking/header";
+import { TopOf } from "@/ranking/header";
 
 const GAP = 12;
 const failed = { onError: (error: Error) => say(error.message) };
@@ -58,7 +57,7 @@ export default function Group() {
           <Haze url={(music ?? group.rankings[0])?.picture_med} />
           <Fade from={1} to={0.45} />
         </View>
-        <TopOf title={name} by={plural(group.nb_people, "member")} sleeve={<GroupPicture group={group} size={music ? COVER : 96} />}>
+        <TopOf title={name} by={plural(group.nb_people, "member")} sleeve={<Circle people={group.people} size={96} />}>
           <Words quiet>{group.is_open ? t("Open to everyone") : t("By invitation")}</Words>
         </TopOf>
         {music ? <TheRanking code={code} music={music} /> : <Rankings group={group} />}

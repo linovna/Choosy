@@ -27,6 +27,7 @@ connect({
   version: Constants.expoConfig?.version,
   model: Device.modelId ?? undefined,
   onOutdated: outdate,
+  kept: { read: (key) => kept.getItemSync(key), write: (key, value) => kept.setItemSync(key, value) },
   token: {
     read: () => token,
     write: (next) => {

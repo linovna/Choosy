@@ -12,11 +12,11 @@ import { notInterested } from "@/home/from-friends";
 import { SHELF_COVER } from "@/home/mixes";
 
 /** Fewer would leave most of the line empty. */
-const ENOUGH = 3;
+export const ENOUGH_PICKS = 3;
 
 /** Albums I do not have, each with why it is there. */
 export function MightLike({ picks, onPutAway }: { picks: Pick[]; onPutAway: (pick: Pick) => void }) {
-  if (picks.length < ENOUGH) return null;
+  if (picks.length < ENOUGH_PICKS) return null;
   return (
     <Part title={t("You might like")}>
       <Shelf>

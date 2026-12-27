@@ -28,6 +28,8 @@ interface PageProps {
   buttons?: GlassButton[];
   /** Pulled down from its top. What is known stays in its place meanwhile. */
   onRefresh?: () => Promise<unknown>;
+  /** A finger moves it. */
+  onMoved?: () => void;
   /** In place of the title, which then stays: the field of a search, and what closes it. */
   head?: ReactNode;
   /** What it shows, or a list that takes these props, when it may be long. */
@@ -51,7 +53,7 @@ type ListProps = Pick<ComponentProps<typeof Animated.ScrollView>, "onScroll" | "
 };
 
 /** One of the five pages: its title goes as one reads down, and comes back as soon as one goes up. */
-export function Page({ title, buttons = [], onRefresh, head: instead, children, end: EndOf }: PageProps) {
+export function Page({ title, buttons = [], onRefresh, onMoved, head: instead, children, end: EndOf }: PageProps) {
   const { top } = useSafeAreaInsets();
   const inRoom = useInRoom();
   const above = top + (title === undefined && instead === undefined ? 8 : HEAD);
@@ -63,6 +65,8 @@ export function Page({ title, buttons = [], onRefresh, head: instead, children, 
   const away = useSharedValue(0);
   const isCurrent = useIsCurrent();
   const canRefresh = onRefresh !== undefined;
+  const hasMoved = onMoved !== undefined;
+  const moved = () => onMoved?.();
   const [isPulled, setPulled] = useState(false);
   /** The finger has pulled enough: letting go refreshes. */
   const isReady = useSharedValue(false);
@@ -95,6 +99,7 @@ export function Page({ title, buttons = [], onRefresh, head: instead, children, 
     },
     onBeginDrag: () => {
       isHeld.value = true;
+      if (hasMoved) scheduleOnRN(moved);
     },
     onEndDrag: () => {
       isHeld.value = false;

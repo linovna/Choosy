@@ -81,7 +81,7 @@ export default function Mix() {
             choices={MIX_KINDS.map((name) => ({
               title: t(MIXES[name].name),
               detail: name === kind || known.includes(name) ? t(MIXES[name].about) : t("Not enough music for it now"),
-              symbol: name === kind ? "checkmark" : undefined,
+              isOn: name === kind,
               isOff: name !== kind && !known.includes(name),
               onPress: () => setKind(name),
             }))}

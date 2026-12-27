@@ -25,6 +25,8 @@ erDiagram
     album |o--o{ playlist : "is ranked in"
     album |o--o{ track : contains
     album ||--o| album_ranking : "is ranked by all"
+    album ||--o{ day_song : "gives a day"
+    track ||--o{ day_song : "is that of a day"
     deezer_playlist |o--o{ playlist : "is ranked in"
     playlist ||--o| playlist_cover : "may have"
     playlist ||--o{ invite : "is sent with"
@@ -149,6 +151,11 @@ erDiagram
         text key PK "the news"
         text thread "the notice that shows it"
         timestamptz told_at
+    }
+    day_song {
+        date day PK
+        bigint track_id FK
+        bigint album_id FK
     }
     album_ranking {
         bigint album_id PK, FK

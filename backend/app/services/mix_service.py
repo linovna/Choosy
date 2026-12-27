@@ -36,8 +36,6 @@ MixKind = Literal["classic", "records", "forgotten", "new"]
 MIN_SOURCES = 2
 # With fewer rankings under way, those never started count as the others.
 FEW_SOURCES = 4
-# A ranking is one of a kind of mix from this score on, 0 to 1.
-STANDS_OUT = 0.5
 # The higher, the more a mix keeps to the first of its kind.
 ACCENT = 3
 # Duels left before a record that count for half of the most.
@@ -45,6 +43,9 @@ NEAR = 15
 # How often someone comes, in days: read from the last days they played, and this until they have come twice.
 USUAL_GAP = 5
 LAST_VISITS = 20
+# A ranking is one of a kind of mix from this score on, 0 to 1: a record that one mix may win, about 30 duels, and what
+# is new until its songs have played one each. Higher, many had nothing but the first mix for their first month.
+STANDS_OUT: dict[MixKind, float] = {"classic": 0.0, "records": 1 / 3, "forgotten": 0.5, "new": 0.01}
 # Whatever their rhythm, a ranking is not forgotten sooner, nor later, in days.
 SOONEST, LATEST = 5, 60
 # The covers of a mix.
@@ -109,6 +110,10 @@ class Source:
         # Comfort: what one plays these days, up to twice as much close to a record. Before its first duel, halfway.
         return (0.5 if self.idle_days is None else 1 - self.absence) * (1 + self.near) / 2
 
+    def is_one_of(self, kind: MixKind) -> bool:
+        # Hardly begun, then left for long: it is forgotten.
+        return self.score(kind) >= STANDS_OUT[kind] and not (kind == "new" and self.is_one_of("forgotten"))
+
     def worth(self, kind: MixKind) -> float:
         """What a duel there brings to this mix, whatever was just played."""
         worth = self.score(kind) ** ACCENT
@@ -131,7 +136,7 @@ def patience_of(days: Sequence[date]) -> float:
 
 def music_of(sources: Sequence[Source], kind: MixKind) -> list[Source]:
     """What a mix draws from, the first of its kind first. Empty when there is not enough to mix."""
-    pool = [s for s in sources if kind == "classic" or s.score(kind) >= STANDS_OUT]
+    pool = [s for s in sources if s.is_one_of(kind)]
     return sorted(pool, key=lambda s: (-s.worth(kind), s.playlist_id)) if len(pool) >= MIN_SOURCES else []
 
 

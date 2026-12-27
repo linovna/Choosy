@@ -13,6 +13,7 @@ import { queries } from "@/device/queries";
 import { Search } from "@/pages/search";
 import { FirstLine } from "@/first/first-line";
 
+jest.mock("@/people/tint", () => ({ useTint: () => "#123456", useColours: () => ["#123456"] }));
 jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
 jest.mock("@/design/menu", () => ({ Menu: require("@/test/no-native").OpenMenu }));
 jest.mock("@/design/held", () => ({ Held: ({ children }: { children: unknown }) => children }));

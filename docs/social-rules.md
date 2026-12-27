@@ -253,6 +253,8 @@ about all music: it then has a ranking of everything that at least two of its me
 - Someone who leaves or is removed leaves the ranking too, its past included. Someone removed is not told, and the link no longer lets them in.
 - Fifty members at most (`MOST_PEOPLE`): beyond, the common ranking says as much. A group without anyone left is erased.
 - It tells nothing to the phone of its members.
+- The home page of a member shows the ranking of one group: the one that someone else played last, if at least two members played in it in the last seven days. It names those who did, the latest first, never when,
+  and tells how many places the first three songs won or lost since. A hidden ranking, or one without a top three yet, is not played there, nor is that of someone [blocked](#blocking-and-reporting).
 
 ## What friends ranked lately
 
@@ -276,6 +278,12 @@ The home page asks one of the duels of my rankings on which friends who rank the
 
 The home page plays the first song of a ranking of a friend, when I do not have this music and did not [put it away](#suggestions-put-away). It must be far ahead of the
 others, as a [favourite that stands out](ranking-rules.md#a-favourite-that-stands-out). The friends whose taste is the closest to mine take turns, one a day. The same rankings as above, never a hidden one.
+
+## The song of the day
+
+The home page plays [a song](ranking-rules.md#the-song-of-the-day) that is the same for everyone. It comes from the rankings that [count for everyone](#common-ranking-of-an-album), and names nobody but one friend, with the
+place they give it: the one whose taste is the closest among those who [rank its album](#friends-who-rank-the-same-music), once they have a top three. Never from a hidden ranking, nor from an answer to my link that still waits to be
+revealed.
 
 ## Suggested albums
 

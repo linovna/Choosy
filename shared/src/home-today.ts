@@ -1,5 +1,5 @@
-import type { ArtistSuggestion, DividingDuel, HomeToday, LovedSong, Person, Playlist, Verdict } from "./api";
-import { namesOf, percent } from "./format";
+import type { ArtistSuggestion, DividingDuel, HomeToday, LovedSong, Person, Playlist, SongOfTheDay, Verdict } from "./api";
+import { namesOf, nth, percent, tn } from "./format";
 import type { IsAway } from "./friends";
 import { t } from "./i18n";
 
@@ -42,3 +42,14 @@ export function albumsToShow(more: ArtistSuggestion | null | undefined, playlist
   const albums = more?.albums.filter((a) => !mine.has(a.album_id) && !isAway("album", a.album_id)) ?? [];
   return albums.length < enough ? [] : albums;
 }
+
+/** Under the song of the day, what links it to me: a friend first, then my own rankings. */
+export function daySongLine({ title, friend, friend_place, my_place, like_title, like_place }: SongOfTheDay): string {
+  if (friend && friend_place) return t("{name} ranks it {place}", { name: friend.username, place: nth(friend_place) });
+  if (my_place) return t("Your number {n} on {title}", { n: my_place, title });
+  if (like_title && like_place) return t("By the artist of {title}, your number {n}", { title: like_title, n: like_place });
+  return t("Everyone’s favourite on {title}", { title });
+}
+
+/** Who made the ranking of a group move. */
+export const playedLately = (players: Person[]) => tn(players.length, "{names} played this week", "{names} played this week", { names: namesOf(players.map((p) => p.username)) });

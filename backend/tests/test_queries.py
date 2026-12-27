@@ -92,6 +92,16 @@ def test_an_update_takes_as_many_statements_whatever_changed(client, auth, deeze
     assert counts[0] == counts[1]
 
 
+def assert_no_table_is_read_whole(engine, page, sent) -> None:
+    """``sent``: the statements and their values, of which only those that read are looked at."""
+    big = r"SCAN (app_user|playlist|playlist_track|comparison|friendship)\b"
+    with engine.connect() as db:
+        for sql, values in [s for s in sent if s[0].lstrip().startswith(("SELECT", "WITH"))]:
+            plan = [row[-1] for row in db.exec_driver_sql(f"EXPLAIN QUERY PLAN {sql}", values)]
+            read = [step for step in plan if re.match(big, step)]
+            assert not read, f"{page}: {read}\n{sql}"
+
+
 @pytest.mark.skipif(POSTGRES_URL is not None, reason="reads the plans of SQLite")
 def test_no_page_reads_the_rankings_of_everyone(client, auth, deezer, playlist_id, session_factory):
     """However few people the tests have: the plan of each statement tells whether a table is read from end to end.
@@ -131,13 +141,4 @@ def test_no_page_reads_the_rankings_of_everyone(client, auth, deezer, playlist_i
         sent.clear()
         res = client.get(API + page, headers=auth)
         assert res.status_code == 200, res.text
-        statements = [(sql, values) for sql, values in sent if sql.lstrip().startswith(("SELECT", "WITH"))]
-        with engine.connect() as db:
-            for sql, values in statements:
-                plan = [row[-1] for row in db.exec_driver_sql(f"EXPLAIN QUERY PLAN {sql}", values)]
-                read = [
-                    step
-                    for step in plan
-                    if re.match(r"SCAN (app_user|playlist|playlist_track|comparison|friendship)\b", step)
-                ]
-                assert not read, f"{page}: {read}\n{sql}"
+        assert_no_table_is_read_whole(engine, page, list(sent))

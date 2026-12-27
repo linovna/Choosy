@@ -268,8 +268,8 @@ export function RankingPage({ title, kind, id, picture, header, versions, starts
                         <Menu
                           label={rival ? t("Compared with {name}", { name: rival.of }) : t("Compare")}
                           choices={[
-                            ...rivals.map((v) => ({ title: v.key === "me" ? t("Me") : v.key === "us" ? v.title : v.name, symbol: v === rival ? ("checkmark" as const) : undefined, onPress: () => setAgainst(v.key) })),
-                            { title: t("Nobody"), symbol: rival ? undefined : ("checkmark" as const), isApart: true, onPress: () => setAgainst(null) },
+                            ...rivals.map((v) => ({ title: v.key === "me" ? t("Me") : v.key === "us" ? v.title : v.name, isOn: v === rival, onPress: () => setAgainst(v.key) })),
+                            { title: t("Nobody"), isOn: !rival, isApart: true, onPress: () => setAgainst(null) },
                           ]}
                         >
                           {line}

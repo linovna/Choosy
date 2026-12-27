@@ -33,7 +33,6 @@ import { Entry, useEntryChoices } from "@/music/entry";
 import { Page } from "@/pages/page";
 import { FromLink, isLink } from "@/pages/from-link";
 import { listenOnDeezer } from "@/ranking/choices";
-import { Badge } from "@/records/badge";
 
 /** Deezer is asked once the typing seems over: its quota is shared by everyone. */
 const DEEZER_PAUSE = 800;
@@ -262,12 +261,14 @@ const Tile = memo(function Tile({ album, size, mine }: { album: Found; size: num
 
 function MyTile({ album, size, mine }: { album: Found; size: number; mine: Playlist }) {
   const choices = useEntryChoices(mine);
-  const isLarge = size > 200;
   return (
     <Held href={`/ranking/${mine.playlist_id}`} choices={choices} style={{ width: size }}>
       <Pressable accessibilityRole="button" accessibilityLabel={t("{title}, {artist}, in my music", { title: album.title, artist: album.artist })} style={({ pressed }) => pressed && styles.pressed}>
         <Cover url={album.picture_big ?? album.picture_med} size={size} corner={0} />
-        {mine.nb_comparisons > 0 && <Badge playlist={mine} size={isLarge ? 48 : 34} inset={isLarge ? 9 : 6} />}
+        {/* That it is there already, and no more: one looks for what is new. */}
+        <View style={styles.owned}>
+          <Icon name="check" size={14} width={3} />
+        </View>
       </Pressable>
     </Held>
   );
@@ -305,5 +306,6 @@ const styles = StyleSheet.create({
   message: { padding: 30, textAlign: "center" },
   row: { flexDirection: "row", gap: GAP, paddingBottom: GAP },
   pair: { gap: GAP },
+  owned: { position: "absolute", right: 7, bottom: 7, width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(15, 13, 19, 0.75)" },
   adding: { backgroundColor: "rgba(15, 13, 19, 0.6)" },
 });

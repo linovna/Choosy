@@ -173,6 +173,8 @@ describe("everyone who answered", () => {
     fakeApi({
       "GET /users/me": () => account,
       "GET /playlists": () => [mine],
+      "GET /friends": () => ({ friends: [], received: [], sent: [] }),
+      "GET /invites/asks": () => ({ received: [], sent: [] }),
       "GET /invites": () => (seen ? [] : [{ token: "abc", kind: "album", title: "Discovery", picture_med: null, people: group.people }]),
       "GET /invites/abc": () => ({ ...invite, sender: { ...lea, user_id: 2, code: "maxcode", username: "max" } }),
       "GET /invites/abc/comparison": () => comparison({ is_sender: true, relation: "self", compatibility: null }),

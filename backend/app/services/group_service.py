@@ -4,17 +4,19 @@ import secrets
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, status
-from sqlalchemy import false, func, select
+from sqlalchemy import and_, false, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.language import say, spoken
 from app.core.names import closeness, plain
 from app.core.ranking import PODIUM_FROM
+from app.models.activity import Activity
 from app.models.app_user import AppUser
+from app.models.comparison import Comparison
 from app.models.group import Group, GroupMember
 from app.models.playlist import Playlist
 from app.schemas.groups import (
@@ -29,11 +31,14 @@ from app.schemas.groups import (
     Member,
     Voice,
 )
+from app.schemas.home import ActiveGroup, MovingTrack
 from app.schemas.playlists import Kind
 from app.schemas.social import UserSummary
+from app.schemas.tracks import TrackPublic
 from app.services.access import counted_in_group, group_listed_to, member_of, open_to
 from app.services.demo_service import INVITED_GUEST_TTL, clean_up, new_guest
 from app.services.friend_service import blocked_with
+from app.services.matchup_service import SKIPPED
 from app.services.playlist_service import PlaylistService, same_music
 from app.services.together_service import FROM, MOST_PEOPLE, Together, TogetherHistory, TogetherService
 from app.services.user_service import end_empty_groups
@@ -43,6 +48,20 @@ MAX_FOUND = 24
 MAX_RANKINGS = 60
 # Read to find a name: the latest.
 MAX_READ = 5000
+# On the home page: the group in which people played since then, and the first songs of its ranking.
+LATELY = timedelta(days=7)
+TOP = 3
+# A playlist that changed may leave out some of those who played: then the next music is looked at.
+MUSIC_TRIED = 3
+
+
+# With `GroupMember` and `AppUser` joined, for several groups at once: the rule of `counted_in_group`, and enough duels.
+COUNTED = (
+    AppUser.is_active,
+    GroupMember.removed_at.is_(None),
+    Playlist.is_hidden.is_(False),
+    Playlist.placement_progress >= PODIUM_FROM,
+)
 
 
 @dataclass(frozen=True)
@@ -122,12 +141,9 @@ class GroupService:
                 .join(Playlist, Playlist.user_id == GroupMember.user_id)
                 .join(AppUser, AppUser.user_id == GroupMember.user_id)
                 .where(
-                    AppUser.is_active,
                     GroupMember.group_id.in_([g.group_id for g in groups]),
-                    GroupMember.removed_at.is_(None),
                     same_music(kind, deezer_id),
-                    Playlist.is_hidden.is_(False),
-                    Playlist.placement_progress >= PODIUM_FROM,
+                    *COUNTED,
                 )
                 .group_by(GroupMember.group_id)
             )
@@ -137,6 +153,79 @@ class GroupService:
             count = TogetherService().nb_people_of_group
             found = [g for g in found if count(db, group_id=g.group_id, kind=kind, deezer_id=deezer_id) >= FROM]
         return self._cards(db, user, found)
+
+    def lately(self, db: Session, *, user: AppUser) -> ActiveGroup | None:
+        """
+        The ranking of a group of theirs in which at least two members played lately, one of them someone else: the one
+        that someone else played last. Whoever they blocked, or who blocked them, played nothing as far as they know.
+        """
+        since = datetime.now(UTC) - LATELY
+        last_answer = (
+            select(func.max(Comparison.created_at))
+            .where(Comparison.playlist_id == Playlist.playlist_id, Comparison.result != SKIPPED)
+            .correlate(Playlist)
+            .scalar_subquery()
+        )
+        rows = db.execute(
+            select(Group, Playlist.user_id, Playlist.album_id, Playlist.deezer_playlist_id)
+            .join(GroupMember, GroupMember.group_id == Group.group_id)
+            .join(AppUser, AppUser.user_id == GroupMember.user_id)
+            .join(Playlist, Playlist.user_id == GroupMember.user_id)
+            .where(
+                member_of(user.user_id),
+                *COUNTED,
+                Playlist.user_id.not_in(blocked_with(user.user_id)),
+                # Spares looking into the rankings of those who did not come.
+                Playlist.user_id.in_(select(Activity.user_id).where(Activity.day >= since.date())),
+                or_(
+                    Group.kind.is_(None),
+                    and_(Group.kind == "album", Group.deezer_id == Playlist.album_id),
+                    and_(Group.kind == "playlist", Group.deezer_id == Playlist.deezer_playlist_id),
+                ),
+                last_answer > since,
+            )
+            .order_by(last_answer.desc(), Playlist.playlist_id, Group.group_id.desc())
+        ).all()
+        groups: dict[int, Group] = {}
+        played: dict[tuple[int, Kind, int], list[int]] = defaultdict(list)
+        by_others: dict[tuple[int, Kind, int], None] = {}
+        for group, user_id, album_id, deezer_playlist_id in rows:
+            groups[group.group_id] = group
+            music = ("album", album_id) if album_id is not None else ("playlist", deezer_playlist_id)
+            played[group.group_id, *music].append(user_id)
+            if user_id != user.user_id:
+                by_others.setdefault((group.group_id, *music))
+
+        shared = [found for found in by_others if len(played[found]) >= FROM]
+        together = TogetherService()
+        for group_id, kind, deezer_id in shared[:MUSIC_TRIED]:
+            rankings, songs = together.rankings_of_group(db, group_id=group_id, kind=kind, deezer_id=deezer_id)
+            counted = {p.user_id: p for p in rankings}
+            players = [i for i in played[group_id, kind, deezer_id] if i in counted]
+            others = [i for i in players if i != user.user_id]
+            if len(players) < FROM or not others:
+                continue
+            group = groups[group_id]
+            people = self._people(db, user, [group])[group_id]
+            shown = {p.user_id: p for p in people.shown}
+            # Someone may have renamed a playlist: see `_rankings`.
+            example = counted.get(user.user_id) or min(
+                (p for i, p in counted.items() if i in shown), key=lambda p: p.playlist_id
+            )
+            card = _card(group, people)
+            return ActiveGroup(
+                code=card.code,
+                name=card.name,
+                people=card.people,
+                nb_people=card.nb_people,
+                music=card.music or _music(example),
+                top=[
+                    MovingTrack(track=TrackPublic.model_validate(track), moved=moved)
+                    for track, moved in together.lately(db, rankings, songs, since=since)[:TOP]
+                ],
+                players=[_named(shown[i]) for i in others if i in shown],
+            )
+        return None
 
     def preview(self, db: Session, *, code: str) -> GroupPreview:
         """For someone signed out: of the people, only those whom anyone may see."""

@@ -4,28 +4,22 @@ import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Circle, Face } from "@/design/face";
 import { Icon } from "@/design/icon";
-import { Planet } from "@/design/planet";
+import { FriendsSign, Planet } from "@/design/planet";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
+import { useColours } from "@/people/tint";
 import { useListWhose } from "@/ranking/whose-list";
 
-/** Who made a ranking: a face, two when my friends make it, those of a group in one circle, a planet for everyone. */
+/** Who made a ranking: a face, the colours of my friends when they make it, the faces of a group in one circle, a planet for everyone. */
 export function Whose({ of: { source, people }, size }: { of: Pick<Version, "source" | "people">; size: number }) {
-  const [first, second] = people;
+  const [first] = people;
   if (source.from === "group") return <Circle people={people} size={size} />;
-  if (!first) return <Planet size={size} />;
-  if (!second) return <Face person={first} size={size} />;
-  const one = size * 0.67;
-  return (
-    <View style={{ width: size, height: size }}>
-      <Face person={first} size={one} />
-      <View style={[styles.second, { borderRadius: size, width: one + 4, height: one + 4 }]}>
-        <Face person={second} size={one} />
-      </View>
-    </View>
-  );
+  if (source.from === "together") return <Friends people={people} size={size} />;
+  return first ? <Face person={first} size={size} /> : <Planet size={size} />;
 }
+
+const Friends = ({ people, size }: { people: Version["people"]; size: number }) => <FriendsSign colours={useColours(people)} size={size} />;
 
 /** In place of a face: someone to invite. */
 export function Plus({ size }: { size: number }) {
@@ -139,7 +133,6 @@ function Place({ name, label, isOn, isUnseen = false, onPress, children }: Place
 const RING = 2.5;
 const styles = StyleSheet.create({
   world: { alignItems: "center", justifyContent: "center", backgroundColor: colors.raised },
-  second: { position: "absolute", right: -2, bottom: -2, borderWidth: 2, borderColor: colors.page, overflow: "hidden" },
   row: { flexDirection: "row", paddingHorizontal: 10, paddingBottom: 6 },
   // Five fill the width of every iPhone.
   face: { width: "20%", maxWidth: 92, alignItems: "center", gap: 6, paddingHorizontal: 2 },

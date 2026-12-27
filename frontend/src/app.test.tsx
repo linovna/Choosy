@@ -778,8 +778,8 @@ describe("playlist", () => {
     const rows = [row(1, { track: track(1, { title: "Été indien" }) }), row(2)];
     const calls = fakeApi({
       ...base,
-      "GET /playlists": () => [playlist({ nb_comparisons: 6 })],
-      "GET /playlists/1": () => playlist({ nb_comparisons: 6 }),
+      "GET /playlists": () => [playlist({ nb_comparisons: 6, nb_tracks: 40 })],
+      "GET /playlists/1": () => playlist({ nb_comparisons: 6, nb_tracks: 40 }),
       "GET /playlists/1/tracks": () => rows,
       "DELETE /playlists/1/tracks/2": () => {
         rows.pop();

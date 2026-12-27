@@ -7,12 +7,12 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Button } from "@/design/button";
+import { Cover } from "@/design/cover";
 import { Faces } from "@/design/face";
 import { say } from "@/design/message";
 import { Words } from "@/design/words";
 import { enter } from "@/device/sign-out";
 import { Stage } from "@/duel/stage";
-import { GroupPicture } from "@/groups/group-row";
 import { Eyes } from "@/mascot/eyes";
 import { goHome } from "@/pages/go-home";
 
@@ -55,7 +55,7 @@ export default function JoinGroup() {
       }
     >
       <Eyes height={56} style={music ? styles.eyes : undefined} />
-      {music && <GroupPicture group={group} size={220} />}
+      {music && <Cover url={music.picture_big ?? music.picture_med} size={220} corner={6} />}
       <View style={styles.people}>
         <Faces people={people} size={36} />
       </View>

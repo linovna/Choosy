@@ -1,4 +1,4 @@
-import type { Playlist, User } from "@choosy/shared/api";
+import type { Playlist } from "@choosy/shared/api";
 import { t } from "@choosy/shared/i18n";
 import { recordOf } from "@choosy/shared/ranking";
 import { useRouter } from "expo-router";
@@ -6,7 +6,6 @@ import { memo } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import Animated, { ZoomIn } from "react-native-reanimated";
 import { Cover } from "@/design/cover";
-import { Face } from "@/design/face";
 import { Four } from "@/design/four";
 import { Held } from "@/design/held";
 import { Icon } from "@/design/icon";
@@ -16,36 +15,25 @@ import { colors } from "@/design/theme";
 import { Words } from "@/design/words";
 import { keyOf, keyOfRanking, type Pick } from "@/music/coming";
 import { useEntryChoices } from "@/music/entry";
-import { goHome } from "@/pages/go-home";
 import { stateOf } from "@/records/names";
 
 const RING = 74;
 const COVER = 60;
 
 interface RingsProps {
-  me: User;
   begun: Playlist[];
-  /** For someone new, what was picked and has no duel yet. */
+  /** To start: no duel yet. */
   waiting: Playlist[];
   /** The same, still being added. */
   coming: Pick[];
   mixed: Playlist[];
 }
 
-/** Me, a bit of everything, then what is left to finish, around its cover: a touch goes to its duels. At the end, more music. */
-export function Rings({ me, begun, waiting, coming, mixed }: RingsProps) {
+/** A bit of everything, what is left to finish, then what waits for its first duel, around its cover: a touch goes to its duels. At the end, more music. */
+export function Rings({ begun, waiting, coming, mixed }: RingsProps) {
   const router = useRouter();
-  const toMe = () => goHome(router, "Me"); // not shown
   return (
     <Shelf>
-      <Pressable accessibilityRole="button" accessibilityLabel={t("My page")} onPress={toMe} style={({ pressed }) => [styles.ring, pressed && styles.pressed]}>
-        <View style={styles.whole}>
-          <Face person={me} size={RING - 6} />
-        </View>
-        <Words maxFontSizeMultiplier={1.2} style={[styles.name, styles.strong]}>
-          {t("You")}
-        </Words>
-      </Pressable>
       {mixed.length > 0 && (
         <Pressable accessibilityRole="button" accessibilityLabel={t("Your mix: duels from all your music")} onPress={() => router.push("/mix")} style={({ pressed }) => [styles.ring, pressed && styles.pressed]}>
           <Ring record={undefined} done={1} size={RING}>

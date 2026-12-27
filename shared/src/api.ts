@@ -718,10 +718,48 @@ export interface LovedSong {
   title: string;
 }
 
-/** The same all day long. */
+/** The same for everyone on a given day, with what makes one line about it for me. */
+export interface SongOfTheDay {
+  track: Track;
+  album_id: number;
+  /** Of the album. */
+  title: string;
+  /** Of my friends who rank this album, the one whose taste is the closest, and the place they give to the song. */
+  friend: Person | null;
+  friend_place: number | null;
+  /** The one I give it, once I ranked the album enough. */
+  my_place: number | null;
+  /** Without any of these places: a song I put among my first ones and that resembles this one, and its place, 1 to 3. */
+  like_title: string | null;
+  like_place: number | null;
+}
+
+/** `moved`: places won in 7 days, negative when lost, 0 when it is not known. */
+export interface MovingTrack {
+  track: Track;
+  moved: number;
+}
+
+/** A ranking of a group of mine in which several members played lately. */
+export interface ActiveGroup {
+  code: string;
+  name: string;
+  /** A few of the members that I may see. */
+  people: Person[];
+  nb_people: number;
+  music: GroupMusic;
+  /** The first songs of the ranking, three at most. */
+  top: MovingTrack[];
+  /** The other members who played in it in the last 7 days, the latest first. */
+  players: Person[];
+}
+
+/** The same all day long, except `group`, which follows the duels of its members. */
 export interface HomeToday {
   duel: DividingDuel | null;
   song: LovedSong | null;
+  day_song: SongOfTheDay | null;
+  group: ActiveGroup | null;
 }
 
 /** Which of my rankings a mix draws its duels from. */

@@ -114,12 +114,12 @@ Right after any new account, one question: do you want to see the rating of each
 ## Home
 
 What to do now, in few covers: everything one has is in [Your music](#your-music). It chooses rather than shows everything: one large
-invitation, one or two next to it, and three rows at most. The logo, top left, is lively here as on the landing page, unless bigger eyes are there (below).
+invitation, one or two next to it, what is under way, then the five parts that are the most useful at the moment, [as in the app](mobile-design.md#what-changes-the-most). The logo, top left, is lively here as on the landing page, unless bigger eyes are there (below).
 
-- **At the top, one piece of news**, only when there is one. First, a friend who [ranked what one sent them](#invitation), until one
-  looks: it names them and the music, not the score, which is for the page it leads to. A [red dot](#ui-specifications) says it from
-  the other pages.
-  Otherwise the skins just earned, until the [collection](#collection) is opened; the end of a dose names them too. What friends ask to rank is in [Friends](#friends).
+- **At the top, one piece of news**, only when there is one, in one line: a friend who [ranked what one sent them](#invitation), without the score, which is for the page it leads to; else those who ask to be friends;
+  else what friends ask to rank. Seen on two visits without a touch, or touched once, a kind is not shown again until something newer of its kind comes (`shared/src/home-news.ts`). A [red dot](#ui-specifications) says
+  the first one from the other pages, as long as it is shown there.
+  Without any, the skins just earned, until the [collection](#collection) is opened; the end of a dose names them too.
 - **Large, the first thing to do**, with the only purple button of the page: the [mix](#mix). A [final](#final) never played, or left halfway,
   takes its place, and the mix goes next to it. With a single thing to rank, there is nothing to mix: it is that one.
 - **Next to it**, on a phone below:
@@ -127,8 +127,10 @@ invitation, one or two next to it, and three rows at most. The logo, top left, i
   - always, the album of the week: the same for everyone, from Monday to Sunday. It names the friends who ranked it lately. One button ranks it; once it is half
     ranked, it says my favourite and that of everyone, and leads to what everyone thinks.
 - **"Your friends are split"**, or "The one that divides us" without friends to divide: [one duel a day](ranking-rules.md#the-duel-that-divides), the same all day. It is answered here and
-  counts as any duel of its ranking. Then the page says who is with me, or how many agree with me, until the next day, with "Undo" as long as no other duel was played there.
+  counts as any duel of its ranking. Then the page says who is with me, or how many agree with me, until the next day, with "Undo" as long as no other duel was played there. Another press on the cover chosen goes on with the duels of its ranking.
 - **"Chloe loves this one"**: [the favourite song of a friend](social-rules.md#the-favourite-of-a-friend), in music that I do not have, one a day too. It is heard here, and leads to its album or playlist. "Not interested" puts the album or the playlist away.
+- **"Song of the day"**: [the same for everyone](ranking-rules.md#the-song-of-the-day), with one line about me. It is heard here, and leads to its album.
+- **A group that lives**: the first three songs of its ranking, how many places each won or lost in a week, and [who played](social-rules.md). It leads to that ranking.
 - **The rows**, each only when it has something to show:
   - "Keep ranking": what is under way, each with the duels left before its next [record](ranking-rules.md#records). Those ten duels away or fewer come
     first and say so, then those without a record, then those close to the next one and played lately; one whose dose was just done waits. When all had
@@ -138,7 +140,7 @@ invitation, one or two next to it, and three rows at most. The logo, top left, i
     What one does not rank says "New to you"; on the rest, how much one agrees with the friend, when it is worth saying.
   - "Something new": up to four things imported and never played, then albums one does not have, each with the reason, one per artist. What the
     page already shows is left out. "Import" is here.
-  - "More from" an artist one ranks a lot, another each day among the first three, with the friends who rank each album. Only when friends did nothing lately, and from four albums on, so that the row is never almost empty.
+  - "More from" an artist one ranks a lot, another each day among the first three, with the friends who rank each album. Only from four albums on, so that the row is never almost empty.
 - Under the three dots of an album that is only suggested, "Not interested": another takes its place, and it is suggested nowhere any more. No question first, but "Undo" for a few seconds.
 - **Last, "Your clearest favourite"**: the song that is the furthest ahead of the others of its ranking. Each of them is a point on a line, and it is alone at its end.
 
@@ -217,7 +219,7 @@ From top to bottom: what it is and what the others think of it, the actions, the
 - Actions, level with the title: the duel, which is the main one and the only filled button, then sharing. Everything rarer is in the menu.
 - "Deezer", with its logo, next to them, opens the album or the playlist there, on the ranking of someone else too. The first time someone sees this button, a bubble says what it
   does; it goes at the first touch, anywhere, and never comes back.
-- Views, as tabs, with the search of the ranking on the same line:
+- Views, as tabs, with the search of the ranking on the same line, from 26 songs on: under that, one finds a title faster by looking:
   - "Ranking", always;
   - "Track by track", on an album, once each track has played two duels on average;
   - "[History](#history)", from the first duel, on the ranking of someone else too;
@@ -329,6 +331,7 @@ One field for everything: an album, to see how everyone ranks it or to be the fi
   shared by everyone.
 - "All", "Albums", "My music", "People" and "Groups", above what is found, keep one kind only, and show more of it.
 - A ranked album says by how many people, or friends when it does not count for everyone yet, and its text opens its common ranking. Any other says "Not ranked yet".
+- An album already in my music has a small tick on its cover, and nothing about its progress.
 - The search is in the address, so that Back finds it again.
 
 ## Album, by everyone
@@ -509,7 +512,7 @@ and a press anywhere opens their profile. On a smaller one, it leads to the prof
 What [people rank together](social-rules.md#groups), friends or not.
 
 - "New group", in the tab of the groups or "Rank it as a group" in the window that shares a ranking: a name, one music or all, and open to everyone or by invitation.
-- Its page: the cover of its music, or its own picture, its name, how many members; then one button, "Join" for a visitor, "Invite with a link" for a member.
+- Its page: up to four of its faces in one circle, its name, how many members; then one button, "Join" for a visitor, "Invite with a link" for a member.
 - About one music, the ranking is there, with the same views and the same comparison with mine as that of ["Friends"](#around-the-ranking), and the way to my own duels. About all music, a
   wall of what at least two members rank, the most shared first; each cover opens that ranking.
 - The members, beside it or under it, each leading to their profile. A [manager](social-rules.md#groups) is called so under their name, and has three dots on each line: "Make manager", "No longer a manager" ("Stop managing" for

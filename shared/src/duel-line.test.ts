@@ -5,7 +5,7 @@ import { DuelLine, rankingLine, type LineTools } from "./duel-line";
 import { Outbox } from "./outbox";
 import { playlistQuery, tracksQuery } from "./queries";
 
-connect({ site: "", token: { read: () => "me", write: () => undefined, erase: () => undefined } });
+connect({ site: "", kept: { read: () => null, write: () => undefined }, token: { read: () => "me", write: () => undefined, erase: () => undefined } });
 
 const song = (track_id: number) => ({ track: { track_id, title: `Song ${track_id}`, artist: "", cover_url: null, preview_url: "https://sound" }, elo_rating: 800, matches_played: 3 }) as unknown as Matchup["track_a"];
 const matchup = (a: number, b: number, dose_done = false): Matchup => ({ playlist_id: 7, track_a: song(a), track_b: song(b), dose_done });

@@ -16,7 +16,7 @@ jest.mock("@/records/record", () => ({ Record: () => null }));
 jest.mock("@/ranking/over-time", () => ({ FIVE: [], OverTime: () => null }));
 jest.mock("@/ranking/track-by-track", () => ({ TrackByTrack: () => null }));
 jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
-jest.mock("@/people/tint", () => ({ useTint: () => "#123456" }));
+jest.mock("@/people/tint", () => ({ useTint: () => "#123456", useColours: () => ["#123456"] }));
 jest.mock("@/device/player", () => ({ player: { toggle: jest.fn(), stop: jest.fn() }, usePlayingTrackId: () => null, usePreviewStatus: () => "idle", useSound: jest.fn() }));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn() } }));
 const mockRouter = { canGoBack: () => true, back: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };

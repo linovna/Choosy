@@ -14,7 +14,7 @@ jest.mock("@/design/menu", () => ({ Menu: require("@/test/no-native").OpenMenu }
 jest.mock("@/records/record", () => ({ Record: () => null }));
 jest.mock("@/records/skins", () => ({ Fan: () => null, useTheirSkins: () => undefined }));
 jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
-jest.mock("@/people/tint", () => ({ useTint: () => "#123456" }));
+jest.mock("@/people/tint", () => ({ useTint: () => "#123456", useColours: () => ["#123456"] }));
 jest.mock("@/device/player", () => ({ player: { toggle: jest.fn() }, usePlayingTrackId: () => null, usePreviewStatus: () => "idle", useSound: jest.fn() }));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn() } }));
 const mockRouter = { canGoBack: () => true, back: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };

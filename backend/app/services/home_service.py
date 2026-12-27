@@ -1,16 +1,17 @@
-"""What the home page chooses for someone once a day: a duel that divides people, and a song that a friend loves. The
-rules: docs/ranking-rules.md for the duel, docs/social-rules.md for what is said of friends."""
+"""What the home page chooses once a day: for each person a duel that divides people and a song that a friend loves, and
+the song of the day, the same for everyone. With it, a group of theirs in which people play. The rules:
+docs/ranking-rules.md for the duel and the song of the day, docs/social-rules.md for friends and groups."""
 
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from functools import cached_property
 from typing import Any
 
-from sqlalchemy import ColumnElement, and_, exists, func, or_, select
+from sqlalchemy import ColumnElement, and_, exists, func, or_, select, true
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
@@ -24,15 +25,18 @@ from app.models.invite_answer import InviteAnswer
 from app.models.playlist import Playlist
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.track import Track
-from app.schemas.home import DividingDuel, HomeToday, LovedSong
+from app.schemas.home import DividingDuel, HomeToday, LovedSong, SongOfTheDay
 from app.schemas.matchups import TrackInMatchup
 from app.schemas.social import UserSummary
 from app.schemas.tracks import TrackPublic
 from app.services.access import accessible_to, counted_for_everyone, ranked_by_friends
 from app.services.activity_service import today
 from app.services.compatibility_service import compare
+from app.services.day_song_service import DaySongService
 from app.services.division_service import Division, division_of_the_day, divisions
 from app.services.final_service import chance_of, placed_among
+from app.services.group_service import GroupService
+from app.services.playlist_service import same_music
 from app.services.put_away_service import not_put_away
 from app.services.rating_service import TrackRating
 from app.services.suggestion_service import same_album
@@ -56,6 +60,8 @@ ALBUMS_TRIED = 3
 FRIENDS_IN_TURN = 5
 # And as many of their songs, one each time their turn comes.
 SONGS_IN_TURN = 3
+# A song that I put this high is one of my first ones.
+TOP = 3
 
 Music = tuple[int | None, int | None]
 
@@ -114,17 +120,29 @@ class Shared:
 
 class HomeService:
     def today(self, db: Session, *, viewer: AppUser) -> HomeToday:
+        day = today()
+        duel, song, shared = self._mine(db, viewer, day)
+        return HomeToday(
+            duel=duel,
+            song=song,
+            day_song=self._day_song(db, viewer, day, shared),
+            group=GroupService().lately(db, user=viewer),
+        )
+
+    def _mine(
+        self, db: Session, viewer: AppUser, day: date
+    ) -> tuple[DividingDuel | None, LovedSong | None, Shared | None]:
         """
         Chosen at the first visit of the day, then only read: neither my answer nor the duels of my friends change it.
-        What can no longer be shown, or was put away since, gives way to another.
+        What can no longer be shown, or was put away since, gives way to another. Last, what they were chosen from, if
+        it was at this visit.
         """
-        day = today()
         kept = db.get(HomeDay, viewer.user_id)
         chosen = kept if kept and kept.day == day else None
         duel = self._duel(db, viewer, chosen.duel, day) if chosen and chosen.duel else None
         song = self._song(db, viewer, chosen.song) if chosen and chosen.song else None
         if duel and song:
-            return HomeToday(duel=duel, song=song)
+            return duel, song, None
 
         shared = self._shared(db, viewer)
         # That of the day before, or the one that has just gone.
@@ -136,7 +154,7 @@ class HomeService:
             choice["song"], song = found, self._song(db, viewer, found)
         if chosen is None or choice != {"duel": chosen.duel, "song": chosen.song}:
             self._keep(db, viewer.user_id, day, choice)
-        return HomeToday(duel=duel, song=song)
+        return duel, song, shared
 
     @staticmethod
     def _keep(db: Session, user_id: int, day: date, choice: dict[str, Any]) -> None:
@@ -298,7 +316,7 @@ class HomeService:
             comparison_id=comparison_id,
         )
 
-    # --- The song ---
+    # --- The song of a friend ---
 
     @staticmethod
     def _choose_song(
@@ -371,10 +389,73 @@ class HomeService:
             title=ranking.title,
         )
 
-    # --- Both ---
+    # --- The song of the day ---
+
+    def _day_song(self, db: Session, viewer: AppUser, day: date, shared: Shared | None) -> SongOfTheDay | None:
+        """The song of everyone, with the places that the closest friend and I give it, or else a song like it."""
+        found = DaySongService().get(db, day)
+        # Once nobody ranks its album in public any more, it is no longer found on Choosy.
+        if not found or not found[1].nb_people:
+            return None
+        track, album = found
+        hidden = to_reveal(viewer).where(same_music("album", album.album_id))
+        placed = placed_among(
+            same_music("album", album.album_id),
+            or_(
+                accessible_to(viewer.user_id),
+                ranked_by_friends(viewer) & Playlist.user_id.not_in(hidden.with_only_columns(InviteAnswer.user_id)),
+            ),
+        )
+        rows = db.execute(
+            select(AppUser, placed.c.place)
+            .join(Playlist, Playlist.user_id == AppUser.user_id)
+            .join(placed, placed.c.playlist_id == Playlist.playlist_id)
+            .where(placed.c.track_id == track.track_id, placed.c.matches_played >= COMPARABLE_FROM)
+        )
+        places = {person.user_id: (person, place) for person, place in rows}
+        _, my_place = places.pop(viewer.user_id, (None, None))
+        friend = friend_place = like = None
+        if places:
+            if len(places) > 1:
+                shared = shared or self._shared(db, viewer, among=places)
+            friend, friend_place = places[min(places, key=shared.closest if shared else None)]
+        elif my_place is None:
+            like = self._like(db, viewer, track)
+        return SongOfTheDay(
+            track=TrackPublic.model_validate(track),
+            album_id=album.album_id,
+            title=album.title,
+            friend=UserSummary.model_validate(friend) if friend else None,
+            friend_place=friend_place,
+            my_place=my_place,
+            like_title=like[0] if like else None,
+            like_place=like[1] if like else None,
+        )
 
     @staticmethod
-    def _shared(db: Session, viewer: AppUser) -> Shared:
+    def _like(db: Session, viewer: AppUser, track: Track) -> tuple[str, int] | None:
+        """Of my first songs, one by the same artist, and its place: the highest, then the one that stands out most."""
+        placed = placed_among(accessible_to(viewer.user_id))
+        rows = db.execute(
+            select(placed, Track.title, Track.artist)
+            .join(Track, Track.track_id == placed.c.track_id)
+            .where(
+                placed.c.place <= TOP,
+                placed.c.size >= MIN_TRACKS_TO_STAND_OUT,
+                placed.c.matches_played >= COMPARABLE_FROM,
+                Track.artist == track.artist,
+            )
+        )
+        # Another edition of the song itself resembles it too much.
+        others = [row for row in rows if same_album(row.title, row.artist) != same_album(track.title, track.artist)]
+        best = min(others, key=lambda row: (row.place, chance_of(row), row.track_id), default=None)
+        return (best.title, best.place) if best else None
+
+    # --- Both rankings, mine and theirs ---
+
+    @staticmethod
+    def _shared(db: Session, viewer: AppUser, *, among: Collection[int] | None = None) -> Shared:
+        """``among``: these friends only."""
         mine: dict[Music, int] = {}
         for playlist_id, *music in db.execute(
             select(Playlist.playlist_id, Playlist.album_id, Playlist.deezer_playlist_id)
@@ -388,6 +469,7 @@ class HomeService:
             select(Playlist.playlist_id, Playlist.user_id, Playlist.album_id, Playlist.deezer_playlist_id)
             .where(
                 ranked_by_friends(viewer),
+                true() if among is None else Playlist.user_id.in_(among),
                 or_(
                     Playlist.album_id.in_([album for album, _ in mine if album is not None]),
                     Playlist.deezer_playlist_id.in_([deezer for _, deezer in mine if deezer is not None]),

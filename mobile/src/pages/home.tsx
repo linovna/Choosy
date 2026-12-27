@@ -3,28 +3,33 @@ import { doses } from "@choosy/shared/doses";
 import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
 import { forYou } from "@choosy/shared/for-you";
 import { albumsToShow, songToShow } from "@choosy/shared/home-today";
+import { useHomeMemory, wasHeard } from "@choosy/shared/home-memory";
+import { useHomeNews } from "@choosy/shared/home-news";
+import { homeOrder, idleDaysOf, type HomePart } from "@choosy/shared/home-order";
 import { t } from "@choosy/shared/i18n";
 import { useMixes } from "@choosy/shared/mix";
 import { begunOf, nextUp } from "@choosy/shared/next-up";
-import { clearestQuery, finalQuery, friendActivityQuery, homeTodayQuery, inviteNewsQuery, moreFromArtistQuery, playlistsQuery, toRankQuery, useMe } from "@choosy/shared/queries";
+import { clearestQuery, finalQuery, friendActivityQuery, homeTodayQuery, moreFromArtistQuery, playlistsQuery, toRankQuery, useMe } from "@choosy/shared/queries";
 import { recordOf } from "@choosy/shared/ranking";
 import { albumOfTheWeek } from "@choosy/shared/weekly-album";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { Button } from "@/design/button";
 import { Part } from "@/design/part";
 import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
-import { Answered } from "@/home/answered";
 import { Clearest } from "@/home/clearest";
+import { DaySong } from "@/home/day-song";
 import { FinalDoor } from "@/home/final";
 import { FromFriends, newsAmong } from "@/home/from-friends";
+import { LivingGroup } from "@/home/living-group";
 import { Loves } from "@/home/loves";
-import { MightLike } from "@/home/might-like";
+import { ENOUGH_PICKS, MightLike } from "@/home/might-like";
 import { Mixes } from "@/home/mixes";
 import { ENOUGH_ALBUMS, MoreFrom } from "@/home/more-from";
+import { News } from "@/home/news";
 import { NextDuel } from "@/home/next-duel";
 import { Rings } from "@/home/rings";
 import { Split } from "@/home/split";
@@ -35,9 +40,10 @@ import { Page } from "@/pages/page";
 import { useIsShown } from "@/pages/pager";
 import { useDismiss } from "@/people/put-away";
 
+/** Of what is begun, then as many to start. */
 const MAX_RINGS = 10;
 
-/** What there is to play now, then what has something to say: a part that has nothing is not there. */
+/** What there is to play now, always at the same place, then what is the most useful at the moment: `home-order.ts`. */
 export function Home() {
   const router = useRouter();
   const client = useQueryClient();
@@ -46,15 +52,15 @@ export function Home() {
   const isKnown = me !== undefined && !me.is_guest;
   const { data: playlists } = useQuery(playlistsQuery);
   const hasBegun = playlists?.some((p) => p.nb_comparisons > 0) ?? false;
-  const { data: found, fetchStatus } = useQuery(toRankQuery);
-  const { data: lately = [] } = useQuery({ ...friendActivityQuery, enabled: isKnown });
-  const { data: news = [] } = useQuery({ ...inviteNewsQuery, enabled: isKnown });
-  const { data: clearest } = useQuery({ ...clearestQuery, enabled: hasBegun });
+  const { data: found, fetchStatus, isLoading: isFinding } = useQuery(toRankQuery);
+  const { data: lately = [], isLoading: isAsking } = useQuery({ ...friendActivityQuery, enabled: isKnown });
+  const { data: clearest, isLoading: isComparing } = useQuery({ ...clearestQuery, enabled: hasBegun });
   const final = useOnceAway(useQuery({ ...finalQuery, enabled: hasBegun }).data, isShown);
-  const { data: today } = useQuery({ ...homeTodayQuery(), enabled: isKnown || hasBegun });
+  const { data: today, isLoading: isChoosing } = useQuery({ ...homeTodayQuery(), enabled: isKnown || hasBegun });
   // At the end of the page, and Deezer may be slow to answer: asked after the rest.
   const { data: more } = useQuery({ ...moreFromArtistQuery, enabled: hasBegun && found !== undefined && fetchStatus === "idle" });
-  const refresh = () => client.refetchQueries({ type: "active" });
+  const { news, opened } = useHomeNews(isShown);
+  const memory = useHomeMemory(me?.user_id ?? 0);
 
   const album = albumOfTheWeek();
   const ofTheWeek = playlists?.find((p) => p.kind === "album" && p.deezer_id === album.id && p.role === "owner");
@@ -62,11 +68,12 @@ export function Home() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const begun = useMemo(() => begunOf(playlists ?? [], doses.isResting), [playlists, isShown]);
   // With nothing under way, something that still waits for its first duel.
-  const others = [...begun, ...nextUp(playlists ?? [], found?.to_start ?? [], doses.isResting).untouched].find((p) => p !== ofTheWeek && !doses.isResting(p.playlist_id));
-  // Until the first record, what was picked waits next to what is begun, and the first duel comes before anything else. The first
+  const untouched = nextUp(playlists ?? [], found?.to_start ?? [], doses.isResting).untouched;
+  const others = [...begun, ...untouched].find((p) => p !== ofTheWeek && !doses.isResting(p.playlist_id));
+  // Until the first record, the first duel comes before anything else, and what was picked waits in the order of the touches. The first
   // one picked stays the next one while the others are being added.
   const isNew = playlists !== undefined && !playlists.some((p) => p.role !== "owner" || recordOf(p).record);
-  const waiting = isNew ? playlists.filter((p) => p.nb_comparisons === 0 && p.nb_tracks >= 2).sort((a, b) => a.playlist_id - b.playlist_id) : [];
+  const waiting = isNew ? [...untouched].sort((a, b) => a.playlist_id - b.playlist_id) : untouched;
   const coming = useComing();
   const next = isNew ? (begun.find((p) => !doses.isResting(p.playlist_id)) ?? waiting[0]) : others;
   const { isAway, isKnown: knowsAway, dismiss } = useDismiss();
@@ -88,13 +95,50 @@ export function Home() {
   const mixed = (isNew && !hasBegun ? undefined : mixes.find(({ kind }) => kind === "classic")?.music) ?? [];
   const hasRings = me !== undefined && playlists !== undefined;
   const duel = next && <NextDuel key={next.playlist_id} playlist={next} isFirst={!hasBegun} />;
+
+  const parts: Record<HomePart, ReactNode> = {
+    split: split && splitOn && <Split duel={split} playlist={splitOn} />,
+    loves: song && <Loves song={song} onPutAway={() => dismiss(song.kind, song.deezer_id)} />,
+    mixes: <Mixes mixes={mixes} />,
+    friends: <FromFriends lately={fromFriends} onPutAway={({ kind, deezer_id }) => dismiss(kind, deezer_id)} />,
+    day: today?.day_song && <DaySong song={today.day_song} />,
+    group: today?.group && <LivingGroup group={today.group} />,
+    artist: more && ofArtist.length > 0 && <MoreFrom artist={more.artist} albums={ofArtist} onPutAway={(id) => dismiss("album", id)} />,
+    like: <MightLike picks={liked} onPutAway={({ album_id }) => dismiss("album", album_id)} />,
+    clearest: clearest && <Clearest {...clearest} />,
+  };
+  const wanted =
+    playlists && me && knowsAway && !isFinding && !isAsking && !isComparing && !isChoosing
+      ? homeOrder({
+          split: !split || !splitOn ? undefined : { isVoted: split.chosen !== null },
+          loves: song ? { isHeard: wasHeard(memory, song.track.track_id) } : undefined,
+          mixes: mixes.length > 0 ? {} : undefined,
+          friends: fromFriends.length > 0 ? { nb: fromFriends.length } : undefined,
+          day: today?.day_song ? { isHeard: wasHeard(memory, today.day_song.track.track_id) } : undefined,
+          group: today?.group ?? undefined,
+          artist: ofArtist.length > 0 ? {} : undefined,
+          like: liked.length >= ENOUGH_PICKS ? {} : undefined,
+          clearest: clearest ?? undefined,
+          idleDays: idleDaysOf(playlists),
+          isWeekDone: ofTheWeek !== undefined && recordOf(ofTheWeek).record !== undefined,
+        })
+      : undefined;
+  const [order, setOrder] = useState<HomePart[]>();
+  const [isRead, setRead] = useState(false);
+  if (isRead && !isShown) setRead(false);
+  // What was kept from last time is there first. Once one goes down the page, nothing moves until one leaves it, or pulls it.
+  if (wanted && (!order || !isRead) && wanted.join() !== order?.join()) setOrder(wanted);
+  const refresh = async () => {
+    await client.refetchQueries({ type: "active" });
+    setRead(false);
+  };
   return (
-    <Page onRefresh={refresh} end={playlists && TheEnd}>
-      {hasRings && <Rings me={me} begun={begun.slice(0, MAX_RINGS)} waiting={waiting.slice(0, MAX_RINGS)} coming={coming} mixed={mixed} />}
+    <Page onRefresh={refresh} onMoved={() => setRead(true)} end={playlists && TheEnd}>
+      {hasRings && <Rings begun={begun.slice(0, MAX_RINGS)} waiting={waiting.slice(0, MAX_RINGS)} coming={coming} mixed={mixed} />}
       <View style={hasRings ? styles.afterRings : styles.first}>
+        {news && <News news={news} onOpen={opened} />}
         {isNew && duel}
         {final && <FinalDoor final={final} />}
-        {me && <Answered news={news} me={me} />}
         <Weekly album={album} mine={ofTheWeek} />
       </View>
       {playlists?.length === 0 && (
@@ -106,17 +150,9 @@ export function Home() {
         </Part>
       )}
       {!isNew && duel}
-      <Mixes mixes={mixes} />
-      {split && splitOn && <Split duel={split} playlist={splitOn} />}
-      {playlists && knowsAway && (
-        <>
-          {song && <Loves song={song} onPutAway={() => dismiss(song.kind, song.deezer_id)} />}
-          <FromFriends lately={fromFriends} onPutAway={({ kind, deezer_id }) => dismiss(kind, deezer_id)} />
-          <MightLike picks={liked} onPutAway={({ album_id }) => dismiss("album", album_id)} />
-          <MoreFrom artist={more?.artist} albums={ofArtist} onPutAway={(id) => dismiss("album", id)} />
-        </>
-      )}
-      {clearest && <Clearest {...clearest} />}
+      {order?.map((part) => (
+        <Fragment key={part}>{parts[part]}</Fragment>
+      ))}
     </Page>
   );
 }

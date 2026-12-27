@@ -1,0 +1,48 @@
+import { sayNews, type HomeNews } from "@choosy/shared/home-news";
+import { useRouter } from "expo-router";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Cover } from "@/design/cover";
+import { Faces } from "@/design/face";
+import { Icon } from "@/design/icon";
+import { colors, SIDE } from "@/design/theme";
+import { Words } from "@/design/words";
+import { useAnswer } from "@/invite/asked";
+
+/** Someone waits for me, in one line: the only one, above the rest. */
+export function News({ news, onOpen }: { news: HomeNews; onOpen: () => void }) {
+  const router = useRouter();
+  const ask = useAnswer(news.kind === "ask" ? news.latest : undefined);
+  const { title, detail } = sayNews(news);
+  const open = () => {
+    onOpen();
+    if (news.kind === "answer") {
+      const { token, people } = news.latest;
+      if (people[0]) router.push({ pathname: "/reveal/[token]", params: { token, person: people[0].user_id } });
+    } else if (news.kind === "request") {
+      const [person, ...others] = news.people;
+      router.push(others.length > 0 || !person ? "/requests" : { pathname: "/person/[code]", params: { code: person.code } });
+    } else if (news.count > 1) router.push("/asks");
+    else ask?.answer();
+  };
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${detail}`} onPress={open} style={({ pressed }) => [styles.line, pressed && styles.pressed]}>
+      <Faces people={news.people.slice(0, 3)} size={44} />
+      <View style={styles.words}>
+        <Words kind="strong" numberOfLines={1}>
+          {title}
+        </Words>
+        <Words kind="small" quiet numberOfLines={1}>
+          {detail}
+        </Words>
+      </View>
+      {news.picture && <Cover url={news.picture} size={44} />}
+      <Icon name="next" size={20} color={colors.quiet} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  line: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 22, paddingVertical: 8, paddingHorizontal: SIDE },
+  pressed: { backgroundColor: colors.card },
+  words: { flex: 1, minWidth: 0 },
+});

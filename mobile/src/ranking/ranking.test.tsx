@@ -11,6 +11,7 @@ import Song from "@/app/ranking/[id]/song";
 import WhoseRanking from "@/app/ranking/whose";
 import { whoseListed } from "@/ranking/whose-list";
 
+jest.mock("@/people/tint", () => ({ useTint: () => "#123456", useColours: () => ["#123456"] }));
 jest.mock("@/design/menu", () => ({ Menu: require("@/test/no-native").OpenMenu }));
 jest.mock("@/records/record", () => ({ Record: () => null }));
 jest.mock("@/ranking/over-time", () => ({ FIVE: [], OverTime: () => null }));

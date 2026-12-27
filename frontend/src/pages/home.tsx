@@ -6,19 +6,23 @@ import { Clearest } from "@/components/clearest";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { HomeLead, LeadSkeleton } from "@/components/home-lead";
 import { FromFriends, KeepRanking } from "@/components/home-shelves";
-import { NewAnswers } from "@/components/new-answers";
+import { News } from "@/components/home-news";
 import { NewSkins } from "@/components/new-skins";
 import { SHELF_ITEM } from "@/components/shelf";
 import type { FriendActivity, Playlist, Suggestions } from "@choosy/shared/api";
 import { doses } from "@choosy/shared/doses";
 import { useEyesWon } from "@/lib/eyes-won";
-import { homeRows, type HomeRow } from "@/lib/home-rows";
 import { orReload } from "@/lib/load-app";
 import { useDismiss } from "@/lib/put-away";
+import { useHomeMemory, wasHeard } from "@choosy/shared/home-memory";
+import { useHomeNews } from "@choosy/shared/home-news";
+import { homeOrder, idleDaysOf, type HomePart } from "@choosy/shared/home-order";
 import { songToShow } from "@choosy/shared/home-today";
 import { t } from "@choosy/shared/i18n";
 import { nextUp } from "@choosy/shared/next-up";
-import { homeTodayQuery, playlistsQuery, toRankQuery, useFriendActivity, useInviteNews } from "@choosy/shared/queries";
+import { recordOf } from "@choosy/shared/ranking";
+import { albumOfTheWeek } from "@choosy/shared/weekly-album";
+import { homeTodayQuery, playlistsQuery, toRankQuery, useFriendActivity, useMe } from "@choosy/shared/queries";
 
 // With its long list of albums, only for those who have none. Imported from here, it shares the code already loaded.
 const FirstAlbums = lazy(async () => ({ default: (await orReload(import("@/components/first-albums"))).FirstAlbums }));
@@ -30,6 +34,8 @@ const MoreFromArtist = lazy(async () => ({ default: (await orReload(import("@/co
 
 const Split = lazy(async () => ({ default: (await orReload(import("@/components/home-today"))).Split }));
 const Loves = lazy(async () => ({ default: (await orReload(import("@/components/home-today"))).Loves }));
+const DaySong = lazy(async () => ({ default: (await orReload(import("@/components/home-today"))).DaySong }));
+const LivingGroup = lazy(async () => ({ default: (await orReload(import("@/components/home-today"))).LivingGroup }));
 
 /** What to do now, in few covers. Everything one has is in `MusicPage`. */
 export function HomePage() {
@@ -71,7 +77,9 @@ export function HomePage() {
 
 function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Suggestions }) {
   const { openImport } = useShell();
-  const news = useInviteNews();
+  const { data: me } = useMe();
+  const { news, opened } = useHomeNews(true);
+  const memory = useHomeMemory(me?.user_id ?? 0);
   const activity = useFriendActivity();
   const { data: today, isPending: isChoosing } = useQuery(homeTodayQuery());
   const { isAway, isKnown, dismiss } = useDismiss();
@@ -87,26 +95,50 @@ function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Sugge
   const single = playlists.filter((p) => p.nb_tracks >= 2).length === 1 ? (next.started[0] ?? next.untouched[0]) : undefined;
   const started = next.started.filter((p) => p !== single);
   const untouched = next.untouched.filter((p) => p !== single);
-  const rows: Record<HomeRow, () => ReactNode> = {
-    keep: () => <KeepRanking started={started} playlists={playlists} />,
+  const hasPlayed = playlists.some((p) => p.nb_comparisons > 0);
+  const parts: Record<HomePart, () => ReactNode> = {
+    split: () => split && splitOn && <Split duel={split} playlist={splitOn} />,
+    loves: () => song && <Loves song={song} onPutAway={() => dismiss(song.kind, song.deezer_id)} />,
+    day: () => today?.day_song && <DaySong song={today.day_song} />,
+    group: () => today?.group && <LivingGroup group={today.group} />,
     friends: () => <FromFriends friends={friends ?? []} playlists={playlists} onPutAway={({ kind, deezer_id }) => dismiss(kind, deezer_id)} />,
-    new: () => <SomethingNew playlists={playlists} untouched={untouched} found={toRank.albums} friends={friends ?? []} onImport={() => openImport()} />,
+    like: () => <SomethingNew playlists={playlists} untouched={untouched} found={toRank.albums} friends={friends ?? []} onImport={() => openImport()} />,
     artist: () => <MoreFromArtist playlists={playlists} />,
+    clearest: () => <Clearest />,
+    // The mix is at the top of the page.
+    mixes: () => null,
   };
+  const ofTheWeek = playlists.find((p) => p.kind === "album" && p.deezer_id === albumOfTheWeek().id && p.role !== "viewer");
+  // Once it is read, nothing moves: back here is another visit.
+  const [order, setOrder] = useState<HomePart[]>();
+  if (!order && friends) {
+    setOrder(
+      homeOrder({
+        split: split && splitOn ? { isVoted: split.chosen !== null } : undefined,
+        loves: song ? { isHeard: wasHeard(memory, song.track.track_id) } : undefined,
+        day: today?.day_song ? { isHeard: wasHeard(memory, today.day_song.track.track_id) } : undefined,
+        group: today?.group ?? undefined,
+        friends: friends.length > 0 ? { nb: friends.length } : undefined,
+        artist: hasPlayed ? {} : undefined,
+        like: {},
+        clearest: hasPlayed ? {} : undefined,
+        idleDays: idleDaysOf(playlists),
+        isWeekDone: ofTheWeek !== undefined && recordOf(ofTheWeek).record !== undefined,
+      }),
+    );
+  }
+  // What is under way comes first, unless it all just had its dose: then something else does.
+  const isAllResting = started.every((p) => doses.isResting(p.playlist_id));
+  const keep = started.length > 0 && <KeepRanking started={started} playlists={playlists} />;
   return (
     <div className="pt-4 lg:pt-0">
       {/* One piece of news at a time, the friends first: the others wait. */}
-      <div className="mb-4 empty:hidden">{news.length > 0 ? <NewAnswers latest={news[0]!} /> : <NewSkins />}</div>
+      <div className="mb-4 empty:hidden">{news ? <News news={news} onOpen={opened} /> : <NewSkins />}</div>
       <HomeLead started={started} playlists={playlists} single={single} friends={activity} />
+      {!isAllResting && keep}
       {/* What follows depends on what friends did: it comes together rather than moves. */}
-      {friends && (
-        <Suspense>
-          {split && splitOn && <Split duel={split} playlist={splitOn} />}
-          {song && <Loves song={song} onPutAway={() => dismiss(song.kind, song.deezer_id)} />}
-        </Suspense>
-      )}
-      {friends && homeRows(started, friends, doses.isResting).map((row) => <Suspense key={row}>{rows[row]()}</Suspense>)}
-      {friends && playlists.some((p) => p.nb_comparisons > 0) && <Clearest />}
+      {order?.map((part) => <Suspense key={part}>{parts[part]()}</Suspense>)}
+      {order && isAllResting && keep}
     </div>
   );
 }

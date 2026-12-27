@@ -23,7 +23,7 @@ export interface Version {
   of: string;
   /** Above the songs. */
   title: string;
-  /** Whose faces: none for everyone. */
+  /** Whose faces: none for everyone. Of my friends, without me: up to four, whose colours show. */
   people: Person[];
   /** One line about it. Undefined: its songs say it. */
   told?: string;
@@ -173,7 +173,7 @@ export function useVersions(music: Pick<Playlist, "kind" | "deezer_id"> | undefi
         of: t(counts ? "all of us" : "my friends"),
         // Who is counted is always said: it differs with who looks.
         title: allOf(circle.map((p) => p.username), counts ? t("me") : undefined),
-        people: counts ? [circle[0]!, me] : circle.slice(0, 2),
+        people: circle.slice(0, 4),
         told: t("{duels} together", { duels: plural(Math.round(together!.tracks.reduce((sum, row) => sum + row.matches_played, 0) / 2), "duel") }),
         source: { from: "together", kind: music.kind, deezerId: album },
       });

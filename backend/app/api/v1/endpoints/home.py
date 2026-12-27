@@ -13,5 +13,5 @@ router = APIRouter()
 
 @router.get("/today", response_model=HomeToday, dependencies=[Depends(limited(HOME))])
 def get_today(db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)) -> HomeToday:
-    """The duel and the song of the day, the same until the next one. Deezer is not asked."""
+    """What is chosen once a day, the same until the next one, and a group in which people play. Deezer is not asked."""
     return HomeService().today(db, viewer=current_user)

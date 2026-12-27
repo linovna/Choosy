@@ -1,4 +1,4 @@
-import { Button, Divider, Host, Image, Menu as SystemMenu, Rectangle, Text } from "@expo/ui/swift-ui";
+import { Button, Divider, Host, Image, Menu as SystemMenu, Rectangle, Text, Toggle } from "@expo/ui/swift-ui";
 import { accessibilityLabel, contentShape, disabled, foregroundStyle, shapes } from "@expo/ui/swift-ui/modifiers";
 import { Fragment, useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
@@ -7,7 +7,9 @@ export interface Choice {
   title: string;
   /** What it does, under it. */
   detail?: string;
-  /** An SF Symbol. A check on the one that is set. */
+  /** One of several ways, set or not: the system draws its check, and keeps the others in line with it. */
+  isOn?: boolean;
+  /** An SF Symbol. */
   symbol?: ComponentProps<typeof Button>["systemImage"];
   isDangerous?: boolean;
   isOff?: boolean;
@@ -39,18 +41,27 @@ export function Menu({ label, choices, children }: { label: string; choices: Cho
             // Nothing to see: only its place counts.
             label={<Rectangle modifiers={[foregroundStyle("transparent"), contentShape(shapes.rectangle())]} />}
           >
-            {choices.map(({ title, detail, symbol, isDangerous = false, isOff = false, isApart = false, onPress }) => (
-              <Fragment key={title}>
-              {isApart && <Divider />}
-              <Button role={isDangerous ? "destructive" : "default"} modifiers={[disabled(isOff)]} onPress={onPress}>
-                {[
-                  <Text key="title">{title}</Text>,
-                  ...(detail ? [<Text key="detail">{detail}</Text>] : []),
-                  ...(symbol ? [<Image key="symbol" systemName={symbol} />] : []),
-                ]}
-              </Button>
-              </Fragment>
-            ))}
+            {choices.map(({ title, detail, symbol, isOn, isDangerous = false, isOff = false, isApart = false, onPress }) => {
+              const inside = [
+                <Text key="title">{title}</Text>,
+                ...(detail ? [<Text key="detail">{detail}</Text>] : []),
+                ...(symbol ? [<Image key="symbol" systemName={symbol} />] : []),
+              ];
+              return (
+                <Fragment key={title}>
+                  {isApart && <Divider />}
+                  {isOn === undefined ? (
+                    <Button role={isDangerous ? "destructive" : "default"} modifiers={[disabled(isOff)]} onPress={onPress}>
+                      {inside}
+                    </Button>
+                  ) : (
+                    <Toggle isOn={isOn} modifiers={[disabled(isOff)]} onIsOnChange={onPress}>
+                      {inside}
+                    </Toggle>
+                  )}
+                </Fragment>
+              );
+            })}
           </SystemMenu>
         </Host>
       )}

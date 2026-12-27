@@ -8,15 +8,20 @@ import { recordOf } from "@choosy/shared/ranking";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
+import type { ReactNode } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Button } from "@/design/button";
+import { Cover } from "@/design/cover";
 import { Faces } from "@/design/face";
 import { Fade } from "@/design/fade";
+import { Icon } from "@/design/icon";
 import { Part, TILE_CORNER } from "@/design/part";
 import { Bar } from "@/design/progress";
-import { colors } from "@/design/theme";
+import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { useAdd } from "@/music/bring";
+
+const b = (words: ReactNode) => <Words kind="small" style={styles.bold}>{words}</Words>;
 
 /** The rendezvous: one album, the same for everyone. Once mine is ranked, what everyone thinks. */
 export function Weekly({ album, mine }: { album: FirstAlbum; mine: Playlist | undefined }) {
@@ -37,6 +42,32 @@ export function Weekly({ album, mine }: { album: FirstAlbum; mine: Playlist | un
   const cover = coverUrl(album, 1000);
   const see = () => router.push({ pathname: "/album/[id]", params: { id: album.id, title: album.title, artist: album.artist, cover } });
   const [first, ...others] = friends;
+  // Nothing is left to do there: one line keeps the rendezvous.
+  if (isRanked) {
+    return (
+      <Part title={t("Album of the week")} note={t("Until Sunday")}>
+        <Pressable accessibilityRole="button" accessibilityHint={t("What everyone thinks")} onPress={see} style={({ pressed }) => [styles.done, pressed && styles.dim]}>
+          <Cover url={cover} size={76} corner={6} />
+          <View style={styles.grows}>
+            <Words kind="strong" numberOfLines={1}>
+              {album.title}
+            </Words>
+            {favourite && (
+              <Words kind="small" quiet numberOfLines={1}>
+                {t("Your favourite: <b>{title}</b>", { title: favourite, b })}
+              </Words>
+            )}
+            {theirs && (
+              <Words kind="small" quiet numberOfLines={1}>
+                {t("Everyone’s: <b>{title}</b>", { title: theirs, b })}
+              </Words>
+            )}
+          </View>
+          <Icon name="next" size={20} color={colors.quiet} />
+        </Pressable>
+      </Part>
+    );
+  }
   return (
     <Part title={t("Album of the week")} note={t("Until Sunday")}>
       <Pressable
@@ -52,13 +83,7 @@ export function Weekly({ album, mine }: { album: FirstAlbum; mine: Playlist | un
             {album.title}
           </Words>
           <Words style={styles.artist}>{album.artist}</Words>
-          {isRanked && favourite && (
-            <View style={styles.both}>
-              <Favourite whose={t("Your favourite")} title={favourite} />
-              {theirs && <Favourite whose={t("Everyone’s")} title={theirs} />}
-            </View>
-          )}
-          {!isRanked && first && (
+          {first && (
             <View style={styles.they}>
               <Faces people={friends.slice(0, 3)} size={30} around="#17141d" />
               <Words kind="small" style={styles.grows}>
@@ -66,33 +91,16 @@ export function Weekly({ album, mine }: { album: FirstAlbum; mine: Playlist | un
               </Words>
             </View>
           )}
-          {!isRanked && mine && mine.nb_comparisons > 0 && <Bar record={undefined} done={Math.max(0.03, progress)} />}
-          {isRanked ? (
-            <Button title={t("What everyone thinks")} kind="calm" onPress={see} />
-          ) : (
-            <Button
-              title={mine && mine.nb_comparisons > 0 ? t("Keep ranking") : t("Rank it")}
-              kind="white"
-              isBusy={add.isPending}
-              onPress={() => (mine ? toDuel(mine) : add.mutate({ kind: "album", id: album.id, title: album.title }))}
-            />
-          )}
+          {mine && mine.nb_comparisons > 0 && <Bar record={undefined} done={Math.max(0.03, progress)} />}
+          <Button
+            title={mine && mine.nb_comparisons > 0 ? t("Keep ranking") : t("Rank it")}
+            kind="white"
+            isBusy={add.isPending}
+            onPress={() => (mine ? toDuel(mine) : add.mutate({ kind: "album", id: album.id, title: album.title }))}
+          />
         </View>
       </Pressable>
     </Part>
-  );
-}
-
-function Favourite({ whose, title }: { whose: string; title: string }) {
-  return (
-    <View style={styles.grows}>
-      <Words kind="small" quiet>
-        {whose}
-      </Words>
-      <Words kind="strong" numberOfLines={2}>
-        {title}
-      </Words>
-    </View>
   );
 }
 
@@ -103,7 +111,9 @@ const styles = StyleSheet.create({
   shade: { opacity: 0.88 },
   title: { fontSize: 32, lineHeight: 35, letterSpacing: -0.8 },
   artist: { marginTop: -10 },
-  both: { flexDirection: "row", gap: 12 },
   they: { flexDirection: "row", alignItems: "center", gap: 10 },
-  grows: { flex: 1 },
+  grows: { flex: 1, minWidth: 0 },
+  done: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 8, paddingHorizontal: SIDE },
+  dim: { backgroundColor: colors.card },
+  bold: { fontWeight: "600", color: colors.text },
 });

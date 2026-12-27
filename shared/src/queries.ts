@@ -1,6 +1,7 @@
 import { keepPreviousData, QueryClient, queryOptions, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useMemo, useSyncExternalStore } from "react";
 import { api, ApiError, session, type DeezerKind, type GroupPage, type AdminDays, type AdminFigureName, type Comparison, type Friends, type HiddenProfile, type InviteAsks, type Playlist, type Profile, type ProfilePlaylist, type PutAway, type RankedTrack, type User } from "./api";
+import { idsOf, isTired, useHomeMemory } from "./home-memory";
 import type { IsAway } from "./friends";
 
 /**
@@ -138,16 +139,17 @@ export function useAsks() {
   return useQuery({ ...asksQuery, enabled: me !== undefined && !me.is_guest }).data;
 }
 
-/** How much waits for me: the people who answered my links, then friend requests and albums that friends ask me to rank. Undefined until it is known. */
+/** How much waits for me: the people who answered my links, until the home page no longer says it, then friend requests and albums that friends ask me to rank. Undefined until it is known. */
 export function useWaiting(): { answers: number; people: number } | undefined {
   const { data: me } = useMe();
   const isKnown = me !== undefined && !me.is_guest;
   const { data: news } = useQuery({ ...inviteNewsQuery, enabled: isKnown });
   const { data: friends } = useQuery({ ...friendsQuery, enabled: isKnown });
   const asks = useAsks();
+  const { looks } = useHomeMemory(me?.user_id ?? 0);
   if (me?.is_guest) return { answers: 0, people: 0 };
   if (!me || !news || !friends || !asks) return undefined;
-  return { answers: news.reduce((sum, { people }) => sum + people.length, 0), people: friends.received.length + asks.received.length };
+  return { answers: isTired(looks.answer, idsOf(news)) ? 0 : news.reduce((sum, { people }) => sum + people.length, 0), people: friends.received.length + asks.received.length };
 }
 
 /** Each change answers with the new lists. */

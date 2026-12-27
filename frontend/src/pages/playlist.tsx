@@ -65,6 +65,9 @@ export function PlaylistPage() {
   );
 }
 
+/** Up to so many songs, one finds a title faster by looking. */
+const SEARCHED_FROM = 25;
+
 /** The ranking, and the other ways to look at it. */
 function Views({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[] | undefined }) {
   const { playlist_id: id, deezer_id: deezerId, kind, role, nb_comparisons } = playlist;
@@ -114,7 +117,7 @@ function Views({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[]
             )}
           </Tabs>
         )}
-        {(shown === "ranking" || (shown === "friends" && !way)) && (
+        {(playlist.nb_tracks > SEARCHED_FROM || search !== "") && (shown === "ranking" || (shown === "friends" && !way)) && (
           <SearchField
             label={searchIn}
             placeholder={searchIn}

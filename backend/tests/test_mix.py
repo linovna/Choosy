@@ -100,7 +100,7 @@ def test_each_kind_keeps_to_its_rankings():
     sources = [
         *(started(i, nb_rounds=20, progress=1.0) for i in (1, 2)),
         *(started(i, 0.9) for i in (3, 4)),
-        *(started(i, 0.1, idle_days=40.0) for i in (5, 6)),
+        *(started(i, 0.1, nb_tracks=40, idle_days=40.0) for i in (5, 6)),
         *(new(i) for i in (7, 8)),
     ]
     assert available_kinds(sources) == ["classic", "records", "forgotten", "new"]
@@ -112,9 +112,15 @@ def test_each_kind_keeps_to_its_rankings():
 
 
 def test_a_mix_of_records_goes_on_with_the_next_ones_once_they_are_won():
-    sources = [started(1, 0.95), *(started(i, i / 10) for i in range(2, 5)), started(5, 1.0, nb_rounds=20)]
+    far = [started(i, i / 10, nb_tracks=40) for i in range(2, 5)]
+    sources = [started(1, 0.95), *far, started(5, 1.0, nb_rounds=20)]
     assert "records" not in available_kinds(sources)
     assert set(run(sources, "records")) == {1, 2, 3, 4}
+
+
+def test_a_record_that_one_mix_may_win_is_close():
+    assert ids([started(i, 0.5) for i in (1, 2)], "records") == [1, 2]
+    assert ids([started(i, 0.5, nb_tracks=100) for i in (1, 2)], "records") == []
 
 
 def test_what_is_new_depends_on_the_size_of_the_ranking():

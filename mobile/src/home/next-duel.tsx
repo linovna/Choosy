@@ -5,21 +5,25 @@ import { duelsToNext } from "@choosy/shared/next-up";
 import { recordOf } from "@choosy/shared/ranking";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Cover } from "@/design/cover";
-import { Part, Tile } from "@/design/part";
-import { Words } from "@/design/words";
+import { Icon } from "@/design/icon";
+import { Part } from "@/design/part";
+import { Ring } from "@/design/progress";
+import { Row } from "@/design/row";
+import { colors } from "@/design/theme";
 import { useSound } from "@/device/player";
 import { useAnswers } from "@/duel/answers";
 import { Deck } from "@/duel/deck";
 import { lineOf } from "@/duel/lines";
 import { cornerOf } from "@/duel/picture";
 import { useIsShown } from "@/pages/pager";
-import { RingedRecord } from "@/records/badge";
 
-const SIZE = 212;
+const AROUND = 16;
+/** Wider than it is high: the page goes on under it. */
+const SHAPE = 0.66;
 
-/** The same card, in small. The first answer counts, and the rest goes on over the whole screen, with the duels that are ready here. */
+/** The same card, lower, and nothing around it. The first answer counts, and the rest goes on over the whole screen, with the duels that are ready here. */
 export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /** Nothing is begun yet. */ isFirst?: boolean }) {
   const router = useRouter();
   const id = playlist.playlist_id;
@@ -27,6 +31,8 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
   const { duel, outcome, answers, error, isPaused } = useLine(line);
   const { knows, choose } = useAnswers(line);
   const isShown = useIsShown();
+  const width = Math.min(useWindowDimensions().width, 480) - 2 * AROUND;
+  const height = Math.round(width * SHAPE);
   useSound(isShown);
   useEffect(() => (isShown ? line.open() : undefined), [isShown, line]);
 
@@ -38,39 +44,37 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
     if (isAnswered) router.push({ pathname: "/duel/[id]", params: { id } });
   }, [isAnswered, router, id]);
 
-  const { next } = recordOf(playlist);
+  const { record, next, progress } = recordOf(playlist);
   if (error && !duel) return null;
   return (
     <Part title={playlist.nb_comparisons === 0 && isFirst ? t("Your first duel") : t("Your next duel")}>
-      <Tile url={playlist.picture_med} style={styles.tile}>
-        <View style={styles.deck}>
-          {duel && !isPaused ? (
-            <Deck isAlone size={SIZE} line={line} hasArtists={playlist.kind !== "album"} isHint={!knows} onChoose={choose} />
-          ) : (
-            <Cover url={playlist.picture_big} size={SIZE} corner={cornerOf(SIZE)} />
-          )}
-        </View>
-        <Pressable accessibilityRole="button" accessibilityHint={t("Opens its duels")} onPress={() => router.push({ pathname: "/duel/[id]", params: { id } })} style={styles.beside}>
-          <Words kind="strong" numberOfLines={4} maxFontSizeMultiplier={1.2}>
-            {playlist.title}
-          </Words>
-          <View style={styles.record}>
-            <RingedRecord playlist={playlist} size={54} />
-            {next && (
-              <Words kind="small" quiet maxFontSizeMultiplier={1.2}>
-                {duelsToNext(playlist)}
-              </Words>
-            )}
+      <View style={[styles.deck, { width, height }]}>
+        {duel && !isPaused ? (
+          <Deck isAlone size={width} height={height} line={line} hasArtists={playlist.kind !== "album"} isHint={!knows} onChoose={choose} />
+        ) : (
+          <View style={[styles.waits, { borderRadius: cornerOf(height) }]}>
+            <Cover url={playlist.picture_big} size={width} corner={0} />
           </View>
-        </Pressable>
-      </Tile>
+        )}
+      </View>
+      <View accessibilityHint={t("Opens its duels")}>
+        <Row
+          before={
+            <Ring record={record} done={Math.max(0.03, progress)} size={46} thickness={3.5}>
+              <Cover url={playlist.picture_med} size={34} corner={17} />
+            </Ring>
+          }
+          title={playlist.title}
+          detail={next && duelsToNext(playlist)}
+          after={<Icon name="next" size={20} color={colors.quiet} />}
+          onPress={() => router.push({ pathname: "/duel/[id]", params: { id } })}
+        />
+      </View>
     </Part>
   );
 }
 
 const styles = StyleSheet.create({
-  tile: { flexDirection: "row", alignItems: "center", gap: 16, padding: 12 },
-  deck: { width: SIZE, height: SIZE },
-  beside: { flex: 1, minWidth: 0, minHeight: SIZE, justifyContent: "space-between", gap: 12, paddingVertical: 8, paddingRight: 4 },
-  record: { gap: 8 },
+  deck: { alignSelf: "center", marginBottom: 6 },
+  waits: { flex: 1, justifyContent: "center", overflow: "hidden" },
 });

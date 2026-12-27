@@ -1,5 +1,7 @@
 import type { LovedSong } from "@choosy/shared/api";
+import { heardNow } from "@choosy/shared/home-memory";
 import { t } from "@choosy/shared/i18n";
+import { useMe } from "@choosy/shared/queries";
 import { useRouter, type Href } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { LittleButton } from "@/design/button";
@@ -21,6 +23,7 @@ const PLAY = 56;
 /** The favourite song of a friend, in music that I do not have: it is heard here. */
 export function Loves({ song, onPutAway }: { song: LovedSong; onPutAway: () => void }) {
   const router = useRouter();
+  const { data: me } = useMe();
   const { friend, track, kind, deezer_id, title, playlist_id } = song;
   useSound(useIsShown());
   const { status, progress } = usePreview(track.track_id);
@@ -29,6 +32,7 @@ export function Loves({ song, onPutAway }: { song: LovedSong; onPutAway: () => v
     kind === "album" ? { pathname: "/album/[id]", params: { id: deezer_id, title, artist: track.artist, cover: track.cover_url ?? undefined } } : { pathname: "/ranking/[id]", params: { id: playlist_id } };
   const listen = () => {
     feel.touch();
+    if (me) heardNow(me.user_id, track.track_id);
     player.toggle(track.track_id, track.preview_url);
   };
   return (

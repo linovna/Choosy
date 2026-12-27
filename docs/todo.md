@@ -36,6 +36,9 @@ Deux idées de Lino, à cadrer :
 
 ## Interactions à ajouter
 
+- **Une story avec un lien déjà posé**, comme celles de Spotify. Instagram réserve ce lien à ses partenaires : pour toute autre app, il faut coller le lien dans l'autocollant « Lien ».
+  Ce que l'app peut faire : ouvrir directement l'éditeur de story d'Instagram avec l'image, le lien déjà copié. Il faut une app déclarée chez Meta (son numéro est obligatoire) et un module natif, donc un
+  build. Snapchat accepte un lien joint (Creative Kit), après une inscription et leur accord.
 - **Duel sur téléphone, choisir ce que l'on écoute** : poser le doigt et le décaler à peine vers la droite lance l'extrait de
   droite, à peine vers la gauche celui de gauche. L'extrait reste tant que le doigt est maintenu de ce côté, et change
   dès qu'il passe de l'autre. Ce petit décalage ne vote pas : seul un swipe plus franc choisit le titre.

@@ -95,7 +95,7 @@ class AlbumService:
         if not album or db.scalar(known.limit(1)) is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nobody has ranked this album yet")
 
-        common = self._common(db, album)
+        common = self.common(db, album)
         # The sort keeps the order of the album between equal scores.
         tracks = sorted(album.tracks, key=lambda t: -common[t.track_id].score if t.track_id in common else 1)
         places = {t.track_id: i for i, t in enumerate(album.tracks, start=1)}
@@ -119,7 +119,8 @@ class AlbumService:
             ],
         )
 
-    def _common(self, db: Session, album: Album) -> dict[int, CommonTrack]:
+    def common(self, db: Session, album: Album) -> dict[int, CommonTrack]:
+        """What everyone thinks of its tracks, those that too few people ranked left out."""
         if album.nb_people <= COMPUTED_FOR_EACH_VISIT:
             return self._compute(db, album.album_id)
         saved = db.get(SavedRanking, album.album_id)

@@ -25,7 +25,7 @@ import { Menu } from "@/design/menu";
 import { say } from "@/design/message";
 import { Pair } from "@/design/pair";
 import { Part, Pill, Tile } from "@/design/part";
-import { Planet } from "@/design/planet";
+import { FriendsSign, Planet } from "@/design/planet";
 import { Bar, Ring } from "@/design/progress";
 import { Cross, Round } from "@/design/round";
 import { Row } from "@/design/row";
@@ -42,6 +42,7 @@ import { feel } from "@/device/feel";
 import { GroupRow } from "@/groups/group-row";
 import { Eyes, type EyesHandle } from "@/mascot/eyes";
 import { GLAD, Looking, LOOKS, LOWER, PULLED } from "@/mascot/looking";
+import { useColours } from "@/people/tint";
 import { Perched } from "@/mascot/perched";
 import { Entry } from "@/music/entry";
 import { Over } from "@/pages/over";
@@ -66,6 +67,7 @@ export default function Pieces() {
   const [text, setText] = useState("");
   const eyes = useRef<EyesHandle>(null);
   const room = useSharedValue(300);
+  const colours = useColours(PEOPLE);
   const versions = useVersions(playlists[0], playlists[0]);
   const { data: tracks = [] } = useQuery({ ...tracksQuery(playlists[0]?.playlist_id ?? 0), enabled: playlists.length > 0 });
   return (
@@ -98,6 +100,7 @@ export default function Pieces() {
         ))}
         <Faces people={PEOPLE.slice(0, 3)} size={32} />
         <Circle people={PEOPLE} size={44} />
+        <FriendsSign colours={colours} size={44} />
         <Planet size={44} />
       </View>
       <View style={styles.across}>
@@ -156,8 +159,8 @@ export default function Pieces() {
         <Menu
           label="Order"
           choices={[
-            { title: "Last played", symbol: "checkmark", onPress: () => say("Last played") },
-            { title: "Title", onPress: () => say("Title") },
+            { title: "Last played", isOn: true, onPress: () => say("Last played") },
+            { title: "Title", isOn: false, onPress: () => say("Title") },
             { title: "Delete", symbol: "trash", isDangerous: true, onPress: () => say("Deleted") },
           ]}
         >

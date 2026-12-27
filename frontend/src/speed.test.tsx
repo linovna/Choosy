@@ -22,7 +22,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 function setup(path: string, { tracks = 3, over = {} as Partial<Playlist> } = {}) {
-  let current = playlist({ nb_comparisons: 6, ...over });
+  let current = playlist({ nb_comparisons: 6, nb_tracks: tracks, ...over });
   let rows = Array.from({ length: tracks }, (_, i) => row(i + 1));
   let gone = false;
   const missing = () => Response.json({ detail: "Playlist not found" }, { status: 404 });
@@ -39,7 +39,7 @@ function setup(path: string, { tracks = 3, over = {} as Partial<Playlist> } = {}
     },
     "DELETE /playlists/1/tracks/2": () => {
       rows = rows.filter((r) => r.track.track_id !== 2);
-      return (current = { ...current, nb_tracks: 2 });
+      return (current = { ...current, nb_tracks: rows.length });
     },
     "POST /playlists/1/sync": () => ({ playlist: current, added: [], returned: [], gone: [] }),
     "POST /playlists/import": () => ({ status: "imported", playlist: current, skipped: [], without_preview: [] }),

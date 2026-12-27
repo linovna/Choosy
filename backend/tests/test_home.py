@@ -1,16 +1,24 @@
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from itertools import count
 
 import pytest
-from conftest import code_of, deezer_track, sign_up
-from sqlalchemy import update
+from conftest import POSTGRES_URL, code_of, deezer_track, sign_up
+from sqlalchemy import event, select, update
+from test_albums import ALBUM
 from test_api import API, answer, guest, import_playlist, undo
+from test_groups import create, join
 from test_profiles import befriend, hide, rate, show_to
+from test_queries import assert_no_table_is_read_whole
+from test_social import my_id
+from test_together import LINK, TRACKS, rank
 
-from app.models import Album
+from app.models import Album, Comparison, DaySong, Track
 from app.services import home_service
+from app.services.common_ranking import CommonTrack
+from app.services.day_song_service import DaySongService, candidate_of
 from app.services.division_service import division_of_the_day, divisions
 from app.services.rating_service import TrackRating
+from app.services.together_service import places_won
 
 DAY = date(2026, 12, 27)
 
@@ -157,7 +165,7 @@ def test_a_ranking_that_i_may_not_see_tells_nothing(client, auth, friends, split
     else:
         me = client.get(f"{API}/users/me", headers=zoe).json()["user_id"]
         assert client.delete(f"{API}/friends/{me}", headers=auth).status_code < 300
-    assert home(client, auth) == {"duel": None, "song": None}
+    assert home(client, auth) == {"duel": None, "song": None, "day_song": None, "group": None}
 
 
 def test_an_answer_to_reveal_waits(client, auth, friends, split):
@@ -257,3 +265,303 @@ def test_the_closest_friends_first_then_another_each_day(client, auth, friends, 
     monkeypatch.setattr(home_service, "FRIENDS_IN_TURN", 1)
     monkeypatch.setattr(home_service, "today", lambda: DAY + timedelta(9))
     assert home(client, auth)["song"]["friend"]["username"] == "zoe"
+
+
+# --- the song of the day ---
+
+
+def test_the_first_song_of_an_album_then_the_next_ones():
+    common = {t: CommonTrack(TrackRating(1000 - 200 * t, 50), 1 - t / 10) for t in (1, 2, 3, 4)}
+
+    def found(shown, playable=(1, 2, 3, 4), nb_tracks=4):
+        return candidate_of(common, nb_tracks=nb_tracks, playable=playable, shown=shown)
+
+    assert (found({}).track_id, found({}).was_shown, found({}).is_clear) == (1, False, True)
+    assert not found({}, nb_tracks=5).is_clear, "the missing one may be a favourite"
+    assert found({1: DAY}).track_id == found({}, playable=(2, 3)).track_id == 2
+    again = found({1: DAY, 2: DAY - timedelta(1), 3: DAY})
+    assert (again.track_id, again.was_shown) == (2, True), "never the fourth"
+    assert found({}, playable=(4,)) is None
+    common[2] = CommonTrack(TrackRating(799, 50), 0.8)
+    assert not found({}).is_clear
+
+
+@pytest.fixture
+def ranked_by_all(client, album):
+    """An album that five strangers rank, best first."""
+    number = count()
+
+    def add(album_id: int, *first: int, people: int = 5) -> None:
+        for _ in range(people):
+            album(sign_up(client, f"q{next(number)}"), album_id, *first)
+
+    return add
+
+
+@pytest.fixture
+def on_day(monkeypatch):
+    return lambda n: monkeypatch.setattr(home_service, "today", lambda: DAY + timedelta(n))
+
+
+def by(session_factory, artist: str, album_id: int, *songs: int) -> None:
+    """The album is by this artist, and so are these songs, or all of them."""
+    ids = [album_id * 100 + i for i in songs or range(1, 7)]
+    with session_factory() as db:
+        db.get_one(Album, album_id).artist = artist
+        db.execute(update(Track).where(Track.track_id.in_(ids)).values(artist=artist))
+        db.commit()
+
+
+def test_the_same_song_for_everyone(client, auth, album, ranked_by_all):
+    ranked_by_all(1, 3, people=4)
+    assert home(client, auth)["day_song"] is None, "the taste of a few"
+    ranked_by_all(1, 3, people=1)
+    song = home(client, auth)["day_song"]
+    assert (song["track"]["track_id"], song["album_id"], song["title"]) == (103, 1, "Album 1")
+    assert {song[k] for k in ("friend", "friend_place", "my_place", "like_title", "like_place")} == {None}
+    # Another album that more people rank changes nothing until tomorrow.
+    ranked_by_all(2, 4, people=6)
+    assert home(client, auth)["day_song"] == home(client, guest(client))["day_song"] == song
+
+
+def test_two_first_visits_at_once_agree(client, auth, ranked_by_all, session_factory, monkeypatch):
+    ranked_by_all(1, 3)
+    choose = DaySongService._choose
+
+    def slowly(db, day):
+        with session_factory() as other:
+            other.add(DaySong(day=day, track_id=105, album_id=1))
+            other.commit()
+        return choose(db, day)
+
+    monkeypatch.setattr(DaySongService, "_choose", staticmethod(slowly))
+    assert home(client, auth)["day_song"]["track"]["track_id"] == 105
+
+
+def test_a_song_does_not_come_back_while_there_are_others(client, auth, ranked_by_all, on_day):
+    ranked_by_all(1, 1, 2, 3, people=6)
+    ranked_by_all(2, 1, 2, 3)
+    shown = []
+    for n in range(7):
+        on_day(n)
+        shown.append(home(client, auth)["day_song"]["track"]["track_id"])
+    assert shown == [101, 201, 102, 202, 103, 203, 101]
+
+
+def test_an_artist_rests(client, auth, ranked_by_all, session_factory, on_day):
+    for album_id, people, artist in ((1, 7, "Air"), (2, 6, "Air"), (3, 5, "Moby")):
+        ranked_by_all(album_id, 1, people=people)
+        by(session_factory, artist, album_id)
+    shown = []
+    for n in (0, 1, 2, 20):
+        on_day(n)
+        shown.append(home(client, auth)["day_song"]["album_id"])
+    assert shown == [1, 3, 2, 1], "on the third day, nobody else is left"
+
+
+def test_what_a_friend_and_i_think_of_it(client, auth, friends, album, ranked_by_all, session_factory):
+    ranked_by_all(1, 1)
+    album(auth, 2, 1, 2, 3)
+    album(friends["max"], 2, 6, 5, 4)
+    album(friends["zoe"], 2, 1, 2, 3)
+    album(friends["max"], 1, 1)
+    song = home(client, auth)["day_song"]
+    assert (song["friend"]["username"], song["friend_place"], song["my_place"]) == ("max", 1, None)
+    theirs = album(friends["zoe"], 1, 2, 3, 1)
+    song = home(client, auth)["day_song"]
+    assert (song["friend"]["username"], song["friend_place"]) == ("zoe", 3), "the closest taste"
+    mine = album(auth, 1, 4, 1)
+    assert home(client, auth)["day_song"]["my_place"] == 2
+    hide(client, friends["zoe"], theirs)
+    assert home(client, auth)["day_song"]["friend"]["username"] == "max"
+    # Too few duels to say anything.
+    rate(session_factory, mine, {100 + i: 800 for i in range(1, 7)}, matches=1)
+    assert home(client, auth)["day_song"]["my_place"] is None
+
+
+def test_an_answer_to_reveal_is_not_told_with_the_song(client, auth, friends, album, ranked_by_all):
+    ranked_by_all(1, 1)
+    mine, zoe = album(auth, 1, 2, 1), friends["zoe"]
+    album(zoe, 1, 1)
+    assert home(client, auth)["day_song"]["friend"]
+    link = client.post(f"{API}/playlists/{mine}/invites", json={"befriends": False}, headers=auth).json()["token"]
+    client.post(f"{API}/invites/{link}/start", headers=zoe)
+    assert client.get(f"{API}/invites/{link}/comparison", headers=zoe).status_code == 200
+    song = home(client, auth)["day_song"]
+    assert (song["friend"], song["friend_place"], song["my_place"]) == (None, None, 2)
+    who = {"person": my_id(client, zoe)}
+    assert client.get(f"{API}/invites/{link}/comparison", params=who, headers=auth).status_code == 200
+    assert home(client, auth)["day_song"]["friend"]["username"] == "zoe"
+
+
+def test_without_any_place_a_song_of_mine_by_its_artist(client, auth, friends, album, ranked_by_all, session_factory):
+    ranked_by_all(1, 1)
+    by(session_factory, "Air", 1)
+
+    def like() -> tuple:
+        song = home(client, auth)["day_song"]
+        return song["like_title"], song["like_place"]
+
+    album(auth, 2, 1, 2, 3, 4)
+    by(session_factory, "Air", 2, 4)
+    assert like() == (None, None), "only my fourth"
+    by(session_factory, "Air", 2, 2, 3)
+    assert like() == ("Track 202", 2)
+    with session_factory() as db:
+        db.execute(update(Track).where(Track.track_id == 202).values(title="Track 101 (Live)"))
+        db.commit()
+    assert like() == ("Track 203", 3), "not the song itself"
+    album(friends["max"], 1, 1)
+    assert home(client, auth)["day_song"]["friend_place"] == 1
+    assert like() == (None, None)
+
+
+# --- the group ---
+
+
+def test_the_places_won():
+    songs = [Track(track_id=i) for i in (1, 2, 3)]
+    order = [songs[2], songs[0], songs[1]]
+    before = [(who, a, b, 1) for who in (1, 2) for a, b in ((1, 2), (1, 3), (2, 3)) for _ in range(2)]
+    assert places_won(order, songs, before) == {3: 2, 1: -1, 2: -1}
+    assert places_won(order, songs, before[:6]) == {}, "one person was no group"
+    assert places_won(order, songs, before[:7]) == {}, "the second had hardly played"
+    without = [duel for duel in before * 3 if 3 not in duel[1:3]]
+    assert places_won(order, songs, without) == {1: -1, 2: 0}, "nothing for a new song"
+
+
+@pytest.fixture
+def played(session_factory):
+    """All the duels up to now were played this many days ago."""
+
+    def move(days: int, *playlist_ids: int) -> None:
+        with session_factory() as db:
+            theirs = Comparison.playlist_id.in_(playlist_ids or select(Comparison.playlist_id))
+            moment = datetime.now(UTC) - timedelta(days=days)
+            db.execute(update(Comparison).where(theirs).values(created_at=moment))
+            db.commit()
+
+    return move
+
+
+@pytest.fixture
+def flat(client, auth, deezer, monkeypatch):
+    """Lea, Max and Zoe, not friends, in one group."""
+    monkeypatch.setattr("app.services.rate_limit_service.RateLimitService.hit", lambda *_, **__: None)
+    deezer.tracks = [deezer_track(i) for i in TRACKS]
+    people = auth, sign_up(client, "max"), sign_up(client, "zoe")
+    code = create(client, auth)
+    for who in people[1:]:
+        join(client, who, code)
+    return *people, code
+
+
+def test_a_group_in_which_people_play(client, flat, played):
+    lea, max_, zoe, code = flat
+    played(1, rank(client, lea, [1, 2, 3, 4, 5, 6]))
+    assert home(client, lea)["group"] is None, "alone"
+    theirs = rank(client, max_, [1, 2, 3, 4, 5, 6])
+    group = home(client, lea)["group"]
+    assert (group["code"], group["name"], group["nb_people"]) == (code, "Les colocs", 3)
+    assert names(group["people"]) == ["lea", "max", "zoe"]
+    assert (group["music"]["kind"], group["music"]["title"]) == ("album", "Discovery")
+    assert [(t["track"]["track_id"], t["moved"]) for t in group["top"]] == [(1, 0), (2, 0), (3, 0)]
+    assert names(group["players"]) == ["max"]
+
+    # Someone who does not play sees those who do, the latest first.
+    assert names(home(client, zoe)["group"]["players"]) == ["max", "lea"]
+    # Only one of them played lately.
+    played(3)
+    played(8, theirs)
+    assert home(client, lea)["group"] is None and home(client, zoe)["group"] is None
+
+
+def test_the_places_won_in_a_week(client, flat, played):
+    lea, max_, _, _ = flat
+    for who in (lea, max_):
+        rank(client, who, [1, 2, 3, 4, 5, 6])
+    played(8)
+    for who in (lea, max_):
+        rank(client, who, [3, 1, 2, 4, 5, 6], rounds=6)
+    top = home(client, lea)["group"]["top"]
+    assert [(t["track"]["track_id"], t["moved"]) for t in top] == [(1, 0), (3, 1), (2, -1)]
+
+
+def test_the_music_that_someone_else_played_last(client, flat, played):
+    lea, max_, _, _ = flat
+    album = [rank(client, who, [1, 2, 3, 4, 5, 6]) for who in (lea, max_)]
+    playlist = [rank(client, who, [1, 2, 3, 4, 5, 6], ref=LINK) for who in (lea, max_)]
+    played(3, *playlist)
+    played(2, album[1])
+    assert home(client, lea)["group"]["music"]["kind"] == "album"
+    played(4, album[1])  # mine is the latest, which says nothing
+    group = home(client, lea)["group"]
+    assert (group["music"]["kind"], group["music"]["title"]) == ("playlist", "Road trip")
+
+
+def test_a_group_about_one_music_tells_nothing_else(client, flat):
+    lea, max_, zoe, code = flat
+    client.post(f"{API}/groups/{code}/leave", headers=zoe)
+    mine = import_playlist(client, lea, ref=LINK).json()["playlist"]["playlist_id"]
+    other = create(client, lea, "Road", playlist_id=mine)
+    join(client, zoe, other)
+    for who in (lea, zoe):
+        rank(client, who, [1, 2, 3, 4, 5, 6], ref=ALBUM)
+    assert home(client, lea)["group"] is None
+    for who in (lea, zoe):
+        rank(client, who, [1, 2, 3, 4, 5, 6], ref=LINK)
+    assert home(client, zoe)["group"]["code"] == other
+
+
+def test_what_is_hidden_or_blocked_does_not_play(client, flat):
+    lea, max_, zoe, code = flat
+    rank(client, lea, [1, 2, 3, 4, 5, 6])
+    theirs = rank(client, max_, [1, 2, 3, 4, 5, 6])
+    hide(client, max_, theirs)
+    assert home(client, lea)["group"] is None
+    hide(client, max_, theirs, is_hidden=False)
+    assert client.post(f"{API}/blocks", json={"code": code_of("lea")}, headers=max_).status_code < 300
+    assert home(client, lea)["group"] is None and home(client, max_)["group"] is None
+
+    rank(client, zoe, [1, 2, 3, 4, 5, 6])
+    group = home(client, lea)["group"]
+    assert names(group["players"]) == ["zoe"] and names(group["people"]) == ["lea", "zoe"]
+    client.post(f"{API}/groups/{code}/leave", headers=zoe)
+    assert home(client, zoe)["group"] is None
+
+
+def test_a_guest_has_both(client, flat, album, ranked_by_all, deezer):
+    lea, _, _, code = flat
+    ranked_by_all(1, 1)
+    someone = guest(client)
+    join(client, someone, code)
+    album(someone, 1, 2, 1)
+    deezer.tracks = [deezer_track(i) for i in TRACKS]
+    for who in (lea, someone):
+        rank(client, who, [1, 2, 3, 4, 5, 6])
+    seen = home(client, someone)
+    assert (seen["day_song"]["track"]["track_id"], seen["day_song"]["my_place"]) == (101, 2)
+    assert names(seen["group"]["players"]) == ["lea"]
+    assert names(home(client, lea)["group"]["players"]) == ["Guest"]
+
+
+def test_a_full_page_takes_few_statements(client, flat, album, ranked_by_all, deezer, session_factory):
+    lea, max_, zoe, _ = flat
+    for friend in (max_, zoe):
+        befriend(client, lea, friend)
+    ranked_by_all(1, 1)
+    for who in (max_, zoe):
+        album(who, 1, 1)
+    deezer.tracks = [deezer_track(i) for i in TRACKS]
+    for who in (lea, max_, zoe):
+        rank(client, who, [1, 2, 3, 4, 5, 6])
+    sent = []
+    engine = session_factory.kw["bind"]
+    event.listen(engine, "before_cursor_execute", lambda _c, _cur, sql, values, *_: sent.append((sql, values)))
+    for at_most in (28, 18):  # the first visit of the day, then the others
+        sent.clear()
+        seen = home(client, lea)
+        assert seen["day_song"]["friend"] and seen["group"]
+        assert len(sent) <= at_most
+        if not POSTGRES_URL:
+            assert_no_table_is_read_whole(engine, "/home/today", list(sent))

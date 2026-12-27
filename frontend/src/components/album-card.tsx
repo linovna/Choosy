@@ -1,3 +1,4 @@
+import { CheckIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { CARD_TEXT, CARD_TITLE } from "@/components/playlist-card";
@@ -33,7 +34,13 @@ export function AlbumCard({ album, detail, action, toEveryone = false, onOpen, c
   return (
     <li onClickCapture={onOpen} className={cn("relative min-w-0", className)}>
       {mine ? (
-        <RankCover playlist={mine} coverClassName="w-full" />
+        <div className="relative">
+          <RankCover playlist={mine} coverClassName="w-full" />
+          <span className="pointer-events-none absolute right-2 bottom-2 grid size-6 place-items-center rounded-full bg-page/75">
+            <CheckIcon className="size-3.5" strokeWidth={3} aria-hidden />
+            <span className="sr-only">{t("In your music")}</span>
+          </span>
+        </div>
       ) : (
         <button type="button" onClick={rank} aria-busy={isStarting || undefined} {...(page ? { "aria-label": label } : { tabIndex: -1, "aria-hidden": true })} className={cn(COVER_HIT, "w-full")}>
           <CoverFace src={album.picture_big ?? album.picture_med} isBusy={isStarting} className="w-full" />
