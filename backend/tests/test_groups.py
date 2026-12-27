@@ -220,3 +220,12 @@ def test_who_ranks_an_album_in_public(client, three):
     assert [(p["username"], p["playlist_id"]) for p in people] == [("max", theirs)]
     show_to(client, max_, "friends")
     assert client.get(f"{API}/albums/{ALBUM_ID}/people", headers=lea).json() == []
+
+
+def test_messaging_apps_draw_its_link(client, three):
+    lea, *_ = three
+    code = create(client, lea, name="Les <colocs>")
+    page = client.get(f"/g/{code}")
+    assert page.status_code == 200
+    assert "Join Les &lt;colocs&gt; on Choosy" in page.text
+    assert client.get("/g/nothing").status_code == 404

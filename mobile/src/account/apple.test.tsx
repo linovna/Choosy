@@ -102,7 +102,8 @@ test("without Apple on the phone, the email is alone", async () => {
   await inApp(<Account />);
   await act(async () => undefined);
   expect(screen.queryByRole("button", { name: "Continue with Apple" })).toBeNull();
-  expect(screen.getByText("What’s your email?")).toBeOnTheScreen();
+  expect(screen.queryByText("or with your email")).toBeNull();
+  expect(screen.getByLabelText("Your email")).toBeOnTheScreen();
 });
 
 test("without a password, Apple confirms the one that is chosen and the end of the account", async () => {
