@@ -62,7 +62,7 @@ export function Me() {
           <Picture me={me} />
           <View style={styles.name}>
             <LargeName name={me.is_guest ? t("You") : me.username} />
-            {duels !== undefined && <Words quiet>{duels === 0 ? t("No duel yet") : profile ? t("{duels} since {month}", { duels: played, month: formatSince(profile.member_since) }) : t("{duels} so far", { duels: played })}</Words>}
+            {duels !== undefined && <Words quiet numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{duels === 0 ? t("No duel yet") : profile ? t("{duels} since {month}", { duels: played, month: formatSince(profile.member_since) }) : t("{duels} so far", { duels: played })}</Words>}
           </View>
         </View>
       )}
