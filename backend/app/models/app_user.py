@@ -100,6 +100,11 @@ class AppUser(Base):
         return not self.password_hash.startswith(NO_PASSWORD)
 
     @property
-    def is_admin(self) -> bool:
+    def runs_choosy(self) -> bool:
         """Named in the settings of the server, and nowhere in the database: nothing in the app can give this right."""
         return not self.is_guest and self.email.lower() in get_settings().admin_emails
+
+    @property
+    def is_admin(self) -> bool:
+        """In the test mode, never that of production, every account is: the people are made up."""
+        return self.runs_choosy or (get_settings().test_mode and not self.is_guest)

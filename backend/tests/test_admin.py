@@ -102,7 +102,9 @@ def test_the_interface_knows_who_runs_choosy(client, auth, admin, settings):
 
     assert (is_admin(auth), is_admin(admin)) == (False, True)
     settings(test_mode=True)
-    assert not is_admin(auth), "the test mode opens nothing more"
+    assert is_admin(auth), "to try these pages with any account"
+    assert not is_admin(guest(client))
+    assert client.put(f"{API}/admin/suspended/{code_of('lea')}", headers=admin).status_code == 204
 
 
 def test_a_visit_and_its_duels_are_counted_once(client, auth, playlist_id, session_factory):

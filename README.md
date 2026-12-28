@@ -65,7 +65,7 @@ echo '{"name":"choosy","project":"choosy","gitSource":{"type":"github","repoId":
   vercel api /v13/deployments --scope lean-8040 --input -
 ```
 
-The [admin pages](docs/pages.md#admin) open to the accounts whose addresses are in `ADMIN_EMAILS`, on each site apart. That setting and those of
+The [admin pages](docs/pages.md#admin) open to the accounts whose addresses are in `ADMIN_EMAILS`, on each site apart, and to every account in the test mode. That setting and those of
 the visits are described in [`.env.example`](.env.example); on Vercel, they are environment variables of the project.
 
 On a server of your own instead, one container serves the app and the API on
