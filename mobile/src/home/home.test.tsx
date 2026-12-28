@@ -66,7 +66,7 @@ test("someone new only sees what has something to say", async () => {
   await inApp(<Home />);
   await waitFor(() => expect(screen.getByRole("button", { name: "Pick albums" })).toBeOnTheScreen());
   expect(screen.getByText("Album of the week")).toBeOnTheScreen();
-  for (const part of ["Your next duel", "Mix", "From your friends", "Your clearest favourite"]) expect(screen.queryByText(part)).toBeNull();
+  for (const part of ["Your first duel", "Mix", "From your friends", "Your clearest favourite"]) expect(screen.queryByText(part)).toBeNull();
   expect(api.friendActivity).not.toHaveBeenCalled();
 });
 

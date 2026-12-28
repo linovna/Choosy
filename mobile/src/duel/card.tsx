@@ -11,7 +11,7 @@ import { soft, TITLE_FONT } from "@/design/theme";
 import { Words } from "@/design/words";
 import { usePreviewStatus } from "@/device/player";
 import { useCoverImage } from "@/duel/covers";
-import { CardPicture, cornerOf } from "@/duel/picture";
+import { CardPicture, cornerOf, TOP_CORNER } from "@/duel/picture";
 
 export type Side = 0 | 1;
 /** `now`: on top, one can choose. `behind`: waits. Otherwise it leaves, towards the song chosen, or up when none was. */
@@ -71,7 +71,7 @@ export function DuelCard({ duel, size, height = size, foot = 0, place, outcome, 
   const isFixed = foot > 0;
   const largest = isFixed ? ON_PAGE : 1;
   const titles = useMemo(() => drawTitles([titleA, titleB], size, taken, largest), [titleA, titleB, size, taken, largest]);
-  const corner = isFixed ? 0 : cornerOf(height);
+  const corner = isFixed ? TOP_CORNER : cornerOf(height);
   const isFlipped = duel.id % 2 === 1;
   const isStill = useReducedMotion();
   const { verdict } = outcome ?? {};
@@ -193,7 +193,7 @@ export function DuelCard({ duel, size, height = size, foot = 0, place, outcome, 
 
   return (
     <Animated.View
-      style={[styles.card, { width: size, height, borderRadius: corner }, !isFixed && styles.lifted, moved]}
+      style={[styles.card, { width: size, height, borderRadius: isFixed ? 0 : corner }, !isFixed && styles.lifted, moved]}
       pointerEvents="none"
       accessibilityElementsHidden={place !== "now" || outcome !== null}
       importantForAccessibility={place === "now" && !outcome ? "auto" : "no-hide-descendants"}

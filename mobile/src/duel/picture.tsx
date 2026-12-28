@@ -22,8 +22,10 @@ export interface CardLook {
 const LEAN = 16;
 const GAP = 2;
 const OUT = 14;
-/** Where a card that melts is whole, from its top. */
-const MELTS = [0, 0.16, 0.62, 1];
+/** From where a card that melts goes, from its top. */
+const MELTS = [0.62, 1];
+/** The top of one that melts, from one edge of the screen to the other: a sheet that comes up. */
+export const TOP_CORNER = 38;
 /** A card has the same shape whatever its size. */
 export const cornerOf = (size: number) => size * 0.085;
 
@@ -32,7 +34,7 @@ interface PictureProps {
   height: number;
   /** How round its corners are. */
   corner: number;
-  /** What is under the low title, in points: its shadow goes up with it. The card then melts into what is behind it, at its top too. */
+  /** What is under the low title, in points: its shadow goes up with it. The card then melts into what is behind it, and only its top has corners. */
   foot: number;
   covers: [SkImage | null, SkImage | null];
   /** One card out of two leans the other way. */
@@ -44,14 +46,14 @@ interface PictureProps {
 export function CardPicture({ size, height, corner, foot, covers, isFlipped, look }: PictureProps) {
   return (
     <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Group clip={rrect(rect(0, 0, size, height), corner, corner)} layer={foot > 0 ? <Paint /> : undefined}>
+      <Group clip={rrect(rect(0, 0, size, foot > 0 ? height + corner : height), corner, corner)} layer={foot > 0 ? <Paint /> : undefined}>
         <Fill color={colors.page} />
         <Half side={0} size={size} height={height} foot={foot} cover={covers[0]} isFlipped={isFlipped} look={look} />
         <Half side={1} size={size} height={height} foot={foot} cover={covers[1]} isFlipped={isFlipped} look={look} />
         <Rings size={size} height={height} look={look} />
         {foot > 0 && (
           <Rect x={0} y={0} width={size} height={height} blendMode="dstIn">
-            <LinearGradient start={vec(0, 0)} end={vec(0, height)} colors={["transparent", "black", "black", "transparent"]} positions={MELTS} />
+            <LinearGradient start={vec(0, 0)} end={vec(0, height)} colors={["black", "transparent"]} positions={MELTS} />
           </Rect>
         )}
       </Group>
