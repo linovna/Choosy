@@ -174,7 +174,6 @@ export const account: French = {
   "gold // a colour": "doré",
   "lemon": "citron",
   "lime": "citron vert",
-  "emerald": "émeraude",
   "mint": "menthe",
   "lagoon": "lagon",
   "ice": "glace",
@@ -185,14 +184,12 @@ export const account: French = {
   "rose": "rose",
   "peach": "pêche",
   "mono": "gris",
-  "volcano": "volcan",
   "sunset": "coucher de soleil",
   "sorbet": "sorbet",
   "forest": "forêt",
   "aurora": "aurore",
   "reef": "récif",
   "dusk": "crépuscule",
-  "neon": "néon",
   "berry": "fruits rouges",
 
   // Writing to us

@@ -1,14 +1,14 @@
 import { act, renderHook } from "@testing-library/react";
 import { useDrawing } from "@choosy/shared/use-drawing";
 
-const lea = { user_id: 1, avatar_design: "waves.emerald.42" };
+const lea = { user_id: 1, avatar_design: "waves.mint.42" };
 
 test("the code of a drawing brings it back after another choice", () => {
   const { result } = renderHook(() => useDrawing(lea));
   const { code } = result.current;
-  expect(code).toBe("waves.emerald.42");
+  expect(code).toBe("waves.mint.42");
   act(() => result.current.draw({ motif: "arcs" }));
-  expect(result.current.code).toBe("arcs.emerald.42");
+  expect(result.current.code).toBe("arcs.mint.42");
   expect(result.current.isChanged).toBe(true);
   act(() => result.current.paste(` ${code.toUpperCase()} `));
   expect(result.current.code).toBe(code);
@@ -20,14 +20,14 @@ test.each([["waves.gone.1", "No avatar has this code."], ["", "There is nothing 
   const { result } = renderHook(() => useDrawing(lea));
   act(() => result.current.paste(text));
   expect(result.current.said).toEqual({ by: "paste", text: said, isDone: false });
-  expect(result.current.code).toBe("waves.emerald.42");
+  expect(result.current.code).toBe("waves.mint.42");
 });
 
 test("the code copied shows for a moment, or until the drawing changes", () => {
   vi.useFakeTimers();
   const { result } = renderHook(() => useDrawing(lea));
   act(() => result.current.copied());
-  expect(result.current.said?.text).toBe("waves.emerald.42");
+  expect(result.current.said?.text).toBe("waves.mint.42");
   act(() => result.current.draw({ motif: "arcs" }));
   expect(result.current.said).toBeNull();
   act(() => result.current.copied());

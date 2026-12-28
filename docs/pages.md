@@ -648,7 +648,7 @@ another password, which signs out the other devices.
 
 Everyone has an avatar without asking: a drawing in pixel art that goes with the account and never changes by itself. To change it: a
 pattern, colours, or "Surprise me", which draws everything at random, the place of the pattern included. The drawing has a code,
-"waves.emerald.42", to keep or send: of two icons beside "Surprise me", one copies it and the other pastes
+"waves.mint.42", to keep or send: of two icons beside "Surprise me", one copies it and the other pastes
 one, which brings its drawing back. A bubble shows the code for a moment, or says that no avatar has it. In the app, patterns and colours are two tabs; the site shows both. There is no photo of people:
 the drawings are the look of Choosy, their colours make the gradients of the app, and nobody has to check what is sent. A guest has a
 drawing, and changes it once they have an account.
