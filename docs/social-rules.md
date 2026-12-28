@@ -52,6 +52,7 @@ From the three dots of the [profile](pages.md#profile) of anyone, friend or not.
 ## Administrators
 
 Those who run Choosy, named by the email address of their account in the settings of the server: nothing in the app gives this right.
+On the [trial site](../README.md#run-it), whose people are made up, every account sees these pages.
 
 - They see totals: how many people came, joined, played and came back, the albums ranked most in public rankings, and how many times Deezer was opened from here. Never what someone in
   particular does, nor their email address, nor a ranking they keep for themselves.

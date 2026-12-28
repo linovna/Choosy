@@ -6,7 +6,7 @@ import { speak } from "@choosy/shared/i18n";
 import { pendingInvite } from "@/lib/invites";
 import { contender, fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const lea = { user_id: 1, code: "leacode", username: "lea", avatar_url: null, avatar_design: null };
+const lea = { user_id: 1, code: "leacode", username: "lea", avatar_design: null };
 const account = { ...lea, user_id: 2, code: "maxcode", username: "max", email: "max@example.com", is_guest: false, is_suggested: true, visibility: "public", instagram: null, tiktok: null, snapchat: null };
 const guest = { ...account, username: "guest-1", is_guest: true };
 const invite = { sender: lea, befriends: true, kind: "album", title: "Discovery", artist: "Daft Punk", picture_med: null, picture_big: null, nb_tracks: 8 };
@@ -164,7 +164,7 @@ test("a guest says who they are before the result", async () => {
 });
 
 describe("everyone who answered", () => {
-  const person = (id: number, username: string, compatibility: number) => ({ user_id: id, username, avatar_url: null, avatar_design: null, record_skin: null, compatibility, is_sender: false });
+  const person = (id: number, username: string, compatibility: number) => ({ user_id: id, username, avatar_design: null, record_skin: null, compatibility, is_sender: false });
   const group = { token: "plain", people: [person(3, "zoe", 0.81), person(4, "tom", 0.4)], closest: { people: [person(2, "max", 1), person(3, "zoe", 1)], compatibility: 0.81 }, favourite: track(5), divides: track(6) };
 
   test("the sender hears of the answers on Home, then sees who agrees", async () => {

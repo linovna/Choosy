@@ -32,7 +32,7 @@ const ORANGE = "#ff7a2f";
 /** The letters of the titles, and those of the rest. */
 type Letters = "display" | "plain";
 
-type Someone = Pick<Person, "user_id" | "username" | "avatar_url" | "avatar_design">;
+type Someone = Pick<Person, "user_id" | "username" | "avatar_design">;
 type Song = Pick<Track, "track_id" | "title" | "cover_url">;
 
 /** A picture that a pen can put on its sheet. */
@@ -116,7 +116,8 @@ export function compatibilityStory(data: { me: Someone; person: Someone; score: 
   const { me, person, score, title, cover, disagreement } = data;
   return story("compatibility", t("You two"), t("{score} compatible with {name} on {title}", { score: percent(score), name: person.username, title }), data, async (sheet) => {
     await sheet.background(cover);
-    await Promise.all([sheet.avatar(me, MIDDLE - 118, 470, 290), sheet.avatar(person, MIDDLE + 118, 470, 290)]);
+    sheet.avatar(me, MIDDLE - 118, 470, 290);
+    sheet.avatar(person, MIDDLE + 118, 470, 290);
     sheet.text(percent(score), { y: 1000, size: 380, colour: LILAC, glow: true });
     sheet.text(verdict(score), { y: 1128, size: 92, lines: 2, whole: true });
     sheet.text(t("with {name}, on {title}", { name: person.username, title }), { y: sheet.last + 76, size: 46, letters: "plain", colour: GREY, lines: 2 });
@@ -219,7 +220,7 @@ export function tasteStory(data: { me: Someone; rarity: number }): Story {
       const [left, right] = [SIDES + 70, WIDTH - SIDES - 70];
       const x = left + (right - left) * alongLine(rarity);
       sheet.crowd(left, right, y, x);
-      await sheet.avatar(me, x, y, 200);
+      sheet.avatar(me, x, y, 200);
       sheet.text(t("Mainstream"), { x: SIDES, y: y + 200, size: 42, letters: "plain", colour: GREY, align: "left" });
       sheet.text(t("Niche"), { x: WIDTH - SIDES, y: y + 200, size: 42, letters: "plain", colour: GREY, align: "right" });
     },
@@ -243,7 +244,7 @@ export function groupStory(data: { title: string; cover: string | null; people: 
         const y = from + (i + 0.5) * row;
         const size = Math.min(120, row - 36);
         if (i === 0) sheet.card(y - row / 2 + 6, row - 12, LILAC_CARD);
-        await sheet.avatar(person, SIDES + 36 + size / 2, y, size);
+        sheet.avatar(person, SIDES + 36 + size / 2, y, size);
         sheet.text(person.username, { x: SIDES + 72 + size, y: y + 19, size: 54, align: "left", width: ROOM - size - 330, shrink: false });
         sheet.text(percent(person.compatibility), { x: WIDTH - SIDES - 36, y: y + 28, size: 80, align: "right", colour: i === 0 ? LILAC : WHITE });
       }),
@@ -420,9 +421,8 @@ class Sheet {
     ctx.restore();
   }
 
-  async avatar(person: Someone, x: number, y: number, size: number) {
+  avatar(person: Someone, x: number, y: number, size: number) {
     const { ctx } = this;
-    const photo = await this.tools.picture(person.avatar_url);
     ctx.save();
     ctx.fillStyle = INK;
     ctx.beginPath();
@@ -431,17 +431,14 @@ class Sheet {
     ctx.beginPath();
     ctx.arc(x, y, size / 2, 0, TURN);
     ctx.clip();
-    if (photo) ctx.drawImage(photo, x - size / 2, y - size / 2, size, size);
-    else {
-      const design = designOf(person);
-      ctx.fillStyle = PALETTES[design.palette][0];
-      ctx.fillRect(x - size / 2, y - size / 2, size, size);
-      ctx.translate(x - size / 2, y - size / 2);
-      ctx.scale(size / SIDE, size / SIDE);
-      for (const { color, d } of pathsOf(design)) {
-        ctx.fillStyle = color;
-        ctx.fill(this.tools.path(d));
-      }
+    const design = designOf(person);
+    ctx.fillStyle = PALETTES[design.palette][0];
+    ctx.fillRect(x - size / 2, y - size / 2, size, size);
+    ctx.translate(x - size / 2, y - size / 2);
+    ctx.scale(size / SIDE, size / SIDE);
+    for (const { color, d } of pathsOf(design)) {
+      ctx.fillStyle = color;
+      ctx.fill(this.tools.path(d));
     }
     ctx.restore();
   }

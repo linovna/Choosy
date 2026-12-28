@@ -12,7 +12,7 @@ let id = 0;
 const friend = (username: string, taste: Partial<FriendTaste> = {}): Friend => {
   id += 1;
   return {
-    user_id: id, code: username, username, avatar_url: null, avatar_design: null, record_skin: null,
+    user_id: id, code: username, username, avatar_design: null, record_skin: null,
     taste: {
       user_id: id, compatibility: 0.7, friends_since: "2026-03-01T00:00:00Z", nb_in_common: 2,
       records: { gold: 0, platinum: 0, diamond: 0 }, best_record: null, both_love: null, divides: null, ...taste,

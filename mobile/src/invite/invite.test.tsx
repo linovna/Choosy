@@ -17,7 +17,7 @@ jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
 const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn(), canGoBack: () => false };
 jest.mock("expo-router", () => ({ Redirect: () => null, useRouter: () => mockRouter, useLocalSearchParams: () => ({ token: "abc", id: "7" }) }));
 
-const ALICE = { user_id: 1, username: "Alice", avatar_url: null, avatar_design: null, record_skin: null, code: "a" };
+const ALICE = { user_id: 1, username: "Alice", avatar_design: null, record_skin: null, code: "a" };
 const BOB = { ...ALICE, user_id: 2, username: "Bob" };
 const INVITE = { sender: ALICE, title: "An album", artist: "Someone", kind: "album", picture_med: null, picture_big: null, befriends: true } as unknown as Invite;
 const track = { track_id: 1, title: "Song 1", artist: "Someone", preview_url: null, cover_url: null };

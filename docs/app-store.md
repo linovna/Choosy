@@ -62,7 +62,7 @@ counts for two bytes, so they have none. Never the name of another app or compan
 
 ## What Apple asks about data
 
-Used for the app to work only, linked to the person, never to follow them elsewhere: email address, name, photo (if chosen), what they rank and play, the days when they come,
+Used for the app to work only, linked to the person, never to follow them elsewhere: email address, name, photo (the cover of a ranking, if chosen), what they rank and play, the days when they come,
 the albums, playlists and people they no longer want suggested, friends, an identifier for the account and one for notifications, with the time difference of the phone. No advertising, no contacts, and the phone is never asked where it is.
 
 "Customer Support", linked to the person, for the app to work: the ideas and problems that people write to us from the settings. They are kept with the

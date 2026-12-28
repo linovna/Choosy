@@ -58,7 +58,7 @@ class ModerationService:
         user = db.get(AppUser, user_id, populate_existing=True)
         if user is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This account no longer exists")
-        if not is_active and user.is_admin:
+        if not is_active and user.runs_choosy:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This person runs Choosy")
         user.is_active = is_active
         figures_service.recount(db, Playlist.user_id == user_id)

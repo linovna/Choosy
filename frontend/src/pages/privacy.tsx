@@ -18,7 +18,7 @@ export function PrivacyPage() {
           <List>
             <li>{t("Your email address and your password, scrambled so that nobody can read it. Without an account, neither.")}</li>
             <li>{t("If you sign in with Apple, the number that Apple gives you for Choosy, and the address you choose to share, which may be a hidden one. No password then.")}</li>
-            <li>{t("Your name, your picture without the place where it was taken, and the networks you choose to give.")}</li>
+            <li>{t("Your name, the drawing you chose, the networks you give, and the covers you send, without the place where they were taken.")}</li>
             <li>{t("Your albums and playlists, each of your duels, your friends and your groups.")}</li>
             <li>{t("The suggestions you put away, so that they do not come back.")}</li>
             <li>{t("The ideas and problems you write to us from the settings, with your account and, from the app, its version and the model of your phone. They are erased once handled.")}</li>

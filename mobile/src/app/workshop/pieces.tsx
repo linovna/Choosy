@@ -46,7 +46,7 @@ import { GroupRow } from "@/groups/group-row";
 import { Eyes, type EyesHandle } from "@/mascot/eyes";
 import { GLAD, Looking, LOOKS, LOWER, PULLED } from "@/mascot/looking";
 import { FriendFaces } from "@/people/choose";
-import { useColours } from "@/people/tint";
+import { coloursOfAll } from "@/people/colours";
 import { Perched } from "@/mascot/perched";
 import { Entry } from "@/music/entry";
 import { Over } from "@/pages/over";
@@ -55,7 +55,7 @@ import { useVersions } from "@choosy/shared/versions";
 import { FacesRow } from "@/ranking/whose";
 
 const nothing = () => undefined;
-const PEOPLE: Pick<Person, "user_id" | "avatar_url" | "avatar_design">[] = [1, 2, 3, 4, 5].map((user_id) => ({ user_id, avatar_url: null, avatar_design: null }));
+const PEOPLE: Pick<Person, "user_id" | "avatar_design">[] = [1, 2, 3, 4, 5].map((user_id) => ({ user_id, avatar_design: null }));
 const SOMEONE: Person[] = PEOPLE.map((p) => ({ ...p, username: "Someone", code: "", record_skin: null }));
 const RECORDS = [undefined, "gold", "platinum", "diamond"] as const;
 
@@ -72,8 +72,8 @@ export default function Pieces() {
   const [text, setText] = useState("");
   const eyes = useRef<EyesHandle>(null);
   const room = useSharedValue(300);
-  const colours = useColours(PEOPLE);
-  const alone = useColours(PEOPLE.slice(0, 1));
+  const colours = coloursOfAll(PEOPLE);
+  const alone = coloursOfAll(PEOPLE.slice(0, 1));
   const versions = useVersions(playlists[0], playlists[0]);
   const { data: tracks = [] } = useQuery({ ...tracksQuery(playlists[0]?.playlist_id ?? 0), enabled: playlists.length > 0 });
   return (
@@ -261,6 +261,6 @@ const styles = StyleSheet.create({
   foot: { height: FOOT + 40 },
   haze: { height: 120 },
   part: { paddingHorizontal: SIDE, paddingVertical: 14, gap: 12 },
-  across: { flexDirection: "row", alignItems: "center", paddingHorizontal: SIDE, paddingVertical: 14, gap: 14 },
+  across: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", paddingHorizontal: SIDE, paddingVertical: 14, gap: 14 },
   order: { flexDirection: "row", alignItems: "center", gap: 6, height: 44, paddingHorizontal: 10 },
 });

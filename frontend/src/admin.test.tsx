@@ -4,7 +4,7 @@ import type { AdminGrowth, AdminOrigins, AdminOverview, AdminVisits, Feedback, P
 import { session } from "@choosy/shared/api";
 import { fakeApi, renderApp } from "@/test/render";
 
-const person = (user_id: number, username: string): Person => ({ user_id, code: `${username}code`, username, avatar_url: null, avatar_design: null, record_skin: null });
+const person = (user_id: number, username: string): Person => ({ user_id, code: `${username}code`, username, avatar_design: null, record_skin: null });
 const lea = { ...person(1, "lea"), email: "lea@example.com", eyes_skin: null, is_guest: false, is_admin: true, is_suggested: true, visibility: "public" };
 
 const overview: AdminOverview = {

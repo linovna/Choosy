@@ -29,7 +29,6 @@ class UserPublic(Socials):
     is_admin: bool = False
     is_suggested: bool = True
     visibility: Visibility = "public"
-    avatar_url: str | None = None
     avatar_design: str | None = None
     record_skin: str | None = None
     eyes_skin: str | None = None

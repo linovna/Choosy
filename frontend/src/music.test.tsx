@@ -12,7 +12,7 @@ const sos = album(2, "SOS", "SZA");
 const am = album(3, "AM", "Arctic Monkeys", { nb_comparisons: 60, placement_progress: 1, nb_rounds: 5, record_progress: 0, last_duel_at: "2026-12-12T10:00:00Z" });
 const trip = playlist({ playlist_id: 4, title: "Road trip", creator: "lea", nb_comparisons: 2, placement_progress: 0.1, last_duel_at: "2026-12-11T10:00:00Z" });
 
-const person = { user_id: 2, code: "maxcode", username: "max", avatar_url: null, avatar_design: null, record_skin: null };
+const person = { user_id: 2, code: "maxcode", username: "max", avatar_design: null, record_skin: null };
 const suggested: Suggestions = {
   to_start: [],
   mixes: [],

@@ -39,7 +39,7 @@ function Lit({ icon, ground, lights, size }: { icon: IconName; ground: string; l
 /** Everyone. */
 export const Planet = ({ size }: { size: number }) => <Lit icon="world" ground="#3a1f7a" lights={WORLD} size={size} />;
 
-/** My friends, by the colours of up to four of them, from `useColours`: they change with who is there. */
+/** My friends, by the colours of up to four of them, from `coloursOfAll`: they change with who is there. */
 export const FriendsSign = ({ colours: [ground = WORLD[0]!, ...lights], size }: { colours: string[]; size: number }) => (
   <Lit icon="people" ground={ground} lights={lights.slice(0, PLACES.length)} size={size} />
 );

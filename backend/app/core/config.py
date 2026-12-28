@@ -18,7 +18,7 @@ class Settings(BaseModel):
     demo_album_ids: list[int] = Field(default_factory=list)
     demo_playlist_ids: list[int] = Field(default_factory=list)
     demo_account_ttl_hours: int = 24
-    # Anyone can sign in to the test accounts, without a password: only to develop.
+    # Anyone can sign in to the test accounts, without a password, and every account sees the admin pages: to develop.
     test_mode: bool = False
     # Who sees the admin pages: the addresses of their accounts, in lower case.
     admin_emails: frozenset[str] = Field(default=frozenset(), repr=False)

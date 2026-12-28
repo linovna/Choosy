@@ -7,30 +7,45 @@
 /** Pixels on a side: a whole number of screen pixels in the sizes of the app. */
 export const SIDE = 24;
 
-/** From the darkest to the brightest. */
+/** Each from its darkest colour to its brightest. Shown in this order: around the wheel, those of two colours, then those of three. */
 export const PALETTES = {
-  emerald: ["#006b3a", "#00e599"],
-  violet: ["#43149a", "#c78bff"],
-  ocean: ["#0b2f9c", "#3ccbff"],
+  cherry: ["#4a0d2b", "#ff2e55"],
   ember: ["#8a1226", "#ff7043"],
+  retro: ["#14407a", "#ff8f3f"],
+  coral: ["#0c6b78", "#ff8a70"],
   gold: ["#8a4b00", "#ffd84d"],
-  rose: ["#8f1159", "#ff9ccb"],
+  lemon: ["#1f7a4d", "#fff06a"],
   lime: ["#2f6400", "#c9f53a"],
-  mono: ["#3d3a44", "#f4f2f7"],
-  sunset: ["#5a1aa6", "#ff4d6d", "#ffc857"],
-  aurora: ["#12306e", "#12b5a6", "#d4ff70"],
-  candy: ["#3653ff", "#ff7ad9"],
+  emerald: ["#006b3a", "#00e599"],
+  mint: ["#0f5c56", "#a5ffd6"],
   lagoon: ["#5b2be0", "#22e0c8"],
+  ice: ["#1f5fd0", "#d6f5ff"],
+  ocean: ["#0b2f9c", "#3ccbff"],
+  violet: ["#43149a", "#c78bff"],
+  candy: ["#3653ff", "#ff7ad9"],
+  orchid: ["#6a1296", "#ff8df0"],
+  rose: ["#8f1159", "#ff9ccb"],
+  peach: ["#d13b5e", "#ffd0a1"],
+  mono: ["#3d3a44", "#f4f2f7"],
+  volcano: ["#3a0b2e", "#e8352f", "#ffc21a"],
+  sunset: ["#5a1aa6", "#ff4d6d", "#ffc857"],
+  sorbet: ["#d42c6a", "#ff9a5a", "#fff0a8"],
+  forest: ["#0f4034", "#4fa35a", "#f3e58f"],
+  aurora: ["#12306e", "#12b5a6", "#d4ff70"],
+  reef: ["#123a8c", "#19b8d8", "#ffe29a"],
+  dusk: ["#1b1b5e", "#8a4bd6", "#ffa98f"],
+  neon: ["#1a1066", "#ff2fc8", "#35f0ff"],
+  berry: ["#4b1178", "#e0287f", "#ffb7c9"],
 } as const;
 
-type Random = () => number;
+export type Random = () => number;
 /** The shade at a point of the circle, whose edge is at 1 from the centre. Any scale: it is stretched afterwards. */
 type Shade = (x: number, y: number) => number;
 
 const TURN = 2 * Math.PI;
 
 /** Up and down in straight lines, where a sine would leave little between the two colours. */
-const ripple = (angle: number) => Math.asin(Math.sin(angle));
+export const ripple = (angle: number) => Math.asin(Math.sin(angle));
 
 /** Each one is drawn again with other numbers for each avatar. */
 export const MOTIFS = {
@@ -39,17 +54,25 @@ export const MOTIFS = {
     const angle = random() * TURN;
     return (x, y) => x * Math.cos(angle) + y * Math.sin(angle);
   },
-  /** A light, off-centre. */
-  orb: (random) => {
-    const angle = random() * TURN;
-    const [cx, cy] = [0.45 * Math.cos(angle), 0.45 * Math.sin(angle)];
-    return (x, y) => -Math.hypot(x - cx, y - cy);
+  /** The same, wound up around the middle. */
+  twist: (random) => {
+    const [angle, wound] = [random() * TURN, (random() < 0.5 ? -1 : 1) * (1.6 + random())];
+    return (x, y) => {
+      const towards = angle + wound * Math.hypot(x, y);
+      return x * Math.cos(towards) + y * Math.sin(towards);
+    };
   },
   rings: (random) => {
     const angle = random() * TURN;
     const far = random() * 0.7;
     const [cx, cy, phase] = [far * Math.cos(angle), far * Math.sin(angle), random() * TURN];
     return (x, y) => ripple(Math.hypot(x - cx, y - cy) * 6.5 + phase);
+  },
+  /** Wide rings, whose centre is outside. */
+  arcs: (random) => {
+    const [angle, phase] = [random() * TURN, random() * TURN];
+    const [cx, cy] = [1.05 * Math.cos(angle), 1.05 * Math.sin(angle)];
+    return (x, y) => ripple(Math.hypot(x - cx, y - cy) * 5.2 + phase);
   },
   waves: (random) => {
     const angle = random() * TURN;
@@ -59,26 +82,37 @@ export const MOTIFS = {
       return ripple((across + bend * Math.sin(along * 4 + phase)) * 5 + phase);
     };
   },
+  /** Dunes one behind the other: each fades, up to the edge of the next. */
+  ridges: (random) => {
+    const [angle, phase, start, bend] = [random() * TURN, random() * TURN, random(), 0.14 + random() * 0.1];
+    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+    return (x, y) => {
+      const [along, across] = [x * cos + y * sin, y * cos - x * sin];
+      const height = (across + bend * Math.sin(along * 3.2 + phase)) * 1.15 + start;
+      return height - Math.floor(height);
+    };
+  },
   swirl: (random) => {
     const [phase, way, arms] = [random() * TURN, random() < 0.5 ? -1 : 1, random() < 0.5 ? 1 : 2];
     return (x, y) => ripple(arms * Math.atan2(y, x) * way + Math.hypot(x, y) * 4 + phase);
+  },
+  /** Tighter and tighter, towards a point off-centre. */
+  vortex: (random) => {
+    const [angle, phase, way] = [random() * TURN, random() * TURN, random() < 0.5 ? -1 : 1];
+    const [cx, cy] = [0.35 * Math.cos(angle), 0.35 * Math.sin(angle)];
+    return (x, y) => ripple(way * Math.atan2(y - cy, x - cx) + 4.2 * Math.log(Math.hypot(x - cx, y - cy) + 0.18) + phase);
   },
   diamond: (random) => {
     const [cx, cy, phase] = [random() - 0.5, random() - 0.5, random() * TURN];
     return (x, y) => ripple((Math.abs(x - cx) + Math.abs(y - cy)) * 4.2 + phase);
   },
-  /** Soft hills, as seen from above. */
-  clouds: (random) => {
-    const hills = Array.from({ length: 3 }, () => {
-      const [angle, size, phase] = [random() * TURN, 2 + random() * 2, random() * TURN];
-      return [size * Math.cos(angle), size * Math.sin(angle), phase] as const;
-    });
-    return (x, y) => hills.reduce((sum, [a, b, phase]) => sum + Math.sin(a * x + b * y + phase), 0);
-  },
-  /** Petals around the middle. */
+  /** Four to six petals around a heart, straight on the grid so that both sides are alike. */
   flower: (random) => {
-    const [petals, turn, phase] = [3 + Math.floor(random() * 4), random() * TURN, random() * TURN];
-    return (x, y) => ripple(Math.hypot(x, y) * 4 + Math.cos(petals * Math.atan2(y, x) + turn) * 0.9 + phase);
+    const [petals, turn, way, size] = [4 + Math.floor(random() * 3), (Math.floor(random() * 4) * TURN) / 4, random() < 0.5 ? -1 : 1, 4.4 + random() * 0.45];
+    return (x, y) => {
+      const edge = 0.8 + 0.17 * Math.cos((Math.atan2(y, x) + turn) * petals);
+      return way * ripple(Math.min((Math.hypot(x, y) / edge) * size, TURN) + TURN / 4);
+    };
   },
 } satisfies Record<string, (random: Random) => Shade>;
 
@@ -115,11 +149,16 @@ export const randomDesign = (random: Random = Math.random): Design => ({
 
 export const writeDesign = ({ motif, palette, seed }: Design) => `${motif}.${palette}.${seed}`;
 
+/** The drawing that a code stands for, whoever typed it: "waves.emerald.42". */
+export function readDesign(code: string): Design | null {
+  const [, motif = "", palette = "", seed] = /^([a-z]+)\.([a-z]+)\.(\d{1,4})$/.exec(code.trim().toLowerCase()) ?? [];
+  if (!Object.hasOwn(MOTIFS, motif) || !Object.hasOwn(PALETTES, palette)) return null;
+  return { motif: motif as Motif, palette: palette as Palette, seed: Number(seed) };
+}
+
 /** The avatar someone chose; otherwise their own, which never changes. */
 export function designOf({ user_id, avatar_design }: { user_id: number; avatar_design: string | null }): Design {
-  const [motif = "", palette = "", seed] = avatar_design?.split(".") ?? [];
-  if (Object.hasOwn(MOTIFS, motif) && Object.hasOwn(PALETTES, palette)) return { motif: motif as Motif, palette: palette as Palette, seed: Number(seed) };
-  return randomDesign(randomFrom(user_id));
+  return readDesign(avatar_design ?? "") ?? randomDesign(randomFrom(user_id));
 }
 
 /** Where a shade goes over to the brighter colour, pixel by pixel: Bayer's matrix, 4 by 4. */

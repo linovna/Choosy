@@ -1,10 +1,10 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { session, type Comparison, type Friends, type HiddenProfile, type Person, type Profile, type ProfilePlaylist } from "@choosy/shared/api";
 import { profilePath } from "@choosy/shared/profile-path";
 import { fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const person = (user_id: number, username: string): Person => ({ user_id, code: `${username}code`, username, avatar_url: null, avatar_design: null, record_skin: null });
+const person = (user_id: number, username: string): Person => ({ user_id, code: `${username}code`, username, avatar_design: null, record_skin: null });
 const lea = { ...person(1, "lea"), email: "lea@example.com", is_guest: false, is_suggested: true, visibility: "public" };
 const max = person(2, "max");
 const zoe = person(3, "zoe");
@@ -722,20 +722,6 @@ test("the picture and the name are saved together, and neither when the account 
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   expect(calls.map((c) => c.key)).toContain("PUT /users/me/avatar");
   expect(within(screen.getByRole("main")).getByText("leah")).toBeInTheDocument();
-});
-
-test("the photo of someone is shown, or their drawing when it cannot be", async () => {
-  fakeApi({
-    "GET /users/me": () => lea,
-    "GET /playlists": () => [],
-    "GET /friends": () => ({ friends: [{ ...max, avatar_url: "/api/v1/photos/abc" }], received: [], sent: [] }),
-  });
-  renderApp("/friends");
-  const row = (await screen.findByText("max")).closest("li")!;
-  const photo = row.querySelector("img")!;
-  expect(photo).toHaveAttribute("src", "/api/v1/photos/abc");
-  fireEvent.error(photo);
-  expect(row.querySelector("svg")).toBeInTheDocument();
 });
 
 describe("name and email", () => {

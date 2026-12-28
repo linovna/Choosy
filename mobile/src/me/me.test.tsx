@@ -27,7 +27,7 @@ jest.mock("expo-clipboard", () => ({ setStringAsync: (text: string) => mockCopie
 const mockRouter = { canGoBack: () => true, back: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
 jest.mock("expo-router", () => ({ useRouter: () => mockRouter, Redirect: () => null }));
 
-const ALICE = { user_id: 1, username: "Alice", code: "alice", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false };
+const ALICE = { user_id: 1, username: "Alice", code: "alice", avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false };
 const song = (track_id: number, title: string) => ({ track_id, title, artist: "Someone", preview_url: null, cover_url: null });
 const finalist = (track_id: number, title: string) => ({ track: song(track_id, title), playlist_title: "OK Computer", is_new: false, rating: 800, matches_played: 0 });
 const FINAL = { rankings_needed: 0, progress: 0, is_over: false, is_decided: false, nb_new: 0, finalists: [finalist(1, "Airbag"), finalist(2, "Lucky")] } as unknown as FinalOf;

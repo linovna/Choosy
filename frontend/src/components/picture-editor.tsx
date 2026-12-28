@@ -1,97 +1,69 @@
-import { useMutation } from "@tanstack/react-query";
-import { DicesIcon, ImageUpIcon, ZoomInIcon } from "lucide-react";
-import { useEffect, useRef, useState, type ChangeEvent, type ComponentProps, type ReactNode } from "react";
-import { Avatar, PixelAvatar } from "@/components/avatar";
+import { CheckIcon, CopyIcon, createLucideIcon, DicesIcon, type LucideIcon } from "lucide-react";
+import type { ComponentProps, ReactNode } from "react";
+import { PixelAvatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
-import { ErrorText } from "@/components/ui/dialog";
-import { Slider } from "@/components/ui/slider";
-import { api, type User } from "@choosy/shared/api";
-import { cutPhoto, dragged, drawFrame, inside, MAX_ZOOM, openPhoto, WHOLE, type Frame } from "@/lib/photo";
 import { COLOURINGS, MOTIFS } from "@choosy/shared/account-picture";
 import { t } from "@choosy/shared/i18n";
-import { designOf, MOTIF_NAMES, PALETTE_NAMES, PALETTES, randomDesign, writeDesign, type Design } from "@choosy/shared/pixel-avatar";
+import { MOTIF_NAMES, PALETTE_NAMES, PALETTES, randomDesign } from "@choosy/shared/pixel-avatar";
+import type { useDrawing } from "@choosy/shared/use-drawing";
 
-type Picture = { kind: "current" } | { kind: "drawing" } | { kind: "photo"; photo: HTMLCanvasElement };
-
-/** The picture being made, kept by the dialog that saves it. */
-export function usePictureDraft(user: User) {
-  const [picture, setPicture] = useState<Picture>({ kind: "current" });
-  const [design, setDesign] = useState(() => designOf(user));
-  const [frame, setFrame] = useState<Frame>(WHOLE);
-  const photo = useMutation({
-    mutationFn: openPhoto,
-    onSuccess: (photo) => {
-      setFrame(WHOLE);
-      setPicture({ kind: "photo", photo });
-    },
-  });
-  return {
-    picture,
-    design,
-    frame,
-    setFrame,
-    opening: photo.isPending,
-    error: photo.error,
-    changed: picture.kind !== "current",
-    draw: (change: Partial<Design>) => {
-      photo.reset();
-      setDesign((old) => ({ ...old, ...change }));
-      setPicture({ kind: "drawing" });
-    },
-    open: (file: File) => photo.mutate(file),
-    save: async () => (picture.kind === "photo" ? api.uploadPhoto(await cutPhoto(picture.photo, frame)) : api.chooseAvatar(writeDesign(design))),
-  };
-}
+/** A sheet on a clipboard, as in the app. */
+const PasteIcon = createLucideIcon("paste", [
+  ["path", { d: "M7.5 5H6a2 2 0 0 0-2 2v10.5a2 2 0 0 0 2 2h2.5M14.5 5H16a2 2 0 0 1 2 2v.8", key: "board" }],
+  ["rect", { x: 7.5, y: 3, width: 7, height: 4, rx: 1.5, key: "clip" }],
+  ["rect", { x: 11.5, y: 10.8, width: 9, height: 10.2, rx: 2.2, key: "sheet" }],
+]);
 
 /** The picture in large, and everything that changes it. */
-export function PictureEditor({ user, draft }: { user: User; draft: ReturnType<typeof usePictureDraft> }) {
-  const { picture, design, draw } = draft;
-  const file = useRef<HTMLInputElement>(null);
-  const onFile = (event: ChangeEvent<HTMLInputElement>) => {
-    const chosen = event.target.files?.[0];
-    // The same file can be chosen again.
-    event.target.value = "";
-    if (chosen) draft.open(chosen);
-  };
-  // With a photo, no drawing is the one shown.
-  const drawn = picture.kind === "drawing" || (picture.kind === "current" && !user.avatar_url);
-
+export function PictureEditor({ drawing: { design, code, draw, said, copied, paste } }: { drawing: ReturnType<typeof useDrawing> }) {
+  const copy = () => navigator.clipboard.writeText(code).then(copied, () => undefined);
+  const bringBack = async () => paste(await navigator.clipboard.readText().catch(() => null));
   return (
     <div className="flex min-w-0 flex-col gap-5">
       <div className="flex flex-col items-center gap-3">
-        {picture.kind === "photo" ? (
-          <PhotoFrame photo={picture.photo} frame={draft.frame} onChange={draft.setFrame} />
-        ) : drawn ? (
-          <PixelAvatar design={design} className="size-44" />
-        ) : (
-          <Avatar person={user} className="size-44" />
-        )}
-        <div className="flex flex-wrap justify-center gap-2">
+        <PixelAvatar design={design} className="size-32" />
+        <div className="flex items-center gap-2">
           <Button variant="secondary" size="sm" onClick={() => draw(randomDesign())}>
             <DicesIcon /> {t("Surprise me")}
           </Button>
-          <Button variant="secondary" size="sm" onClick={() => file.current?.click()} busy={draft.opening}>
-            <ImageUpIcon /> {t(picture.kind === "photo" ? "Another photo" : "Upload a photo")}
-          </Button>
-          <input ref={file} type="file" accept="image/*" aria-label={t("Photo")} onChange={onFile} className="hidden" />
+          <Little icon={CopyIcon} label={t("Copy the code")} said={said?.by === "copy" ? said : null} onClick={() => void copy()} />
+          <Little icon={PasteIcon} label={t("Paste a code")} said={said?.by === "paste" ? said : null} onClick={() => void bringBack()} />
         </div>
       </div>
 
-      <Choices legend={t("Pattern")} className="grid-cols-8">
+      <Choices legend={t("Pattern")} className="grid-cols-5 sm:grid-cols-10">
         {MOTIF_NAMES.map((motif) => (
-          <Choice key={motif} name="motif" label={t(MOTIFS[motif])} checked={drawn && design.motif === motif} onChange={() => draw({ motif })}>
+          <Choice key={motif} name="motif" label={t(MOTIFS[motif])} checked={design.motif === motif} onChange={() => draw({ motif })}>
             <PixelAvatar design={{ ...design, motif }} className="size-full" />
           </Choice>
         ))}
       </Choices>
-      <Choices legend={t("Colours")} className="grid-cols-6 sm:grid-cols-12">
+      <Choices legend={t("Colours")} className="grid-cols-7 sm:grid-cols-9">
         {PALETTE_NAMES.map((palette) => (
-          <Choice key={palette} name="palette" label={t(COLOURINGS[palette])} checked={drawn && design.palette === palette} onChange={() => draw({ palette })}>
+          <Choice key={palette} name="palette" label={t(COLOURINGS[palette])} checked={design.palette === palette} onChange={() => draw({ palette })}>
             <span className="block size-full rounded-full" style={{ background: `linear-gradient(135deg, ${stripes(PALETTES[palette])})` }} />
           </Choice>
         ))}
       </Choices>
-      {draft.error && <ErrorText>{draft.error.message}</ErrorText>}
+    </div>
+  );
+}
+
+/** What it did shows in a bubble over it, from its right edge: a long one stays on a phone. */
+function Little({ icon: Icon, label, said, onClick }: { icon: LucideIcon; label: string; said: ReturnType<typeof useDrawing>["said"]; onClick: () => void }) {
+  return (
+    <div className="relative">
+      <Button variant="secondary" size="icon-sm" aria-label={label} data-tip={said ? undefined : label} onClick={onClick}>
+        {said?.isDone ? <CheckIcon /> : <Icon />}
+      </Button>
+      <div role="status" className="pointer-events-none absolute right-0 bottom-full z-10 mb-2.5">
+        {said && (
+          <p className="relative rounded-xl bg-foreground px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-page after:absolute after:right-2.75 after:-bottom-1 after:size-2.5 after:rotate-45 after:rounded-[2px] after:bg-foreground">
+            {said.by === "copy" && <span className="sr-only">{t("Copied")} </span>}
+            {said.text}
+          </p>
+        )}
+      </div>
     </div>
   );
 }
@@ -118,58 +90,5 @@ function Choice({ label, children, ...input }: { label: string; children: ReactN
       <input type="radio" aria-label={label} className="sr-only" {...input} />
       {children}
     </label>
-  );
-}
-
-/** The photo behind a round window: dragging moves it, the slider brings it closer. */
-function PhotoFrame({ photo, frame, onChange }: { photo: HTMLCanvasElement; frame: Frame; onChange: (frame: Frame) => void }) {
-  const view = useRef<HTMLCanvasElement>(null);
-  const last = useRef<{ x: number; y: number } | null>(null);
-
-  useEffect(() => {
-    if (view.current) drawFrame(view.current, photo, frame);
-  }, [photo, frame]);
-
-  return (
-    <>
-      <canvas
-        ref={view}
-        width={352}
-        height={352}
-        tabIndex={0}
-        role="img"
-        aria-label={t("Your photo. Drag it, or use the arrow keys, to choose what is seen.")}
-        className="size-44 cursor-grab touch-none rounded-full active:cursor-grabbing"
-        onPointerDown={(event) => {
-          event.currentTarget.setPointerCapture(event.pointerId);
-          last.current = { x: event.clientX, y: event.clientY };
-        }}
-        onPointerMove={(event) => {
-          if (!last.current) return;
-          const { width } = event.currentTarget.getBoundingClientRect();
-          onChange(dragged(photo, frame, (event.clientX - last.current.x) / width, (event.clientY - last.current.y) / width));
-          last.current = { x: event.clientX, y: event.clientY };
-        }}
-        onPointerUp={() => (last.current = null)}
-        onPointerCancel={() => (last.current = null)}
-        onKeyDown={(event) => {
-          const way = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key];
-          if (!way) return;
-          event.preventDefault();
-          onChange(dragged(photo, frame, way[0]! * 0.05, way[1]! * 0.05));
-        }}
-      />
-      <div className="flex items-center gap-3 text-muted-foreground">
-        <ZoomInIcon className="size-4" aria-hidden />
-        <Slider
-          label={t("Zoom")}
-          value={Math.round(frame.zoom * 100)}
-          min={100}
-          max={MAX_ZOOM * 100}
-          onChange={(zoom) => onChange(inside(photo, { ...frame, zoom: zoom / 100 }))}
-          className="w-36"
-        />
-      </div>
-    </>
   );
 }

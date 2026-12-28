@@ -1,23 +1,17 @@
 import type { Person } from "@choosy/shared/api";
 import { designOf, PALETTES, pathsOf, SIDE } from "@choosy/shared/pixel-avatar";
-import { Image } from "expo-image";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { colors } from "@/design/theme";
-import { pictureAt } from "@/device/site";
 
-type Someone = Pick<Person, "user_id" | "avatar_url" | "avatar_design">;
+type Someone = Pick<Person, "user_id" | "avatar_design">;
 
-/** The photo of someone, or their drawing. Their name is written next to it. `corner`: that of a circle, unless told otherwise. */
+/** The drawing of someone. Their name is written next to it. `corner`: that of a circle, unless told otherwise. */
 export function Face({ person, size, corner = size / 2 }: { person: Someone; size: number; corner?: number }) {
-  const [broken, setBroken] = useState<string | null>(null);
-  const { user_id, avatar_design, avatar_url: photo } = person;
-  const round = { width: size, height: size, borderRadius: corner };
-  if (photo && photo !== broken) return <Image source={pictureAt(photo)} onError={() => setBroken(photo)} style={[styles.face, round]} accessible={false} />;
   return (
-    <View style={[styles.face, round]}>
-      <Drawing user_id={user_id} avatar_design={avatar_design} size={size} />
+    <View style={[styles.face, { width: size, height: size, borderRadius: corner }]}>
+      <Drawing user_id={person.user_id} avatar_design={person.avatar_design} size={size} />
     </View>
   );
 }

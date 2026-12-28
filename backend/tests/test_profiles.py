@@ -94,7 +94,6 @@ def test_who_can_look(client, auth, people, playlist_id, visibility, readers, is
                 "user_id": my_id(client, auth),
                 "code": code_of("lea"),
                 "username": "lea",
-                "avatar_url": None,
                 "avatar_design": None,
                 "record_skin": None,
             }
@@ -136,7 +135,6 @@ def test_profile(client, auth, people, playlist_id, session_factory):  # noqa: F
         "user_id": my_id(client, auth),
         "code": code_of("lea"),
         "username": "lea",
-        "avatar_url": None,
         "avatar_design": None,
         "record_skin": None,
     }
