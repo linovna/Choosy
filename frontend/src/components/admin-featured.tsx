@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { RotateCcwIcon } from "lucide-react";
+import { DicesIcon, RotateCcwIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Answer } from "@/components/admin-answer";
@@ -51,10 +51,16 @@ function Coming({ kind }: { kind: Kind }) {
   const [replaced, replace] = useState<{ day: string; when: string }>();
   const whenOf = (i: number, day: string) => (i === 0 ? now : formatShortDay(day));
   const leave = useChange(kind, (day: string) => api.leaveFeatured(kind, day), "Chosen by itself again");
+  const draw = useChange(kind, (day: string) => api.drawFeatured(kind, day), "Another one is chosen");
+  const drawAll = useChange(kind, () => api.drawFeatured(kind), "Other ones are chosen");
+  const error = leave.error ?? draw.error ?? drawAll.error;
   return (
     <Answer query={adminFeaturedQuery(kind)}>
       {(coming) => (
         <Panel title={title} aside={aside}>
+          <Button variant="secondary" size="sm" className="mb-4" busy={drawAll.isPending} onClick={() => drawAll.mutate(undefined)}>
+            {!drawAll.isPending && <DicesIcon />} Reroll all the next ones
+          </Button>
           <ol className="flex flex-col">
             {coming.map((music, i) => (
               <li key={music.day} className="flex items-center gap-3 border-b border-border/60 py-3 first:pt-0 last:border-0 last:pb-0">
@@ -63,9 +69,13 @@ function Coming({ kind }: { kind: Kind }) {
                   <p className={cn("text-xs", i === 0 || music.is_planned ? "font-semibold" : "text-muted-foreground")}>{[whenOf(i, music.day), music.is_planned && "Planned"].filter(Boolean).join(" · ")}</p>
                   <Names music={music} />
                 </div>
-                {music.is_planned && (
+                {music.is_planned ? (
                   <Button variant="ghost" size="icon-sm" busy={leave.isPending && leave.variables === music.day} onClick={() => leave.mutate(music.day)} aria-label={`Let Choosy choose instead of ${music.title}`} data-tip="Let Choosy choose">
                     <RotateCcwIcon />
+                  </Button>
+                ) : (
+                  <Button variant="ghost" size="icon-sm" busy={draw.isPending && draw.variables === music.day} onClick={() => draw.mutate(music.day)} aria-label={`Reroll ${music.title}`} data-tip="Reroll">
+                    <DicesIcon />
                   </Button>
                 )}
                 <Button variant="secondary" size="sm" onClick={() => replace({ day: music.day, when: whenOf(i, music.day) })} aria-label={`Replace ${music.title}`}>
@@ -74,7 +84,7 @@ function Coming({ kind }: { kind: Kind }) {
               </li>
             ))}
           </ol>
-          {leave.error && <ErrorText>{leave.error.message}</ErrorText>}
+          {error && <ErrorText>{error.message}</ErrorText>}
           {replaced && <Replace key={replaced.day} kind={kind} {...replaced} onClose={() => replace(undefined)} />}
         </Panel>
       )}

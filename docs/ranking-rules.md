@@ -133,7 +133,7 @@ Home shows one album from Monday to Sunday, the same for everyone (`featured_cho
   the artist count as much. An album of more than twenty songs is half as likely.
 - **By lot, the more popular the more often**, with the same result each time it is drawn: the next ones are known ahead.
 - **Without repeating**: an artist rests for 14 weeks (`ARTIST_RESTS`), an album for a year (`MUSIC_RESTS`). A style that was there one or two weeks before or after is four times less likely.
-- **An administrator may plan it**, up to ten weeks ahead, with any album of Deezer. What is chosen around it takes it into account.
+- **An administrator may plan it**, up to ten weeks ahead, with any album of Deezer. What is chosen around it takes it into account. They may also have another one drawn, by the same rules.
 
 Popularity is measured now and then on Deezer, by `backend/scripts/popular_music.py`, and kept in `backend/app/assets/popular_music.json`: nobody waits for it.
 

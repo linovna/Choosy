@@ -135,6 +135,48 @@ def test_an_administrator_plans_and_changes_their_mind(client, admin, deezer, on
     assert coming(client, admin, "track")[0]["deezer_id"] == 913
 
 
+@pytest.mark.parametrize("kind", ["album", "track"])
+def test_another_one_is_drawn(client, admin, kind):  # noqa: F811
+    def draw(path):
+        return client.post(f"{API}/admin/featured/{kind}/{path}draw", headers=admin).status_code
+
+    before = coming(client, admin, kind)
+    assert draw(f"{before[0]['day']}/") == 204
+    now = coming(client, admin, kind)
+    assert now[0]["deezer_id"] != before[0]["deezer_id"], "what shows already, too"
+    assert client.get(f"{API}/home/weeks").json()[0]["day"] == str(current("album"))
+    assert draw(f"{before[3]['day']}/") == 204
+    then = coming(client, admin, kind)
+    assert then[3]["deezer_id"] != now[3]["deezer_id"]
+    assert (then[:3], then[4:]) == (now[:3], now[4:]), "the others stay"
+    assert not any(c["is_planned"] for c in then)
+    assert draw(f"{current(kind) - DAY}/") == 422
+
+
+def test_all_those_to_come_are_drawn_again_but_not_what_is_planned(client, admin, deezer):  # noqa: F811
+    before = coming(client, admin, "track")
+    assert plan(client, admin, "track", before[2]["day"], 912) == 204
+    before = coming(client, admin, "track")
+    assert client.post(f"{API}/admin/featured/track/draw", headers=admin).status_code == 204
+    after = coming(client, admin, "track")
+    assert (after[0], after[2]) == (before[0], before[2])
+    for i, (old, new) in enumerate(zip(before, after, strict=True)):
+        assert i in (0, 2) or old["deezer_id"] != new["deezer_id"]
+        assert new["artist"] not in {c["artist"] for c in after[max(0, i - 13) : i]}
+
+
+def test_what_was_drawn_again_leaves_room_for_what_is_planned(client, admin, session_factory, deezer):  # noqa: F811
+    days = [c["day"] for c in coming(client, admin, "track")]
+    with session_factory() as db:
+        same = dict(kind="track", title="Same", artist="Artist 912", album_id=9, album="Album", is_planned=False)
+        db.add(Featured(day=current("track") + 4 * DAY, deezer_id=1, **same))
+        db.commit()
+    assert coming(client, admin, "track")[4]["title"] == "Same"
+    assert plan(client, admin, "track", days[6], 912) == 204
+    after = coming(client, admin, "track")
+    assert after[4]["title"] != "Same" and after[6]["deezer_id"] == 912
+
+
 def test_only_the_days_shown_can_be_planned(client, admin, deezer):  # noqa: F811
     monday = current("album")
     for day in (monday + DAY, monday - WEEK, monday + 10 * WEEK):
@@ -170,7 +212,7 @@ def test_two_first_visits_at_once_agree(session_factory, monkeypatch):
     def slowly(db, kind, count):
         found = ahead(db, kind, count)
         with session_factory() as other:
-            music = {"title": "Other", "artist": "Other", "album": "Other", "album_id": 1}
+            music = {"title": "Other", "artist": "Other", "album": "Other", "album_id": 1, "is_planned": False}
             other.add(Featured(kind=kind, day=current(kind), deezer_id=105, **music))
             other.commit()
         return found

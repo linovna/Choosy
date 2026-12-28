@@ -339,7 +339,7 @@ With the development stack running, all routes are on <http://localhost:8000/doc
 
 ## A crowd to develop with
 
-The map of tastes needs 200 people, and the [admin pages](../docs/pages.md#admin) a past. In test mode, where every account opens those pages, this
+The map of tastes needs 200 people, and the [admin pages](../docs/pages.md#admin) a past. In test mode, this
 adds made-up people, who came over four months and rank well-known albums, then `--remove` takes them away:
 
 ```bash

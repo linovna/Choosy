@@ -125,7 +125,7 @@ invitation, one or two next to it, what is under way, then all that has somethin
   Without any, the skins just earned, until the [collection](#collection) is opened; the end of a dose names them too.
 - **Large, the first thing to do**, with the only purple button of the page: the [mix](#mix). A [final](#final) never played, or left halfway,
   takes its place, and the mix goes next to it. With a single thing to rank, there is nothing to mix: it is that one.
-- **Next to it**, on a phone below:
+- **Next to it**; below on a phone, and in a narrow window when there are two things:
   - the new challengers of a final already played;
   - always, the [album of the week](ranking-rules.md#the-album-of-the-week): the same for everyone, from Monday to Sunday. It names the friends who ranked it lately. One button ranks it; once it is half
     ranked, it says my favourite and that of everyone, and leads to what everyone thinks.
@@ -190,7 +190,6 @@ Everything one ranks, with its figures: as much as possible on one screen.
 The bottom right corner of each cover, cut out to make room for it, says how far its ranking is, here, on the home page and on profiles: an
 empty ring that fills up, then its [record](ranking-rules.md#records), gold, platinum or diamond, in the [skin](#collection) one wears.
 The ring then fills up again to the next one, with each duel that counts for it; around a diamond, there is none left.
-The figure shows with the mouse over the card.
 
 ## Import from a Deezer profile
 
@@ -669,7 +668,7 @@ guests there are now, the people on the taste map, the size of the database. Cou
   back, for the accounts of each of the last eight weeks. A week shows there once everyone has had it in full.
 - **Music**: rankings started and finished, how many times Deezer was opened from here to listen, day by day, with albums, playlists and songs on top of each other, then the albums ranked most, public rankings only.
 - **Featured**: the [album of the week](ranking-rules.md#the-album-of-the-week) and the [song of the day](ranking-rules.md#the-song-of-the-day), now and next: ten weeks and three weeks. "Replace" searches Deezer and plans another one,
-  the current one included; the arrow lets Choosy choose again.
+  the current one included; the arrow lets Choosy choose instead of what was planned. "Reroll" draws another one, for one of them or for all the next ones, except those planned.
 - **Visits**: first, those of the app and of the site, as [counted here](social-rules.md#administrators): how many on each, countries, and devices with
   their models, each with its share. An iPhone has its model on the app only, an Android phone when its browser tells it; a model that
   `backend/app/core/devices.py` does not know yet shows as Apple numbers it. Under them, everyone who saw the site, even without starting, as Vercel counts

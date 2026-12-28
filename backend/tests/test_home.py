@@ -283,7 +283,7 @@ def song_of_the_day(session_factory):
     def set_to(track_id: int, artist: str = "Someone") -> None:
         music = {"title": f"Track {track_id}", "artist": artist, "album": "An album", "album_id": track_id // 100}
         with session_factory() as db:
-            db.merge(Featured(kind="track", day=today(), deezer_id=track_id, **music))
+            db.merge(Featured(kind="track", day=today(), deezer_id=track_id, is_planned=False, **music))
             db.commit()
 
     return set_to

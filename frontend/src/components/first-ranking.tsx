@@ -18,14 +18,14 @@ export function FirstRanking({ playlist }: { playlist: Playlist }) {
   const isNew = playlist.nb_comparisons === 0;
   const duels = duelsToNext(playlist);
   return (
-    <article className="relative isolate flex items-center gap-4 overflow-hidden rounded-3xl bg-card p-4 sm:gap-6 sm:p-5 xl:min-h-80">
+    <article className="relative isolate flex items-center gap-4 overflow-hidden rounded-3xl bg-card p-4 @xl/lead:gap-6 @xl/lead:p-5 xl:min-h-80">
       <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden>
         <Halo src={playlist.picture_med} opacity={0.5} className="saturate-150" />
       </div>
-      <RankCover playlist={playlist} isRepeated coverClassName="size-28 shadow-2xl sm:size-44" />
+      <RankCover playlist={playlist} isRepeated coverClassName="size-28 shadow-2xl @xl/lead:size-44" />
       <div className="min-w-0 flex-1">
         <div className="relative">
-          <h2 className="truncate text-2xl leading-tight sm:text-3xl">
+          <h2 className="truncate text-2xl leading-tight @xl/lead:text-3xl">
             <Link
               to={`/playlists/${playlist.playlist_id}`}
               className="after:absolute after:inset-0 after:rounded-lg"
@@ -39,7 +39,7 @@ export function FirstRanking({ playlist }: { playlist: Playlist }) {
         <p className={cn("mt-2 truncate text-sm text-foreground/75 first-letter:uppercase", isNew && "sm:mt-3")}>
           {isNew || record
             ? t("about {duels}", { duels })
-            : t("<wide>{percent} ranked, </wide>about {duels}", { wide: (words) => <span className="max-sm:hidden">{words}</span>, percent: percent(progress), duels })}
+            : t("<wide>{percent} ranked, </wide>about {duels}", { wide: (words) => <span className="hidden @xl/lead:inline">{words}</span>, percent: percent(progress), duels })}
         </p>
         <Link
           to={`/playlists/${playlist.playlist_id}/duel`}

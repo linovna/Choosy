@@ -5,10 +5,11 @@ from __future__ import annotations
 
 from dataclasses import asdict
 from datetime import date, timedelta
+from secrets import token_hex
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -17,7 +18,7 @@ from app.models.featured import Featured
 from app.schemas.featured import ComingFeatured, FeaturedMusic
 from app.services.activity_service import today
 from app.services.deezer_service import DeezerService
-from app.services.featured_choice import Kind, Music, Shown, candidates_for, choose
+from app.services.featured_choice import ARTIST_RESTS, Kind, Music, Shown, candidates_for, choose
 
 STEP: dict[Kind, timedelta] = {"album": timedelta(days=7), "track": timedelta(days=1)}
 # How many administrators see and may plan, the current one included.
@@ -50,7 +51,7 @@ class FeaturedService:
         music = self._ahead(db, kind, 1).get(day)
         if not music:
             return None
-        db.add(Featured(kind=kind, day=day, **_columns(music)))
+        db.add(Featured(kind=kind, day=day, is_planned=False, **_columns(music)))
         try:
             db.commit()
         except IntegrityError:
@@ -70,7 +71,8 @@ class FeaturedService:
         self.of_today(db, kind)
         return [
             ComingFeatured(
-                **_public(day, music).model_dump(), is_planned=isinstance(music, Featured) and day > current(kind)
+                **_public(day, music).model_dump(),
+                is_planned=isinstance(music, Featured) and music.is_planned and day > current(kind),
             )
             for day, music in self._ahead(db, kind, SEEN[kind]).items()
         ]
@@ -95,11 +97,16 @@ class FeaturedService:
 
     def plan(self, db: Session, *, kind: Kind, day: date, deezer_id: int, deezer: DeezerService) -> None:
         """Instead of what was planned or would have been chosen, today included."""
-        if day not in [current(kind) + n * STEP[kind] for n in range(SEEN[kind])]:
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Not a day to plan")
+        _check(kind, day)
         db.commit()  # gives the connection back while Deezer answers
         music = self._from_deezer(kind, deezer_id, deezer)
-        db.merge(Featured(kind=kind, day=day, **_columns(music)))
+        # Drawn again before, and now too close to this one: the usual choice has its turn back.
+        drawn = select(Featured).where(Featured.kind == kind, Featured.day > current(kind), ~Featured.is_planned)
+        for row in db.scalars(drawn):
+            is_near = abs(_turn(kind, row.day) - _turn(kind, day)) < ARTIST_RESTS
+            if row.deezer_id == music.deezer_id or (is_near and plain(row.artist) == plain(music.artist)):
+                db.execute(delete(Featured).where(Featured.kind == kind, Featured.day == row.day))
+        db.merge(Featured(kind=kind, day=day, is_planned=True, **_columns(music)))
         db.commit()
 
     def leave(self, db: Session, *, kind: Kind, day: date) -> None:
@@ -108,6 +115,31 @@ class FeaturedService:
         if row and day > current(kind):
             db.delete(row)
             db.commit()
+
+    def draw_again(self, db: Session, *, kind: Kind, day: date) -> None:
+        """Another one than the one there, planned or not, today included."""
+        _check(kind, day)
+        self._draw(db, kind, [day])
+
+    def draw_all_again(self, db: Session, *, kind: Kind) -> None:
+        """Those to come. What already shows stays, and what is planned too."""
+        ahead = self._ahead(db, kind, SEEN[kind])
+        planned = {day for day, music in ahead.items() if isinstance(music, Featured) and music.is_planned}
+        self._draw(db, kind, [day for day in ahead if day > current(kind) and day not in planned])
+
+    def _draw(self, db: Session, kind: Kind, days: list[date]) -> None:
+        """Each one goes with all the others there, which stay as they are: they are now kept too."""
+        ahead = self._ahead(db, kind, SEEN[kind])
+        kept = {row.day: row for row in db.scalars(select(Featured).where(Featured.kind == kind))}
+        around: dict[date, Music | Featured] = {**kept, **ahead}
+        for day in days:
+            shown = [_shown(kind, other, music) for other, music in around.items() if other != day]
+            others = [c for c in candidates_for(kind) if c.deezer_id != around[day].deezer_id]
+            around[day] = choose(kind, _turn(kind, day), others, shown, draw=token_hex(8)) or around[day]
+        for day, music in around.items():
+            if not isinstance(music, Featured):
+                db.merge(Featured(kind=kind, day=day, is_planned=False, **_columns(music)))
+        db.commit()
 
     def search(self, *, kind: Kind, text: str, deezer: DeezerService) -> list[FeaturedMusic]:
         """Among all the music of Deezer."""
@@ -125,6 +157,11 @@ class FeaturedService:
         if kind == "album":
             return _album(deezer.get_album(deezer_id))
         return _song(deezer.get_track(deezer_id))
+
+
+def _check(kind: Kind, day: date) -> None:
+    if day not in [current(kind) + n * STEP[kind] for n in range(SEEN[kind])]:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Not a day to plan")
 
 
 def _columns(music: Music) -> dict[str, Any]:

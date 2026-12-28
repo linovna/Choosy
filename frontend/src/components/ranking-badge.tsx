@@ -143,8 +143,7 @@ const WITHOUT_RING = 18.6;
 
 /**
  * How far a ranking is: an empty ring that fills up, then a gold record in it once every track is placed. The ring then starts
- * again, up to the next record. The figure shows when the mouse is over the card, which must be a `group`. On a cover, it goes
- * in the corner cut out by `COVER_NOTCH`.
+ * again, up to the next record. On a cover, it goes in the corner cut out by `COVER_NOTCH`.
  */
 export function RankingBadge({ playlist, skin: given, isMain = false, className, ref }: RankingBadgeProps) {
   const worn = use(WornSkin);
@@ -154,24 +153,17 @@ export function RankingBadge({ playlist, skin: given, isMain = false, className,
   const width = isMain ? MAIN_RING_WIDTH : RING_WIDTH;
   const ring = RING_EDGE - width / 2;
   return (
-    <div ref={ref} role="img" aria-label={label} className={cn("@container pointer-events-none grid place-items-center", className)}>
+    <div ref={ref} role="img" aria-label={label} className={cn("pointer-events-none grid place-items-center", className)}>
       {next && (
         <svg viewBox="-20 -20 40 40" className="absolute inset-0 size-full -rotate-90" fill="none" strokeWidth={width}>
           <circle r={ring} className="stroke-primary/40" />
           {progress > 0 && <circle r={ring} pathLength={1} strokeLinecap="round" strokeDasharray={`${progress} 1`} className="stroke-primary" />}
         </svg>
       )}
-      {record ? (
+      {record && (
         <span className="absolute inset-0" style={fitted(skin, record, (next ? RING_EDGE - width - LINE : WITHOUT_RING) / 40, next !== undefined)}>
           <RecordDisc record={record} skin={skin} ranking={playlist.playlist_id} cover={playlist.picture_med} className="size-full" />
         </span>
-      ) : (
-        progress > 0 && (
-          // Its size follows the one of the badge.
-          <span aria-hidden className="relative text-[37.5cqw] leading-none font-semibold tabular-nums opacity-0 transition-opacity group-hover:opacity-100">
-            {Math.floor(progress * 100)}
-          </span>
-        )
       )}
     </div>
   );

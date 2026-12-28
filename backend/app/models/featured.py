@@ -1,6 +1,6 @@
 from datetime import date
 
-from sqlalchemy import BigInteger, Date, Index, String, Text, text
+from sqlalchemy import BigInteger, Boolean, Date, Index, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -8,7 +8,8 @@ from app.db.base import Base
 
 class Featured(Base):
     """What Home shows to everyone: an album each week, from its Monday, and a song each day. Those that were shown
-    stay, so as not to come back too soon; one to come is there only when an administrator planned it.
+    stay, so as not to come back too soon; one to come is there only once an administrator
+    planned it, or had others drawn.
     """
 
     __tablename__ = "featured"
@@ -25,3 +26,5 @@ class Featured(Base):
     album_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     album: Mapped[str] = mapped_column(Text, nullable=False)
     cover_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # By an administrator, rather than drawn.
+    is_planned: Mapped[bool] = mapped_column(Boolean, nullable=False)

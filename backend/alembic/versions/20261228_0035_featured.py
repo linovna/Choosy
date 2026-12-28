@@ -26,6 +26,7 @@ def upgrade() -> None:
         sa.Column("album_id", sa.BigInteger(), nullable=False),
         sa.Column("album", sa.Text(), nullable=False),
         sa.Column("cover_url", sa.Text(), nullable=True),
+        sa.Column("is_planned", sa.Boolean(), nullable=False),
         sa.PrimaryKeyConstraint("kind", "day"),
     )
     op.create_index("idx_featured_day", "featured", [sa.text("day DESC")])

@@ -23,17 +23,18 @@ interface HighlightsProps {
   /** The covers of the mix, when something else has its place. */
   mix: string[] | undefined;
   friends: FriendActivity[] | undefined;
+  /** The album of the week has the whole place next to the first thing to do. */
+  isAlone: boolean;
 }
 
 /** What happens now, next to the first thing to do: two at most, and always the album of the week. */
-export function Highlights({ challenged, mix, friends }: HighlightsProps) {
-  const isAlone = !challenged && !mix;
+export function Highlights({ challenged, mix, friends, isAlone }: HighlightsProps) {
   const { album, isPending } = useWeeklyAlbum();
   return (
     <div className={cn("grid gap-4", !isAlone && "sm:max-xl:grid-cols-2")}>
       {challenged && <Challengers final={challenged} />}
       {mix && <SmallMix covers={mix} />}
-      {album ? <WeeklyAlbum album={album} friends={friends} isAlone={isAlone} /> : isPending && <Skeleton className={cn("h-36 rounded-3xl sm:h-38", isAlone && "xl:h-54")} />}
+      {album ? <WeeklyAlbum album={album} friends={friends} isAlone={isAlone} /> : isPending && <Skeleton className={cn("h-36 rounded-3xl sm:h-38", isAlone && "md:h-auto")} />}
     </div>
   );
 }
@@ -128,7 +129,7 @@ function WeeklyAlbum({ album, friends, isAlone }: { album: FeaturedMusic; friend
       label={t("Album of the week")}
       title={album.title}
       picture={thumbnail(album.cover_url)}
-      art={<Cover src={album.cover_url} className={cn("size-24 shadow-2xl sm:size-28", isAlone && "xl:size-44")} />}
+      art={<Cover src={album.cover_url} className={cn("size-24 shadow-2xl sm:size-28", isAlone && "sm:size-36 lg:size-40 xl:size-44")} />}
       detail={
         isRanked && favourite && theirs ? (
           <>

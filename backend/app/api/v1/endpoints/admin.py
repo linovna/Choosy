@@ -1,4 +1,4 @@
-"""For the people who run Choosy only: `ADMIN_CODES`."""
+"""For the people who run Choosy only: `ADMIN_EMAILS`."""
 
 from datetime import date
 from typing import Annotated, Literal
@@ -9,7 +9,6 @@ from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_admin
 from app.db.session import get_db
-from app.models.app_user import AppUser
 from app.schemas.admin import (
     DayFigure,
     DeezerOpenings,
@@ -104,9 +103,9 @@ def close_feedback(feedback_id: int, db: Session = Depends(get_db)) -> None:
 
 
 @router.put("/suspended/{code}", status_code=status.HTTP_204_NO_CONTENT)
-def suspend(code: str, db: Session = Depends(get_db), admin: AppUser = Depends(get_admin)) -> None:
+def suspend(code: str, db: Session = Depends(get_db)) -> None:
     """They can no longer sign in, and nobody finds them any more."""
-    ModerationService().set_active(db, code=code, is_active=False, by=admin.code)
+    ModerationService().set_active(db, code=code, is_active=False)
 
 
 @router.delete("/suspended/{code}", status_code=status.HTTP_204_NO_CONTENT)
@@ -137,3 +136,15 @@ def plan_featured(kind: Kind, day: date, payload: FeaturedChoice, db: Session = 
 def leave_featured(kind: Kind, day: date, db: Session = Depends(get_db)) -> None:
     """No longer planned: it is chosen as the others are."""
     FeaturedService().leave(db, kind=kind, day=day)
+
+
+@router.post("/featured/{kind}/draw", status_code=status.HTTP_204_NO_CONTENT)
+def draw_all_featured(kind: Kind, db: Session = Depends(get_db)) -> None:
+    """Other ones for all those to come, except what is planned."""
+    FeaturedService().draw_all_again(db, kind=kind)
+
+
+@router.post("/featured/{kind}/{day}/draw", status_code=status.HTTP_204_NO_CONTENT)
+def draw_featured(kind: Kind, day: date, db: Session = Depends(get_db)) -> None:
+    """Another one, chosen as the others are."""
+    FeaturedService().draw_again(db, kind=kind, day=day)

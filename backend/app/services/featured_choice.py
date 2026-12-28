@@ -64,8 +64,12 @@ class Shown:
     artist: str
 
 
-def choose(kind: Kind, turn: int, candidates: Sequence[Candidate], shown: Iterable[Shown]) -> Candidate | None:
-    """The same one each time it is asked with the same music around it, so that what comes next can be told ahead."""
+def choose(
+    kind: Kind, turn: int, candidates: Sequence[Candidate], shown: Iterable[Shown], draw: str = ""
+) -> Candidate | None:
+    """The same one each time it is asked with the same music around it, so that what comes next can be told ahead.
+
+    `draw`: another draw for the same turn."""
     resting: set[int | str] = set()
     near: set[int] = set()
     for other in shown:
@@ -83,12 +87,12 @@ def choose(kind: Kind, turn: int, candidates: Sequence[Candidate], shown: Iterab
 
     free = [c for c in candidates if not resting & {c.deezer_id, plain(c.artist)}]
     # A draw in which each has its own luck for this turn: another one more in the list changes nothing between them.
-    return min(free, key=lambda c: -math.log(_luck(kind, turn, c.deezer_id)) / weight(c), default=None)
+    return min(free, key=lambda c: -math.log(_luck(kind, turn, c.deezer_id, draw)) / weight(c), default=None)
 
 
-def _luck(kind: Kind, turn: int, deezer_id: int) -> float:
+def _luck(kind: Kind, turn: int, deezer_id: int, draw: str) -> float:
     """Between 0 and 1, neither included."""
-    number = int.from_bytes(sha256(f"{kind} {turn} {deezer_id}".encode()).digest()[:6])
+    number = int.from_bytes(sha256(f"{kind} {turn} {deezer_id}{draw}".encode()).digest()[:6])
     return (number + 1) / (2**48 + 1)
 
 

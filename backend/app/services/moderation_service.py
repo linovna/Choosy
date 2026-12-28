@@ -8,7 +8,6 @@ from fastapi import HTTPException, status
 from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
 from app.models.report import Report
@@ -52,18 +51,15 @@ class ModerationService:
             for p in shown
         ]
 
-    def set_active(self, db: Session, *, code: str, is_active: bool, by: str = "") -> None:
-        """Suspended, nobody finds this person nor counts their rankings. All comes back once restored.
-
-        ``by``: the code of the administrator, who would otherwise lock themselves out."""
-        # Not `is_admin`, which says yes to every account in test mode.
-        if not is_active and code in {by, *get_settings().admin_codes}:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This person runs Choosy")
+    def set_active(self, db: Session, *, code: str, is_active: bool) -> None:
+        """Suspended, nobody finds this person nor counts their rankings. All comes back once restored."""
         user_id = self._find(db, code)
         figures_service.lock_rankings_of(db, user_id)
         user = db.get(AppUser, user_id, populate_existing=True)
         if user is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This account no longer exists")
+        if not is_active and user.is_admin:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This person runs Choosy")
         user.is_active = is_active
         figures_service.recount(db, Playlist.user_id == user_id)
         # Back on the map of tastes at their next visit, once restored.
