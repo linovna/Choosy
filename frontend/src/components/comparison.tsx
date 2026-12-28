@@ -65,7 +65,8 @@ export function CompatibilityCard({ compatibility, person }: { compatibility: Co
       className="group relative hidden w-[25rem] shrink-0 rounded-3xl bg-card p-8 transition-colors hover:bg-elevated @4xl/profile:block @5xl/profile:w-[28rem]"
     >
       <div className="flex items-center justify-between gap-4">
-        <p className="font-display text-7xl leading-none font-extrabold text-primary-text tabular-nums @5xl/profile:text-8xl">{percent(score)}</p>
+        {/* As large as "100%" leaves room for the two faces. */}
+        <p className="font-display text-[4.25rem] leading-none font-extrabold text-primary-text tabular-nums @5xl/profile:text-[5.25rem]">{percent(score)}</p>
         <div className="flex shrink-0 -space-x-4">
           {me && <Avatar person={me} className="size-16 ring-4 ring-card transition-shadow group-hover:ring-elevated" />}
           <Avatar person={person} className="size-16 ring-4 ring-card transition-shadow group-hover:ring-elevated" />
