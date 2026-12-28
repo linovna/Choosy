@@ -157,7 +157,7 @@ What should please ([what it may reveal](social-rules.md#suggested-albums)):
 
 - With nothing to rank yet, as just after signing up, the page is an invitation instead: "Which albums do you know by
   heart?", under the eyes of the mascot, and a wall of the most popular albums, timeless and recent (`shared/src/first-albums.ts`).
-  - Badges above the wall show one category only: timeless (before 1990) or a style. "More" brings those fewer
+  - Badges above the wall show one category only: timeless (before 1990) or a style, with rock split in 1990 too. "More" brings those fewer
     people need: recent (since 2022), electronic, techno and house, Latin, African, Caribbean, K-pop. They stay at hand along the wall, and what was picked in another category stays picked.
   - A touch picks an album, another lets it go. The limit, ten, is only told once reached, so
     that it never looks like a number to reach. The eyes are delighted, and the page takes the colours of the
