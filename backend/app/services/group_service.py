@@ -15,6 +15,7 @@ from app.core.language import say, spoken
 from app.core.names import closeness, plain
 from app.core.ranking import PODIUM_FROM
 from app.models.activity import Activity
+from app.models.album import Album
 from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.group import Group, GroupInvite, GroupMember, GroupProposal
@@ -32,6 +33,7 @@ from app.schemas.groups import (
     GroupUpdate,
     GuestJoined,
     Member,
+    ProposeRequest,
     Voice,
 )
 from app.schemas.home import ActiveGroup, MovingTrack
@@ -39,6 +41,8 @@ from app.schemas.playlists import Kind
 from app.schemas.social import UserSummary
 from app.schemas.tracks import TrackPublic
 from app.services.access import counted_in_group, group_listed_to, invited_to_group, member_of, open_to
+from app.services.catalog_service import ImportIssues, get_album
+from app.services.deezer_service import DeezerService
 from app.services.demo_service import INVITED_GUEST_TTL, clean_up, new_guest
 from app.services.friend_service import blocked_with, friends_of
 from app.services.matchup_service import SKIPPED
@@ -97,7 +101,7 @@ class GroupService:
         db.flush()
         db.add(GroupMember(group_id=group.group_id, user_id=user.user_id, joined_at=datetime.now(UTC), is_manager=True))
         if wanted.playlist_id is not None:
-            self._propose(db, user=user, group=group, playlist_id=wanted.playlist_id)
+            self._propose(db, user=user, group=group, music=self._mine(db, user, wanted.playlist_id))
         new = self._invite(db, user=user, group=group, friend_ids=wanted.invite)
         db.commit()
         self._tell(user, group, new, tell)
@@ -360,8 +364,24 @@ class GroupService:
         db.commit()
         return self.invited(db, user=user)
 
-    def propose(self, db: Session, *, user: AppUser, code: str, playlist_id: int) -> GroupPage:
-        self._propose(db, user=user, group=self._joined(db, user=user, code=code), playlist_id=playlist_id)
+    def propose(
+        self, db: Session, *, user: AppUser, code: str, wanted: ProposeRequest, deezer: DeezerService
+    ) -> GroupPage:
+        group = self._joined(db, user=user, code=code)
+        if wanted.playlist_id is not None:
+            self._propose(db, user=user, group=group, music=self._mine(db, user, wanted.playlist_id))
+        else:
+            # Kept here from now on, so that whoever ranks it waits for Deezer no more.
+            album = get_album(db, wanted.album_id, deezer=deezer, issues=ImportIssues())
+            music = GroupMusic(
+                kind="album",
+                deezer_id=album.album_id,
+                title=album.title,
+                artist=album.artist,
+                picture_med=album.cover_med,
+                picture_big=album.cover_big,
+            )
+            self._propose(db, user=user, group=group, music=music)
         db.commit()
         return self.page(db, viewer=user, code=code)
 
@@ -559,10 +579,12 @@ class GroupService:
         return [_named(p) for p in db.scalars(invites)]
 
     @staticmethod
-    def _propose(db: Session, *, user: AppUser, group: Group, playlist_id: int) -> None:
+    def _mine(db: Session, user: AppUser, playlist_id: int) -> GroupMusic:
+        return _music(PlaylistService().get_owned_playlist(db, user_id=user.user_id, playlist_id=playlist_id))
+
+    @staticmethod
+    def _propose(db: Session, *, user: AppUser, group: Group, music: GroupMusic) -> None:
         """Without the commit. Proposing again only brings it back to the top."""
-        playlist = PlaylistService().get_owned_playlist(db, user_id=user.user_id, playlist_id=playlist_id)
-        music = _music(playlist)
         now = datetime.now(UTC)
         if known := db.get(GroupProposal, (group.group_id, music.kind, music.deezer_id)):
             known.proposed_at = now
@@ -613,7 +635,7 @@ class GroupService:
 
     @staticmethod
     def _give_music(db: Session, *, user: AppUser, group: Group) -> int | None:
-        """The latest music proposed that a member still ranks."""
+        """The latest music proposed, unless it is a playlist that no member ranks any more."""
         for proposal in db.scalars(_proposed_to(group)):
             ranking = db.scalar(
                 select(Playlist)
@@ -627,6 +649,11 @@ class GroupService:
             )
             if ranking:
                 return PlaylistService().same_for(db, source=ranking, user_id=user.user_id).playlist_id
+            if proposal.kind == "album" and (album := db.get(Album, proposal.deezer_id)) and album.tracks:
+                playlist = PlaylistService.without_tracks(album, user_id=user.user_id, deezer_id=album.album_id)
+                db.add(playlist)
+                db.commit()
+                return playlist.playlist_id
         return None
 
     @staticmethod

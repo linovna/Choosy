@@ -20,6 +20,7 @@ from app.schemas.groups import (
 )
 from app.schemas.playlists import Kind
 from app.schemas.together import TogetherHistory
+from app.services.deezer_service import ImportDeezer
 from app.services.group_service import GroupService
 from app.services.push_service import Tell, get_tell
 
@@ -181,7 +182,7 @@ def propose_music(
     current_user: AppUser = Depends(get_registered_user),
 ) -> GroupPage:
     """To rank it together."""
-    return GroupService().propose(db, user=current_user, code=code, playlist_id=payload.playlist_id)
+    return GroupService().propose(db, user=current_user, code=code, wanted=payload, deezer=ImportDeezer(db))
 
 
 @router.delete("/{code}/music", response_model=GroupPage)

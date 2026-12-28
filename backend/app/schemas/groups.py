@@ -1,6 +1,6 @@
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import AfterValidator, BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field, model_validator
 
 from app.schemas.playlists import Kind
 from app.schemas.social import UserSummary
@@ -97,7 +97,18 @@ class InviteRequest(BaseModel):
 
 
 class ProposeRequest(BaseModel):
-    playlist_id: int = Field(gt=0, description="A ranking of the current user")
+    """One of the two."""
+
+    playlist_id: int | None = Field(default=None, gt=0, description="A ranking of the current user")
+    album_id: int | None = Field(
+        default=None, gt=0, lt=2**63, description="Any album of Deezer, that they may not rank yet"
+    )
+
+    @model_validator(mode="after")
+    def _one(self) -> Self:
+        if (self.playlist_id is None) == (self.album_id is None):
+            raise ValueError("Propose one album or one playlist")
+        return self
 
 
 class GuestJoined(BaseModel):

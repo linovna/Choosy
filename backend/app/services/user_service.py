@@ -21,8 +21,7 @@ def delete_users(db: Session, user_ids: Sequence[int]) -> None:
     """With all that is theirs: the database deletes the rest along. The caller commits."""
     activity_service.leaving(db, user_ids)
     # Before the accounts: otherwise each duel is first rewritten without its author, then deleted.
-    gone = delete(Playlist).where(Playlist.user_id.in_(user_ids)).returning(*figures_service.MUSIC)
-    figures_service.recount_people(db, db.execute(gone).all())
+    figures_service.delete_rankings(db, Playlist.user_id.in_(user_ids))
     groups = db.scalars(select(GroupMember.group_id).where(GroupMember.user_id.in_(user_ids))).all()
     db.execute(delete(AppUser).where(AppUser.user_id.in_(user_ids)))
     end_empty_groups(db, groups)

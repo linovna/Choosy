@@ -25,6 +25,7 @@ const DeezerProfilePage = lazy(async () => ({ default: (await orReload(loadApp()
 const FriendsPage = lazy(async () => ({ default: (await orReload(loadApp())).FriendsPage }));
 const GroupsTab = lazy(async () => ({ default: (await orReload(loadApp())).GroupsTab }));
 const GroupPage = lazy(async () => ({ default: (await orReload(loadApp())).GroupPage }));
+const GroupRankingsPage = lazy(async () => ({ default: (await orReload(loadApp())).GroupRankingsPage }));
 const GroupMusicPage = lazy(async () => ({ default: (await orReload(loadApp())).GroupMusicPage }));
 const FriendList = lazy(async () => ({ default: (await orReload(loadApp())).FriendList }));
 const AddFriends = lazy(async () => ({ default: (await orReload(loadApp())).AddFriends }));
@@ -170,7 +171,8 @@ export const createRoutes = (): RouteObject[] => [
           { path: "/import", element: <DeezerProfilePage /> },
           { path: "/albums", element: <SearchPage /> },
           { path: "/albums/:albumId", element: <AlbumPage />, children: [{ path: "chart" }, { path: "friends/:as?" }, { path: "groups/:code/:as?" }] },
-          { path: "/groups/:code/:as?", element: <GroupPage /> },
+          { path: "/groups/:code/rankings", element: <GroupRankingsPage /> },
+          { path: "/groups/:code", element: <GroupPage /> },
           { path: "/groups/:code/:kind/:deezerId/:as?", element: <GroupMusicPage /> },
           {
             path: "/friends",

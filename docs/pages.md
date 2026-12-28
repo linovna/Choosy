@@ -18,7 +18,7 @@ What the [app](mobile-design.md) has, the site has too, in its own way, except w
 | Search | `/albums` |
 | Album | `/albums/:id`, its id on Deezer; `/albums/:id/friends` |
 | Friends | `/friends`, `/friends/add`, `/friends/groups`, `/friends/map` |
-| Group | `/groups/:code`; `/groups/:code/:kind/:id` for one of its rankings; its link is `/g/:code`, signed in or not |
+| Group | `/groups/:code`; `/groups/:code/rankings` for all its rankings, `/groups/:code/:kind/:id` for one of them; its link is `/g/:code`, signed in or not |
 | Profile | `/u/:profile`, `/u/:profile/playlists`, `/u/:profile/albums` |
 | Collection | `/collection`, `/collection/records` |
 | Settings | `/settings`, from the account menu |
@@ -513,7 +513,7 @@ What [people rank together](social-rules.md#groups), friends or not.
 
 - "New group", in the tab of the groups or from the window that [shares a ranking](#around-the-ranking), which is then the first thing proposed: the friends to invite, then its name, and whether it is open to everyone or by invitation.
 - Its page: up to four of its faces in one circle, its name, how many members; then one button, "Join" for a visitor, "Invite" for a member: friends who are not in it to choose from, or the link when nobody is chosen.
-- "Rank together": what was proposed, by whom or how many ranked it, with "Rank" beside it, and "Propose an album", from my music. Then "Rankings", a wall of what at least two members rank, the most shared first; each cover opens that ranking,
+- "Rank together": what was proposed, by whom or how many ranked it, with "Rank" beside it, and "Propose an album": my music first, without what the group has, and any other album once it is searched, the same in every group. Then "Rankings", a wall of what at least two members rank, the most shared first: a few of them, with the way to all on a page of their own. Each cover opens that ranking,
   with the same views and the same comparison with mine as that of ["Friends"](#around-the-ranking), and the way to my own duels.
 - The members, beside it or under it, each leading to their profile, then those who were invited, faded, with a cross to take it back. A [manager](social-rules.md#groups) is called so under their name, and has three dots on each line: "Make manager", "No longer a manager" ("Stop managing" for
   oneself, once there is another one), "Remove". Editing, leaving and ending the group are behind the three dots at the top.

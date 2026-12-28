@@ -21,7 +21,7 @@ import { useVersions } from "@choosy/shared/versions";
 export default function AlbumByEveryone() {
   const router = useRouter();
   // What the search knows of it: an album that nobody ranks here is nowhere else yet.
-  const { id: albumId, title, artist, cover } = useLocalSearchParams<{ id: string; title?: string; artist?: string; cover?: string }>();
+  const { id: albumId, title, artist, cover, people } = useLocalSearchParams<{ id: string; title?: string; artist?: string; cover?: string; people?: string }>();
   const id = Number(albumId);
   const asked = useQuery({ ...albumQuery(id), retry: (count, error) => count < 2 && !isStatus(error, 404) });
   const { data: album, error } = asked;
@@ -52,7 +52,8 @@ export default function AlbumByEveryone() {
         <>
           <TopOf title={name} by={[by, album?.release_date?.slice(0, 4)].filter(Boolean).join(", ")} sleeve={<Cover url={picture} size={COVER} corner={6} />}>
             {isFirst && <Words quiet>{t("Not ranked yet: you would be the first")}</Words>}
-            {album && <HowMany people={album.nb_people} kind="album" />}
+            {/* Known already by the page that led here: it is there from the first image. */}
+            <HowMany people={album?.nb_people ?? mine?.nb_people ?? Number(people ?? 0)} kind="album" />
           </TopOf>
           {ask && <AskedLine ask={ask} />}
         </>

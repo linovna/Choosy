@@ -1172,8 +1172,8 @@ export const api = {
   putGroupInviteAway: (code: string) => request<GroupInvited[]>("DELETE", `/groups/${code}/invite`),
   /** The codes of my groups to which this music is proposed. */
   groupsProposed: (kind: Playlist["kind"], deezerId: number) => request<string[]>("GET", `/groups/proposed?kind=${kind}&deezer_id=${deezerId}`),
-  /** A ranking of mine, for the group to rank it too. */
-  proposeToGroup: (code: string, playlist_id: number) => request<GroupPage>("POST", `/groups/${code}/music`, { playlist_id }),
+  /** For the group to rank it together: a ranking of mine, or any album of Deezer. */
+  proposeToGroup: (code: string, music: { playlist_id: number } | { album_id: number }) => request<GroupPage>("POST", `/groups/${code}/music`, music),
   withdrawFromGroup: (code: string, kind: Playlist["kind"], deezerId: number) => request<GroupPage>("DELETE", `/groups/${code}/music?kind=${kind}&deezer_id=${deezerId}`),
   /** Signed out: a guest account comes with it. */
   joinGroupAsGuest: (code: string) => request<{ playlist_id: number | null; access_token: string }>("POST", `/groups/${code}/guest`),

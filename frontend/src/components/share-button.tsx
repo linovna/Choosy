@@ -264,7 +264,7 @@ function SendLink({ playlist }: { playlist: Playlist }) {
 /** My groups: one touch proposes it. Then a new one, which starts with it. */
 function ToGroups({ playlist: { kind, deezer_id, playlist_id }, groups, onNew }: { playlist: Playlist; groups: GroupCard[]; onNew: () => void }) {
   const { data: codes } = useQuery(groupsProposedQuery(kind, deezer_id));
-  const propose = useGroupMutation((code: string) => api.proposeToGroup(code, playlist_id));
+  const propose = useGroupMutation((code: string) => api.proposeToGroup(code, { playlist_id }));
   const row = "-mx-3 flex w-[calc(100%+1.5rem)] items-center gap-3 rounded-2xl px-3 py-2 text-left transition-colors hover:not-disabled:bg-foreground/10";
   return (
     <ul className="-my-1 -mr-6 max-h-[60dvh] overflow-y-auto pr-6 pl-3 -ml-3">

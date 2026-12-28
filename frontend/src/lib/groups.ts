@@ -2,6 +2,7 @@ import type { GroupMusic, GroupPage } from "@choosy/shared/api";
 import { t } from "@choosy/shared/i18n";
 
 export const groupPagePath = (code: string) => `/groups/${encodeURIComponent(code)}`;
+export const groupRankingsPath = (code: string) => `${groupPagePath(code)}/rankings`;
 /** One of the rankings of a group. */
 export const groupMusicPath = (code: string, { kind, deezer_id }: Pick<GroupMusic, "kind" | "deezer_id">) => `${groupPagePath(code)}/${kind}/${deezer_id}`;
 /** The link that invites, for those who have no account too. */

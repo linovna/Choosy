@@ -6,6 +6,7 @@ import { Alert, Share } from "react-native";
 import JoinGroup from "@/app/g/[code]";
 import InviteToGroup from "@/app/group/[code]/invite";
 import Propose from "@/app/group/[code]/propose";
+import GroupRankings from "@/app/group/[code]/rankings";
 import NewGroup from "@/app/group/new";
 import Groups from "@/app/groups";
 import Group from "@/app/group/[code]/index";
@@ -63,6 +64,18 @@ beforeEach(() => {
 afterEach(() => {
   speak("en");
   queries.clear();
+});
+
+test("its page shows a few rankings, and leads to all of them", async () => {
+  jest.spyOn(api, "group").mockResolvedValue({ ...GROUP, rankings: [1, 2, 3, 4, 5].map((id) => ({ ...GROUP.rankings[0]!, deezer_id: id, title: `Album ${id}` })) });
+  const { unmount } = await inApp(<Group />);
+  expect(await screen.findByText("Album 4")).toBeOnTheScreen();
+  expect(screen.queryByText("Album 5")).toBeNull();
+  await userEvent.press(screen.getByRole("button", { name: "Rankings, See all 5" }));
+  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/group/[code]/rankings", params: { code: "g" } });
+  await unmount();
+  await inApp(<GroupRankings />);
+  expect(await screen.findByText("Album 5")).toBeOnTheScreen();
 });
 
 test("a manager invites, removes someone and ends it", async () => {
@@ -182,7 +195,20 @@ test("what is proposed is ranked in one touch, and the group is offered more", a
   await inApp(<Propose />);
   expect(screen.queryByRole("button", { name: "An album" })).toBeNull();
   await userEvent.press(await screen.findByRole("button", { name: "Mine" }));
-  expect(propose).toHaveBeenCalledWith("g", 7);
+  expect(propose).toHaveBeenCalledWith("g", { playlist_id: 7 });
+});
+
+test("any album is proposed, once it is searched", async () => {
+  jest.spyOn(api, "playlists").mockResolvedValue([]);
+  jest.spyOn(api, "group").mockResolvedValue({ ...GROUP, rankings: [], proposed: [] } as never);
+  jest.spyOn(api, "searchAlbums").mockResolvedValue([]);
+  jest.spyOn(api, "searchDeezer").mockResolvedValue([{ album_id: 77, title: "Discofied", artist: "Someone", picture_med: null, picture_big: null, nb_people: 0, nb_friends: 0 }]);
+  const propose = jest.spyOn(api, "proposeToGroup").mockResolvedValue(GROUP);
+  await inApp(<Propose />);
+  await userEvent.press(await screen.findByRole("button", { name: "Search an album" }));
+  await userEvent.type(screen.getByLabelText("Search an album"), "disco");
+  await userEvent.press(await screen.findByRole("button", { name: "Discofied" }, { timeout: 3000 }));
+  expect(propose).toHaveBeenCalledWith("g", { album_id: 77 });
 });
 
 test("an invitation is accepted, or put away", async () => {

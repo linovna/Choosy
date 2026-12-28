@@ -79,9 +79,9 @@ export function Search() {
 
 function useOpenAlbum() {
   const router = useRouter();
-  return ({ album_id, title, artist, picture_med, picture_big }: Found) => {
+  return ({ album_id, title, artist, picture_med, picture_big }: Found, people = 0) => {
     remember({ album: { album_id, title, artist, picture_med, picture_big } });
-    router.push({ pathname: "/album/[id]", params: { id: album_id, title, artist, cover: picture_big ?? picture_med ?? undefined } });
+    router.push({ pathname: "/album/[id]", params: { id: album_id, title, artist, cover: picture_big ?? picture_med ?? undefined, people } });
   };
 }
 
@@ -179,7 +179,7 @@ function AlbumFound({ album, nbPeople = 0 }: { album: Found; nbPeople?: number }
       title={album.title}
       detail={[album.artist, nbPeople > 0 && t("ranked by {people}", { people: plural(nbPeople, "person", "people") })].filter(Boolean).join(", ")}
       onPressIn={() => ahead.to({ pathname: "/album/[id]", params: { id: album.album_id } })}
-      onPress={() => open(album)}
+      onPress={() => open(album, nbPeople)}
     />
   );
 }

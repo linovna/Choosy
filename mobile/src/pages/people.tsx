@@ -57,10 +57,14 @@ export function People() {
       {!friends ? (
         <Missing of={[known]} />
       ) : friends.length === 0 ? (
-        <Alone />
+        <>
+          <Alone />
+          <Groups canMake />
+        </>
       ) : (
         <>
           <MapCard me={me} />
+          <Groups canMake />
           <Part title={t("My friends")} more={isLong ? { title: t("See all {n}", { n: friends.length }), onPress: () => router.push("/friends") } : undefined}>
             {(isLong ? friends.slice(0, CLOSEST) : friends).map((friend) => (
               <FriendRow key={friend.person.user_id} friend={friend} />
@@ -68,7 +72,6 @@ export function People() {
           </Part>
         </>
       )}
-      <Groups canMake />
       <Meetings />
     </Page>
   );

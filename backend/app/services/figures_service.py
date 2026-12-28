@@ -1,7 +1,7 @@
 """The figures kept on the rankings, the albums and the playlists of Deezer, so that no page counts them again over all.
 
 They are saved along with what changes them, in the same transaction: a figure late by a minute would show a ranking
-that was just hidden. Whoever changes the tracks of a ranking, or who sees it, calls one of these.
+that was just hidden. Whoever changes the tracks of a ranking, or who sees it, or deletes one, calls one of these.
 Each test ends by comparing the figures with a full count (`tests/conftest.py`).
 
 Locks are always taken in the same order, the ranking, its owner, then the music: two changes at once wait for each
@@ -10,11 +10,12 @@ other instead of missing each other.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Sequence
+from collections import Counter
+from collections.abc import Iterable
 
-from sqlalchemy import ColumnElement, Float, ScalarSelect, case, cast, func, select, update
+from sqlalchemy import ColumnElement, Float, ScalarSelect, case, cast, delete, func, select, update
 from sqlalchemy.dialects import postgresql, sqlite
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from app.core.ranking import PLACEMENT_MATCH_THRESHOLD, PODIUM_FROM, RECORDS, record_progress
 from app.models.album import Album
@@ -26,7 +27,7 @@ from app.services.access import shown_to_everyone
 
 UNSYNCED = {"synchronize_session": False}
 
-# What a ranking is of, to find it again once it is deleted.
+# What a ranking is of.
 MUSIC = (Playlist.album_id, Playlist.deezer_playlist_id)
 
 
@@ -99,48 +100,48 @@ def recount(db: Session, *which: ColumnElement[bool]) -> None:
         update(Playlist)
         .where(*which, Playlist.is_counted != should_count())
         .values(is_counted=~Playlist.is_counted)
-        .returning(*MUSIC),
+        .returning(*MUSIC, Playlist.is_counted),
         execution_options=UNSYNCED,
     ).all()
-    recount_people(db, changed)
+    _count_people(db, [(album_id, deezer_id, 1 if counts else -1) for album_id, deezer_id, counts in changed])
 
 
-def recount_people(db: Session, music: Iterable[Sequence[int | None]]) -> None:
-    """How many people count on each `MUSIC`. After `recount`, or once some of their rankings are deleted."""
-    music = list(music)
+def delete_rankings(db: Session, *which: ColumnElement[bool]) -> None:
+    """The database deletes the rest along: their tracks, their duels."""
     db.flush()
-    if album_ids := {album_id for album_id, _ in music if album_id is not None}:
-        _recount_albums(db, album_ids)
-    if deezer_ids := {deezer_id for _, deezer_id in music if deezer_id is not None}:
-        _recount_playlists(db, deezer_ids)
+    gone = db.execute(delete(Playlist).where(*which).returning(*MUSIC, Playlist.is_counted)).all()
+    _count_people(db, [(album_id, deezer_id, -1) for album_id, deezer_id, counted in gone if counted])
 
 
-def _recount_albums(db: Session, album_ids: Collection[int]) -> None:
-    # One at a time on an album, then counted by a second statement, which sees what the others saved meanwhile.
-    here = Album.album_id.in_(album_ids)
-    db.execute(select(Album.album_id).where(here).order_by(Album.album_id).with_for_update(key_share=True))
-    people = select(func.count()).where(Playlist.album_id == Album.album_id, Playlist.is_counted)
-    db.execute(
-        update(Album).where(here).values(nb_people=people.correlate(Album).scalar_subquery()),
-        execution_options=UNSYNCED,
-    )
+def _count_people(db: Session, changes: Iterable[tuple[int | None, int | None, int]]) -> None:
+    """How many people count on a music: one more or one less, without counting the others again, however many."""
+    albums: Counter[int] = Counter()
+    playlists: Counter[int] = Counter()
+    for album_id, deezer_id, more in changes:
+        if album_id is not None:
+            albums[album_id] += more
+        else:
+            playlists[deezer_id] += more
+    if playlists:
+        dialect = sqlite if db.get_bind().dialect.name == "sqlite" else postgresql
+        rows = [{"deezer_playlist_id": i} for i in sorted(playlists)]
+        db.execute(dialect.insert(DeezerPlaylist.__table__).on_conflict_do_nothing(), rows)
+    _add(db, Album, Album.album_id, albums)
+    _add(db, DeezerPlaylist, DeezerPlaylist.deezer_playlist_id, playlists)
 
 
-def _recount_playlists(db: Session, deezer_ids: Collection[int]) -> None:
-    dialect = sqlite if db.get_bind().dialect.name == "sqlite" else postgresql
-    rows = [{"deezer_playlist_id": i} for i in sorted(deezer_ids)]
-    db.execute(dialect.insert(DeezerPlaylist.__table__).on_conflict_do_nothing(), rows)
-    # As above.
-    here = DeezerPlaylist.deezer_playlist_id.in_(deezer_ids)
-    locked = select(DeezerPlaylist.deezer_playlist_id).where(here).order_by(DeezerPlaylist.deezer_playlist_id)
-    db.execute(locked.with_for_update(key_share=True))
-    people = select(func.count()).where(
-        Playlist.deezer_playlist_id == DeezerPlaylist.deezer_playlist_id, Playlist.is_counted
-    )
-    db.execute(
-        update(DeezerPlaylist).where(here).values(nb_people=people.correlate(DeezerPlaylist).scalar_subquery()),
-        execution_options=UNSYNCED,
-    )
+def _add(
+    db: Session, model: type[Album] | type[DeezerPlaylist], key: InstrumentedAttribute[int], more: Counter
+) -> None:
+    if len(more) > 1:
+        # Two changes at once on the same ones: always in this order.
+        db.execute(select(key).where(key.in_(more)).order_by(key).with_for_update(key_share=True))
+    for step in sorted(set(more.values()) - {0}):
+        here = key.in_([i for i, n in more.items() if n == step])
+        db.execute(
+            update(model).where(here).values(nb_people=model.nb_people + step),
+            execution_options=UNSYNCED,
+        )
 
 
 def lock_rankings_of(db: Session, *user_ids: int) -> None:

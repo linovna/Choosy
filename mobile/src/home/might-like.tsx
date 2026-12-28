@@ -29,9 +29,9 @@ export function MightLike({ picks, onPutAway }: { picks: Pick[]; onPutAway: (pic
 }
 
 /** One of a shelf. A touch opens it. */
-export function Suggested({ album: { album_id: id, title, artist, picture_big, picture_med, reason }, onPutAway }: { album: Album & { reason: Reason | null }; onPutAway: () => void }) {
+export function Suggested({ album: { album_id: id, title, artist, picture_big, picture_med, nb_people: people, reason }, onPutAway }: { album: Album & { reason: Reason | null }; onPutAway: () => void }) {
   return (
-    <Held href={{ pathname: "/album/[id]", params: { id, title, artist, cover: picture_big ?? undefined } }} choices={[notInterested(onPutAway)]} title={`${title}, ${artist}`} style={styles.album}>
+    <Held href={{ pathname: "/album/[id]", params: { id, title, artist, cover: picture_big ?? undefined, people } }} choices={[notInterested(onPutAway)]} title={`${title}, ${artist}`} style={styles.album}>
       <Pressable accessibilityRole="button" style={({ pressed }) => pressed && styles.pressed}>
         <Cover url={picture_big ?? picture_med} size={SHELF_COVER} corner={8} />
         <Words kind="strong" numberOfLines={1} style={styles.title}>

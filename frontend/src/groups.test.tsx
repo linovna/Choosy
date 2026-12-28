@@ -73,6 +73,16 @@ test("friends who are not in it are invited, and it can be taken back", async ()
   await waitFor(() => expect(screen.queryByText("Invitation sent")).not.toBeInTheDocument());
 });
 
+test("its page shows a few rankings, and leads to all of them", async () => {
+  fakeApi({ ...base, "GET /groups/coloc": () => group({ rankings: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((id) => ({ ...discovery, deezer_id: id, title: `Album ${id}`, nb_people: 2 })) }) });
+  renderApp("/groups/coloc");
+  expect(await screen.findByRole("link", { name: "Album 8" })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Album 9" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("link", { name: "See all 9" }));
+  expect(await screen.findByRole("link", { name: "Album 9" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Les colocs" })).toHaveAttribute("href", "/groups/coloc");
+});
+
 test("a music is proposed to the group, ranked, and withdrawn", async () => {
   const theirs = { ...discovery, by: max, nb_people: 1, is_ranked: false, can_remove: false };
   const mine = { ...discovery, deezer_id: 9, title: "Homework", by: lea, nb_people: 0, is_ranked: true, can_remove: true };
@@ -84,17 +94,25 @@ test("a music is proposed to the group, ranked, and withdrawn", async () => {
     "GET /groups/coloc": () => group({ proposed, rankings: [] }),
     "POST /groups/coloc/music": () => group({ proposed: (proposed = [mine, theirs]), rankings: [] }),
     "DELETE /groups/coloc/music": () => group({ proposed: (proposed = [theirs]), rankings: [] }),
+    "GET /albums": () => [],
+    "GET /albums/deezer": () => [{ album_id: 77, title: "Discofied", artist: "Someone", picture_med: null, picture_big: null, nb_people: 0, nb_friends: 0 }],
   });
   const router = renderApp("/groups/coloc");
   const section = within(await screen.findByRole("region", { name: "Rank together" }));
   expect(section.getByText("1 of 3 ranked it")).toBeInTheDocument();
   await userEvent.click(await section.findByRole("button", { name: "Propose an album" }));
   const dialog = within(await screen.findByRole("dialog", { name: "Propose to Les colocs" }));
-  // The group has the other one already.
-  expect(dialog.queryByRole("button", { name: "Discovery" })).not.toBeInTheDocument();
-  await userEvent.click(dialog.getByRole("button", { name: "Homework" }));
+  // The group has the other one already, which only a search shows.
+  expect(dialog.queryByRole("button", { name: /Discovery/ })).not.toBeInTheDocument();
+  await userEvent.click(dialog.getByRole("button", { name: /Homework/ }));
   expect(await section.findByText("Proposed by you")).toBeInTheDocument();
   expect(calls.find((c) => c.key === "POST /groups/coloc/music")?.body).toEqual({ playlist_id: 4 });
+  await userEvent.click(section.getByRole("button", { name: "Propose an album" }));
+  const again = within(await screen.findByRole("dialog", { name: "Propose to Les colocs" }));
+  await userEvent.type(again.getByRole("searchbox", { name: "Search an album" }), "disc");
+  expect(await again.findByRole("button", { name: /Discovery.*Already in the group/ })).toBeDisabled();
+  await userEvent.click(await again.findByRole("button", { name: /Discofied/ }));
+  await waitFor(() => expect(calls.filter((c) => c.key === "POST /groups/coloc/music").at(-1)?.body).toEqual({ album_id: 77 }));
   await userEvent.click(await screen.findByRole("button", { name: "Stop proposing it, Homework" }));
   await waitFor(() => expect(section.queryByText("Homework")).not.toBeInTheDocument());
   await userEvent.click(section.getByRole("button", { name: "Rank it, Discovery" }));

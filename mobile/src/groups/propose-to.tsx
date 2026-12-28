@@ -20,7 +20,7 @@ export function ProposeTo({ playlist, onNew, onBack }: { playlist: Playlist; onN
   const router = useRouter();
   const { data: groups = [] } = useQuery(groupsQuery);
   const { data: has } = useQuery(groupsProposedQuery(playlist.kind, playlist.deezer_id));
-  const propose = useGroupMutation((group: GroupCard) => api.proposeToGroup(group.code, playlist.playlist_id));
+  const propose = useGroupMutation((group: GroupCard) => api.proposeToGroup(group.code, { playlist_id: playlist.playlist_id }));
   const touch = (group: GroupCard) => {
     if (!has || propose.isPending) return;
     if (!has.includes(group.code)) return propose.mutate(group, { onError: ({ message }) => say(message) });

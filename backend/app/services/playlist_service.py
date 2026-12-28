@@ -233,10 +233,8 @@ class PlaylistService:
         return playlist
 
     def delete_playlist(self, db: Session, *, user_id: int, playlist_id: int) -> None:
-        playlist = self.get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
-        music = playlist.album_id, playlist.deezer_playlist_id
-        db.delete(playlist)
-        figures_service.recount_people(db, [music])
+        self.get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
+        figures_service.delete_rankings(db, Playlist.playlist_id == playlist_id)
         db.commit()
 
     def import_from_deezer(
@@ -281,9 +279,7 @@ class PlaylistService:
             # The links already sent still work, and remember who was asked and who answered.
             links, answers, asks = self._links(db, existing.playlist_id) if existing else ([], [], [])
             if existing:
-                db.delete(existing)
-                figures_service.recount_people(db, [(existing.album_id, existing.deezer_playlist_id)])
-                db.flush()
+                figures_service.delete_rankings(db, Playlist.playlist_id == existing.playlist_id)
 
             playlist = Playlist(
                 user_id=user_id,

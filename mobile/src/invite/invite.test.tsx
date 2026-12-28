@@ -124,7 +124,7 @@ describe("who else should rank it", () => {
     await screen.findByRole("checkbox", { name: "Bob" });
     await userEvent.press(screen.getByRole("button", { name: "Group" }));
     await userEvent.press(await screen.findByRole("button", { name: /^Flatmates/ }));
-    expect(propose).toHaveBeenCalledWith("g", 7);
+    expect(propose).toHaveBeenCalledWith("g", { playlist_id: 7 });
   });
 });
 

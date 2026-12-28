@@ -135,6 +135,7 @@ FRENCH = {
     "Create an account to see everyone": "Crée un compte pour voir tout le monde",
     "This group doesn't exist any more": "Ce groupe n'existe plus",
     "Join the group first": "Rejoins d'abord le groupe",
+    "Propose one album or one playlist": "Propose un album ou une playlist",
     "You can only invite your friends": "Tu ne peux inviter que tes amis",
     "Only a manager of the group can invite them": "C'est réservé aux responsables du groupe",
     "This group is full": "Ce groupe est complet",

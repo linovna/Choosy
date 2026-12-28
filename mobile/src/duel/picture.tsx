@@ -1,4 +1,4 @@
-import { Canvas, Circle, ColorMatrix, Fill, Group, Image, LinearGradient, Paint, RadialGradient, Rect, rect, rrect, Skia, vec, type SkImage } from "@shopify/react-native-skia";
+import { Canvas, Circle, ColorMatrix, Fill, Group, Image, Paint, RadialGradient, rect, rrect, Skia, vec, type SkImage } from "@shopify/react-native-skia";
 import { StyleSheet } from "react-native";
 import { useDerivedValue, type SharedValue } from "react-native-reanimated";
 import { colors } from "@/design/theme";
@@ -22,20 +22,14 @@ export interface CardLook {
 const LEAN = 16;
 const GAP = 2;
 const OUT = 14;
-/** From where a card that melts goes, from its top. */
-const MELTS = [0.62, 1];
-/** The top of one that melts, from one edge of the screen to the other: a sheet that comes up. */
-export const TOP_CORNER = 38;
 /** A card has the same shape whatever its size. */
 export const cornerOf = (size: number) => size * 0.085;
 
 interface PictureProps {
   size: number;
   height: number;
-  /** How round its corners are. */
-  corner: number;
-  /** What is under the low title, in points: its shadow goes up with it. The card then melts into what is behind it, and only its top has corners. */
-  foot: number;
+  /** At the top of a larger card, which has its corners. */
+  isInside: boolean;
   covers: [SkImage | null, SkImage | null];
   /** One card out of two leans the other way. */
   isFlipped: boolean;
@@ -43,25 +37,21 @@ interface PictureProps {
 }
 
 /** One picture made of two, cut by a seam that leans. */
-export function CardPicture({ size, height, corner, foot, covers, isFlipped, look }: PictureProps) {
+export function CardPicture({ size, height, isInside, covers, isFlipped, look }: PictureProps) {
+  const corner = isInside ? 0 : cornerOf(height);
   return (
     <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Group clip={rrect(rect(0, 0, size, foot > 0 ? height + corner : height), corner, corner)} layer={foot > 0 ? <Paint /> : undefined}>
+      <Group clip={rrect(rect(0, 0, size, height), corner, corner)} layer={isInside ? <Paint /> : undefined}>
         <Fill color={colors.page} />
-        <Half side={0} size={size} height={height} foot={foot} cover={covers[0]} isFlipped={isFlipped} look={look} />
-        <Half side={1} size={size} height={height} foot={foot} cover={covers[1]} isFlipped={isFlipped} look={look} />
+        <Half side={0} size={size} height={height} isInside={isInside} cover={covers[0]} isFlipped={isFlipped} look={look} />
+        <Half side={1} size={size} height={height} isInside={isInside} cover={covers[1]} isFlipped={isFlipped} look={look} />
         <Rings size={size} height={height} look={look} />
-        {foot > 0 && (
-          <Rect x={0} y={0} width={size} height={height} blendMode="dstIn">
-            <LinearGradient start={vec(0, 0)} end={vec(0, height)} colors={["black", "transparent"]} positions={MELTS} />
-          </Rect>
-        )}
       </Group>
     </Canvas>
   );
 }
 
-function Half({ side, size, height, foot, cover, isFlipped, look }: { side: 0 | 1; size: number; height: number; foot: number; cover: SkImage | null; isFlipped: boolean; look: CardLook }) {
+function Half({ side, size, height, isInside, cover, isFlipped, look }: { side: 0 | 1; size: number; height: number; isInside: boolean; cover: SkImage | null; isFlipped: boolean; look: CardLook }) {
   const lean = ((isFlipped ? -LEAN : LEAN) * size) / 100;
   const { seam, slip } = look;
   const light = look.light[side];
@@ -85,9 +75,9 @@ function Half({ side, size, height, foot, cover, isFlipped, look }: { side: 0 | 
   });
   const place = useDerivedValue(() => [{ translateY: slip.value * (side ? 1 : -1) }, { scale: zoom.value }]);
   // The title is in the corner that the seam leaves free.
-  const corner = vec(side ? size : 0, (side === 0) === isFlipped ? height - foot : 0);
+  const corner = vec(side ? size : 0, (side === 0) === isFlipped ? height : 0);
   // Until it comes, what is behind the card shows on each side of the seam.
-  if (!cover && foot > 0) return <Group clip={shape}><Fill blendMode="clear" /></Group>;
+  if (!cover && isInside) return <Group clip={shape}><Fill blendMode="clear" /></Group>;
   return (
     <Group clip={shape} layer={<Paint><ColorMatrix matrix={matrix} /></Paint>}>
       <Fill color={colors.raised} />

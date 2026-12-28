@@ -1,74 +1,92 @@
-import { api, type GroupPage, type Playlist } from "@choosy/shared/api";
+import { api, type GroupPage } from "@choosy/shared/api";
 import { t } from "@choosy/shared/i18n";
-import { found } from "@choosy/shared/music-list";
 import { groupQuery, useGroupMutation } from "@choosy/shared/queries";
+import { useToPropose, type ToPropose } from "@choosy/shared/to-propose";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { FlatList, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
 import { Apart } from "@/design/apart";
 import { Cover } from "@/design/cover";
+import { Icon } from "@/design/icon";
 import { say } from "@/design/message";
 import { Round } from "@/design/round";
 import { Seek } from "@/design/seek";
 import { StepHead } from "@/design/step-head";
-import { SIDE } from "@/design/theme";
+import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
-import { useToPropose } from "@/groups/to-propose";
 import { goBack } from "@/pages/go-home";
 
 const SIZE = 132;
-/** More than that is searched. */
-const FEW = 8;
 
-/** Something of my music, for the group to rank it too. */
+/** An album for the group to rank together: from my music, or any other once it is searched. */
 export default function Propose() {
   const { data: group } = useQuery(groupQuery(useLocalSearchParams<{ code: string }>().code));
-  return group ? <Mine group={group} /> : null;
+  return group ? <Albums group={group} /> : null;
 }
 
-function Mine({ group }: { group: GroupPage }) {
+function Albums({ group }: { group: GroupPage }) {
   const router = useRouter();
-  const mine = useToPropose(group);
   const [typed, setTyped] = useState<string | null>(null);
-  const propose = useGroupMutation((playlist: Playlist) => api.proposeToGroup(group.code, playlist.playlist_id));
-  const shown = typed ? found(mine, typed) : mine;
+  const { found, isComing, error } = useToPropose(group, typed ?? "");
+  const propose = useGroupMutation(({ music }: ToPropose) => api.proposeToGroup(group.code, music));
   return (
     <View style={styles.sheet}>
       {typed === null ? (
-        <StepHead title={t("Propose to {group}", { group: group.name })}>{mine.length > FEW && <Round icon="search" label={t("Search my music")} onPress={() => setTyped("")} />}</StepHead>
+        <StepHead title={t("Propose to {group}", { group: group.name })}>
+          <Round icon="search" label={t("Search an album")} onPress={() => setTyped("")} />
+        </StepHead>
       ) : (
         <View style={styles.search}>
-          <Seek value={typed} onChange={setTyped} hint={t("Search my music")} label={t("Search my music")} opensKeyboard style={styles.field} />
+          <Seek value={typed} onChange={setTyped} hint={t("Search an album")} label={t("Search an album")} opensKeyboard style={styles.field} />
           <Round icon="cross" label={t("Close the search")} onPress={() => setTyped(null)} />
         </View>
       )}
       <Apart>
         <FlatList
           horizontal
-          data={shown}
-          keyExtractor={(p) => String(p.playlist_id)}
+          data={found}
+          keyExtractor={({ key }) => key}
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           style={styles.list}
           contentContainerStyle={styles.shelf}
+          ListFooterComponent={
+            typed === null ? (
+              <Pressable accessibilityRole="button" onPress={() => setTyped("")} style={({ pressed }) => [styles.one, pressed && styles.pale]}>
+                <View style={styles.other}>
+                  <Icon name="search" size={30} />
+                </View>
+                <Words kind="strong" numberOfLines={1} style={styles.title}>
+                  {t("Another album")}
+                </Words>
+              </Pressable>
+            ) : isComing ? (
+              <ActivityIndicator color={colors.quiet} style={styles.coming} />
+            ) : undefined
+          }
+          ListEmptyComponent={
+            isComing || typed === null ? undefined : (
+              <View style={styles.none}>
+                <Words quiet>{error?.message ?? (typed?.trim() ? t("Nothing by that name") : t("The group has all your music. Search any other album."))}</Words>
+              </View>
+            )
+          }
           renderItem={({ item }) => (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={item.title}
-              disabled={propose.isPending}
-              onPress={() => propose.mutate(item, { onSuccess: () => goBack(router), onError: (error) => say(error.message) })}
-              style={({ pressed }) => [styles.one, (pressed || (propose.isPending && propose.variables === item)) && styles.pressed]}
+              accessibilityLabel={item.isThere ? `${item.title}, ${t("Already in the group")}` : item.title}
+              disabled={propose.isPending || item.isThere}
+              onPress={() => propose.mutate(item, { onSuccess: () => goBack(router), onError: (failure) => say(failure.message) })}
+              style={({ pressed }) => [styles.one, (pressed || item.isThere || (propose.isPending && propose.variables.key === item.key)) && styles.pale]}
             >
               <Cover url={item.picture_med} size={SIZE} corner={6} />
               <Words kind="strong" numberOfLines={1} style={styles.title}>
                 {item.title}
               </Words>
-              {item.artist && (
-                <Words kind="small" quiet numberOfLines={1}>
-                  {item.artist}
-                </Words>
-              )}
+              <Words kind="small" quiet numberOfLines={1}>
+                {item.isThere ? t("Already in the group") : item.artist}
+              </Words>
             </Pressable>
           )}
         />
@@ -86,5 +104,8 @@ const styles = StyleSheet.create({
   shelf: { gap: 12, paddingHorizontal: SIDE },
   one: { width: SIZE },
   title: { paddingTop: 8 },
-  pressed: { opacity: 0.6 },
+  pale: { opacity: 0.5 },
+  other: { width: SIZE, height: SIZE, borderRadius: 6, alignItems: "center", justifyContent: "center", backgroundColor: colors.raised },
+  coming: { width: SIZE, height: SIZE },
+  none: { height: SIZE, justifyContent: "center" },
 });

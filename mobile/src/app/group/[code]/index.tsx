@@ -5,7 +5,7 @@ import { t } from "@choosy/shared/i18n";
 import { groupQuery, useGroupMutation, useMe } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ask } from "@/design/ask";
@@ -21,21 +21,22 @@ import { Menu, type Choice } from "@/design/menu";
 import { say } from "@/design/message";
 import { Missing } from "@/design/missing";
 import { Part } from "@/design/part";
-import { useInRoom, useRoom } from "@/design/room";
+import { useInRoom } from "@/design/room";
 import { Cross } from "@/design/round";
 import { Row } from "@/design/row";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { ahead } from "@/device/ahead";
 import { useInviteTo } from "@/groups/links";
-import { useToPropose } from "@/groups/to-propose";
+import { RankingWall } from "@/groups/ranking-wall";
 import { useRankIt } from "@/music/rank-it";
 import { goBack } from "@/pages/go-home";
 import { Over, OVER_HEAD } from "@/pages/over";
 import { TopOf } from "@/ranking/header";
 
-const GAP = 12;
 const COVER = 62;
+/** Two rows of two. */
+const ON_PAGE = 4;
 const failed = { onError: (error: Error) => say(error.message) };
 
 /** A group: what its members rank together, and who they are. */
@@ -119,7 +120,8 @@ function useButtons(group: GroupPage | undefined): GlassButton[] {
 function Proposed({ group }: { group: GroupPage }) {
   const router = useRouter();
   const { data: me } = useMe();
-  const canPropose = useToPropose(group).length > 0 && me?.is_guest === false;
+  // A guest ranks what the others propose.
+  const canPropose = me?.is_guest === false;
   if (group.proposed.length === 0 && !canPropose) return null;
   return (
     <Part title={t("Rank together")}>
@@ -156,30 +158,16 @@ function ToRank({ group, music, myId }: { group: GroupPage; music: GroupProposed
   );
 }
 
-/** Everything that at least two of them rank. */
+/** What at least two of them rank: the most shared ones, and the way to the others. */
 function Rankings({ group: { code, rankings } }: { group: GroupPage }) {
   const router = useRouter();
-  const size = Math.floor((useRoom() - 2 * SIDE - GAP) / 2);
+  const more = rankings.length > ON_PAGE ? { title: t("See all {n}", { n: rankings.length }), onPress: () => router.push({ pathname: "/group/[code]/rankings", params: { code } }) } : undefined;
   return (
-    <Part title={t("Rankings")}>
+    <Part title={t("Rankings")} more={more}>
       {rankings.length === 0 ? (
         <Words quiet style={styles.none}>{t("Nothing in common yet. As soon as two members rank the same album or playlist, its ranking is here.")}</Words>
       ) : (
-        <View style={styles.wall}>
-          {rankings.map(({ kind, deezer_id: id, title, picture_big, picture_med, nb_people }) => (
-            <Pressable
-              key={`${kind} ${id}`}
-              accessibilityRole="button"
-              accessibilityLabel={t("{title}, by {name}", { title, name: plural(nb_people, "member") })}
-              onPress={() => router.push({ pathname: "/group/[code]/[kind]/[id]", params: { code, kind, id } })}
-              style={({ pressed }) => [{ width: size }, pressed && styles.pressed]}
-            >
-              <Cover url={picture_big ?? picture_med} size={size} corner={6} />
-              <Words kind="strong" numberOfLines={1} style={styles.title}>{title}</Words>
-              <Words kind="small" quiet>{t("By {members}", { members: plural(nb_people, "member") })}</Words>
-            </Pressable>
-          ))}
-        </View>
+        <RankingWall code={code} rankings={rankings.slice(0, ON_PAGE)} />
       )}
     </Part>
   );
@@ -250,9 +238,6 @@ const styles = StyleSheet.create({
   pale: { opacity: 0.5 },
   // Under the dots of the others.
   end: { marginRight: -1 },
-  wall: { flexDirection: "row", flexWrap: "wrap", gap: GAP, rowGap: 20, paddingHorizontal: SIDE },
-  title: { paddingTop: 8 },
-  pressed: { opacity: 0.6 },
   none: { paddingHorizontal: SIDE, paddingTop: 6 },
   // As large as a finger, without moving the dots from the edge.
   more: { width: 44, height: 44, marginRight: -10, alignItems: "center", justifyContent: "center" },

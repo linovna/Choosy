@@ -12,7 +12,7 @@ from test_social import ask as befriend
 from test_social import my_id
 from test_together import ALBUM_ID, LINK, TRACKS, rank
 
-from app.models import AppUser, Playlist
+from app.models import Album, AppUser, Playlist
 from app.services.auth_service import PHONE_GUEST_TTL
 from app.services.cleanup_service import CleanupService
 from app.services.demo_service import INVITED_GUEST_TTL
@@ -217,6 +217,26 @@ def test_a_music_is_proposed_until_it_is_ranked_together(client, three):
     join(client, zoe, code)
     assert page(client, zoe, code)["proposed"][0]["nb_people"] == 2, "she still has to rank it"
     assert [r["deezer_id"] for r in page(client, zoe, code)["rankings"]] == [ALBUM_ID]
+
+
+def test_any_album_is_proposed_and_a_guest_starts_with_it(client, three, session_factory, deezer):
+    lea, max_, _ = three
+    code = create(client, lea)
+    [proposed] = ask(client, lea, "POST", f"/{code}/music", json={"album_id": ALBUM_ID})["proposed"]
+    assert (proposed["title"], proposed["is_ranked"], proposed["nb_people"]) == ("Discovery", False, 0)
+    ask(client, lea, "POST", f"/{code}/music", 422, json={})
+    ask(client, max_, "POST", f"/{code}/music", 403, json={"album_id": ALBUM_ID + 1})
+    assert "album" in deezer.calls
+    deezer.calls.clear()
+    # Nobody ranks it: it is kept all the same, for whoever comes.
+    with session_factory() as db:
+        db.execute(update(Album).values(synced_at=datetime.now(UTC) - timedelta(days=30)))
+        db.commit()
+    joined = ask(client, None, "POST", f"/{code}/guest", 201)
+    duel = client.get(
+        f"{API}/matchups/next", params={"playlist_id": joined["playlist_id"]}, headers=bearer(joined["access_token"])
+    )
+    assert duel.status_code == 200 and deezer.calls == []
 
 
 def test_who_proposes_and_withdraws(client, three):

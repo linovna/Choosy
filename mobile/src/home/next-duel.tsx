@@ -1,34 +1,27 @@
 import type { Playlist } from "@choosy/shared/api";
-import { thumbnail } from "@choosy/shared/cover-size";
 import { rankingLine, useLine } from "@choosy/shared/duel-line";
 import { t } from "@choosy/shared/i18n";
 import { duelsToNext } from "@choosy/shared/next-up";
 import { recordOf } from "@choosy/shared/ranking";
-import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Cover } from "@/design/cover";
-import { Fade } from "@/design/fade";
 import { Icon } from "@/design/icon";
-import { Part } from "@/design/part";
+import { Part, Tile } from "@/design/part";
 import { Ring } from "@/design/progress";
 import { Row } from "@/design/row";
 import { colors } from "@/design/theme";
 import { useSound } from "@/device/player";
-import { pictureAt } from "@/device/site";
 import { useAnswers } from "@/duel/answers";
 import { Deck } from "@/duel/deck";
 import { lineOf } from "@/duel/lines";
-import { TOP_CORNER } from "@/duel/picture";
 import { waitingDuel } from "@/home/waiting-duel";
 import { useIsShown } from "@/pages/pager";
 
-/** Wider than it is high: the page goes on under it. */
-const SHAPE = 0.82;
-/** What melts into the page, and how far the line under it goes up over that, in points. */
-const FOOT = 86;
-const OVER = 62;
+const AROUND = 16;
+/** Wider than it is high: its music is under it, in the same card. */
+const SHAPE = 0.76;
 
 function lineOfHome(playlistId: number) {
   const line = lineOf(rankingLine(playlistId));
@@ -37,7 +30,7 @@ function lineOfHome(playlistId: number) {
   return line;
 }
 
-/** The same card from one edge of the screen to the other, melting into the page. The first answer counts, and the rest goes on over the whole screen, with the duels that are ready here. */
+/** The same duel in a card, which says at its bottom what it is about. The first answer counts, and the rest goes on over the whole screen, with the duels that are ready here. */
 export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /** Nothing is begun yet. */ isFirst?: boolean }) {
   const router = useRouter();
   const id = playlist.playlist_id;
@@ -45,7 +38,7 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
   const { duel, behind, outcome, answers, error } = useLine(line);
   const { knows, choose } = useAnswers(line);
   const isShown = useIsShown();
-  const width = Math.min(useWindowDimensions().width, 480);
+  const width = Math.min(useWindowDimensions().width, 480) - 2 * AROUND;
   const height = Math.round(width * SHAPE);
   useSound(isShown);
   // One duel is no session: no pause before it.
@@ -64,12 +57,12 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
   const { record, next, progress } = recordOf(playlist);
   if (error && !duel) return null;
   const inside = (
-    <>
-      <View style={[styles.deck, { width, height }]}>
-        <Glow url={playlist.picture_med} width={width} height={height} />
-        {duel && <Deck isAlone size={width} height={height} foot={FOOT} line={line} hasArtists={playlist.kind !== "album"} isHint={!knows} onChoose={choose} />}
+    // Its colours are there until the covers are.
+    <Tile url={playlist.picture_med} style={[styles.card, { width }]}>
+      <View style={{ height }}>
+        {duel && <Deck isAlone isInside size={width} height={height} line={line} hasArtists={playlist.kind !== "album"} isHint={!knows} onChoose={choose} />}
       </View>
-      <View accessibilityHint={t("Opens its duels")}>
+      <View accessibilityHint={t("Opens its duels")} style={styles.low}>
         <Row
           isOver
           before={
@@ -79,33 +72,20 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
           }
           title={playlist.title}
           detail={next && duelsToNext(playlist)}
-          after={<Icon name="next" size={20} color={colors.quiet} />}
+          after={<Icon name="next" size={20} color={colors.text} />}
           onPress={() => router.push({ pathname: "/duel/[id]", params: { id } })}
         />
       </View>
-    </>
+    </Tile>
   );
   // Two songs and a seam say what it is, except the first time.
   return playlist.nb_comparisons === 0 && isFirst ? <Part title={t("Your first duel")}>{inside}</Part> : <View style={styles.bare}>{inside}</View>;
 }
 
-/** The cover, blurred, in the shape of the card: seen until the card has its own. */
-function Glow({ url, width, height }: { url: string | null; width: number; height: number }) {
-  return (
-    <View style={styles.glow} pointerEvents="none">
-      <Image source={url && pictureAt(thumbnail(url) ?? url)} blurRadius={20} contentFit="cover" style={[styles.picture, { height: width, top: (height - width) / 2 }]} accessible={false} />
-      <View style={[StyleSheet.absoluteFill, styles.dark]} />
-      <Fade from={1} to={0.62} />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  deck: { alignSelf: "center", marginBottom: -OVER },
+  card: { alignSelf: "center" },
+  // Lighter than the page, whatever the cover: a dark one would have no end.
+  low: { backgroundColor: "rgba(255, 255, 255, 0.11)" },
   // As far from what comes before as a part with a heading.
   bare: { paddingTop: 34 },
-  glow: { ...StyleSheet.absoluteFill, overflow: "hidden", borderTopLeftRadius: TOP_CORNER, borderTopRightRadius: TOP_CORNER },
-  // Its blurred sides stay out of sight.
-  picture: { position: "absolute", left: "-8%", right: "-8%" },
-  dark: { backgroundColor: "rgba(15, 13, 19, 0.3)" },
 });

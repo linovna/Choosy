@@ -15,7 +15,7 @@ from app.models.album import Album
 from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.final_comparison import FinalComparison
-from app.models.group import GroupMember
+from app.models.group import GroupMember, GroupProposal
 from app.models.invite_answer import InviteAnswer
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
@@ -50,7 +50,12 @@ def _unused_track() -> ColumnElement[bool]:
 
 
 def _unused_album() -> ColumnElement[bool]:
-    return ~select(Playlist.playlist_id).where(Playlist.album_id == Album.album_id).exists()
+    ranked = select(Playlist.playlist_id).where(Playlist.album_id == Album.album_id).exists()
+    # Someone may rank it any time.
+    proposed = select(GroupProposal.group_id).where(
+        GroupProposal.kind == "album", GroupProposal.deezer_id == Album.album_id
+    )
+    return ~ranked & ~proposed.exists()
 
 
 class CleanupService:

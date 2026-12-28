@@ -26,9 +26,9 @@ import { thumbnail } from "@choosy/shared/cover-size";
 import { plural } from "@choosy/shared/format";
 import { chosenNames, leavingText, MANAGING, powersOver, proposedLine, roleText } from "@choosy/shared/groups";
 import { t } from "@choosy/shared/i18n";
-import { found, sorted } from "@choosy/shared/music-list";
 import { groupPreviewQuery, groupQuery, groupsQuery, playlistsQuery, useGroupMutation, useIsSignedIn, useMe } from "@choosy/shared/queries";
-import { groupMusicPath, groupPagePath, joinText, joinUrl } from "@/lib/groups";
+import { useToPropose, type ToPropose as Proposable } from "@choosy/shared/to-propose";
+import { groupMusicPath, groupPagePath, groupRankingsPath, joinText, joinUrl } from "@/lib/groups";
 import { cn } from "@/lib/cn";
 import { hasShareMenu } from "@/lib/invites";
 import { loadApp } from "@/lib/load-app";
@@ -330,7 +330,7 @@ function ToRank({ group }: { group: Group }) {
   const [proposing, setProposing] = useState(false);
   if (group.role === null || !me) return null;
   // A guest ranks what the others propose.
-  const canPropose = !me.is_guest && (playlists?.some((p) => p.role === "owner") ?? false);
+  const canPropose = !me.is_guest;
   if (group.proposed.length === 0 && !canPropose) return null;
   return (
     <section aria-label={t("Rank together")}>
@@ -351,7 +351,7 @@ function ToRank({ group }: { group: Group }) {
         )}
       </ul>
       <Dialog open={proposing} onOpenChange={setProposing} title={t("Propose to {group}", { group: group.name })}>
-        {proposing && <MyMusic group={group} playlists={playlists ?? []} onDone={() => setProposing(false)} />}
+        {proposing && <ToPropose group={group} onDone={() => setProposing(false)} />}
       </Dialog>
     </section>
   );
@@ -391,58 +391,102 @@ function Proposed({ group, music, mine }: { group: Group; music: GroupProposed; 
   );
 }
 
-/** With fewer, all of them are nearly in sight. */
-const SEARCHED_FROM = 13;
-
-/** My music, the furthest ranked first, without what the group has already. One touch proposes it. */
-function MyMusic({ group, playlists, onDone }: { group: Group; playlists: Playlist[]; onDone: () => void }) {
+/** My music, then any album once it is searched. One touch proposes it. */
+function ToPropose({ group, onDone }: { group: Group; onDone: () => void }) {
   const [typed, setTyped] = useState("");
-  const propose = useGroupMutation((playlistId: number) => api.proposeToGroup(group.code, playlistId));
-  const has = new Set([...group.proposed, ...group.rankings].map((m) => `${m.kind} ${m.deezer_id}`));
-  const all = playlists.filter((p) => p.role === "owner" && !has.has(`${p.kind} ${p.deezer_id}`));
+  const { found, isComing, error } = useToPropose(group, typed);
+  const propose = useGroupMutation(({ music }: Proposable) => api.proposeToGroup(group.code, music));
   return (
     <>
-      {all.length >= SEARCHED_FROM && <SearchField label={t("Search your music")} placeholder={t("Search your music")} value={typed} onChange={setTyped} maxLength={50} autoComplete="off" />}
-      <ul className="-mx-6 grid max-h-[55dvh] grid-cols-3 gap-3 overflow-y-auto px-6 py-1">
-        {sorted(found(all, typed), { sort: "progress" }).map((p) => (
-          <li key={p.playlist_id} className="min-w-0">
-            <button
-              type="button"
-              disabled={propose.isPending}
-              onClick={() => propose.mutate(p.playlist_id, { onSuccess: onDone, onError: (error) => toast.error(error.message) })}
-              className="block w-full rounded-cover text-left transition hover:brightness-115 disabled:opacity-60"
-            >
-              <Cover src={p.picture_med} className="w-full" />
-              <span className="mt-2 block truncate text-xs font-semibold sm:text-sm">{p.title}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <SearchField label={t("Search an album")} placeholder={t("Search an album")} value={typed} onChange={setTyped} maxLength={100} autoComplete="off" />
+      {/* Always as high: the window does not jump at each letter. */}
+      <div className="-mx-6 h-[55dvh] overflow-y-auto px-6 py-1" aria-busy={isComing}>
+        <ul className="grid grid-cols-3 gap-3">
+          {found.map((one) => (
+            <li key={one.key} className="min-w-0">
+              <button
+                type="button"
+                disabled={propose.isPending || one.isThere}
+                onClick={() => propose.mutate(one, { onSuccess: onDone, onError: (failure) => toast.error(failure.message) })}
+                className="block w-full rounded-cover text-left transition hover:brightness-115 disabled:opacity-60"
+              >
+                <Cover src={one.picture_med} className="w-full" />
+                <span className="mt-2 block truncate text-xs font-semibold sm:text-sm">{one.title}</span>
+                <span className="block truncate text-xs text-muted-foreground">{one.isThere ? t("Already in the group") : one.artist}</span>
+              </button>
+            </li>
+          ))}
+          {isComing && Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="aspect-square w-full rounded-cover" />)}
+        </ul>
+        {!isComing && found.length === 0 && <p className="py-6 text-center text-muted-foreground">{error?.message ?? (typed.trim() ? t("Nothing by that name") : t("The group has all your music. Search any other album."))}</p>}
+      </div>
     </>
   );
 }
 
-/** Everything that at least two of them rank. */
+/** Two rows on a large screen, four on a phone. */
+const ON_PAGE = 8;
+
+/** What at least two of them rank: the most shared ones, and the way to the others. */
 function Rankings({ group }: { group: Group }) {
+  const { code, rankings } = group;
   return (
     <section aria-label={t("Rankings")}>
-      <h2 className="mb-3 text-2xl">{t("Rankings")}</h2>
-      {group.rankings.length === 0 ? (
+      <div className="mb-3 flex items-baseline justify-between gap-4">
+        <h2 className="text-2xl">{t("Rankings")}</h2>
+        {rankings.length > ON_PAGE && (
+          <Link to={groupRankingsPath(code)} className="text-sm font-semibold text-muted-foreground hover:text-foreground">
+            {t("See all {n}", { n: rankings.length })}
+          </Link>
+        )}
+      </div>
+      {rankings.length === 0 ? (
         <p className="max-w-md text-muted-foreground">{t("Nothing in common yet. As soon as two members rank the same album or playlist, its ranking is here.")}</p>
       ) : (
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
-          {group.rankings.map((music) => (
-            <li key={`${music.kind} ${music.deezer_id}`} className="group relative min-w-0">
-              <Cover src={music.picture_big ?? music.picture_med} className="w-full" />
-              <Link to={groupMusicPath(group.code, music)} data-tip={music.title} className="mt-3 block truncate font-semibold after:absolute after:inset-0">
-                {music.title}
-              </Link>
-              <p className="truncate text-sm text-muted-foreground">{t("By {members}", { members: plural(music.nb_people, "member") })}</p>
-            </li>
-          ))}
-        </ul>
+        <RankingWall code={code} rankings={rankings.slice(0, ON_PAGE)} />
       )}
     </section>
+  );
+}
+
+function RankingWall({ code, rankings }: Pick<Group, "code" | "rankings">) {
+  return (
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
+      {rankings.map((music) => (
+        <li key={`${music.kind} ${music.deezer_id}`} className="group relative min-w-0">
+          <Cover src={music.picture_big ?? music.picture_med} className="w-full" />
+          <Link to={groupMusicPath(code, music)} data-tip={music.title} className="mt-3 block truncate font-semibold after:absolute after:inset-0">
+            {music.title}
+          </Link>
+          <p className="truncate text-sm text-muted-foreground">{t("By {members}", { members: plural(music.nb_people, "member") })}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Everything that at least two members rank, the most shared first. */
+export function GroupRankingsPage() {
+  const { code = "" } = useParams();
+  const { data: group, error, refetch } = useQuery(groupQuery(code));
+  if (isGone(error)) return <GroupGone />;
+  if (error && !group) return <ErrorState error={error} onRetry={() => void refetch()} />;
+  if (!group) return <Skeleton className="h-72 rounded-3xl" />;
+  return (
+    <>
+      <title>{t("{page} · Choosy", { page: t("Rankings") })}</title>
+      <BackToGroup group={group} />
+      <h1 className="mb-6 text-3xl sm:text-4xl">{t("Rankings")}</h1>
+      <RankingWall code={code} rankings={group.rankings} />
+    </>
+  );
+}
+
+function BackToGroup({ group: { code, name } }: { group: Group }) {
+  return (
+    <Link to={groupPagePath(code)} className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground">
+      <ArrowLeftIcon className="size-4" /> {name}
+    </Link>
   );
 }
 
@@ -463,9 +507,7 @@ export function GroupMusicPage() {
         <div className="pointer-events-none absolute inset-x-[-50vw] -top-8 -bottom-10 -z-10 overflow-hidden mask-b-from-20%" aria-hidden>
           <Halo src={thumbnail(music.picture_med)} opacity={0.25} className="scale-150 saturate-150" />
         </div>
-        <Link to={groupPagePath(code)} className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground">
-          <ArrowLeftIcon className="size-4" /> {group.name}
-        </Link>
+        <BackToGroup group={group} />
         <div className="flex items-center gap-5 sm:gap-7">
           <Cover src={music.picture_big ?? music.picture_med} className="w-28 shrink-0 sm:w-36" />
           <div className="min-w-0">
