@@ -55,9 +55,9 @@ The public site is on Vercel, with its database on Neon. Each push to `main` bui
 both jobs of the CI pass. Its migrations run before that, during the build. A version sent with `vercel deploy --prod`
 waits for the same jobs, so its commit must be on GitHub; otherwise, promote it by hand in Vercel.
 
-A second site, <https://choosy-git-dev-lean-8040.vercel.app>, shows `dev` to the few people who try
-Choosy before everyone, though its address is open to all. It has its own database on Neon, and runs as the public site does: `APP_ENV=production`,
-without the test mode. A push does not update it, to spare the deployments that Vercel allows each week. When wanted, this puts the latest
+A second site, <https://choosy-git-dev-lean-8040.vercel.app>, shows `dev`, to try
+it before everyone, though its address is open to all. It has its own database on Neon, with made-up people, and the test mode
+(`APP_ENV=development`, `TEST_MODE=true`), which opens test accounts without a password. A push does not update it, to spare the deployments that Vercel allows each week. When wanted, this puts the latest
 commit of `dev` on GitHub there, with its migrations:
 
 ```bash
