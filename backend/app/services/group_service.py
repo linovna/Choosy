@@ -19,6 +19,7 @@ from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.group import Group, GroupMember
 from app.models.playlist import Playlist
+from app.models.track import Track
 from app.schemas.groups import (
     GroupCard,
     GroupJoined,
@@ -48,11 +49,13 @@ MAX_FOUND = 24
 MAX_RANKINGS = 60
 # Read to find a name: the latest.
 MAX_READ = 5000
-# On the home page: the group in which people played since then, and the first songs of its ranking.
+# On the home page: the group in which people played since then, and what changed the most in its ranking.
 LATELY = timedelta(days=7)
-TOP = 3
-# A playlist that changed may leave out some of those who played: then the next music is looked at.
-MUSIC_TRIED = 3
+MOVES = 4
+# What a move weighs to be told: two places anywhere, or one that reaches the first or the second place.
+TELLS = 2
+# The last ones played, each computed on its own.
+MUSIC_TRIED = 8
 
 
 # With `GroupMember` and `AppUser` joined, for several groups at once: the rule of `counted_in_group`, and enough duels.
@@ -156,9 +159,9 @@ class GroupService:
 
     def lately(self, db: Session, *, user: AppUser) -> ActiveGroup | None:
         """
-        The ranking of a group of theirs in which at least two members played lately, one of them someone else, and
-        whose first songs changed places: the one that someone else played last. Whoever they blocked, or who blocked
-        them, played nothing as far as they know.
+        The ranking of a group of theirs in which at least two members played lately, one of them someone else: of the
+        last ones that someone else played, the one that changed the most. None when nothing worth telling changed.
+        Whoever they blocked, or who blocked them, played nothing as far as they know.
         """
         since = datetime.now(UTC) - LATELY
         last_answer = (
@@ -199,6 +202,7 @@ class GroupService:
 
         shared = [found for found in by_others if len(played[found]) >= FROM]
         together = TogetherService()
+        most, best = 0.0, None
         for group_id, kind, deezer_id in shared[:MUSIC_TRIED]:
             rankings, songs = together.rankings_of_group(db, group_id=group_id, kind=kind, deezer_id=deezer_id)
             counted = {p.user_id: p for p in rankings}
@@ -206,27 +210,32 @@ class GroupService:
             others = [i for i in players if i != user.user_id]
             if len(players) < FROM or not others:
                 continue
-            top = together.lately(db, rankings, songs, since=since)[:TOP]
-            if not any(moved for _, moved in top):
-                continue
-            group = groups[group_id]
-            people = self._people(db, user, [group])[group_id]
-            shown = {p.user_id: p for p in people.shown}
-            # Someone may have renamed a playlist: see `_rankings`.
-            example = counted.get(user.user_id) or min(
-                (p for i, p in counted.items() if i in shown), key=lambda p: p.playlist_id
-            )
-            card = _card(group, people)
-            return ActiveGroup(
-                code=card.code,
-                name=card.name,
-                people=card.people,
-                nb_people=card.nb_people,
-                music=card.music or _music(example),
-                top=[MovingTrack(track=TrackPublic.model_validate(track), moved=moved) for track, moved in top],
-                players=[_named(shown[i]) for i in others if i in shown],
-            )
-        return None
+            moves = telling_moves(together.lately(db, rankings, songs, since=since))
+            news = sum(weight_of(place, moved) for _, place, moved in moves)
+            if news > most:
+                most, best = news, (group_id, kind, deezer_id, counted, others, moves)
+        if best is None:
+            return None
+        group_id, kind, deezer_id, counted, others, moves = best
+        group = groups[group_id]
+        people = self._people(db, user, [group])[group_id]
+        shown = {p.user_id: p for p in people.shown}
+        # Someone may have renamed a playlist: see `_rankings`.
+        example = counted.get(user.user_id) or min(
+            (p for i, p in counted.items() if i in shown), key=lambda p: p.playlist_id
+        )
+        card = _card(group, people)
+        return ActiveGroup(
+            code=card.code,
+            name=card.name,
+            people=card.people,
+            nb_people=card.nb_people,
+            music=card.music or _music(example),
+            moves=[
+                MovingTrack(track=TrackPublic.model_validate(t), place=place, moved=moved) for t, place, moved in moves
+            ],
+            players=[_named(shown[i]) for i in others if i in shown],
+        )
 
     def preview(self, db: Session, *, code: str) -> GroupPreview:
         """For someone signed out: of the people, only those whom anyone may see."""
@@ -435,6 +444,18 @@ class GroupService:
             if (is_open or group_id in mine) and not is_blocked:
                 people[group_id].shown.append(person)
         return people
+
+
+def weight_of(place: int, moved: int) -> float:
+    """How much there is to tell about a song that won or lost places: more of them, and closer to the top."""
+    return abs(moved) * (1 + 2 / place)
+
+
+def telling_moves(ranking: Sequence[tuple[Track, int]]) -> list[tuple[Track, int, int]]:
+    """The songs of a ranking whose move says something, each with its place and its places won, best first."""
+    moves = [(track, place, moved) for place, (track, moved) in enumerate(ranking, start=1)]
+    telling = sorted((m for m in moves if weight_of(*m[1:]) >= TELLS), key=lambda m: -weight_of(*m[1:]))
+    return sorted(telling[:MOVES], key=lambda m: m[1])
 
 
 def _named(person: AppUser) -> UserSummary:

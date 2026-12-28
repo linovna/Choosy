@@ -22,9 +22,8 @@ export interface CardLook {
 const LEAN = 16;
 const GAP = 2;
 const OUT = 14;
-/** The colour of the page, unseen, and where the card is whole, from its top. */
-const CLEAR = "rgba(15, 13, 19, 0)";
-const MELTS = [0, 0.24, 0.62, 1];
+/** Where a card that melts is whole, from its top. */
+const MELTS = [0, 0.16, 0.62, 1];
 /** A card has the same shape whatever its size. */
 export const cornerOf = (size: number) => size * 0.085;
 
@@ -33,7 +32,7 @@ interface PictureProps {
   height: number;
   /** How round its corners are. */
   corner: number;
-  /** What is under the low title, in points: its shadow goes up with it. The card then melts into the page, at its top too. */
+  /** What is under the low title, in points: its shadow goes up with it. The card then melts into what is behind it, at its top too. */
   foot: number;
   covers: [SkImage | null, SkImage | null];
   /** One card out of two leans the other way. */
@@ -45,14 +44,14 @@ interface PictureProps {
 export function CardPicture({ size, height, corner, foot, covers, isFlipped, look }: PictureProps) {
   return (
     <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Group clip={rrect(rect(0, 0, size, height), corner, corner)}>
+      <Group clip={rrect(rect(0, 0, size, height), corner, corner)} layer={foot > 0 ? <Paint /> : undefined}>
         <Fill color={colors.page} />
         <Half side={0} size={size} height={height} foot={foot} cover={covers[0]} isFlipped={isFlipped} look={look} />
         <Half side={1} size={size} height={height} foot={foot} cover={covers[1]} isFlipped={isFlipped} look={look} />
         <Rings size={size} height={height} look={look} />
         {foot > 0 && (
-          <Rect x={0} y={0} width={size} height={height}>
-            <LinearGradient start={vec(0, 0)} end={vec(0, height)} colors={[colors.page, CLEAR, CLEAR, colors.page]} positions={MELTS} />
+          <Rect x={0} y={0} width={size} height={height} blendMode="dstIn">
+            <LinearGradient start={vec(0, 0)} end={vec(0, height)} colors={["transparent", "black", "black", "transparent"]} positions={MELTS} />
           </Rect>
         )}
       </Group>
@@ -85,6 +84,8 @@ function Half({ side, size, height, foot, cover, isFlipped, look }: { side: 0 | 
   const place = useDerivedValue(() => [{ translateY: slip.value * (side ? 1 : -1) }, { scale: zoom.value }]);
   // The title is in the corner that the seam leaves free.
   const corner = vec(side ? size : 0, (side === 0) === isFlipped ? height - foot : 0);
+  // Until it comes, what is behind the card shows on each side of the seam.
+  if (!cover && foot > 0) return <Group clip={shape}><Fill blendMode="clear" /></Group>;
   return (
     <Group clip={shape} layer={<Paint><ColorMatrix matrix={matrix} /></Paint>}>
       <Fill color={colors.raised} />

@@ -62,3 +62,10 @@ test("a short name is as large as ever, whatever is in brackets after it", () =>
   expect(long.size).toBeGreaterThan(40);
   expect(long).toMatchObject({ lines: 1, moreSize: 22, moreLines: 1 });
 });
+
+test("on a page, the titles start smaller, and leave more of the cover to see", () => {
+  const [whole] = drawTitles(["P.Y.T. (Pretty Young Thing)", "Baby Be Mine"], 382, 86);
+  const [onPage] = drawTitles(["P.Y.T. (Pretty Young Thing)", "Baby Be Mine"], 382, 86, 0.66);
+  expect(onPage.size).toBeCloseTo(whole.size * 0.66);
+  expect(heightOf(onPage)).toBeLessThan(heightOf(whole));
+});

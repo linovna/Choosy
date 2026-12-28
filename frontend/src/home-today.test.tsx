@@ -73,7 +73,7 @@ test("the favourite of a friend can be heard, opened, and put away", async () =>
 
 test("the song of the day and the ranking of a group say what they have to do with me", async () => {
   const day_song: SongOfTheDay = { track: track(31), album_id: 60, title: "Discovery", friend: chloe, friend_place: 2, my_place: 5, like_title: null, like_place: null };
-  const group: ActiveGroup = { code: "colocs", name: "Les colocs", people: [bob, hugo], nb_people: 3, music: { kind: "album", deezer_id: 60, title: "Discovery", artist: null, picture_med: null }, top: [{ track: track(41), moved: 2 }, { track: track(42), moved: -1 }], players: [bob, hugo] } as never;
+  const group: ActiveGroup = { code: "colocs", name: "Les colocs", people: [bob, hugo], nb_people: 3, music: { kind: "album", deezer_id: 60, title: "Discovery", artist: null, picture_med: null }, moves: [{ track: track(41), place: 1, moved: 2 }, { track: track(42), place: 6, moved: -3 }], players: [bob, hugo] } as never;
   open({ duel: null, song: null, day_song, group });
   const day = within(await screen.findByRole("region", { name: "Song of the day" }));
   expect(day.getByText("Chloe ranks it 2nd")).toBeInTheDocument();

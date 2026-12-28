@@ -17,6 +17,7 @@ from app.services import home_service
 from app.services.common_ranking import CommonTrack
 from app.services.day_song_service import DaySongService, candidate_of
 from app.services.division_service import division_of_the_day, divisions
+from app.services.group_service import telling_moves
 from app.services.rating_service import TrackRating
 from app.services.together_service import places_won
 
@@ -485,7 +486,7 @@ def test_a_group_in_which_people_play(client, flat, before, played):
     assert (group["code"], group["name"], group["nb_people"]) == (code, "Les colocs", 3)
     assert names(group["people"]) == ["lea", "max", "zoe"]
     assert (group["music"]["kind"], group["music"]["title"]) == ("album", "Discovery")
-    assert [(t["track"]["track_id"], t["moved"]) for t in group["top"]] == [(1, 0), (3, 1), (2, -1)]
+    assert [(t["track"]["track_id"], t["place"], t["moved"]) for t in group["moves"]] == [(3, 2, 1)]
     assert names(group["players"]) == ["max"]
 
     # Someone who does not play sees those who do, the latest first.
@@ -495,7 +496,7 @@ def test_a_group_in_which_people_play(client, flat, before, played):
     assert home(client, lea)["group"] is None and home(client, zoe)["group"] is None
 
 
-def test_a_group_whose_first_songs_stay_in_place_tells_nothing(client, flat, before):
+def test_a_group_whose_ranking_stays_the_same_tells_nothing(client, flat, before):
     lea, max_, _, _ = flat
     for who in (lea, max_):
         rank(client, who, [1, 2, 3, 4, 5, 6], ref=LINK)
@@ -504,6 +505,28 @@ def test_a_group_whose_first_songs_stay_in_place_tells_nothing(client, flat, bef
     for who in (lea, max_):
         rank(client, who, [1, 2, 3, 4, 5, 6])
     assert home(client, lea)["group"] is None
+
+
+def test_the_moves_worth_telling():
+    def told(*moved: int) -> list[tuple[int, int]]:
+        songs = [(Track(track_id=i), by) for i, by in enumerate(moved, start=1)]
+        return [(place, by) for _, place, by in telling_moves(songs)]
+
+    assert told(0, 0, 0, 0, 0, 1, -1) == [], "two neighbours far from the top"
+    assert told(1, -1, 0) == [(1, 1), (2, -1)], "a new first song"
+    assert told(0, 0, 0, 0, 5, -1, -1, -1, -1, -1) == [(5, 5)], "far from the top, but far"
+    assert told(3, -1, -1, -1, 4, -2, -2, 0, 6, -5) == [(1, 3), (5, 4), (9, 6), (10, -5)], "four at most, best first"
+
+
+def test_of_the_last_music_played_the_one_that_changed_the_most(client, flat, before):
+    lea, max_, _, _ = flat
+    before(lea, max_)
+    before(lea, max_, ref=LINK)
+    for who in (lea, max_):
+        rank(client, who, [6, 1, 2, 3, 4, 5], rounds=12)
+    for who in (lea, max_):
+        change(client, who, ref=LINK)
+    assert home(client, lea)["group"]["music"]["kind"] == "album"
 
 
 def test_the_music_that_someone_else_played_last(client, flat, before, played):

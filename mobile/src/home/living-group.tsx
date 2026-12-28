@@ -9,17 +9,17 @@ import { Part, Tile } from "@/design/part";
 import { colors } from "@/design/theme";
 import { Words } from "@/design/words";
 
-/** The ranking of a group that lives: its first songs, how each one moved, and who played. */
-export function LivingGroup({ group: { code, name, people, music, top, players } }: { group: ActiveGroup }) {
+/** The ranking of a group that lives: what changed the most in a week, and who played. */
+export function LivingGroup({ group: { code, name, people, music, moves, players } }: { group: ActiveGroup }) {
   const router = useRouter();
   const { kind, deezer_id: id, title } = music;
   return (
     <Part title={name} before={<Circle people={people} size={34} />} note={title}>
       <Tile url={music.picture_med} accessibilityLabel={t("The ranking of {title}", { title })} onPress={() => router.push({ pathname: "/group/[code]/[kind]/[id]", params: { code, kind, id } })} style={styles.tile}>
-        {top.map(({ track, moved }, i) => (
+        {moves.map(({ track, place, moved }) => (
           <View key={track.track_id} style={styles.song}>
-            <Words kind="heading" maxFontSizeMultiplier={1.1} style={[styles.place, { fontSize: 28 - i * 4 }]}>
-              {i + 1}
+            <Words kind="heading" maxFontSizeMultiplier={1.1} style={styles.place}>
+              {place}
             </Words>
             <Words kind="strong" numberOfLines={1} style={styles.grows}>
               {track.title}
@@ -39,7 +39,6 @@ export function LivingGroup({ group: { code, name, people, music, top, players }
 }
 
 function Moved({ by }: { by: number }) {
-  if (by === 0) return null;
   const color = by > 0 ? colors.rose : colors.fell;
   return (
     <View style={styles.moved}>
@@ -54,7 +53,7 @@ function Moved({ by }: { by: number }) {
 const styles = StyleSheet.create({
   tile: { paddingTop: 10, paddingBottom: 16, paddingHorizontal: 18 },
   song: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 56 },
-  place: { width: 26, lineHeight: 32 },
+  place: { width: 32, fontSize: 24, lineHeight: 32 },
   grows: { flex: 1, minWidth: 0 },
   moved: { flexDirection: "row", alignItems: "center", gap: 3 },
   who: { flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 8 },

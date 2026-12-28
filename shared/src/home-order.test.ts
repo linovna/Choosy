@@ -15,9 +15,8 @@ const ALL: HomeFacts = {
   isWeekDone: false,
 };
 
-test("the four most useful, with what is there to discover between them and at the end", () => {
-  expect(homeOrder(ALL)).toEqual(["group", "split", "day", "artist", "loves", "like"]);
-  expect(homeOrder({ ...ALL, group: undefined, friends: undefined })).toEqual(["day", "mixes", "split", "artist", "loves", "like"]);
+test("all that has something to say, the most useful first, with the rows of covers between the others", () => {
+  expect(homeOrder(ALL)).toEqual(["group", "split", "day", "loves", "mixes", "friends", "artist", "clearest", "like"]);
 });
 
 test("the friends' duel never follows my own, unless there is nothing else", () => {
@@ -27,8 +26,8 @@ test("the friends' duel never follows my own, unless there is nothing else", () 
 
 test("what I did goes down", () => {
   const order = homeOrder({ ...ALL, split: { isVoted: true }, loves: { isHeard: true }, day: { isHeard: true } });
-  expect(order).not.toContain("split");
-  expect(order.slice(0, 3)).toEqual(["group", "mixes", "friends"]);
+  expect(order.slice(0, 3)).toEqual(["group", "friends", "mixes"]);
+  expect(order.indexOf("split")).toBeGreaterThan(order.indexOf("loves"));
 });
 
 test("rows of covers are kept apart as long as something fits between them", () => {

@@ -203,20 +203,18 @@ export function DaySong({ song }: { song: SongOfTheDay }) {
 }
 
 /** The ranking of a group that lives: its first songs, how each one moved, and who played. */
-export function LivingGroup({ group: { code, name, people, music, top, players } }: { group: ActiveGroup }) {
+export function LivingGroup({ group: { code, name, people, music, moves, players } }: { group: ActiveGroup }) {
   return (
     <Part title={name} before={<AvatarCircle people={people} className="size-9" />} note={music.title} cover={music.picture_med}>
       <ol>
-        {top.map(({ track, moved }, i) => (
+        {moves.map(({ track, place, moved }) => (
           <li key={track.track_id} className="flex items-center gap-4 py-2.5">
-            <span className="w-7 font-display text-2xl font-extrabold tabular-nums">{i + 1}</span>
+            <span className="w-8 font-display text-2xl font-extrabold tabular-nums">{place}</span>
             <span className="min-w-0 flex-1 truncate font-semibold sm:text-lg">{track.title}</span>
-            {moved !== 0 && (
-              <span className={cn("flex items-center gap-0.5 text-sm font-bold tabular-nums", moved > 0 ? "text-emerald-300" : "text-red-300")}>
-                {moved > 0 ? <ArrowUpIcon className="size-4" aria-hidden /> : <ArrowDownIcon className="size-4" aria-hidden />}
-                {Math.abs(moved)}
-              </span>
-            )}
+            <span className={cn("flex items-center gap-0.5 text-sm font-bold tabular-nums", moved > 0 ? "text-emerald-300" : "text-red-300")}>
+              {moved > 0 ? <ArrowUpIcon className="size-4" aria-hidden /> : <ArrowDownIcon className="size-4" aria-hidden />}
+              {Math.abs(moved)}
+            </span>
           </li>
         ))}
       </ol>

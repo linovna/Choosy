@@ -105,8 +105,8 @@ export interface TitleDrawn {
 const moreSizeFor = (size: number) => Math.max(Math.min(MORE.least, size), Math.min(MORE.most, size / 2));
 export const heightOf = ({ more, size, moreSize, lines, moreLines }: TitleDrawn) => lines * size * LINE.name + (more ? PARTS_GAP + moreLines * moreSize * LINE.more : 0);
 
-/** The two titles of a duel on a square card. `taken`: the height, in points, that they leave to the rest. Together they never need more than what is left. */
-export function drawTitles(titles: [string, string], card: number, taken: number): [TitleDrawn, TitleDrawn] {
+/** The two titles of a duel on a square card. `largest`: how large they start, next to those of the whole screen. `taken`: the height, in points, that they leave to the rest. Together they never need more than what is left. */
+export function drawTitles(titles: [string, string], card: number, taken: number, largest = 1): [TitleDrawn, TitleDrawn] {
   const across = (size: number) => (card * TITLE_ROOM) / (size * LETTER);
   const draw = ({ name, more }: Pick<TitleDrawn, "name" | "more">, size: number, moreMost = MOST_LINES.more): TitleDrawn => {
     let moreSize = moreSizeFor(size);
@@ -114,7 +114,7 @@ export function drawTitles(titles: [string, string], card: number, taken: number
     return { name, more, size, moreSize, lines: Math.min(MOST_LINES.name, linesOf(name, across(size))), moreLines: more ? Math.min(moreMost, linesOf(more, across(moreSize))) : 0 };
   };
   const first = (parts: TitleParts) => {
-    const most = lettersOf(parts.name, TITLE_ROOM) * card;
+    const most = lettersOf(parts.name, TITLE_ROOM) * card * largest;
     let size = most;
     while (size > most * 0.6 && linesOf(parts.name, across(size)) > MOST_LINES.name) size -= 1;
     return draw(parts, size);

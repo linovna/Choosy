@@ -52,18 +52,19 @@ class SongOfTheDay(BaseModel):
 
 class MovingTrack(BaseModel):
     track: TrackPublic
-    moved: int = Field(description="Places won in 7 days, negative when lost. 0 when it is not known")
+    place: int = Field(description="In the ranking now, 1 for the best")
+    moved: int = Field(description="Places won in 7 days, negative when lost")
 
 
 class ActiveGroup(BaseModel):
-    """A ranking of a group of the current user in which several members played lately, and whose first songs moved."""
+    """A ranking of a group of the current user in which several members played lately, and which changed."""
 
     code: str = Field(description="The end of the address of the group")
     name: str
     people: list[UserSummary] = Field(description="A few of the members that the reader may see")
     nb_people: int
     music: GroupMusic
-    top: list[MovingTrack] = Field(description="The first songs of the ranking, three at most")
+    moves: list[MovingTrack] = Field(description="What changed the most in the ranking, best first, four songs at most")
     players: list[UserSummary] = Field(
         description="The other members who played in it in the last 7 days, the latest first"
     )

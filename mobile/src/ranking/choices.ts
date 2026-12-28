@@ -38,6 +38,7 @@ export function useRankingChoices(playlist: Playlist | undefined, onGone: () => 
   if (role === "viewer") return [];
   const duels = plural(nb_comparisons, "duel");
   return [
+    { title: t("Get people to rank it"), symbol: "person.badge.plus", onPress: () => router.push({ pathname: "/ranking/[id]/invite", params: { id } }) },
     // The songs of an album do not change, and its name and its cover are the same for everyone.
     ...(kind === "playlist"
       ? ([

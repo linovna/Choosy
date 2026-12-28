@@ -31,6 +31,8 @@ const HIGH = 26;
 const GAP = 8;
 const NOTE = 20;
 const ARTIST = { line: 19, grows: 1.2 };
+/** On a page, next to the same title on the whole screen: the picture keeps its room. */
+const ON_PAGE = 0.66;
 /** What is left empty between two titles that meet in the middle. */
 const APART = 8;
 
@@ -42,7 +44,7 @@ interface CardProps {
   size: number;
   /** When it is not square. */
   height?: number;
-  /** What melts into the page at its bottom, in points: it then goes from edge to edge, and only its seam moves. */
+  /** What melts at its bottom, in points: it then goes from edge to edge, and only its seam moves. */
   foot?: number;
   place: Place;
   /** The answer given to it, while it shows its result. */
@@ -66,8 +68,9 @@ export function DuelCard({ duel, size, height = size, foot = 0, place, outcome, 
   const [titleA, titleB] = [sides[0].track.title, sides[1].track.title];
   // Only one song is heard at a time.
   const taken = size - height + foot + 2 * HIGH + NOTE + GAP + APART + (hasArtists ? 2 * (GAP + ARTIST.line * ARTIST.grows) : 0);
-  const titles = useMemo(() => drawTitles([titleA, titleB], size, taken), [titleA, titleB, size, taken]);
   const isFixed = foot > 0;
+  const largest = isFixed ? ON_PAGE : 1;
+  const titles = useMemo(() => drawTitles([titleA, titleB], size, taken, largest), [titleA, titleB, size, taken, largest]);
   const corner = isFixed ? 0 : cornerOf(height);
   const isFlipped = duel.id % 2 === 1;
   const isStill = useReducedMotion();

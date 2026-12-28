@@ -196,6 +196,7 @@ export const ranking: French = {
   "Rank it as a group": "Classer en groupe",
   "They rank the same songs, then you see how much you agree. It takes an account, so that your ranking is still there when they answer.":
     "Quelqu'un classe les mêmes titres, puis vous voyez à quel point vous êtes d'accord. Il te faut un compte, pour que ton classement soit encore là quand la réponse arrive.",
+  "Get people to rank it": "Inviter à le classer",
   "Who else should rank it?": "À qui le faire classer ?",
   "Ask a friend: once they ranked it too, you both see how much you agree.": "Demande à tes amis : une fois leur classement fait, vous voyez à quel point vous êtes d'accord.",
   "See how {name} ranks it": "Voir le classement de {name}",

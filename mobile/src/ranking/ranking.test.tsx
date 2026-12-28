@@ -124,6 +124,13 @@ test("before the first duel, no place is given", async () => {
   expect(screen.queryByRole("menuitem", { name: "Start over" })).toBeNull();
 });
 
+test("the menu invites people to rank it too, before anything else", async () => {
+  await show({ nb_comparisons: 0 }, [song(1, 0), song(2, 0)]);
+  await waitFor(() => expect(screen.getAllByRole("menuitem")[0]).toHaveAccessibleName("Get people to rank it"));
+  await userEvent.press(screen.getByRole("menuitem", { name: "Get people to rank it" }));
+  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/ranking/[id]/invite", params: { id: 7 } });
+});
+
 test("starting over asks first, then opens the new ranking", async () => {
   const start = jest.spyOn(api, "importPlaylist").mockResolvedValue({ playlist: { ...ALBUM, playlist_id: 8 } } as never);
   const asked = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
