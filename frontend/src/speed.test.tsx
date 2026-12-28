@@ -141,7 +141,8 @@ describe("a change shows what the server answered, and reloads only the list", (
       await menu("Delete");
       await confirm("Delete");
     });
-    expect(requests).toEqual(["DELETE /playlists/1", "GET /playlists", "GET /suggestions"]);
+    // It was the only one: Home then has nothing to suggest from.
+    expect(requests).toEqual(["DELETE /playlists/1", "GET /playlists"]);
     expect(router.state.location.pathname).toBe("/");
     expect(screen.getByText("Road trip deleted")).toBeInTheDocument();
   });

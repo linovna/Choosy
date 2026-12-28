@@ -57,13 +57,16 @@ export function idleDaysOf(playlists: Pick<Playlist, "last_duel_at">[], now = Da
   return last ? (now - last) / DAY_MS : 0;
 }
 
-/** All the parts that have something to show, in order: the page is as long as it takes. The duel of my friends never comes first: it would follow my next duel, and look the same. */
-export function homeOrder(facts: HomeFacts): HomePart[] {
-  const parts = (Object.keys(WORTH) as HomePart[]).filter((part) => facts[part] !== undefined);
+/**
+ * All the parts that have something to show, in order: the page is as long as it takes. The duel of my friends never comes first: it would follow my next duel, and look the same.
+ * `shown`: those already on the page, which stay where they are. What came later goes under them.
+ */
+export function homeOrder(facts: HomeFacts, shown: HomePart[] = []): HomePart[] {
+  const parts = (Object.keys(WORTH) as HomePart[]).filter((part) => facts[part] !== undefined && !shown.includes(part));
   const worth = new Map(parts.map((part) => [part, WORTH[part] + worthOf(part, facts)]));
   const best = parts.sort((a, b) => worth.get(b)! - worth.get(a)!);
   const isShelf = (part: HomePart | undefined) => part !== undefined && SHELVES.includes(part);
-  const order: HomePart[] = [];
+  const order = [...shown];
   while (best.length > 0) {
     const last = order.at(-1);
     // Any later, there would not be enough of the others to keep the rows of covers apart.
@@ -72,4 +75,10 @@ export function homeOrder(facts: HomeFacts): HomePart[] {
     order.push(...best.splice(Math.max(0, fits), 1));
   }
   return order;
+}
+
+/** While some answers of the server are missing. The duel of my friends then waits for something to go above it. */
+export function homeOrderSoFar(facts: HomeFacts, shown: HomePart[] = []): HomePart[] {
+  const order = homeOrder(facts, shown);
+  return shown.length === 0 && order[0] === "split" ? [] : order;
 }

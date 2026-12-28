@@ -117,7 +117,8 @@ Right after any new account, one question: do you want to see the rating of each
 ## Home
 
 What to do now, in few covers: everything one has is in [Your music](#your-music). It chooses rather than shows everything: one large
-invitation, one or two next to it, what is under way, then all that has something to say, the most useful at the moment first, [as in the app](mobile-design.md#what-changes-the-most). The logo, top left, is lively here as on the landing page, unless bigger eyes are there (below).
+invitation, one or two next to it, what is under way, then all that has something to say, the most useful at the moment first, [as in the app](mobile-design.md#what-changes-the-most). The top
+waits for nothing but my rankings. Under it, the parts come together when the server is quick; otherwise each shows once it is there, a late one under the others: nothing that is read moves. The logo, top left, is lively here as on the landing page, unless bigger eyes are there (below).
 
 - **At the top, one piece of news**, only when there is one, in one line: a friend who [ranked what one sent them](#invitation), without the score, which is for the page it leads to; else those who ask to be friends;
   else what friends ask to rank. Seen on two visits without a touch, or touched once, a kind is not shown again until something newer of its kind comes (`shared/src/home-news.ts`). A [red dot](#ui-specifications) says

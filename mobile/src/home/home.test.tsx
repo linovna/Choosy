@@ -195,3 +195,22 @@ test("the albums of an artist wait for the next visit when they come late, not t
   await act(async () => give({ artist: "Someone", albums }));
   expect(screen.queryByText("More from Someone")).toBeNull();
 });
+
+test("each part shows as soon as it is there, and what comes late takes its best place at the top of the page", async () => {
+  jest.spyOn(api, "playlists").mockResolvedValue([album(1, { deezer_id: FIRST_ALBUMS[0]!.id, title: FIRST_ALBUMS[0]!.title, artist: FIRST_ALBUMS[0]!.artist, nb_comparisons: 5 })]);
+  jest.spyOn(api, "friendActivity").mockResolvedValue([{ kind: "album", deezer_id: 50, title: "Album 50", artist: "Someone", picture_med: null, picture_big: null, playlist_id: 90, friends: [lina], nb_friends: 1, compatibility: null }]);
+  let give: (today: HomeToday) => void = () => undefined;
+  jest.spyOn(api, "homeToday").mockReturnValue(new Promise((resolve) => (give = resolve)));
+  await inApp(<Home />);
+  await waitFor(() => expect(screen.getByText("From your friends")).toBeOnTheScreen());
+  expect(screen.getByLabelText("Loading")).toBeOnTheScreen();
+  // What must not repeat the others waits for them.
+  expect(screen.queryByText("You might like")).toBeNull();
+  await act(async () => give({ ...NOTHING_TODAY, song: loved, day_song: { track: song(31), album_id: 60, title: "Discovery", friend: null, friend_place: null, my_place: null, like_title: null, like_place: null } }));
+  await waitFor(() => expect(screen.getByText("Song of the day")).toBeOnTheScreen());
+  expect(screen.queryByLabelText("Loading")).toBeNull();
+  // Not read yet: the song of my friend takes the place of the news about the same album.
+  expect(screen.getByText("Lina loves this one")).toBeOnTheScreen();
+  expect(screen.queryByText("From your friends")).toBeNull();
+  expect(screen.getByText("You might like")).toBeOnTheScreen();
+});

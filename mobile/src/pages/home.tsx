@@ -5,7 +5,7 @@ import { forYou } from "@choosy/shared/for-you";
 import { albumsToShow, songToShow } from "@choosy/shared/home-today";
 import { useHomeMemory, wasHeard } from "@choosy/shared/home-memory";
 import { useHomeNews } from "@choosy/shared/home-news";
-import { homeOrder, idleDaysOf, type HomePart } from "@choosy/shared/home-order";
+import { homeOrder, homeOrderSoFar, idleDaysOf, type HomePart } from "@choosy/shared/home-order";
 import { t } from "@choosy/shared/i18n";
 import { useMixes } from "@choosy/shared/mix";
 import { begunOf, nextUp } from "@choosy/shared/next-up";
@@ -17,7 +17,7 @@ import { useRouter } from "expo-router";
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { Button } from "@/design/button";
-import { Part } from "@/design/part";
+import { Part, PartToCome } from "@/design/part";
 import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { Clearest } from "@/home/clearest";
@@ -79,9 +79,16 @@ export function Home() {
   const { isAway, isKnown: knowsAway, dismiss } = useDismiss();
   const split = today?.duel;
   const splitOn = split && playlists?.find((p) => p.playlist_id === split.playlist_id);
-  const song = songToShow(today, playlists ?? [], isAway);
+  const [order, setOrder] = useState<HomePart[]>();
+  const [isRead, setRead] = useState(false);
+  if (isRead && !isShown) setRead(false);
+  const ofFriends = lately.filter((news) => news.kind !== "album" || news.deezer_id !== album?.deezer_id);
+  const loved = songToShow(today, playlists ?? [], isAway);
+  // Not twice on the page: the news of my friends give way to their song, unless it comes once they are being read.
+  const isTold = isRead && order?.includes("friends") && !order.includes("loves") && newsAmong(ofFriends, playlists ?? [], isAway).some(({ news }) => news.kind === loved?.kind && news.deezer_id === loved.deezer_id);
+  const song = isTold ? null : loved;
   const isSong = ({ kind, deezer_id }: FriendActivity) => kind === song?.kind && deezer_id === song.deezer_id;
-  const fromFriends = newsAmong(lately.filter((news) => (news.kind !== "album" || news.deezer_id !== album?.deezer_id) && !isSong(news)), playlists ?? [], isAway);
+  const fromFriends = newsAmong(ofFriends.filter((news) => !isSong(news)), playlists ?? [], isAway);
   // What is put away leaves its place to another.
   const picks = useMemo(
     () => forYou(playlists ?? [], found?.albums.filter((a) => !isAway("album", a.album_id)) ?? [], FIRST_ALBUMS.filter((a) => !isAway("album", a.id))),
@@ -107,27 +114,29 @@ export function Home() {
     like: <MightLike picks={liked} onPutAway={({ album_id }) => dismiss("album", album_id)} />,
     clearest: clearest && <Clearest {...clearest} />,
   };
+  // Each part is there as soon as its own answer is. The albums that I might like wait for all that they must not repeat.
+  const isComplete = playlists !== undefined && me !== undefined && knowsAway && !isFinding && !isAsking && !isComparing && !isChoosing;
   const wanted =
-    playlists && me && knowsAway && !isFinding && !isAsking && !isComparing && !isChoosing
-      ? homeOrder({
-          split: !split || !splitOn ? undefined : { isVoted: split.chosen !== null },
-          loves: song ? { isHeard: wasHeard(memory, song.track.track_id) } : undefined,
-          mixes: mixes.length > 0 ? {} : undefined,
-          friends: fromFriends.length > 0 ? { nb: fromFriends.length } : undefined,
-          day: today?.day_song ? { isHeard: wasHeard(memory, today.day_song.track.track_id) } : undefined,
-          group: today?.group ?? undefined,
-          artist: ofArtist.length > 0 ? {} : undefined,
-          like: liked.length >= ENOUGH_PICKS ? {} : undefined,
-          clearest: clearest ?? undefined,
-          idleDays: idleDaysOf(playlists),
-          isWeekDone: ofTheWeek !== undefined && recordOf(ofTheWeek).record !== undefined,
-        })
-      : undefined;
-  const [order, setOrder] = useState<HomePart[]>();
-  const [isRead, setRead] = useState(false);
-  if (isRead && !isShown) setRead(false);
-  // What was kept from last time is there first. Once one goes down the page, nothing moves until one leaves it, or pulls it.
-  if (wanted && (!order || !isRead) && wanted.join() !== order?.join()) setOrder(wanted);
+    playlists &&
+    (isComplete ? homeOrder : homeOrderSoFar)(
+      {
+        split: !split || !splitOn ? undefined : { isVoted: split.chosen !== null },
+        loves: song && knowsAway ? { isHeard: wasHeard(memory, song.track.track_id) } : undefined,
+        mixes: mixes.length > 0 ? {} : undefined,
+        friends: knowsAway && fromFriends.length > 0 ? { nb: fromFriends.length } : undefined,
+        day: today?.day_song ? { isHeard: wasHeard(memory, today.day_song.track.track_id) } : undefined,
+        group: today?.group ?? undefined,
+        artist: isComplete && ofArtist.length > 0 ? {} : undefined,
+        like: isComplete && liked.length >= ENOUGH_PICKS ? {} : undefined,
+        clearest: clearest ?? undefined,
+        idleDays: idleDaysOf(playlists),
+        isWeekDone: ofTheWeek !== undefined && recordOf(ofTheWeek).record !== undefined,
+      },
+      // At the top of the page, one does not see these parts yet: each takes its best place. Once one goes down, nothing moves until
+      // one leaves the page, or pulls it: what comes then goes under the rest.
+      isRead ? order : undefined,
+    );
+  if (wanted && wanted.join() !== order?.join()) setOrder(wanted);
   const refresh = async () => {
     await client.refetchQueries({ type: "active" });
     setRead(false);
@@ -153,6 +162,7 @@ export function Home() {
       {order?.map((part) => (
         <Fragment key={part}>{parts[part]}</Fragment>
       ))}
+      {!isComplete && <PartToCome />}
     </Page>
   );
 }
