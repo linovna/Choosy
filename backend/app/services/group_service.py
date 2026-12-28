@@ -156,8 +156,9 @@ class GroupService:
 
     def lately(self, db: Session, *, user: AppUser) -> ActiveGroup | None:
         """
-        The ranking of a group of theirs in which at least two members played lately, one of them someone else: the one
-        that someone else played last. Whoever they blocked, or who blocked them, played nothing as far as they know.
+        The ranking of a group of theirs in which at least two members played lately, one of them someone else, and
+        whose first songs changed places: the one that someone else played last. Whoever they blocked, or who blocked
+        them, played nothing as far as they know.
         """
         since = datetime.now(UTC) - LATELY
         last_answer = (
@@ -205,6 +206,9 @@ class GroupService:
             others = [i for i in players if i != user.user_id]
             if len(players) < FROM or not others:
                 continue
+            top = together.lately(db, rankings, songs, since=since)[:TOP]
+            if not any(moved for _, moved in top):
+                continue
             group = groups[group_id]
             people = self._people(db, user, [group])[group_id]
             shown = {p.user_id: p for p in people.shown}
@@ -219,10 +223,7 @@ class GroupService:
                 people=card.people,
                 nb_people=card.nb_people,
                 music=card.music or _music(example),
-                top=[
-                    MovingTrack(track=TrackPublic.model_validate(track), moved=moved)
-                    for track, moved in together.lately(db, rankings, songs, since=since)[:TOP]
-                ],
+                top=[MovingTrack(track=TrackPublic.model_validate(track), moved=moved) for track, moved in top],
                 players=[_named(shown[i]) for i in others if i in shown],
             )
         return None

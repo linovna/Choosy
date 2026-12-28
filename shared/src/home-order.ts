@@ -25,10 +25,12 @@ export interface HomeFacts {
 const WORTH: Record<HomePart, number> = { group: 57, split: 52, day: 48, loves: 46, mixes: 44, friends: 42, artist: 28, like: 24, clearest: 8 };
 /** After this many days away, one is back. */
 const AWAY = 7;
-/** Under the parts that stay: the most useful ones, then one more to discover, so that the page has an end. */
+/** Under the parts that stay: the most useful ones, with what is there to discover between them and at the end. */
 const SHOWN = 4;
 /** Rows of covers: two in a row would look like a shop. */
 const SHELVES: HomePart[] = ["mixes", "artist", "like"];
+/** Always there: nothing useful to do would ever leave them a place. */
+const TO_DISCOVER: HomePart[] = ["artist", "like"];
 
 /** What each fact adds or takes. */
 function worthOf(part: HomePart, facts: HomeFacts): number {
@@ -66,13 +68,16 @@ export function homeOrder(facts: HomeFacts): HomePart[] {
   const parts = (Object.keys(WORTH) as HomePart[]).filter((part) => facts[part] !== undefined);
   const worth = new Map(parts.map((part) => [part, WORTH[part] + worthOf(part, facts)]));
   const best = parts.sort((a, b) => worth.get(b)! - worth.get(a)!);
-  const first = best.slice(0, SHOWN);
-  const order: HomePart[] = [];
   const isShelf = (part: HomePart | undefined) => part !== undefined && SHELVES.includes(part);
-  while (first.length > 0) {
-    const fits = first.findIndex((part) => !(isShelf(part) && isShelf(order.at(-1))) && !(part === "split" && order.length === 0));
-    order.push(...first.splice(Math.max(0, fits), 1));
+  const useful = best.filter((part) => !TO_DISCOVER.includes(part)).slice(0, SHOWN);
+  const left = best.filter((part) => useful.includes(part) || TO_DISCOVER.includes(part));
+  const order: HomePart[] = [];
+  while (left.length > 0) {
+    const last = order.at(-1);
+    // Any later, there would not be enough of the others to keep the rows of covers apart.
+    const isTime = !isShelf(last) && 2 * left.filter(isShelf).length > left.length;
+    const fits = left.findIndex((part) => (isTime ? isShelf(part) : !(isShelf(part) && isShelf(last))) && !(part === "split" && order.length === 0));
+    order.push(...left.splice(Math.max(0, fits), 1));
   }
-  const last = best.slice(SHOWN).find((part) => part === "like" || part === "artist");
-  return last && !isShelf(order.at(-1)) ? [...order, last] : order;
+  return order;
 }

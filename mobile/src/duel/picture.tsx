@@ -1,4 +1,4 @@
-import { Canvas, Circle, ColorMatrix, Fill, Group, Image, Paint, RadialGradient, rect, rrect, Skia, vec, type SkImage } from "@shopify/react-native-skia";
+import { Canvas, Circle, ColorMatrix, Fill, Group, Image, LinearGradient, Paint, RadialGradient, Rect, rect, rrect, Skia, vec, type SkImage } from "@shopify/react-native-skia";
 import { StyleSheet } from "react-native";
 import { useDerivedValue, type SharedValue } from "react-native-reanimated";
 import { colors } from "@/design/theme";
@@ -22,6 +22,9 @@ export interface CardLook {
 const LEAN = 16;
 const GAP = 2;
 const OUT = 14;
+/** The colour of the page, unseen, and where the card is whole, from its top. */
+const CLEAR = "rgba(15, 13, 19, 0)";
+const MELTS = [0, 0.24, 0.62, 1];
 /** A card has the same shape whatever its size. */
 export const cornerOf = (size: number) => size * 0.085;
 
@@ -30,7 +33,7 @@ interface PictureProps {
   height: number;
   /** How round its corners are. */
   corner: number;
-  /** What is under the low title, in points: its shadow goes up with it. */
+  /** What is under the low title, in points: its shadow goes up with it. The card then melts into the page, at its top too. */
   foot: number;
   covers: [SkImage | null, SkImage | null];
   /** One card out of two leans the other way. */
@@ -47,6 +50,11 @@ export function CardPicture({ size, height, corner, foot, covers, isFlipped, loo
         <Half side={0} size={size} height={height} foot={foot} cover={covers[0]} isFlipped={isFlipped} look={look} />
         <Half side={1} size={size} height={height} foot={foot} cover={covers[1]} isFlipped={isFlipped} look={look} />
         <Rings size={size} height={height} look={look} />
+        {foot > 0 && (
+          <Rect x={0} y={0} width={size} height={height}>
+            <LinearGradient start={vec(0, 0)} end={vec(0, height)} colors={[colors.page, CLEAR, CLEAR, colors.page]} positions={MELTS} />
+          </Rect>
+        )}
       </Group>
     </Canvas>
   );

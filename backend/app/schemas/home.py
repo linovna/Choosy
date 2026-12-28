@@ -56,7 +56,7 @@ class MovingTrack(BaseModel):
 
 
 class ActiveGroup(BaseModel):
-    """A ranking of a group of the current user in which several members played lately."""
+    """A ranking of a group of the current user in which several members played lately, and whose first songs moved."""
 
     code: str = Field(description="The end of the address of the group")
     name: str

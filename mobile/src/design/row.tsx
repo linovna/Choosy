@@ -17,6 +17,8 @@ interface RowProps {
   state?: string;
   /** In a long list. */
   isTight?: boolean;
+  /** On a picture: a touch dims the line, where a ground would cut the picture. */
+  isOver?: boolean;
   onPress?: () => void;
   /** As soon as the finger is there: to ask for what comes next. */
   onPressIn?: () => void;
@@ -24,7 +26,7 @@ interface RowProps {
 }
 
 /** A line of a list: the whole of it answers. */
-export function Row({ before, title, detail, under, after, aside, state, isTight = false, onPress, onPressIn, onLongPress }: RowProps) {
+export function Row({ before, title, detail, under, after, aside, state, isTight = false, isOver = false, onPress, onPressIn, onLongPress }: RowProps) {
   const inside = (
     <>
       {before}
@@ -61,7 +63,7 @@ export function Row({ before, title, detail, under, after, aside, state, isTight
     );
   }
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={state && [title, detail, state].filter(Boolean).join(", ")} onPress={onPress} onPressIn={onPressIn} onLongPress={onLongPress} style={({ pressed }) => [styles.row, isTight && styles.tight, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={state && [title, detail, state].filter(Boolean).join(", ")} onPress={onPress} onPressIn={onPressIn} onLongPress={onLongPress} style={({ pressed }) => [styles.row, isTight && styles.tight, pressed && (isOver ? styles.dim : styles.pressed)]}>
       {inside}
     </Pressable>
   );
@@ -71,6 +73,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 64, paddingVertical: 8, paddingHorizontal: SIDE },
   tight: { minHeight: 58, paddingVertical: 6 },
   pressed: { backgroundColor: colors.card },
+  dim: { opacity: 0.6 },
   words: { flex: 1, minWidth: 0 },
   under: { marginTop: 6 },
   beside: { flexDirection: "row", alignItems: "center" },

@@ -432,16 +432,34 @@ def test_the_places_won():
 
 @pytest.fixture
 def played(session_factory):
-    """All the duels up to now were played this many days ago."""
+    """The duels of the last week were played this many days ago."""
 
     def move(days: int, *playlist_ids: int) -> None:
         with session_factory() as db:
             theirs = Comparison.playlist_id.in_(playlist_ids or select(Comparison.playlist_id))
             moment = datetime.now(UTC) - timedelta(days=days)
-            db.execute(update(Comparison).where(theirs).values(created_at=moment))
+            week = datetime.now(UTC) - timedelta(days=7)
+            db.execute(update(Comparison).where(theirs, Comparison.created_at > week).values(created_at=moment))
             db.commit()
 
     return move
+
+
+@pytest.fixture
+def before(client, played):
+    """What each of them ranked eight days ago, in the same order."""
+
+    def rank_all(*people, ref=ALBUM) -> list[int]:
+        rankings = [rank(client, who, [1, 2, 3, 4, 5, 6], ref=ref) for who in people]
+        played(8, *rankings)
+        return rankings
+
+    return rank_all
+
+
+def change(client, who, ref=ALBUM) -> int:
+    """Their third song wins places: from two people on, their common ranking follows."""
+    return rank(client, who, [3, 1, 2, 4, 5, 6], ref=ref, rounds=6)
 
 
 @pytest.fixture
@@ -456,41 +474,44 @@ def flat(client, auth, deezer, monkeypatch):
     return *people, code
 
 
-def test_a_group_in_which_people_play(client, flat, played):
+def test_a_group_in_which_people_play(client, flat, before, played):
     lea, max_, zoe, code = flat
-    played(1, rank(client, lea, [1, 2, 3, 4, 5, 6]))
+    _, theirs = before(lea, max_)
+    assert home(client, lea)["group"] is None, "nobody came this week"
+    played(1, change(client, lea))
     assert home(client, lea)["group"] is None, "alone"
-    theirs = rank(client, max_, [1, 2, 3, 4, 5, 6])
+    change(client, max_)
     group = home(client, lea)["group"]
     assert (group["code"], group["name"], group["nb_people"]) == (code, "Les colocs", 3)
     assert names(group["people"]) == ["lea", "max", "zoe"]
     assert (group["music"]["kind"], group["music"]["title"]) == ("album", "Discovery")
-    assert [(t["track"]["track_id"], t["moved"]) for t in group["top"]] == [(1, 0), (2, 0), (3, 0)]
+    assert [(t["track"]["track_id"], t["moved"]) for t in group["top"]] == [(1, 0), (3, 1), (2, -1)]
     assert names(group["players"]) == ["max"]
 
     # Someone who does not play sees those who do, the latest first.
     assert names(home(client, zoe)["group"]["players"]) == ["max", "lea"]
     # Only one of them played lately.
-    played(3)
     played(8, theirs)
     assert home(client, lea)["group"] is None and home(client, zoe)["group"] is None
 
 
-def test_the_places_won_in_a_week(client, flat, played):
+def test_a_group_whose_first_songs_stay_in_place_tells_nothing(client, flat, before):
     lea, max_, _, _ = flat
+    for who in (lea, max_):
+        rank(client, who, [1, 2, 3, 4, 5, 6], ref=LINK)
+    assert home(client, lea)["group"] is None, "a new ranking has no places to compare with"
+    before(lea, max_)
     for who in (lea, max_):
         rank(client, who, [1, 2, 3, 4, 5, 6])
-    played(8)
-    for who in (lea, max_):
-        rank(client, who, [3, 1, 2, 4, 5, 6], rounds=6)
-    top = home(client, lea)["group"]["top"]
-    assert [(t["track"]["track_id"], t["moved"]) for t in top] == [(1, 0), (3, 1), (2, -1)]
+    assert home(client, lea)["group"] is None
 
 
-def test_the_music_that_someone_else_played_last(client, flat, played):
+def test_the_music_that_someone_else_played_last(client, flat, before, played):
     lea, max_, _, _ = flat
-    album = [rank(client, who, [1, 2, 3, 4, 5, 6]) for who in (lea, max_)]
-    playlist = [rank(client, who, [1, 2, 3, 4, 5, 6], ref=LINK) for who in (lea, max_)]
+    before(lea, max_)
+    before(lea, max_, ref=LINK)
+    album = [change(client, who) for who in (lea, max_)]
+    playlist = [change(client, who, ref=LINK) for who in (lea, max_)]
     played(3, *playlist)
     played(2, album[1])
     assert home(client, lea)["group"]["music"]["kind"] == "album"
@@ -499,53 +520,58 @@ def test_the_music_that_someone_else_played_last(client, flat, played):
     assert (group["music"]["kind"], group["music"]["title"]) == ("playlist", "Road trip")
 
 
-def test_a_group_about_one_music_tells_nothing_else(client, flat):
+def test_a_group_about_one_music_tells_nothing_else(client, flat, before):
     lea, max_, zoe, code = flat
     client.post(f"{API}/groups/{code}/leave", headers=zoe)
     mine = import_playlist(client, lea, ref=LINK).json()["playlist"]["playlist_id"]
     other = create(client, lea, "Road", playlist_id=mine)
     join(client, zoe, other)
+    before(lea, zoe)
+    before(lea, zoe, ref=LINK)
     for who in (lea, zoe):
-        rank(client, who, [1, 2, 3, 4, 5, 6], ref=ALBUM)
+        change(client, who)
     assert home(client, lea)["group"] is None
     for who in (lea, zoe):
-        rank(client, who, [1, 2, 3, 4, 5, 6], ref=LINK)
+        change(client, who, ref=LINK)
     assert home(client, zoe)["group"]["code"] == other
 
 
-def test_what_is_hidden_or_blocked_does_not_play(client, flat):
+def test_what_is_hidden_or_blocked_does_not_play(client, flat, before):
     lea, max_, zoe, code = flat
-    rank(client, lea, [1, 2, 3, 4, 5, 6])
-    theirs = rank(client, max_, [1, 2, 3, 4, 5, 6])
+    _, theirs, _ = before(lea, max_, zoe)
+    change(client, lea)
+    change(client, max_)
+    assert home(client, lea)["group"]
     hide(client, max_, theirs)
     assert home(client, lea)["group"] is None
     hide(client, max_, theirs, is_hidden=False)
     assert client.post(f"{API}/blocks", json={"code": code_of("lea")}, headers=max_).status_code < 300
     assert home(client, lea)["group"] is None and home(client, max_)["group"] is None
 
-    rank(client, zoe, [1, 2, 3, 4, 5, 6])
+    change(client, zoe)
     group = home(client, lea)["group"]
     assert names(group["players"]) == ["zoe"] and names(group["people"]) == ["lea", "zoe"]
     client.post(f"{API}/groups/{code}/leave", headers=zoe)
     assert home(client, zoe)["group"] is None
 
 
-def test_a_guest_has_both(client, flat, album, ranked_by_all, deezer):
+def test_a_guest_has_both(client, flat, before, album, ranked_by_all, deezer):
     lea, _, _, code = flat
     ranked_by_all(1, 1)
     someone = guest(client)
     join(client, someone, code)
     album(someone, 1, 2, 1)
     deezer.tracks = [deezer_track(i) for i in TRACKS]
+    before(lea, someone)
     for who in (lea, someone):
-        rank(client, who, [1, 2, 3, 4, 5, 6])
+        change(client, who)
     seen = home(client, someone)
     assert (seen["day_song"]["track"]["track_id"], seen["day_song"]["my_place"]) == (101, 2)
     assert names(seen["group"]["players"]) == ["lea"]
     assert names(home(client, lea)["group"]["players"]) == ["Guest"]
 
 
-def test_a_full_page_takes_few_statements(client, flat, album, ranked_by_all, deezer, session_factory):
+def test_a_full_page_takes_few_statements(client, flat, before, album, ranked_by_all, deezer, session_factory):
     lea, max_, zoe, _ = flat
     for friend in (max_, zoe):
         befriend(client, lea, friend)
@@ -553,8 +579,9 @@ def test_a_full_page_takes_few_statements(client, flat, album, ranked_by_all, de
     for who in (max_, zoe):
         album(who, 1, 1)
     deezer.tracks = [deezer_track(i) for i in TRACKS]
+    before(lea, max_, zoe)
     for who in (lea, max_, zoe):
-        rank(client, who, [1, 2, 3, 4, 5, 6])
+        change(client, who)
     sent = []
     engine = session_factory.kw["bind"]
     event.listen(engine, "before_cursor_execute", lambda _c, _cur, sql, values, *_: sent.append((sql, values)))

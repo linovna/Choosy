@@ -56,12 +56,14 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
         ) : (
           <View style={styles.waits}>
             <Cover url={playlist.picture_big} size={width} corner={0} />
+            <Fade from={0} to={0.24} />
+            <Fade from={1} to={0.62} />
           </View>
         )}
-        <Fade from={1} to={0.62} />
       </View>
       <View accessibilityHint={t("Opens its duels")}>
         <Row
+          isOver
           before={
             <Ring record={record} done={Math.max(0.03, progress)} size={46} thickness={3.5}>
               <Cover url={playlist.picture_med} size={34} corner={17} />

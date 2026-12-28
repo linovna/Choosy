@@ -114,7 +114,7 @@ Right after any new account, one question: do you want to see the rating of each
 ## Home
 
 What to do now, in few covers: everything one has is in [Your music](#your-music). It chooses rather than shows everything: one large
-invitation, one or two next to it, what is under way, then the five parts that are the most useful at the moment, [as in the app](mobile-design.md#what-changes-the-most). The logo, top left, is lively here as on the landing page, unless bigger eyes are there (below).
+invitation, one or two next to it, what is under way, then the four parts that are the most useful at the moment, with the albums to discover between them and at the end, [as in the app](mobile-design.md#what-changes-the-most). The logo, top left, is lively here as on the landing page, unless bigger eyes are there (below).
 
 - **At the top, one piece of news**, only when there is one, in one line: a friend who [ranked what one sent them](#invitation), without the score, which is for the page it leads to; else those who ask to be friends;
   else what friends ask to rank. Seen on two visits without a touch, or touched once, a kind is not shown again until something newer of its kind comes (`shared/src/home-news.ts`). A [red dot](#ui-specifications) says
@@ -130,7 +130,7 @@ invitation, one or two next to it, what is under way, then the five parts that a
   counts as any duel of its ranking. Then the page says who is with me, or how many agree with me, until the next day, with "Undo" as long as no other duel was played there. Another press on the cover chosen goes on with the duels of its ranking.
 - **"Chloe loves this one"**: [the favourite song of a friend](social-rules.md#the-favourite-of-a-friend), in music that I do not have, one a day too. It is heard here, and leads to its album or playlist. "Not interested" puts the album or the playlist away.
 - **"Song of the day"**: [the same for everyone](ranking-rules.md#the-song-of-the-day), with one line about me. It is heard here, and leads to its album.
-- **A group that lives**: the first three songs of its ranking, how many places each won or lost in a week, and [who played](social-rules.md). It leads to that ranking.
+- **A group whose ranking changed** in a week: the first three songs of its ranking, how many places each won or lost in a week, and [who played](social-rules.md). It leads to that ranking.
 - **The rows**, each only when it has something to show:
   - "Keep ranking": what is under way, each with the duels left before its next [record](ranking-rules.md#records). Those ten duels away or fewer come
     first and say so, then those without a record, then those close to the next one and played lately; one whose dose was just done waits. When all had

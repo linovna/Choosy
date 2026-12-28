@@ -740,7 +740,7 @@ export interface MovingTrack {
   moved: number;
 }
 
-/** A ranking of a group of mine in which several members played lately. */
+/** A ranking of a group of mine in which several members played lately, and whose first songs moved. */
 export interface ActiveGroup {
   code: string;
   name: string;

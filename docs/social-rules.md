@@ -253,7 +253,7 @@ about all music: it then has a ranking of everything that at least two of its me
 - Someone who leaves or is removed leaves the ranking too, its past included. Someone removed is not told, and the link no longer lets them in.
 - Fifty members at most (`MOST_PEOPLE`): beyond, the common ranking says as much. A group without anyone left is erased.
 - It tells nothing to the phone of its members.
-- The home page of a member shows the ranking of one group: the one that someone else played last, if at least two members played in it in the last seven days. It names those who did, the latest first, never when,
+- The home page of a member shows the ranking of one group: the one that someone else played last, if at least two members played in it in the last seven days and one of its first three songs won or lost a place since. Without a change, it would tell nothing. It names those who did, the latest first, never when,
   and tells how many places the first three songs won or lost since. A hidden ranking, or one without a top three yet, is not played there, nor is that of someone [blocked](#blocking-and-reporting).
 
 ## What friends ranked lately
