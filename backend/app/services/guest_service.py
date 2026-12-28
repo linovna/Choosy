@@ -18,7 +18,6 @@ from app.models.invite import Invite
 from app.models.invite_answer import InviteAnswer
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
-from app.models.playlist_voice import PlaylistVoice
 from app.models.user_skin import UserSkin
 from app.services import figures_service
 from app.services.friend_service import blocked_with
@@ -134,9 +133,8 @@ class GuestService:
             elif ranking.nb_comparisons or not _was_given(guest, ranking):
                 moved.append(ranking.playlist_id)
         db.flush()
-        for model in (Comparison, PlaylistVoice, Playlist):
-            theirs = model.user_id == guest_id, model.playlist_id.in_(moved)
-            db.execute(update(model).where(*theirs).values(user_id=user_id), execution_options=UNSYNCED)
+        theirs = Playlist.user_id == guest_id, Playlist.playlist_id.in_(moved)
+        db.execute(update(Playlist).where(*theirs).values(user_id=user_id), execution_options=UNSYNCED)
         # Guests do not count for everyone; an account may.
         figures_service.recount(db, Playlist.playlist_id.in_(moved))
 

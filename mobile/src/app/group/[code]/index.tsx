@@ -1,4 +1,5 @@
 import { api, type GroupPage, type Member } from "@choosy/shared/api";
+import { useGroupChange } from "@choosy/shared/changes";
 import { plural } from "@choosy/shared/format";
 import { useGroupPodiums } from "@choosy/shared/group-rankings";
 import { leavingText, powersOver, proposedLine, roleText, waitingText } from "@choosy/shared/groups";
@@ -175,12 +176,10 @@ function Rankings({ group: { code, rankings } }: { group: GroupPage }) {
 function Members({ group }: { group: GroupPage }) {
   const router = useRouter();
   const { data: me } = useMe();
-  const remove = useGroupMutation((userId: number) => api.removeMember(group.code, userId));
-  const setManager = useGroupMutation((member: Member) => api.setManager(group.code, member.user_id, !member.is_manager));
+  const change = useGroupChange(group.code);
   const hidden = group.nb_people - group.members.length;
-  const takeBack = useGroupMutation((userId: number) => api.takeBackGroupInvite(group.code, userId));
   const out = ({ user_id, username }: Member) =>
-    ask({ title: t("Remove {name}?", { name: username }), detail: t("Their duels no longer count, and the link won’t let them in again. They are not told."), yes: t("Remove") }, () => remove.mutate(user_id, failed));
+    ask({ title: t("Remove {name}?", { name: username }), detail: t("Their duels no longer count, and the link won’t let them in again. They are not told."), yes: t("Remove") }, () => change({ remove: user_id }));
   return (
     <View style={styles.members}>
       {group.members.map((member) => {
@@ -189,7 +188,7 @@ function Members({ group }: { group: GroupPage }) {
         const { canName, canUnname, canRemove } = powersOver(group, member, isMe);
         // A guest has no page, and sees that of nobody.
         const hasPage = !member.is_guest && !isMe && me?.is_guest === false;
-        const manage = () => setManager.mutate(member, failed);
+        const manage = () => change({ member, isManager: !member.is_manager, isMe });
         const choices: Choice[] = [
           ...(canName ? [{ title: t("Make manager"), detail: t("Can edit and delete the group"), symbol: "shield", onPress: manage } satisfies Choice] : []),
           ...(canUnname ? [{ title: isMe ? t("Stop managing") : t("No longer a manager"), symbol: "shield.slash", onPress: manage } satisfies Choice] : []),
@@ -221,7 +220,7 @@ function Members({ group }: { group: GroupPage }) {
           before={<View style={styles.pale}><Face person={friend} size={46} /></View>}
           title={friend.username}
           detail={waitingText(friend)}
-          aside={<View style={styles.end}><Cross label={t("Take back the invitation of {name}", { name: friend.username })} onPress={() => takeBack.mutate(friend.user_id, failed)} /></View>}
+          aside={<View style={styles.end}><Cross label={t("Take back the invitation of {name}", { name: friend.username })} onPress={() => change({ takeBack: friend.user_id })} /></View>}
         />
       ))}
       {hidden > 0 && <Words quiet style={styles.none}>{t("And {others}", { others: plural(hidden, group.role === null ? "private member" : "other") })}</Words>}

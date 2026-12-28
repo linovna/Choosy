@@ -1,8 +1,9 @@
-import { api, type Person, type Profile, type Track } from "@choosy/shared/api";
+import type { Person, Profile, Track } from "@choosy/shared/api";
+import { useFriendship } from "@choosy/shared/changes";
 import { percent, plural } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { NETWORKS } from "@choosy/shared/networks";
-import { friendsQuery, profileQuery, relationIn, useFriendsMutation, useMe } from "@choosy/shared/queries";
+import { friendsQuery, profileQuery, relationIn, useMe } from "@choosy/shared/queries";
 import { recordOf } from "@choosy/shared/ranking";
 import { metalOf } from "@choosy/shared/record-names";
 import { dressOf } from "@choosy/shared/trophies/skins";
@@ -124,7 +125,7 @@ export default function PersonPage() {
 function useButtons(person: Person | undefined, profile: Profile | undefined): GlassButton[] {
   const router = useRouter();
   const { data: friends } = useQuery(friendsQuery);
-  const remove = useFriendsMutation(api.removeFriend);
+  const { remove } = useFriendship();
   const block = useBlock();
   if (!person) return [];
   const { username, user_id, code } = person;
@@ -140,8 +141,10 @@ function useButtons(person: Person | undefined, profile: Profile | undefined): G
             title: t("Remove from my friends"),
             symbol: "person.badge.minus",
             onPress: () =>
-              ask({ title: t("Remove {name}?", { name: username }), detail: t("The rankings you already share stay shared."), yes: t("Remove") }, () =>
-                remove.mutate(user_id, { onSuccess: () => say(t("{name} is no longer your friend", { name: username })), onError: ({ message }) => say(message) }),
+              ask({ title: t("Remove {name}?", { name: username }), detail: t("The rankings you already share stay shared."), yes: t("Remove") }, () => {
+                remove(person);
+                say(t("{name} is no longer your friend", { name: username }));
+              },
               ),
           } satisfies Choice,
         ]

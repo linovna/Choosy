@@ -1125,6 +1125,8 @@ export const api = {
   removeTrack: (id: number, trackId: number) => request<Playlist>("DELETE", `/playlists/${id}/tracks/${trackId}`),
 
   /** Among the albums ranked here. */
+  /** Others each time. */
+  discoverAlbums: () => request<Album[]>("GET", "/albums/discover"),
   searchAlbums: (q: string) => request<Album[]>("GET", `/albums?q=${encodeURIComponent(q)}`),
   /** Among all those of Deezer, whose quota is shared by everyone: once the typing stops, not at each letter. */
   searchDeezer: (q: string) => request<Album[]>("GET", `/albums/deezer?q=${encodeURIComponent(q)}`),

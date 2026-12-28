@@ -327,7 +327,7 @@ Where the tracks that stand out most in all one's rankings meet ([rules](ranking
 One field for everything: an album, to see how everyone ranks it or to be the first, a person, or one's own music. On small screens, the magnifier of the top bar opens it.
 
 - A link of Deezer pasted there opens the import with it, and the link of an invitation opens that invitation.
-- Before typing: what was opened from here lately, forgotten when signing out, then the most ranked albums and some that everyone knows. None is already in my music: one comes here for something new. While typing: up to three of one's own rankings and three people, then the albums ranked on Choosy whose title or artist has every word.
+- Before typing: what was opened from here lately, forgotten when signing out, then "To discover": albums drawn among all those that are on Choosy, the most ranked more often than the others, others each time. None is already in my music, nor put away: one comes here for something new. "See more" draws others. While typing: up to three of one's own rankings and three people, then the albums ranked on Choosy whose title or artist has every word.
 - All the other albums follow by themselves once the typing stops, or at once with Enter. They come from Deezer, which the
   page does not mention: where an album comes from is not the visitor's concern. Never at each letter, since the quota is
   shared by everyone.

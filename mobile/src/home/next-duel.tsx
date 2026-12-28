@@ -80,7 +80,7 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
       <View style={{ height }}>
         {duel && <Deck isAlone isInside size={width} height={height} line={line} hasArtists={playlist.kind !== "album"} isHint={!knows} onChoose={choose} />}
       </View>
-      <View accessibilityHint={t("Opens its duels")} style={styles.low}>
+      <View accessibilityHint={t("Opens its ranking")} style={styles.low}>
         <Row
           isOver
           before={
@@ -91,7 +91,7 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
           title={playlist.title}
           detail={next && duelsToNext(playlist)}
           after={<Icon name="next" size={20} color={colors.text} />}
-          onPress={() => router.push({ pathname: "/duel/[id]", params: { id } })}
+          onPress={() => router.push({ pathname: "/ranking/[id]", params: { id } })}
         />
       </View>
     </Tile>

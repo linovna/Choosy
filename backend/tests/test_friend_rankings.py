@@ -65,7 +65,7 @@ def test_the_most_duels_come_first_and_the_number_alone_is_not_enough(client, fr
     assert names(client, lea, kind="playlist") == []
     ranked(client, session_factory, someone, ref=PLAYLIST)
     assert names(client, lea, kind="playlist") == ["tom"]
-    assert [(a["album_id"], a["nb_friends"]) for a in search(client, lea).json()] == [(12345, 3)]
+    assert [(a["album_id"], a["nb_friends"]) for a in search(client, lea, "discovery").json()] == [(12345, 3)]
 
 
 @pytest.mark.parametrize("case", ["hidden", "private", "ended"])
@@ -90,7 +90,7 @@ def test_only_friends_show(client, friends):
     visitor = guest(client)
     params = {"kind": "album", "deezer_id": 12345}
     assert client.get(f"{API}/friends/rankings", params=params, headers=visitor).status_code == 403
-    assert search(client, visitor).json() == []
+    assert search(client, visitor, "discovery").json() == []
 
 
 def test_an_album_only_a_friend_ranks_says_so_to_friends_only(client, friends):

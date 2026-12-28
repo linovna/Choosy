@@ -1,6 +1,7 @@
 import { api, type GroupInvited } from "@choosy/shared/api";
+import { usePutGroupInviteAway } from "@choosy/shared/changes";
 import { t } from "@choosy/shared/i18n";
-import { useGroupMutation, usePutGroupInviteAway } from "@choosy/shared/queries";
+import { useGroupMutation } from "@choosy/shared/queries";
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { LittleButton } from "@/design/button";
@@ -10,8 +11,6 @@ import { Round } from "@/design/round";
 import { Row } from "@/design/row";
 import { colors } from "@/design/theme";
 
-const failed = { onError: ({ message }: Error) => say(message) };
-
 function useInvited({ group: { code, name } }: GroupInvited) {
   const router = useRouter();
   const see = () => router.push({ pathname: "/group/[code]", params: { code } });
@@ -19,8 +18,8 @@ function useInvited({ group: { code, name } }: GroupInvited) {
   const away = usePutGroupInviteAway();
   return {
     see,
-    join: { title: t("Join"), label: t("Join {name}", { name }), isBusy: join.isPending, onPress: () => join.mutate(undefined, { ...failed, onSuccess: see }) },
-    away: { label: t("Decline {name}", { name }), isBusy: away.isPending, onPress: () => away.mutate(code, failed) },
+    join: { title: t("Join"), label: t("Join {name}", { name }), isBusy: join.isPending, onPress: () => join.mutate(undefined, { onSuccess: see, onError: ({ message }) => say(message) }) },
+    away: { label: t("Decline {name}", { name }), onPress: () => away(code) },
   };
 }
 

@@ -10,10 +10,10 @@ const DEEZER_PAUSE = 800;
 /** One letter finds nothing useful there. */
 const DEEZER_FROM = 2;
 
-const keyOf = (kind: Playlist["kind"], id: number) => `${kind} ${id}`; // not shown
+const keyOf = (kind: Playlist["kind"], id: number) => `${kind} ${id}`;
 
 /** Something to propose to a group. `isThere`: the group has it already. */
-export interface ToPropose extends Pick<Album, "title" | "picture_med"> {
+export interface ToPropose extends Pick<Album, "title" | "picture_med">, Pick<Playlist, "kind" | "deezer_id"> {
   key: string;
   artist: string | null;
   music: { playlist_id: number } | { album_id: number };
@@ -36,14 +36,14 @@ export function useToPropose({ proposed, rankings }: Pick<GroupPage, "proposed" 
   const mine = playlists.filter((p) => p.role === "owner").sort(further);
   const ofMine = (p: Playlist): ToPropose => {
     const key = keyOf(p.kind, p.deezer_id);
-    return { key, title: p.title, artist: p.artist, picture_med: p.picture_med, music: { playlist_id: p.playlist_id }, isThere: known.has(key) };
+    return { key, kind: p.kind, deezer_id: p.deezer_id, title: p.title, artist: p.artist, picture_med: p.picture_med, music: { playlist_id: p.playlist_id }, isThere: known.has(key) };
   };
   if (!text) return { found: mine.map(ofMine).filter((p) => !p.isThere), isComing: false, error: null };
   const all = new Map(found(mine, text).map((p) => [keyOf(p.kind, p.deezer_id), ofMine(p)]));
   const isAsked = askedDeezer === text;
   for (const { album_id, title, artist, picture_med } of [...(here.data ?? []), ...(isAsked ? (deezer.data ?? []) : [])]) {
     const key = keyOf("album", album_id);
-    if (!all.has(key)) all.set(key, { key, title, artist, picture_med, music: { album_id }, isThere: known.has(key) });
+    if (!all.has(key)) all.set(key, { key, kind: "album", deezer_id: album_id, title, artist, picture_med, music: { album_id }, isThere: known.has(key) });
   }
   return {
     found: [...all.values()],

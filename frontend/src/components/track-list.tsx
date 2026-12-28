@@ -1,5 +1,5 @@
 import { XIcon } from "lucide-react";
-import { type CSSProperties, memo, useCallback, useDeferredValue, useRef, useState } from "react";
+import { type CSSProperties, memo, useDeferredValue, useState } from "react";
 import { toast } from "sonner";
 import { Moved, type Rival, type Subject } from "@/components/compare";
 import { Cover } from "@/components/cover";
@@ -9,15 +9,15 @@ import { SongDialog } from "@/components/song-dialog";
 import { TieBracket, TieLegend } from "@/components/ties";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
-import { api, type Playlist, type RankedTrack } from "@choosy/shared/api";
+import type { Playlist, RankedTrack } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
+import { useRemoveSong } from "@choosy/shared/changes";
 import { thumbnail } from "@choosy/shared/cover-size";
 import { TOP_THREE } from "@/lib/top-three";
 import { compact, exact, formatTrackDuration, normalize } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { usePreviewStatus } from "@/lib/player";
 import { usePreference } from "@/lib/preferences";
-import { keep, usePlaylistMutation } from "@choosy/shared/queries";
 import { duelsOf, PLACEMENT_MATCHES, type Move, movesFrom, tiesOf } from "@choosy/shared/ranking";
 
 /** The rank and W / D / L columns grow with their figures, see `figures`. An album would repeat its title on every row. */
@@ -62,39 +62,12 @@ export function TrackList({ subject, tracks, search, hasPodium, isMine = false, 
   const playlistId = subject.mine?.playlist_id ?? 0;
   const [opened, setOpened] = useState<RankedTrack | null>(null);
   const [toRemove, setToRemove] = useState<RankedTrack | null>(null);
-  const remove = usePlaylistMutation(
-    (trackId: number) => api.removeTrack(playlistId, trackId),
-    keep.withoutTrack,
-    `remove-${playlistId}`,
-  );
-
-  // `isPending` comes a little after the click: a double click could be faster.
-  const sent = useRef(false);
+  const remove = useRemoveSong(playlistId);
   const confirmRemoval = ({ track }: RankedTrack) => {
-    if (sent.current) return;
-    sent.current = true;
-    remove.mutate(track.track_id, {
-      onSuccess: () => {
-        setToRemove(null);
-        toast.success(t("{title} removed", { title: track.title }));
-      },
-      onSettled: () => {
-        sent.current = false;
-      },
-    });
+    remove(track.track_id);
+    setToRemove(null);
+    toast.success(t("{title} removed", { title: track.title }));
   };
-
-  const { reset } = remove;
-  // The same function from one render to the next: the rows depend on it.
-  const askRemoval = useCallback(
-    (row: RankedTrack) => {
-      // A removal still on its way goes on, but no longer answers here.
-      reset();
-      sent.current = false;
-      setToRemove(row);
-    },
-    [reset, setToRemove],
-  );
 
   const ranked = tracks.filter((row) => row.matches_played > 0);
   const waiting = tracks.filter((row) => row.matches_played === 0);
@@ -147,7 +120,7 @@ export function TrackList({ subject, tracks, search, hasPodium, isMine = false, 
             isApart={hasRanked && row === waiting[0]}
             onPodium={hasPodium && place.rank !== null && place.rank <= 3}
             onOpen={setOpened}
-            onRemove={isMine ? askRemoval : undefined}
+            onRemove={isMine ? setToRemove : undefined}
             ranking={moves && rival?.ranking}
             move={moves?.get(row.track.track_id)}
           />
@@ -168,8 +141,6 @@ export function TrackList({ subject, tracks, search, hasPodium, isMine = false, 
         title={toRemove ? t("Remove {name}?", { name: toRemove.track.title }) : t("Remove this track?")}
         description={t(kind === "album" ? "It comes back at the next update if it is still in the Deezer album." : "It comes back at the next update if it is still in the Deezer playlist.")}
         confirmLabel={t("Remove")}
-        busy={remove.isPending}
-        error={remove.error?.message}
         onConfirm={() => toRemove && confirmRemoval(toRemove)}
       />
     </section>

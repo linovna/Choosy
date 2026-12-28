@@ -14,7 +14,6 @@ import { useInRoom, useRoom } from "@/design/room";
 import { Halves } from "@/design/halves";
 import { Icon } from "@/design/icon";
 import { Missing } from "@/design/missing";
-import { say } from "@/design/message";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
@@ -39,7 +38,7 @@ function Wardrobe({ kind, onKind }: { kind: SkinKind; onKind: (kind: SkinKind) =
   const inRoom = useInRoom();
   const { mine, canMix, toFind, fresh } = useWardrobe(kind);
   const asked = useQuery(skinsQuery);
-  const { worn, wear } = useWorn(kind, say);
+  const { worn, wear } = useWorn(kind);
   const list = useRef<FlatList<Skin>>(null);
   const scrolled = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler(({ contentOffset }) => scrolled.set(contentOffset.y));

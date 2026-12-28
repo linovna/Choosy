@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { Toaster } from "sonner";
+import { toast, Toaster } from "sonner";
 // Loaded on demand by the app: here at once, so that no test waits for them.
 import "@/app-pages";
 import "@/components/first-albums";
@@ -102,7 +102,7 @@ export function fakeApi(given: Record<string, Handler>) {
 
 export function renderWithClient(path: string) {
   const router = createMemoryRouter(createRoutes(), { initialEntries: [path] });
-  const client = createQueryClient();
+  const client = createQueryClient(toast.error);
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />

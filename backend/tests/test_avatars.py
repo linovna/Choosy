@@ -13,9 +13,7 @@ def test_a_drawing_is_kept_and_shown_to_others(client, auth):
     assert seen["avatar_design"] == "waves.mint.42"
 
 
-@pytest.mark.parametrize(
-    "design", ["", "waves", "waves.mint", "waves.mint.12345", "a.b.1\n", "<b>.a.1", "x" * 99]
-)
+@pytest.mark.parametrize("design", ["", "waves", "waves.mint", "waves.mint.12345", "a.b.1\n", "<b>.a.1", "x" * 99])
 def test_a_drawing_is_only_a_few_words(client, auth, design):
     assert client.put(AVATAR, json={"design": design}, headers=auth).status_code == 422
 

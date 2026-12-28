@@ -4,11 +4,10 @@ import { useEffect, useRef } from "react";
 import { MascotSymbol, type MascotHandle } from "@/components/mascot";
 import { Burst } from "@/components/record-won";
 import { Button } from "@/components/ui/button";
-import { api } from "@choosy/shared/api";
 import { titleOfEyes, type EyesName } from "@choosy/shared/eyes/names";
 import { t } from "@choosy/shared/i18n";
-import { useProfileMutation } from "@choosy/shared/queries";
 import { LILAC, PURPLE } from "@choosy/shared/trophies/draw";
+import { useWorn } from "@choosy/shared/wardrobe";
 
 /** In ms: the eyes come in shut, then open on what they won. The rest follows them. */
 const OPEN_AT = 1100;
@@ -26,7 +25,11 @@ export function EyesWon({ eyes, how, onClose }: EyesWonProps) {
   const reduced = useReducedMotion();
   const look = useRef<MascotHandle>(null);
   const wearButton = useRef<HTMLButtonElement>(null);
-  const { mutate: wear, isPending } = useProfileMutation(api.chooseSkin);
+  const { wear } = useWorn("eyes");
+  const wearThem = () => {
+    wear(eyes);
+    onClose();
+  };
   const title = titleOfEyes(eyes);
 
   useEffect(() => {
@@ -98,7 +101,7 @@ export function EyesWon({ eyes, how, onClose }: EyesWonProps) {
             )}
           </div>
           <motion.div {...appears(TEXT_AT + 0.4)} className="relative flex flex-wrap items-center justify-center gap-3">
-            <Button ref={wearButton} size="lg" busy={isPending} onClick={() => wear(eyes, { onSuccess: onClose })}>
+            <Button ref={wearButton} size="lg" onClick={wearThem}>
               {t("Wear them")}
             </Button>
             <Button variant="secondary" size="lg" onClick={onClose}>

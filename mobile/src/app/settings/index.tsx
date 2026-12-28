@@ -1,10 +1,11 @@
-import { api, type User } from "@choosy/shared/api";
+import type { User } from "@choosy/shared/api";
+import { useMyChange, useUnblock } from "@choosy/shared/changes";
 import { FEEDBACK } from "@choosy/shared/feedback";
 import { LANGUAGES, t, useLanguage } from "@choosy/shared/i18n";
 import { NETWORKS } from "@choosy/shared/networks";
-import { blockedQuery, meQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
+import { blockedQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { VISIBILITIES } from "@choosy/shared/visibility";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
@@ -15,7 +16,6 @@ import { Face } from "@/design/face";
 import { Halves } from "@/design/halves";
 import { Icon } from "@/design/icon";
 import { Missing } from "@/design/missing";
-import { say } from "@/design/message";
 import { OnOff } from "@/design/on-off";
 import { Row } from "@/design/row";
 import { colors, SIDE } from "@/design/theme";
@@ -117,28 +117,16 @@ function Ratings() {
 }
 
 function Privacy({ me }: { me: User }) {
-  const client = useQueryClient();
-  const save = useMutation({
-    mutationFn: (change: Partial<Pick<User, "visibility" | "is_suggested">>) => api.updateMe(change),
-    onMutate: (change) => {
-      const before = client.getQueryData(meQuery.queryKey);
-      client.setQueryData(meQuery.queryKey, (me) => me && { ...me, ...change });
-      return before;
-    },
-    onError: ({ message }, _, before) => {
-      client.setQueryData(meQuery.queryKey, before);
-      say(message);
-    },
-  });
+  const change = useMyChange();
   return (
     <>
-      <Halves among={{ public: t(VISIBILITIES.public.name), friends: t(VISIBILITIES.friends.name), private: t(VISIBILITIES.private.name) }} value={me.visibility} onChange={(visibility) => save.mutate({ visibility })} />
+      <Halves among={{ public: t(VISIBILITIES.public.name), friends: t(VISIBILITIES.friends.name), private: t(VISIBILITIES.private.name) }} value={me.visibility} onChange={(visibility) => change({ visibility })} />
       <Words kind="small" quiet style={styles.said}>
         {t(VISIBILITIES[me.visibility].about)}
       </Words>
       {me.visibility !== "private" && (
         <View style={styles.suggested}>
-          <OnOff title={t("Suggest me to other people")} value={me.is_suggested} onChange={(is_suggested) => save.mutate({ is_suggested })} />
+          <OnOff title={t("Suggest me to other people")} value={me.is_suggested} onChange={(is_suggested) => change({ is_suggested })} />
         </View>
       )}
     </>
@@ -168,13 +156,8 @@ function Notified() {
 }
 
 function Blocked() {
-  const client = useQueryClient();
   const { data: people } = useQuery(blockedQuery);
-  const unblock = useMutation({
-    mutationFn: api.unblock,
-    onSuccess: () => client.invalidateQueries(),
-    onError: ({ message }) => say(message),
-  });
+  const unblock = useUnblock();
   if (!people?.length) return null;
   return (
     <Part title={t("Blocked")}>
@@ -184,7 +167,7 @@ function Blocked() {
           before={<Face person={person} size={44} />}
           title={person.username}
           after={
-            <Pressable accessibilityRole="button" accessibilityLabel={t("Unblock {name}", { name: person.username })} onPress={() => unblock.mutate(person.user_id)} style={styles.unblock}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("Unblock {name}", { name: person.username })} onPress={() => unblock(person.user_id)} style={styles.unblock}>
               <Words kind="strong">{t("Unblock")}</Words>
             </Pressable>
           }

@@ -1,18 +1,18 @@
+import { useFriendship } from "@choosy/shared/changes";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { CheckIcon, UserPlusIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
-import { toast } from "sonner";
 import { Challenge } from "@/components/challenge";
 import { ErrorState } from "@/components/feedback";
 import { NewAsk } from "@/components/new-answers";
 import { NoOne, PEOPLE_AND_PREVIEW, PeopleLoading, PersonCard, PersonCards, PersonPreview } from "@/components/people";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
-import { api, type Person, type SimilarPerson, type Suggestion } from "@choosy/shared/api";
+import type { Person, SimilarPerson, Suggestion } from "@choosy/shared/api";
 import { percent, plural } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
-import { friendsQuery, peopleSearchQuery, relationIn, similarPeopleQuery, suggestionsQuery, useAsks, useFriendsMutation } from "@choosy/shared/queries";
+import { friendsQuery, peopleSearchQuery, relationIn, similarPeopleQuery, suggestionsQuery, useAsks } from "@choosy/shared/queries";
 import { useDismiss } from "@/lib/put-away";
 import { useWideScreen } from "@/lib/wide-screen";
 
@@ -51,24 +51,20 @@ export function AddFriends() {
 
 /** Nothing is asked of anyone without its own button. */
 function useFriendButtons() {
-  const onError = (e: Error) => toast.error(e.message);
-  const ask = useFriendsMutation(api.addFriend);
-  const accept = useFriendsMutation(api.acceptFriend);
-  const decline = useFriendsMutation(api.removeFriend);
-  const busy = ask.isPending || accept.isPending || decline.isPending;
+  const { ask, accept, remove } = useFriendship();
   return {
     askButton: (p: Person) => (
-      <Button variant="secondary" size="sm" disabled={busy} onClick={() => ask.mutate(p.code, { onError })} aria-label={t("Add {name}", { name: p.username })}>
+      <Button variant="secondary" size="sm" onClick={() => ask(p)} aria-label={t("Add {name}", { name: p.username })}>
         <UserPlusIcon /> {t("Add")}
       </Button>
     ),
     acceptButton: (p: Person) => (
-      <Button size="sm" disabled={busy} onClick={() => accept.mutate(p.user_id, { onError })} aria-label={t("Accept {name}", { name: p.username })}>
+      <Button size="sm" onClick={() => accept(p)} aria-label={t("Accept {name}", { name: p.username })}>
         <CheckIcon /> {t("Accept")}
       </Button>
     ),
     declineButton: (p: Person) => (
-      <Button variant="ghost" size="icon-sm" disabled={busy} onClick={() => decline.mutate(p.user_id, { onError })} aria-label={t("Decline {name}", { name: p.username })}>
+      <Button variant="ghost" size="icon-sm" onClick={() => remove(p)} aria-label={t("Decline {name}", { name: p.username })}>
         <XIcon />
       </Button>
     ),

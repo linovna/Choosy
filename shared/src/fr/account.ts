@@ -146,7 +146,6 @@ export const account: French = {
   "My picture": "Mon avatar",
   "Your picture": "Ton avatar",
   "Edit picture": "Modifier l'avatar",
-  "Picture saved": "Avatar enregistré",
   "Surprise me": "Surprends-moi",
   "Choose a photo": "Choisir une photo",
   "Copy the code": "Copier le code",

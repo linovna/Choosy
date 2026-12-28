@@ -271,7 +271,7 @@ test("a skin that could not be worn is taken off", async () => {
   });
   renderApp("/collection");
   await userEvent.click(await screen.findByRole("radio", { name: /^Doughnut/ }));
-  expect(await screen.findByText("You haven't earned this skin yet")).toBeInTheDocument();
+  expect(await screen.findByText("Not saved. You haven't earned this skin yet")).toBeInTheDocument();
   expect(screen.getByRole("radio", { name: /^Classic/ })).toBeChecked();
 });
 

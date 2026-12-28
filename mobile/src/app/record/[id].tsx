@@ -1,7 +1,8 @@
-import { api, type Playlist, type RecordName } from "@choosy/shared/api";
+import type { Playlist, RecordName } from "@choosy/shared/api";
+import { useRankingChange } from "@choosy/shared/changes";
 import { plural } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
-import { keep, skinsQuery, useMe, usePlaylist, usePlaylistMutation } from "@choosy/shared/queries";
+import { skinsQuery, useMe, usePlaylist } from "@choosy/shared/queries";
 import { recordOf } from "@choosy/shared/ranking";
 import { nameOf } from "@choosy/shared/record-names";
 import { dressOf, isKnown, skinOf, titleOfNone, titleOfWorn } from "@choosy/shared/trophies/skins";
@@ -15,7 +16,6 @@ import { Button } from "@/design/button";
 import { GlassButtons } from "@/design/glass";
 import { Haze } from "@/design/haze";
 import { Missing } from "@/design/missing";
-import { say } from "@/design/message";
 import { colors, metals, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
@@ -97,13 +97,13 @@ const TRY = 74;
 /** The skins I found, to try on this record alone, for everyone who sees it. The first follows the others again. */
 function Dress({ playlist, record, worn }: { playlist: Playlist; record: RecordName; worn: string | null | undefined }) {
   const { data: skins } = useQuery(skinsQuery);
-  const dress = usePlaylistMutation((record_skin: string | null) => api.updatePlaylist(playlist.playlist_id, { record_skin }), keep.playlist);
-  const chosen = dress.isPending ? dress.variables : playlist.record_skin;
+  const change = useRankingChange(playlist.playlist_id);
+  const chosen = playlist.record_skin;
   const found = [...new Set(["classic", ...(skins ?? []).filter((skin) => skin.is_earned).map((skin) => skin.name)])].filter(isKnown);
   const choose = (name: string | null) => {
     if (name === chosen) return;
     feel.choice();
-    dress.mutate(name, { onError: ({ message }) => say(message) });
+    change({ record_skin: name });
   };
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel={t("Skin of this record")} style={styles.wall} contentContainerStyle={styles.skins}>

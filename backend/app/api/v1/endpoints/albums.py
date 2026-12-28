@@ -18,12 +18,20 @@ router = APIRouter(dependencies=[Depends(get_current_user)])
 
 @router.get("", response_model=list[AlbumPublic])
 def search_albums(
-    q: str = Query("", max_length=100),
+    q: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100), Query()],
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
 ) -> list[AlbumPublic]:
     """Among the albums ranked here, most ranked first. Deezer is not asked."""
     return AlbumService().search(db, viewer=current_user, text=q)
+
+
+@router.get("/discover", response_model=list[AlbumPublic])
+def discover_albums(
+    db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)
+) -> list[AlbumPublic]:
+    """Some albums of Choosy that the current user does not have, others each time. Deezer is not asked."""
+    return AlbumService().discover(db, viewer=current_user)
 
 
 @router.get("/deezer", response_model=list[AlbumPublic], dependencies=[Depends(limited(DEEZER_SEARCH))])

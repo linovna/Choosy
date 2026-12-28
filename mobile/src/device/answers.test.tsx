@@ -46,7 +46,7 @@ test("Home opens on what it showed last time, before the server says anything", 
   await inApp(<Home />, opened());
   // No waiting: it is there from the first drawing.
   expect(screen.getAllByText("Blue Room").length).toBeGreaterThan(0);
-  expect(screen.getByHintText("Opens its duels")).toBeOnTheScreen();
+  expect(screen.getByHintText("Opens its ranking")).toBeOnTheScreen();
   // And asked again behind, all at once: a request that waited for another would show here as missing.
   await waitFor(() => expect(asked).toContain("/playlists"));
   expect(asked).toHaveLength(new Set(asked).size);

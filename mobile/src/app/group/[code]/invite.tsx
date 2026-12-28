@@ -1,11 +1,10 @@
-import { api } from "@choosy/shared/api";
+import { useGroupChange } from "@choosy/shared/changes";
 import { chosenNames, waitingText } from "@choosy/shared/groups";
 import { t } from "@choosy/shared/i18n";
-import { groupQuery, useGroupMutation } from "@choosy/shared/queries";
+import { groupQuery } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { Button } from "@/design/button";
-import { say } from "@/design/message";
 import { sendGroupLink } from "@/groups/links";
 import { ChooseFriends, useChoice } from "@/people/choose";
 
@@ -15,7 +14,11 @@ export default function InviteToGroup() {
   const { data: group } = useQuery(groupQuery(code));
   const choice = useChoice(group?.members.map((m) => m.user_id));
   const { chosen, clear } = choice;
-  const invite = useGroupMutation(() => api.inviteToGroup(code, chosen.map((p) => p.user_id)));
+  const change = useGroupChange(code);
+  const invite = () => {
+    change({ invite: chosen });
+    clear();
+  };
   if (!group || !choice.friends) return null;
   const waits = new Map(group.waiting.map((p) => [p.user_id, waitingText(p)]));
   return (
@@ -26,7 +29,7 @@ export default function InviteToGroup() {
       isOff={({ user_id }) => waits.has(user_id)}
     >
       {chosen.length > 0 ? (
-        <Button title={t("Invite {names}", { names: chosenNames(chosen) })} isBusy={invite.isPending} onPress={() => invite.mutate(undefined, { onSuccess: clear, onError: (error) => say(error.message) })} />
+        <Button title={t("Invite {names}", { names: chosenNames(chosen) })} onPress={invite} />
       ) : (
         <Button title={t("Send a link")} kind="calm" onPress={() => void sendGroupLink(group)} />
       )}

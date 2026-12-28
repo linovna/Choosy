@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 import numpy as np
 import pytest
 from conftest import deezer_track, preview_url, refresh_figures, sign_up
-from sqlalchemy import update
+from sqlalchemy import delete, update
 from test_albums import ALBUM, PLAYLIST
 from test_api import API, expire_previews, guest, import_playlist
 from test_profiles import hide, rate, show_to
@@ -39,7 +39,7 @@ def album(client, headers, album_id=12345):
     return client.get(f"{API}/albums/{album_id}", headers=headers)
 
 
-def search(client, headers, q="", where=""):
+def search(client, headers, q, where=""):
     return client.get(f"{API}/albums{where}", params={"q": q}, headers=headers)
 
 
@@ -244,7 +244,7 @@ def test_opening_unknown_albums_has_a_limit(client, auth, deezer, monkeypatch):
 
 
 @pytest.mark.parametrize(
-    ("q", "found"), [("", 0), ("DÍSCO", 1), ("punk discovery", 1), ("daft homework", 0), ("%", 0), ("_", 0)]
+    ("q", "found"), [("DÍSCO", 1), ("punk discovery", 1), ("daft homework", 0), ("%", 0), ("_", 0)]
 )
 def test_search_here(client, fans, deezer, q, found):
     deezer.calls.clear()
@@ -252,10 +252,41 @@ def test_search_here(client, fans, deezer, q, found):
     assert deezer.calls == []
 
 
-def test_without_a_word_the_search_only_shows_what_one_does_not_have(client, fans):
+def discover(client, headers) -> list[dict]:
+    return client.get(f"{API}/albums/discover", headers=headers).json()
+
+
+def test_a_draw_only_shows_what_one_neither_has_nor_put_away(client, fans):
     newcomer = sign_up(client, "newcomer")
-    assert [a["title"] for a in search(client, newcomer).json()] == ["Discovery"]
-    assert search(client, fans[0][0]).json() == []
+    assert [(a["title"], a["nb_people"]) for a in discover(client, newcomer)] == [("Discovery", ENOUGH)]
+    assert discover(client, fans[0][0]) == []
+    away = {"kind": "album", "target_id": 12345}
+    assert client.post(f"{API}/put-away", json=away, headers=newcomer).status_code < 300
+    assert discover(client, newcomer) == []
+
+
+def test_a_draw_goes_through_all_that_is_here(client, auth, session_factory):
+    """The most ranked albums come more often, and each of the others comes one day."""
+    with session_factory() as db:
+        db.add_all(
+            Album(album_id=i, title=f"Album {i}", artist="Someone", nb_people=1000 - i if i <= 400 else 0)
+            for i in range(1, 1001)
+        )
+        db.commit()
+    draws = [{a["album_id"] for a in discover(client, auth)} for _ in range(60)]
+    assert {len(draw) for draw in draws} <= set(range(20, 31)) and draws[0] != draws[1]
+    # Ranked, but not among the most ranked, and never ranked.
+    popular, others = (sum(len(draw & among) for draw in draws) for among in ({*range(1, 201)}, {*range(201, 1001)}))
+    assert popular > others > 200
+    assert any(draw & {*range(401, 1001)} for draw in draws)
+    with session_factory() as db:
+        # Nobody ranks them for real.
+        db.execute(delete(Album))
+        db.commit()
+
+
+def test_the_search_needs_a_word(client, auth):
+    assert search(client, auth, "  ").status_code == 422
 
 
 def test_search_on_deezer(client, fans, deezer):
@@ -278,11 +309,11 @@ def test_a_playlist_is_not_an_album(client, auth, deezer, session_factory):
     playlist_id = import_playlist(client, auth, ref=PLAYLIST).json()["playlist"]["playlist_id"]
     rate(session_factory, playlist_id, {t["id"]: 900 for t in deezer.tracks})
     assert album(client, auth).json()["nb_people"] == 0
-    assert search(client, auth).json() == []
+    assert search(client, auth, "discovery").json() == []
 
 
 def test_signed_out_people_see_nothing(client):
-    assert search(client, {}).status_code == album(client, {}).status_code == 401
+    assert search(client, {}, "daft").status_code == album(client, {}).status_code == 401
 
 
 def test_the_ranking_of_a_popular_album_is_kept_for_a_while(client, fans, session_factory, monkeypatch):

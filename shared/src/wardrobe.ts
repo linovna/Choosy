@@ -2,9 +2,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { api } from "./api";
+import { useMyChange } from "./changes";
 import { areEyes, eyesOf } from "./eyes/names";
 import { phrase } from "./i18n";
-import { meQuery, skinsQuery, useMe, useProfileMutation } from "./queries";
+import { skinsQuery, useMe } from "./queries";
 import { isKnown, wornOf } from "./trophies/skins";
 
 export type SkinKind = "records" | "eyes";
@@ -15,21 +16,12 @@ const isOf = { records: isKnown, eyes: areEyes };
 export const EACH_ITS_OWN = phrase("A different skin on each record");
 
 /** What is worn, and how to wear another one: at once, since a choice is tried on as much as made. */
-export function useWorn(kind: SkinKind, onError: (message: string) => void) {
+export function useWorn(kind: SkinKind) {
   const { data: me } = useMe();
-  const client = useQueryClient();
+  const change = useMyChange();
   const worn: string = (kind === "eyes" ? eyesOf : wornOf)(me?.[WORN[kind]]);
-  const { mutate } = useProfileMutation(api.chooseSkin);
   const wear = (name: string) => {
-    if (name === worn) return;
-    const before = me;
-    if (before) client.setQueryData(meQuery.queryKey, { ...before, [WORN[kind]]: name });
-    mutate(name, {
-      onError: ({ message }) => {
-        client.setQueryData(meQuery.queryKey, before);
-        onError(message);
-      },
-    });
+    if (name !== worn) change({ [WORN[kind]]: name });
   };
   return { worn, wear };
 }

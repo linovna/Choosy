@@ -44,7 +44,7 @@ export function Weekly({ album, mine }: { album: FeaturedMusic; mine: Playlist |
   // Nothing is left to do there: one line keeps the rendezvous.
   if (isRanked) {
     return (
-      <Part title={t("Album of the week")} note={t("Until Sunday")}>
+      <Part title={t("Album of the week")}>
         <Pressable accessibilityRole="button" accessibilityHint={t("What everyone thinks")} onPress={see} style={({ pressed }) => [styles.done, pressed && styles.dim]}>
           <Cover url={cover} size={76} corner={6} />
           <View style={styles.grows}>
@@ -68,7 +68,7 @@ export function Weekly({ album, mine }: { album: FeaturedMusic; mine: Playlist |
     );
   }
   return (
-    <Part title={t("Album of the week")} note={t("Until Sunday")}>
+    <Part title={t("Album of the week")}>
       <Pressable
         // Its button says what it does: read as one, it would hide it.
         accessible={false}
@@ -107,7 +107,7 @@ export function Weekly({ album, mine }: { album: FeaturedMusic; mine: Playlist |
 export function WeeklyToCome() {
   const { height } = useWindowDimensions();
   return (
-    <Part title={t("Album of the week")} note={t("Until Sunday")}>
+    <Part title={t("Album of the week")}>
       <View style={[styles.card, { minHeight: Math.min(440, height - 290) }]} />
     </Part>
   );

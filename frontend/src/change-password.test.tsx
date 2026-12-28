@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Toaster } from "sonner";
+import { toast, Toaster } from "sonner";
 import { ChangePasswordField } from "@/components/change-password";
 import { session } from "@choosy/shared/api";
 import { createQueryClient } from "@choosy/shared/queries";
@@ -17,7 +17,7 @@ const refused = () => Response.json({ detail: "The current password is wrong" },
 function setup(answer: () => unknown) {
   const calls = fakeApi({ "POST /users/me/password": answer });
   render(
-    <QueryClientProvider client={createQueryClient()}>
+    <QueryClientProvider client={createQueryClient(toast.error)}>
       <ChangePasswordField />
       <Toaster />
     </QueryClientProvider>,

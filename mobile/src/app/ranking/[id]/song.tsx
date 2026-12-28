@@ -1,6 +1,6 @@
-import { api } from "@choosy/shared/api";
+import { useRemoveSong } from "@choosy/shared/changes";
 import { t } from "@choosy/shared/i18n";
-import { keep, tracksQuery, usePlaylist, usePlaylistMutation } from "@choosy/shared/queries";
+import { tracksQuery, usePlaylist } from "@choosy/shared/queries";
 import { duelsOf } from "@choosy/shared/ranking";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -29,10 +29,7 @@ export default function Song() {
   const songs = useQuery(tracksQuery(id));
   const tracks = songs.data;
   const status = usePreviewStatus(trackId);
-  const remove = usePlaylistMutation(
-    () => api.removeTrack(id, trackId),
-    (client, changed) => keep.withoutTrack(client, changed, trackId),
-  );
+  const remove = useRemoveSong(id);
   const row = tracks?.find((t) => t.track.track_id === trackId);
   if (!row || !playlist || !tracks) return <Missing of={tracks ? [mine] : [mine, songs]} none={t("This song is not in the ranking any more")} />;
   const { track } = row;
@@ -76,13 +73,9 @@ export default function Song() {
             title={t("Take it out of the ranking")}
             onPress={() =>
               ask({ title: t("Take {title} out?", { title: track.title }), detail: t(playlist.kind === "playlist" ? "An update from Deezer brings it back, with its duels." : "Its duels are kept, but it is no longer ranked."), yes: t("Take it out") }, () => {
-                remove.mutate(undefined, {
-                  onSuccess: () => {
-                    goBack(router);
-                    say(t("{title} is out of the ranking", { title: track.title }));
-                  },
-                  onError: (error) => say(error.message),
-                });
+                remove(trackId);
+                goBack(router);
+                say(t("{title} is out of the ranking", { title: track.title }));
               })
             }
           />

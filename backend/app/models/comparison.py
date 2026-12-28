@@ -1,16 +1,18 @@
 from datetime import datetime
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Identity,
     Index,
     Integer,
     Text,
-    UniqueConstraint,
     desc,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -24,32 +26,30 @@ class Comparison(Base):
         CheckConstraint("result IN ('A+', 'A', 'D', 'B', 'B+', 'S')", name="chk_comparison_result"),
         CheckConstraint("first_heard IN ('A', 'B')", name="chk_comparison_first_heard"),
         CheckConstraint("track_a_id <> track_b_id", name="chk_comparison_distinct_tracks"),
-        UniqueConstraint("user_id", "key", name="uq_comparison_user_key"),
-        Index("idx_comparison_user_id", "user_id"),
+        # A duel is between two tracks of its ranking. Without an index: a ranking finds its duels by the one below.
+        ForeignKeyConstraint(
+            ["playlist_id", "track_a_id"],
+            ["playlist_track.playlist_id", "playlist_track.track_id"],
+            ondelete="CASCADE",
+            name="fk_comparison_track_a",
+        ),
+        ForeignKeyConstraint(
+            ["playlist_id", "track_b_id"],
+            ["playlist_track.playlist_id", "playlist_track.track_id"],
+            ondelete="CASCADE",
+            name="fk_comparison_track_b",
+        ),
         Index("idx_comparison_playlist_created_at", "playlist_id", desc("created_at")),
-        Index("idx_comparison_voice_id", "voice_id"),
-        # Without them, deleting a track reads every duel, twice.
-        Index("idx_comparison_track_a_id", "track_a_id"),
-        Index("idx_comparison_track_b_id", "track_b_id"),
+        Index("uq_comparison_key", "playlist_id", "key", unique=True, postgresql_where=text("key IS NOT NULL")),
     )
 
     comparison_id: Mapped[int] = mapped_column(Integer, Identity(always=False), primary_key=True)
     playlist_id: Mapped[int] = mapped_column(
         ForeignKey("playlist.playlist_id", ondelete="CASCADE", name="fk_comparison_playlist"), nullable=False
     )
-    voice_id: Mapped[int] = mapped_column(
-        ForeignKey("playlist_voice.voice_id", ondelete="CASCADE", name="fk_comparison_voice"), nullable=False
-    )
-    user_id: Mapped[int | None] = mapped_column(
-        ForeignKey("app_user.user_id", ondelete="SET NULL", name="fk_comparison_user"), nullable=True
-    )
     # A was on the left.
-    track_a_id: Mapped[int] = mapped_column(
-        ForeignKey("track.track_id", ondelete="CASCADE", name="fk_comparison_track_a"), nullable=False
-    )
-    track_b_id: Mapped[int] = mapped_column(
-        ForeignKey("track.track_id", ondelete="CASCADE", name="fk_comparison_track_b"), nullable=False
-    )
+    track_a_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    track_b_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     # "+" for "much better", "D" for "can't choose", "S" for skipped: that one changes no rating and is not counted.
     result: Mapped[str] = mapped_column(Text, nullable=False)
     # The side whose preview played first, to measure one day whether it has an advantage.

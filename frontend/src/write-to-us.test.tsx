@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
-import { Toaster } from "sonner";
+import { toast, Toaster } from "sonner";
 import { IdeaInvitation } from "@/components/write-to-us";
 import { fakeApi, playlist, renderApp } from "@/test/render";
 import { session } from "@choosy/shared/api";
@@ -29,7 +29,7 @@ test("an idea is asked for after enough duels, and not again once refused", asyn
   let duels = 99;
   fakeApi({ "GET /playlists": () => [playlist({ nb_comparisons: duels })] });
   const show = () => {
-    const client = createQueryClient();
+    const client = createQueryClient(toast.error);
     render(
       <QueryClientProvider client={client}>
         <IdeaInvitation />

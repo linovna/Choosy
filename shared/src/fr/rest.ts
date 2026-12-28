@@ -4,6 +4,7 @@ import type { French } from "../i18n";
 export const rest: French = {
   "Too many attempts. Wait a minute and try again.": "Trop d'essais. Réessaie dans une minute.",
   "The server had a problem. Try again in a moment.": "Le serveur a eu un problème. Réessaie dans un instant.",
+  "Not saved. {why}": "Pas enregistré. {why}",
   "Something went wrong.": "Ça n'a pas marché.",
   "Can't reach the server. Check your connection.": "Impossible de joindre Choosy. Vérifie ta connexion.",
   "Updating": "Mise à jour",

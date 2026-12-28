@@ -10,6 +10,7 @@ import { ConfirmDialog, Dialog, DialogFooter, ErrorText } from "@/components/ui/
 import { Field } from "@/components/ui/field";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { api, type Playlist } from "@choosy/shared/api";
+import { useRankingChange } from "@choosy/shared/changes";
 import { formatDaysAgo, plural } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { goesToDeezer, keep, useMe, usePlaylistMutation } from "@choosy/shared/queries";
@@ -70,7 +71,7 @@ function OwnerMenu({ playlist, onGone, isOnPage, canHide }: PlaylistMenuProps & 
     setDialog("edit");
   };
   const sync = useSync(playlist.playlist_id);
-  const hide = usePlaylistMutation((is_hidden: boolean) => api.updatePlaylist(playlist.playlist_id, { is_hidden }), keep.playlist);
+  const change = useRankingChange(playlist.playlist_id);
   const navigate = useNavigate();
   const startOver = usePlaylistMutation(() => api.importPlaylist(deezerLink(playlist.kind, playlist.deezer_id), true));
   const remove = usePlaylistMutation(
@@ -108,7 +109,7 @@ function OwnerMenu({ playlist, onGone, isOnPage, canHide }: PlaylistMenuProps & 
             </MenuItem>
           )}
           {canHide && (
-            <MenuItem onClick={() => hide.mutate(!playlist.is_hidden, { onError: (error) => toast.error(error.message) })}>
+            <MenuItem onClick={() => change({ is_hidden: !playlist.is_hidden })}>
               {playlist.is_hidden ? <EyeIcon /> : <EyeOffIcon />} {t(playlist.is_hidden ? "Show on profile" : "Hide from profile")}
             </MenuItem>
           )}

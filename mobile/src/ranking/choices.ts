@@ -1,4 +1,5 @@
 import { api, type Playlist } from "@choosy/shared/api";
+import { useRankingChange } from "@choosy/shared/changes";
 import { formatDaysAgo, plural, tn } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { deezerLink } from "@choosy/shared/kinds";
@@ -26,7 +27,7 @@ export function useRankingChoices(playlist: Playlist | undefined, onGone: () => 
     () => api.syncPlaylist(id),
     (client, report) => keep.newTracks(client, report.playlist),
   );
-  const hide = usePlaylistMutation((is_hidden: boolean) => api.updatePlaylist(id, { is_hidden }), keep.playlist);
+  const change = useRankingChange(id);
   const startOver = usePlaylistMutation((link: string) => api.importPlaylist(link, true));
   const remove = usePlaylistMutation(
     () => api.deletePlaylist(id),
@@ -62,7 +63,10 @@ export function useRankingChoices(playlist: Playlist | undefined, onGone: () => 
           {
             title: t(is_hidden ? "Show it on my page" : "Hide it from my page"),
             symbol: is_hidden ? "eye" : "eye.slash",
-            onPress: () => hide.mutate(!is_hidden, { ...failed, onSuccess: () => say(t(is_hidden ? "On your page again" : "Only you see it now")) }),
+            onPress: () => {
+              change({ is_hidden: !is_hidden });
+              say(t(is_hidden ? "On your page again" : "Only you see it now"));
+            },
           },
         ] satisfies Choice[])),
     ...(nb_comparisons > 0

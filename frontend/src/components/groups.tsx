@@ -8,10 +8,11 @@ import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { SwitchField } from "@/components/ui/switch";
 import { api, MAX_GROUP_NAME_LENGTH, type GroupCard, type GroupInvited, type GroupPage, type Person, type Playlist } from "@choosy/shared/api";
+import { usePutGroupInviteAway } from "@choosy/shared/changes";
 import { plural } from "@choosy/shared/format";
 import { chosenNames } from "@choosy/shared/groups";
 import { t } from "@choosy/shared/i18n";
-import { useGroupInvites, useGroupMutation, usePutGroupInviteAway } from "@choosy/shared/queries";
+import { useGroupInvites, useGroupMutation } from "@choosy/shared/queries";
 import { groupPagePath } from "@/lib/groups";
 
 /** A group in a list. The whole row leads to it. */
@@ -151,7 +152,6 @@ function InviteCard({ invite: { sender, group } }: { invite: GroupInvited }) {
   const join = useGroupMutation(() => api.joinGroup(group.code));
   const away = usePutGroupInviteAway();
   const onError = (error: Error) => toast.error(error.message);
-  const isBusy = join.isPending || away.isPending;
   return (
     <li className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-primary/20 p-3 sm:pl-4">
       <Link to={groupPagePath(group.code)} className="flex min-w-0 flex-1 basis-52 items-center gap-3 sm:gap-4">
@@ -162,10 +162,10 @@ function InviteCard({ invite: { sender, group } }: { invite: GroupInvited }) {
         </span>
       </Link>
       <span className="flex gap-2 max-sm:w-full max-sm:*:flex-1">
-        <Button variant="secondary" size="sm" disabled={isBusy} aria-label={t("Decline {name}", { name: group.name })} onClick={() => away.mutate(group.code, { onError })}>
+        <Button variant="secondary" size="sm" disabled={join.isPending} aria-label={t("Decline {name}", { name: group.name })} onClick={() => away(group.code)}>
           {t("Decline")}
         </Button>
-        <Button size="sm" disabled={isBusy} aria-label={t("Join {name}", { name: group.name })} onClick={() => join.mutate(undefined, { onError, onSuccess: () => void navigate(groupPagePath(group.code)) })}>
+        <Button size="sm" disabled={join.isPending} aria-label={t("Join {name}", { name: group.name })} onClick={() => join.mutate(undefined, { onError, onSuccess: () => void navigate(groupPagePath(group.code)) })}>
           {t("Join")}
         </Button>
       </span>

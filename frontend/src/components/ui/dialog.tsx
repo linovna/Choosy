@@ -88,7 +88,7 @@ interface ConfirmDialogProps extends Omit<DialogProps, "alert"> {
   error?: string | null;
 }
 
-/** Confirmation of a destructive action. It stays open, with the error, when the action fails. */
+/** Confirmation of a destructive action. One that waits for the server stays open, with the error, when it fails. */
 export function ConfirmDialog({ confirmLabel, onConfirm, busy, error, children, ...props }: ConfirmDialogProps) {
   return (
     <Dialog alert {...props}>
@@ -98,7 +98,8 @@ export function ConfirmDialog({ confirmLabel, onConfirm, busy, error, children, 
         <Button variant="secondary" onClick={() => props.onOpenChange(false)} disabled={busy}>
           {t("Cancel")}
         </Button>
-        <Button variant="destructive" onClick={onConfirm} busy={busy}>
+        {/* A second click while it closes does nothing. */}
+        <Button variant="destructive" onClick={() => props.open && onConfirm()} busy={busy}>
           {confirmLabel}
         </Button>
       </DialogFooter>

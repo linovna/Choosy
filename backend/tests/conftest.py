@@ -9,6 +9,7 @@ os.environ["MIN_PEOPLE_FOR_COMMON_SCORES"] = "5"
 os.environ["TEST_MODE"] = ""
 
 import bcrypt
+import httpx
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
@@ -20,7 +21,16 @@ from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
 from app.models import Album, AppUser, DeezerPlaylist, Playlist
-from app.services import demo_service, featured_service, figures_service, preview_service
+from app.services import (
+    apple_service,
+    deezer_service,
+    demo_service,
+    featured_service,
+    figures_service,
+    preview_service,
+    push_service,
+    visits_service,
+)
 from app.services.deezer_service import DeezerService
 
 # An empty database, whose tables are deleted: the same tests then run on PostgreSQL.
@@ -126,6 +136,19 @@ class FakeDeezer:
         if self.down:
             raise HTTPException(status_code=502, detail="Deezer API error")
         self.calls.append(kind)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def no_network():
+    """A test that forgets to fake a service fails at once, instead of using the quota of Deezer."""
+
+    def refuse(request: httpx.Request) -> httpx.Response:
+        raise AssertionError(f"A test asks the real {request.url.host}")
+
+    with pytest.MonkeyPatch.context() as patch:
+        for service in (apple_service, deezer_service, push_service, visits_service):
+            patch.setattr(service, "_http", httpx.Client(transport=httpx.MockTransport(refuse)))
+        yield
 
 
 @pytest.fixture(autouse=True)

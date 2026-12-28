@@ -256,15 +256,12 @@ class HomeService:
         if len(sides) < 2:
             return None
         mine: Playlist = rows[0][2]
-        latest = select(func.max(Comparison.comparison_id)).where(
-            Comparison.playlist_id == mine.playlist_id, Comparison.user_id == viewer.user_id
-        )
+        latest = select(func.max(Comparison.comparison_id)).where(Comparison.playlist_id == mine.playlist_id)
         a, b = kept["pair"]
         voted = db.execute(
             select(Comparison.comparison_id, Comparison.track_a_id, Comparison.result, latest.scalar_subquery())
             .where(
                 Comparison.playlist_id == mine.playlist_id,
-                Comparison.user_id == viewer.user_id,
                 Comparison.created_at >= datetime.combine(day, time(), UTC),
                 or_(
                     and_(Comparison.track_a_id == a, Comparison.track_b_id == b),

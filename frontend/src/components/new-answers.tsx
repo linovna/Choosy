@@ -2,10 +2,11 @@ import { XIcon } from "lucide-react";
 import { Link } from "react-router";
 import { Avatar } from "@/components/avatar";
 import { Cover } from "@/components/cover";
-import { api, type AskReceived, type Playlist } from "@choosy/shared/api";
+import type { AskReceived, Playlist } from "@choosy/shared/api";
+import { useAskChange } from "@choosy/shared/changes";
 import { t } from "@choosy/shared/i18n";
 import { invitePath } from "@/lib/invites";
-import { useAsks, useAsksMutation } from "@choosy/shared/queries";
+import { useAsks } from "@choosy/shared/queries";
 
 /** On the page of a music that a friend asks me to rank. */
 export function AskedHere({ music: { kind, deezer_id } }: { music: Pick<Playlist, "kind" | "deezer_id"> }) {
@@ -15,7 +16,7 @@ export function AskedHere({ music: { kind, deezer_id } }: { music: Pick<Playlist
 
 /** A friend asks me to rank an album: their link answers. Putting it away tells them nothing. */
 export function NewAsk({ latest: { sender, token, title, artist, picture_med } }: { latest: AskReceived }) {
-  const away = useAsksMutation(api.putAskAway);
+  const { putAway } = useAskChange();
   return (
     <div className="flex items-center rounded-2xl bg-primary/20 transition-colors hover:bg-primary/30">
       <Link to={invitePath(token)} className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl p-3 sm:gap-4 sm:pl-4">
@@ -29,8 +30,7 @@ export function NewAsk({ latest: { sender, token, title, artist, picture_med } }
       <button
         type="button"
         aria-label={t("Not now, {title}", { title })}
-        disabled={away.isPending}
-        onClick={() => away.mutate(token)}
+        onClick={() => putAway(token)}
         className="mr-1 grid size-10 shrink-0 place-items-center rounded-full text-foreground/75 hover:text-foreground sm:mr-2"
       >
         <XIcon className="size-5" aria-hidden />

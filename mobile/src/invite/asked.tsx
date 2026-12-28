@@ -1,6 +1,7 @@
 import { api, type AskReceived } from "@choosy/shared/api";
+import { useAskChange } from "@choosy/shared/changes";
 import { t } from "@choosy/shared/i18n";
-import { asksQuery, playlistsQuery, useAsksMutation } from "@choosy/shared/queries";
+import { asksQuery, playlistsQuery } from "@choosy/shared/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
@@ -14,14 +15,12 @@ import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { pendingInvite } from "@/invite/pending";
 
-const failed = { onError: ({ message }: Error) => say(message) };
-
 /** What a friend asked me to rank: one touch starts the duels, or leads to how much we agree once they are played. */
 export function useAnswer(ask: AskReceived | undefined) {
   const router = useRouter();
   const client = useQueryClient();
   const { data: playlists } = useQuery(playlistsQuery);
-  const away = useAsksMutation(api.putAskAway);
+  const { putAway } = useAskChange();
   const start = useMutation({
     mutationFn: (token: string) => api.startInvite(token),
     onSuccess: ({ playlist_id }, token) => {
@@ -31,7 +30,7 @@ export function useAnswer(ask: AskReceived | undefined) {
       pendingInvite.remember(playlist_id, token);
       router.push({ pathname: "/duel/[id]", params: { id: playlist_id } });
     },
-    ...failed,
+    onError: ({ message }) => say(message),
   });
   if (!ask) return undefined;
   const { token, is_ready, playlist_id } = ask;
@@ -40,8 +39,7 @@ export function useAnswer(ask: AskReceived | undefined) {
     title: is_ready ? t("Compare") : isBegun ? t("Keep ranking") : t("Rank it"),
     isBusy: start.isPending,
     answer: () => (is_ready ? router.push({ pathname: "/i/[token]", params: { token } }) : start.mutate(token)),
-    putAway: () => away.mutate(token, failed),
-    isLeaving: away.isPending,
+    putAway: () => putAway(token),
   };
 }
 
@@ -51,7 +49,7 @@ type Answer = NonNullable<ReturnType<typeof useAnswer>>;
 function Answers({ ask, to }: { ask: AskReceived; to: Answer }) {
   return (
     <>
-      <LittleButton title={t("Not now")} label={t("Not now, {title}", { title: ask.title })} kind="calm" isBusy={to.isLeaving} onPress={to.putAway} style={styles.answer} />
+      <LittleButton title={t("Not now")} label={t("Not now, {title}", { title: ask.title })} kind="calm" onPress={to.putAway} style={styles.answer} />
       <LittleButton title={to.title} label={`${to.title}, ${ask.title}`} isBusy={to.isBusy} onPress={to.answer} style={styles.answer} />
     </>
   );
@@ -91,7 +89,7 @@ export function AskedRow({ ask }: { ask: AskReceived }) {
       onPress={() => router.push({ pathname: "/person/[code]", params: { code: sender.code } })}
       aside={
         <>
-          <Round icon="cross" label={t("Not now, {title}", { title })} isBusy={to.isLeaving} onPress={to.putAway} />
+          <Round icon="cross" label={t("Not now, {title}", { title })} onPress={to.putAway} />
           <LittleButton title={to.title} label={`${to.title}, ${title}`} isBusy={to.isBusy} onPress={to.answer} style={styles.inRow} />
         </>
       }

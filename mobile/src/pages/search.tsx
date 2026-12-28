@@ -1,15 +1,14 @@
-import type { Person } from "@choosy/shared/api";
-import { coverUrl } from "@choosy/shared/cover-size";
-import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
+import type { Album, Person } from "@choosy/shared/api";
+import { discoverQuery, useDiscover } from "@choosy/shared/discover";
 import { plural } from "@choosy/shared/format";
 import { phrase, t } from "@choosy/shared/i18n";
 import { myAlbums, searched } from "@choosy/shared/music-list";
 import { albumSearchQuery, deezerSearchQuery, groupSearchQuery, peopleSearchQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { useDebounced } from "@choosy/shared/use-debounced";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
-import { memo, useMemo, useState } from "react";
+import { memo, use, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Keyboard, Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useRoom } from "@/design/room";
@@ -32,6 +31,8 @@ import { useAdd } from "@/music/bring";
 import { Entry } from "@/music/entry";
 import { Page } from "@/pages/page";
 import { FromLink, isLink } from "@/pages/from-link";
+import { PageScroll } from "@/pages/page-scroll";
+import { useIsCurrent } from "@/pages/pager";
 import { listenOnDeezer } from "@/ranking/choices";
 
 /** Deezer is asked once the typing seems over: its quota is shared by everyone. */
@@ -52,9 +53,12 @@ export function Search() {
   const [typed, setTyped] = useState<string | null>(null);
   const [only, setOnly] = useState<Scope>("all");
   const hint = useHint();
+  const client = useQueryClient();
   return (
     <Page
       title={t("Search // a page")}
+      // Other albums on the wall.
+      onRefresh={typed === null ? () => client.refetchQueries(discoverQuery) : undefined}
       head={
         typed === null ? undefined : (
           <View style={styles.search}>
@@ -200,26 +204,26 @@ function Someone({ person }: { person: Person }) {
 const GAP = 2;
 /** How the rows of the wall follow each other: three covers, or a large one beside two. */
 const SHAPES = ["left", "row", "right", "row", "row"] as const;
-/** `nb_people`: who ranks it. Without it, nobody that one may know of. */
-type OnWall = Found & { nb_people?: number };
-type Block = { shape: (typeof SHAPES)[number]; albums: OnWall[] };
+type Block = { shape: (typeof SHAPES)[number]; albums: Album[] };
 
-/** What others rank, as covers edge to edge, then the albums that everyone knows. Without those I have: one comes for something new. */
+/** Albums of Choosy as covers edge to edge, others each time one comes back after a while. */
 function Wall({ list, onSearch }: { list: object; onSearch: () => void }) {
   const hint = useHint();
-  const { data: ranked } = useQuery(albumSearchQuery(""));
-  const { data: playlists } = useQuery(playlistsQuery);
+  const { albums, isStale, isAdding, renew, addMore } = useDiscover();
+  const isCurrent = useIsCurrent();
+  const scroll = use(PageScroll);
+  // Asked as one arrives only: the wall does not change while one looks at it.
+  useEffect(() => {
+    if (!isCurrent || !isStale) return;
+    scroll.current?.();
+    void renew();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isCurrent]);
   const width = useRoom();
-  const blocks = useMemo(() => {
-    const mine = myAlbums(playlists);
-    const others = (ranked ?? []).filter((album) => !mine.has(album.album_id));
-    const known = new Set([...mine.keys(), ...others.map((album) => album.album_id)]);
-    const albums: OnWall[] = [
-      ...others,
-      ...FIRST_ALBUMS.filter(({ id }) => !known.has(id)).map((album) => ({ album_id: album.id, title: album.title, artist: album.artist, picture_med: coverUrl(album, 250), picture_big: coverUrl(album, 500) })),
-    ];
-    return Array.from({ length: Math.floor(albums.length / 3) }, (_, i): Block => ({ shape: SHAPES[i % SHAPES.length]!, albums: albums.slice(i * 3, i * 3 + 3) }));
-  }, [ranked, playlists]);
+  const blocks = useMemo(
+    () => Array.from({ length: Math.floor((albums?.length ?? 0) / 3) }, (_, i): Block => ({ shape: SHAPES[i % SHAPES.length]!, albums: albums!.slice(i * 3, i * 3 + 3) })),
+    [albums],
+  );
   const small = (width - 2 * GAP) / 3;
   const large = 2 * small + GAP;
   return (
@@ -229,15 +233,18 @@ function Wall({ list, onSearch }: { list: object; onSearch: () => void }) {
       keyExtractor={({ albums }) => String(albums[0]!.album_id)}
       initialNumToRender={6}
       windowSize={5}
+      onEndReached={addMore}
+      onEndReachedThreshold={2}
       ListHeaderComponent={
         <Pressable accessibilityRole="search" accessibilityLabel={t("Search: {hint} of Deezer", { hint })} onPress={onSearch} style={({ pressed }) => [styles.field, pressed && styles.pressed]}>
           <Icon name="search" size={21} color={colors.quiet} />
           <Words quiet>{hint}</Words>
         </Pressable>
       }
+      ListFooterComponent={isAdding ? <ActivityIndicator color={colors.quiet} style={styles.message} /> : undefined}
       renderItem={({ item: { shape, albums } }) => {
-        const [first, second, third] = albums as [OnWall, OnWall, OnWall];
-        const tile = (album: OnWall, size: number) => <Tile key={album.album_id} album={album} size={size} />;
+        const [first, second, third] = albums as [Album, Album, Album];
+        const tile = (album: Album, size: number) => <Tile key={album.album_id} album={album} size={size} />;
         if (shape === "row") return <View style={styles.row}>{albums.map((album) => tile(album, small))}</View>;
         const pair = (
           <View style={styles.pair}>
@@ -256,12 +263,12 @@ function Wall({ list, onSearch }: { list: object; onSearch: () => void }) {
   );
 }
 
-const Tile = memo(function Tile({ album, size }: { album: OnWall; size: number }) {
+const Tile = memo(function Tile({ album, size }: { album: Album; size: number }) {
   const router = useRouter();
   const { album_id: id, title, artist } = album;
   const add = useAdd(({ playlist_id }) => router.push({ pathname: "/duel/[id]", params: { id: playlist_id } }));
   const cover = album.picture_big ?? album.picture_med ?? undefined;
-  const href = { pathname: "/album/[id]", params: { id, title, artist, cover, people: album.nb_people ?? 0 } } as const;
+  const href = { pathname: "/album/[id]", params: { id, title, artist, cover, people: album.nb_people } } as const;
   const choices: Choice[] = [
     { title: t("Rank it"), symbol: "rectangle.split.2x1", onPress: () => add.mutate({ kind: "album", id, title }) },
     { title: t("See the album"), symbol: "list.number", onPress: () => router.push(href) },

@@ -55,7 +55,7 @@ type WardrobeProps<Name extends string> = {
 /** The skins one has, to wear, and the others, to find. Never how many there are: nothing here is late. */
 function Wardrobe<Name extends string>({ kind, grid, label, isMine, details, hidden }: WardrobeProps<Name>) {
   const { mine, canMix, toFind, fresh, error, refetch } = useWardrobe(kind);
-  const { worn, wear } = useWorn(kind, toast.error);
+  const { worn, wear } = useWorn(kind);
   const choices = [
     ...(canMix ? [{ name: ONE_OF_EACH, look: <MixedDetails found={mine!.map((skin) => skin.name)} /> }] : []),
     ...(mine ?? []).flatMap(({ name, how }) => (isMine(name) ? [{ name, look: details(name, how ?? null) }] : [])),

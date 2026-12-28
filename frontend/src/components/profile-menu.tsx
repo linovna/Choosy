@@ -1,5 +1,6 @@
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
+import { useFriendship, useUnblock } from "@choosy/shared/changes";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BanIcon, EllipsisIcon, FlagIcon, UserMinusIcon } from "lucide-react";
 import { useState } from "react";
@@ -13,13 +14,13 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { SwitchField } from "@/components/ui/switch";
 import { api, type Person, type ReportReason } from "@choosy/shared/api";
 import { t } from "@choosy/shared/i18n";
-import { blockedQuery, useFriendsMutation } from "@choosy/shared/queries";
+import { blockedQuery } from "@choosy/shared/queries";
 import { REPORT_REASONS } from "@choosy/shared/report";
 
 /** What is rarely done to someone: it stays out of sight, behind three dots. */
 export function ProfileMenu({ person, isFriend }: { person: Person; isFriend: boolean }) {
   const [asking, setAsking] = useState<"remove" | "block" | "report" | null>(null);
-  const remove = useFriendsMutation(api.removeFriend);
+  const { remove } = useFriendship();
   const block = useBlock(person);
   const dialog = (name: typeof asking) => ({ open: asking === name, onOpenChange: (open: boolean) => setAsking(open ? name : null) });
   return (
@@ -30,12 +31,7 @@ export function ProfileMenu({ person, isFriend }: { person: Person; isFriend: bo
         </MenuTrigger>
         <MenuContent>
           {isFriend && (
-            <MenuItem
-              onClick={() => {
-                remove.reset();
-                setAsking("remove");
-              }}
-            >
+            <MenuItem onClick={() => setAsking("remove")}>
               <UserMinusIcon /> {t("Remove friend")}
             </MenuItem>
           )}
@@ -57,9 +53,10 @@ export function ProfileMenu({ person, isFriend }: { person: Person; isFriend: bo
         title={t("Remove {name}?", { name: person.username })}
         description={t("The rankings you already share stay shared.")}
         confirmLabel={t("Remove")}
-        busy={remove.isPending}
-        error={remove.error?.message}
-        onConfirm={() => remove.mutate(person.user_id, { onSuccess: () => setAsking(null) })}
+        onConfirm={() => {
+          remove(person);
+          setAsking(null);
+        }}
       />
       <ConfirmDialog
         {...dialog("block")}
@@ -148,16 +145,8 @@ function ReportForm({ person, onDone }: { person: Person; onDone: () => void }) 
 
 /** In the settings. Nothing shows without anyone blocked. */
 export function BlockedPeople() {
-  const client = useQueryClient();
   const { data: people } = useQuery(blockedQuery);
-  const unblock = useMutation({
-    mutationFn: (person: Person) => api.unblock(person.user_id),
-    onSuccess: (_, person) => {
-      client.setQueryData(blockedQuery.queryKey, (list) => list?.filter((p) => p.user_id !== person.user_id));
-      void client.invalidateQueries();
-    },
-    onError: (error) => toast.error(error.message),
-  });
+  const unblock = useUnblock();
   if (!people?.length) return null;
   return (
     <div>
@@ -171,8 +160,7 @@ export function BlockedPeople() {
               variant="secondary"
               size="sm"
               aria-label={t("Unblock {name}", { name: person.username })}
-              busy={unblock.isPending && unblock.variables.user_id === person.user_id}
-              onClick={() => unblock.mutate(person)}
+              onClick={() => unblock(person.user_id)}
             >
               {t("Unblock")}
             </Button>

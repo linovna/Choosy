@@ -30,7 +30,6 @@ class FinalComparison(Base):
         CheckConstraint("result IN ('A+', 'A', 'D', 'B', 'B+', 'S')", name="chk_final_comparison_result"),
         CheckConstraint("track_a_id <> track_b_id", name="chk_final_comparison_distinct_tracks"),
         UniqueConstraint("user_id", "key", name="uq_final_comparison_user_key"),
-        Index("idx_final_comparison_user_id", "user_id"),
         # Without them, deleting a track reads every duel, twice.
         Index("idx_final_comparison_track_a_id", "track_a_id"),
         Index("idx_final_comparison_track_b_id", "track_b_id"),

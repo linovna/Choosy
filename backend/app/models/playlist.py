@@ -97,6 +97,11 @@ class Playlist(Base):
     since_refit: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     # How far apart the ratings are expected to be, in points. Computed with them.
     spread: Mapped[float] = mapped_column(DOUBLE_PRECISION, nullable=False, server_default="300")
+    # How its owner answers, computed from their duels: what "much better" and "can't choose" mean for them, in points,
+    # and how much an answer given again to the same pair is a mere repeat, from 0 to 1.
+    strong_gap: Mapped[float] = mapped_column(DOUBLE_PRECISION, nullable=False, server_default="400")
+    draw_gap: Mapped[float] = mapped_column(DOUBLE_PRECISION, nullable=False, server_default="0")
+    repeat: Mapped[float] = mapped_column(DOUBLE_PRECISION, nullable=False, server_default="0.5")
     # The ratings are computed from the duels of the current period. Those before are kept, but put away: their last
     # one is `put_away_up_to`. Null until the first duel.
     period_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

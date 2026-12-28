@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Toaster } from "sonner";
+import { toast, Toaster } from "sonner";
 import { DeleteAccountButton } from "@/components/delete-account";
 import { session } from "@choosy/shared/api";
 import { createQueryClient } from "@choosy/shared/queries";
@@ -17,7 +17,7 @@ async function openDialog() {
 beforeEach(() => {
   session.set("token");
   render(
-    <QueryClientProvider client={createQueryClient()}>
+    <QueryClientProvider client={createQueryClient(toast.error)}>
       <DeleteAccountButton />
       <Toaster />
     </QueryClientProvider>,

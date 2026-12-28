@@ -86,6 +86,7 @@ Names follow shadcn, so its recipes work unchanged.
 
 - Hover lightens the surface, press scales the button down slightly, focus shows the `ring` outline.
 - A button whose action is running shows a spinner, ignores clicks and keeps the focus.
+- A small change shows at once, and the server is told behind; if it fails, what there was comes back, with a line that says so ([what waits instead](mobile-design.md#it-answers-at-once)).
 - Every list has a loading skeleton, an empty state that says what to do, and an error with "Try again".
 - Actions shown on hover are always visible on touch screens. One exception: the cover that starts a duel (`RankCover`), whose sign would
   hide the picture.

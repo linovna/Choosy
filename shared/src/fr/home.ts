@@ -57,7 +57,6 @@ export const home: French = {
 
   // What to play now.
   "Your first duel": "Ton premier duel",
-  "Opens its duels": "Ouvre ses duels",
   "about {duels}": "environ {duels}",
   "<wide>{percent} ranked, </wide>about {duels}": "<wide>{percent} classé, </wide>environ {duels}",
   "Only {duels}": "{duels}",
@@ -74,8 +73,6 @@ export const home: French = {
   "Play // the final": "Jouer",
   "A new challenger": "Un nouveau challenger",
   "Rank {albums} to play the final of your favourite songs.": "Classe {albums} pour jouer la finale de tes titres préférés.",
-  "Until Sunday": "D'ici dimanche",
-  "{artist}, until Sunday": "{artist}, jusqu'à dimanche",
   "A new one comes on Monday.": "Le prochain arrive lundi.",
   "Your favourite: <b>{title}</b>": "Ton préféré : <b>{title}</b>",
   "Everyone’s: <b>{title}</b>": "Celui de tous : <b>{title}</b>",

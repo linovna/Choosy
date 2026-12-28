@@ -1,7 +1,6 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode } from "react";
+import { useMyChange } from "@choosy/shared/changes";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { toast } from "sonner";
 import { useShell } from "@/components/app-shell";
 import { Avatar } from "@/components/avatar";
 import { DeleteAccountButton } from "@/components/delete-account";
@@ -15,10 +14,10 @@ import { Button } from "@/components/ui/button";
 import { SwitchField } from "@/components/ui/switch";
 import { VisibilityField } from "@/components/visibility";
 import { WriteToUs } from "@/components/write-to-us";
-import { api, type User } from "@choosy/shared/api";
+import type { User } from "@choosy/shared/api";
 import { preferences, usePreference } from "@/lib/preferences";
 import { t } from "@choosy/shared/i18n";
-import { meQuery, useMe } from "@choosy/shared/queries";
+import { useMe } from "@choosy/shared/queries";
 import { signOut } from "@/lib/sign-out";
 
 export function SettingsPage() {
@@ -115,30 +114,18 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Privacy({ user }: { user: User }) {
-  const visibility = usePrivacy("visibility");
-  const chosen = visibility.isPending ? visibility.variables : user.visibility;
-  const suggested = usePrivacy("is_suggested");
+  const change = useMyChange();
   return (
     <>
-      <VisibilityField value={chosen} onChange={(v) => visibility.mutate(v)} />
-      {chosen !== "private" && (
+      <VisibilityField value={user.visibility} onChange={(visibility) => change({ visibility })} />
+      {user.visibility !== "private" && (
         <SwitchField
           label={t("Suggest me to other people")}
-          checked={suggested.isPending ? suggested.variables : user.is_suggested}
-          onCheckedChange={(checked) => suggested.mutate(checked)}
+          checked={user.is_suggested}
+          onCheckedChange={(is_suggested) => change({ is_suggested })}
         />
       )}
       <BlockedPeople />
     </>
   );
-}
-
-function usePrivacy<K extends "visibility" | "is_suggested">(field: K) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (value: User[K]) => api.updateMe({ [field]: value }),
-    // Only this field: the other one may be saving too.
-    onSuccess: (saved) => client.setQueryData(meQuery.queryKey, (me) => me && { ...me, [field]: saved[field] }),
-    onError: (error) => toast.error(error.message),
-  });
 }
