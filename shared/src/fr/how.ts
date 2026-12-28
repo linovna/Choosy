@@ -173,7 +173,7 @@ export const how: French = {
     "Ton adresse e-mail et ton mot de passe, brouillé pour que personne ne puisse le lire. Sans compte, ni l'une ni l'autre.",
   "If you sign in with Apple, the number that Apple gives you for Choosy, and the address you choose to share, which may be a hidden one. No password then.":
     "Si tu te connectes avec Apple, le numéro qu'Apple te donne pour Choosy, et l'adresse que tu choisis de partager, qui peut être une adresse masquée. Dans ce cas, pas de mot de passe.",
-  "Your name, your picture without the place where it was taken, and the networks you choose to give.": "Ton nom, ta photo sans le lieu où elle a été prise, et les réseaux que tu choisis de donner.",
+  "Your name, the drawing you chose, the networks you give, and the covers you send, without the place where they were taken.": "Ton nom, le dessin que tu as choisi, les réseaux que tu donnes, et les pochettes que tu envoies, sans le lieu où elles ont été prises.",
   "Your albums and playlists, each of your duels, your friends and your groups.": "Tes albums et tes playlists, chacun de tes duels, tes amis et tes groupes.",
   "The suggestions you put away, so that they do not come back.": "Les suggestions que tu as demandé à ne plus voir, pour qu'elles ne reviennent pas.",
   "The ideas and problems you write to us from the settings, with your account and, from the app, its version and the model of your phone. They are erased once handled.":
@@ -189,7 +189,7 @@ export const how: French = {
   "Choosy is made to show your taste: by default, anyone with an account sees your page, your rankings, how they changed, and your groups. In the settings, you choose who sees your page: everyone, your friends or nobody. Any ranking can be hidden on its own. Nobody ever sees your email address.":
     "Choosy est fait pour montrer tes goûts : par défaut, toute personne qui a un compte voit ta page, tes classements, comment ils ont changé, et tes groupes. Dans les réglages, tu choisis qui voit ta page : tout le monde, tes amis ou personne. N'importe quel classement peut être caché à part. Personne ne voit jamais ton adresse e-mail.",
   "If you choose your friends or nobody, the others only see your name and your picture, and your rankings no longer count in the ranking of everyone.":
-    "Si tu choisis tes amis ou personne, les autres ne voient que ton nom et ta photo, et tes classements ne comptent plus dans le classement de tout le monde.",
+    "Si tu choisis tes amis ou personne, les autres ne voient que ton nom et ton avatar, et tes classements ne comptent plus dans le classement de tout le monde.",
   "Whatever you choose, the rankings you do not hide count in those of your groups, whose members see your name, and on the map of tastes, where you are a dot without a name for those who may not see your page. When you answer a link, you compare your ranking with whoever sent it and the others who answered.":
     "Quel que soit ton choix, les classements que tu ne caches pas comptent dans ceux de tes groupes, dont les membres voient ton nom, et sur la carte des goûts, où tu es un point sans nom pour les personnes qui n'ont pas le droit de voir ta page. Quand tu réponds à un lien, tu compares ton classement avec la personne qui l'a envoyé et les autres qui ont répondu.",
   "Who else is involved": "Qui d'autre intervient",
@@ -202,7 +202,7 @@ export const how: French = {
   "Nobody else receives anything.": "Personne d'autre ne reçoit quoi que ce soit.",
   "Leaving": "Partir",
   "“Delete my account”, in the settings, erases it at once, with your rankings, your duels, your picture, your friendships and what you wrote to us. Only totals remain, such as the number of duels played on a day.":
-    "« Supprimer mon compte », dans les réglages, l'efface aussitôt, avec tes classements, tes duels, ta photo, tes amitiés et ce que tu nous as écrit. Il ne reste que des totaux, comme le nombre de duels joués un jour donné.",
+    "« Supprimer mon compte », dans les réglages, l'efface aussitôt, avec tes classements, tes duels, ton avatar, tes amitiés et ce que tu nous as écrit. Il ne reste que des totaux, comme le nombre de duels joués un jour donné.",
   "Without an account, what you ranked is erased by itself: after a day on the site, a month if you came by a link, two months without opening the app.":
     "Sans compte, ce que tu as classé s'efface tout seul : au bout d'un jour sur le site, d'un mois si tu es là grâce à un lien, de deux mois sans ouvrir l'appli.",
   "Your rights": "Tes droits",

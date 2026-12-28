@@ -64,7 +64,6 @@ FIND_GROUPS = Limit("find-groups", person={MINUTE: 100})
 
 # --- the rest ---
 
-PHOTO = Limit("photo", person={MINUTE: 20, DAY: 100})
 COVER = Limit("cover", person={MINUTE: 20, DAY: 100})
 # An image drawn for messaging apps, which keep it.
 INVITE_CARD = Limit("invite-card", address={MINUTE: 120})

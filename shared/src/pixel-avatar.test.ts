@@ -29,7 +29,7 @@ test.each(MOTIF_NAMES)("%s uses every colour, whatever the number", (motif) => {
 });
 
 test("the paths cover the pixels, once each", () => {
-  const design = { motif: "orb", palette: "aurora", seed: 3 } as const;
+  const design = { motif: "arcs", palette: "aurora", seed: 3 } as const;
   const pixels = pixelsOf(design);
   pathsOf(design).forEach(({ d }, i) => {
     const drawn = [...d.matchAll(/h(\d+)v/g)].reduce((sum, [, length]) => sum + Number(length), 0);

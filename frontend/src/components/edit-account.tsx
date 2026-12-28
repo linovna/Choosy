@@ -4,7 +4,8 @@ import { useCallback, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/avatar";
 import { ChangePasswordField } from "@/components/change-password";
-import { PictureEditor, usePictureDraft } from "@/components/picture-editor";
+import { PictureEditor } from "@/components/picture-editor";
+import { useDrawing } from "@choosy/shared/use-drawing";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
@@ -69,18 +70,18 @@ function EditAccountDialog({ user, start, ...dialog }: { user: User; start: Star
   const [username, setUsername] = useState(user.username);
   const [email, setEmail] = useState(user.email);
   const [password, setPassword] = useState("");
-  const picture = usePictureDraft(user);
+  const picture = useDrawing(user);
   const newEmail = email.trim().toLowerCase() !== user.email;
   const renamed = whole && (username.trim() !== user.username || newEmail);
   const saveAccount = useProfileMutation(() =>
     api.updateMe({ username: username.trim(), ...(newEmail && { email: email.trim(), current_password: password }) }),
   );
-  const savePicture = useProfileMutation(() => picture.save());
+  const savePicture = useProfileMutation(() => api.chooseAvatar(picture.code));
   const save = useMutation({
     mutationFn: async () => {
       // The account first: it is the one that may be refused, and then nothing is saved.
       if (renamed) await saveAccount.mutateAsync();
-      if (picture.changed) await savePicture.mutateAsync();
+      if (picture.isChanged) await savePicture.mutateAsync();
     },
   });
   // On a phone, what unfolds is under the picture, out of sight.
@@ -120,7 +121,7 @@ function EditAccountDialog({ user, start, ...dialog }: { user: User; start: Star
       <form onSubmit={onSubmit} className={cn("grid gap-x-10 gap-y-6", whole && "md:grid-cols-[25rem_minmax(0,1fr)]")}>
         {/* Its width is held: it would swell while the window narrows. */}
         <div className="min-w-0 md:w-100">
-          <PictureEditor user={user} draft={picture} />
+          <PictureEditor drawing={picture} />
         </div>
         {whole && (
           <div
@@ -150,7 +151,7 @@ function EditAccountDialog({ user, start, ...dialog }: { user: User; start: Star
         <div className="sticky -bottom-6 -mx-6 -mb-6 flex flex-col gap-3 bg-popover px-6 pt-3 pb-6 md:static md:col-span-full md:m-0 md:p-0">
           {save.error && <ErrorText>{save.error.message}</ErrorText>}
           <DialogFooter>
-            <Button type="submit" busy={save.isPending} disabled={!(renamed || picture.changed) || (whole && !username.trim()) || picture.opening}>
+            <Button type="submit" busy={save.isPending} disabled={!(renamed || picture.isChanged) || (whole && !username.trim())}>
               {t("Save")}
             </Button>
           </DialogFooter>

@@ -4,11 +4,10 @@ import pytest
 from conftest import sign_up
 from sqlalchemy import select, update
 from test_api import API, guest, import_playlist
-from test_covers import picture
 
 from app.core import security
 from app.core.config import get_settings
-from app.models import AppUser, RateLimit, UserPhoto
+from app.models import AppUser, RateLimit
 from app.services.demo_service import clean_up
 from app.services.rate_limit_service import visitor_key
 
@@ -87,12 +86,11 @@ def test_a_guest_has_no_password_to_change(client, deezer):
 
 
 def test_deleting_the_account_leaves_nothing(client, auth, session_factory):
-    assert client.put(f"{API}/users/me/photo", content=picture(), headers=auth).status_code == 200
     assert delete_account(client, auth).status_code == 204
     assert client.get(f"{API}/users/me", headers=auth).status_code == 401
     assert login(client, PASSWORD).status_code == 401
     with session_factory() as db:
-        assert db.scalars(select(AppUser)).all() == db.scalars(select(UserPhoto)).all() == []
+        assert db.scalars(select(AppUser)).all() == []
     sign_up(client, "lea")
 
 

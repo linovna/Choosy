@@ -12,8 +12,7 @@ class UserSummary(BaseModel):
     user_id: int
     code: str = Field(description="What the address of their profile ends with")
     username: str = Field(description="Others may have the same")
-    avatar_url: str | None = Field(default=None, description="Their photo")
-    avatar_design: str | None = Field(default=None, description="What draws their avatar when there is no photo")
+    avatar_design: str | None = Field(default=None, description="What draws their avatar")
     record_skin: str | None = Field(
         default=None, description="What their records look like; `mixed`: one of each, see `mixed_skin`"
     )

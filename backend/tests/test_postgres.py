@@ -12,7 +12,7 @@ from test_api import API, NEW_ACCOUNT, guest, import_playlist
 from test_covers import picture
 from test_profiles import rate
 
-from app.models import AppUser, Comparison, PlaylistCover, PlaylistTrack, UserPhoto
+from app.models import AppUser, Comparison, PlaylistCover, PlaylistTrack
 
 pytestmark = pytest.mark.skipif(not POSTGRES_URL, reason="needs PostgreSQL")
 
@@ -95,13 +95,6 @@ def test_covers_sent_together_leave_one(client, auth, playlist_id, session_facto
     assert together(lambda _: client.put(url, content=picture(), headers=auth)) == {200: 8}
     with session_factory() as db:
         assert db.scalar(select(func.count()).select_from(PlaylistCover)) == 1
-
-
-def test_photos_sent_together_leave_one(client, auth, session_factory):
-    url = f"{API}/users/me/photo"
-    assert together(lambda _: client.put(url, content=picture(), headers=auth)) == {200: 8}
-    with session_factory() as db:
-        assert db.scalar(select(func.count()).select_from(UserPhoto)) == 1
 
 
 def test_the_limit_holds_for_attempts_sent_together(client):

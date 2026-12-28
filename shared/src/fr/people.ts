@@ -170,7 +170,7 @@ export const people: French = {
 
   // Reporting someone.
   "They will not know.": "Cette personne n'en saura rien.",
-  "Offensive name, picture or title": "Nom, photo ou titre offensant",
+  "Offensive name, cover or title": "Nom, pochette ou titre offensant",
   Harassment: "Harcèlement",
   "Pretends to be someone else": "Se fait passer pour quelqu'un d'autre",
   "Spam or fake account": "Spam ou faux compte",

@@ -7,7 +7,7 @@ import { fakeApi, playlist, renderApp } from "@/test/render";
 import { session } from "@choosy/shared/api";
 import { createQueryClient } from "@choosy/shared/queries";
 
-const guest = { user_id: 1, code: "leacode", username: "Guest", email: null, avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: true, is_admin: false, is_suggested: true, visibility: "public" };
+const guest = { user_id: 1, code: "leacode", username: "Guest", email: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: true, is_admin: false, is_suggested: true, visibility: "public" };
 
 beforeEach(() => session.set("token"));
 afterEach(() => vi.unstubAllGlobals());

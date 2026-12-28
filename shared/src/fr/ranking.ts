@@ -226,6 +226,6 @@ export const ranking: French = {
 
   // Who sees my page.
   "Anyone with an account sees your favourites, your open groups and the rankings you do not hide.": "Toute personne qui a un compte voit tes préférés, tes groupes ouverts et les classements que tu ne caches pas.",
-  "The others only see your name and picture. Your rankings still count in your groups.": "Les autres ne voient que ton nom et ta photo. Tes classements comptent quand même dans tes groupes.",
-  "Even your friends only see your name and picture. Your rankings still count in your groups.": "Même tes amis ne voient que ton nom et ta photo. Tes classements comptent quand même dans tes groupes.",
+  "The others only see your name and picture. Your rankings still count in your groups.": "Les autres ne voient que ton nom et ton avatar. Tes classements comptent quand même dans tes groupes.",
+  "Even your friends only see your name and picture. Your rankings still count in your groups.": "Même tes amis ne voient que ton nom et ton avatar. Tes classements comptent quand même dans tes groupes.",
 };

@@ -65,7 +65,6 @@ FRENCH = {
     "This Apple account does not open this account": "Ce compte Apple n'ouvre pas ce compte",
     "The demo is not enabled": "La démo n'est pas ouverte",
     "Test account not found": "Compte de test introuvable",
-    "Photo not found": "Photo introuvable",
     "This profile is private": "Ce profil est privé",
     "This profile does not exist": "Ce profil n'existe pas",
     # --- Deezer ---

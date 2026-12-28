@@ -32,7 +32,6 @@ erDiagram
     app_user ||--o{ invite_answer : answers
     invite ||--o{ invite_ask : "is sent in the app by"
     app_user ||--o{ invite_ask : "is asked"
-    app_user ||--o| user_photo : "may have"
     app_user ||--o{ user_skin : earned
     app_user ||--o{ activity : "came on"
     playlist ||--o{ playlist_track : rates
@@ -51,7 +50,6 @@ erDiagram
         text username
         text email UK
         text password_hash
-        text avatar_url "nullable"
         text avatar_design "nullable"
         text record_skin "nullable"
         timestamptz last_login_at "nullable"
@@ -66,11 +64,6 @@ erDiagram
         text snapchat "nullable"
         timestamptz created_at
         timestamptz updated_at
-    }
-    user_photo {
-        int user_id PK, FK
-        text token UK
-        bytea content
     }
     user_skin {
         int user_id PK, FK

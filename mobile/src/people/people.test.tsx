@@ -14,13 +14,12 @@ jest.mock("@/design/menu", () => ({ Menu: require("@/test/no-native").OpenMenu }
 jest.mock("@/records/record", () => ({ Record: () => null }));
 jest.mock("@/records/skins", () => ({ Fan: () => null, useTheirSkins: () => undefined }));
 jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
-jest.mock("@/people/tint", () => ({ useTint: () => "#123456", useColours: () => ["#123456"] }));
 jest.mock("@/device/player", () => ({ player: { toggle: jest.fn() }, usePlayingTrackId: () => null, usePreviewStatus: () => "idle", useSound: jest.fn() }));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn() } }));
 const mockRouter = { canGoBack: () => true, back: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
 jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({ code: "bob" }) }));
 
-const person = (user_id: number, username: string) => ({ user_id, username, code: username.toLowerCase(), avatar_url: null, avatar_design: null, record_skin: null }) as Person;
+const person = (user_id: number, username: string) => ({ user_id, username, code: username.toLowerCase(), avatar_design: null, record_skin: null }) as Person;
 const [ALICE, BOB, PAOLA] = [person(1, "Alice"), person(2, "Bob"), person(3, "Paola")];
 const taste = (user_id: number, compatibility: number, both_love: string) =>
   ({ user_id, compatibility, friends_since: "2026-01-01T00:00:00Z", nb_in_common: 1, records: { gold: 0, platinum: 0, diamond: 0 }, best_record: null, both_love, divides: null }) as FriendTaste;

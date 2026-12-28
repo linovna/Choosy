@@ -11,7 +11,6 @@ import Song from "@/app/ranking/[id]/song";
 import WhoseRanking from "@/app/ranking/whose";
 import { whoseListed } from "@/ranking/whose-list";
 
-jest.mock("@/people/tint", () => ({ useTint: () => "#123456", useColours: () => ["#123456"] }));
 jest.mock("@/design/menu", () => ({ Menu: require("@/test/no-native").OpenMenu }));
 jest.mock("@/records/record", () => ({ Record: () => null }));
 jest.mock("@/ranking/over-time", () => ({ FIVE: [], OverTime: () => null }));
@@ -156,7 +155,7 @@ test("a song says what its duels say", async () => {
   await waitFor(() => expect(screen.getByText(/Won 2 of its 3 duels\. Too close to Song 1 to be sure/)).toBeOnTheScreen());
 });
 
-const CHLOE = { user_id: 3, username: "Chloe", avatar_url: null, avatar_design: null, record_skin: null, code: "c" };
+const CHLOE = { user_id: 3, username: "Chloe", avatar_design: null, record_skin: null, code: "c" };
 
 /** Mine is 1, 2, 3; Chloe's is 3, 1, 2. */
 async function showWithChloe() {
@@ -190,7 +189,7 @@ test("in French, a ranking and what it is compared with", async () => {
 });
 
 test.each(["album", "playlist"] as const)("the ranking we make together of a %s says who is counted", async (kind) => {
-  const [alice, bob, chloe] = ["Alice", "Bob", "Chloé"].map((username, i) => ({ user_id: i + 1, username, code: username, avatar_url: null, avatar_design: null, record_skin: null }));
+  const [alice, bob, chloe] = ["Alice", "Bob", "Chloé"].map((username, i) => ({ user_id: i + 1, username, code: username, avatar_design: null, record_skin: null }));
   const together = jest.spyOn(api, "together").mockResolvedValue({ people: [alice, bob, chloe], tracks: [song(3, 4), song(1, 4)] } as never);
   await show({ kind }, [song(1, 3), song(3, 3)]);
   await userEvent.press(await screen.findByRole("button", { name: "Bob, Chloé and me" }));

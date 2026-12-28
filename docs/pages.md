@@ -646,13 +646,12 @@ saved. One "Save" for all; when the name or the email is refused, the picture is
 The password looks like the other fields, and opens its own dialog. Another email asks for the current password, and so does
 another password, which signs out the other devices.
 
-Everyone has an avatar without asking: a drawing in pixel art that goes with the account and never changes by itself. To change it:
-
-- a pattern, colours, or "Surprise me", which draws everything at random, the place of the pattern included;
-- or a photo, moved and enlarged behind a round window. Only the part that is seen leaves the device, whatever the weight
-  of the photo; the server keeps it at 320 pixels (`avatar_service.py`).
-
-Choosing a drawing deletes the photo. A guest has a drawing, and changes it once they have an account.
+Everyone has an avatar without asking: a drawing in pixel art that goes with the account and never changes by itself. To change it: a
+pattern, colours, or "Surprise me", which draws everything at random, the place of the pattern included. The drawing has a code,
+"waves.emerald.42", to keep or send: of two icons beside "Surprise me", one copies it and the other pastes
+one, which brings its drawing back. A bubble shows the code for a moment, or says that no avatar has it. In the app, patterns and colours are two tabs; the site shows both. There is no photo of people:
+the drawings are the look of Choosy, their colours make the gradients of the app, and nobody has to check what is sent. A guest has a
+drawing, and changes it once they have an account.
 
 ## Admin
 

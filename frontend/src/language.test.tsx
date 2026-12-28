@@ -8,7 +8,7 @@ import { fakeApi } from "@/test/render";
 import { session } from "@choosy/shared/api";
 import { speak } from "@choosy/shared/i18n";
 
-const guest = { user_id: 1, code: "leacode", username: "Guest", email: null, avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: true, is_admin: false, is_suggested: true, visibility: "public" };
+const guest = { user_id: 1, code: "leacode", username: "Guest", email: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: true, is_admin: false, is_suggested: true, visibility: "public" };
 const open = (path: string) => render(<App router={createMemoryRouter(createRoutes(), { initialEntries: [path] })} />);
 
 afterEach(() => {

@@ -6,7 +6,7 @@ import { contender, fakeApi, playlist, renderApp, track } from "@/test/render";
 
 vi.mock("@choosy/shared/result-pause", () => ({ RESULT_MS: 0, LAST_RESULT_MS: 0, LATE_CLICK_MS: 0 }));
 
-const lea = { user_id: 1, code: "leacode", username: "lea", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, email: "lea@example.com", is_guest: false, is_suggested: true, visibility: "public" };
+const lea = { user_id: 1, code: "leacode", username: "lea", avatar_design: null, record_skin: null, eyes_skin: null, email: "lea@example.com", is_guest: false, is_suggested: true, visibility: "public" };
 const discovery = playlist({ playlist_id: 1, title: "Discovery", nb_comparisons: 9, placement_progress: 0.9 });
 const homework = playlist({ playlist_id: 2, title: "Homework" });
 

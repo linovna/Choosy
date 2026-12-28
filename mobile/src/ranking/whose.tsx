@@ -8,7 +8,7 @@ import { FriendsSign, Planet } from "@/design/planet";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
-import { useColours } from "@/people/tint";
+import { coloursOfAll } from "@/people/colours";
 import { useListWhose } from "@/ranking/whose-list";
 
 /** Who made a ranking: a face, the colours of my friends when they make it, the faces of a group in one circle, a planet for everyone. */
@@ -19,7 +19,7 @@ export function Whose({ of: { source, people }, size }: { of: Pick<Version, "sou
   return first ? <Face person={first} size={size} /> : <Planet size={size} />;
 }
 
-const Friends = ({ people, size }: { people: Version["people"]; size: number }) => <FriendsSign colours={useColours(people)} size={size} />;
+const Friends = ({ people, size }: { people: Version["people"]; size: number }) => <FriendsSign colours={coloursOfAll(people)} size={size} />;
 
 /** In place of a face: someone to invite. */
 export function Plus({ size }: { size: number }) {

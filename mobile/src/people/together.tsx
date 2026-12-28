@@ -9,7 +9,7 @@ import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
 import { Icon } from "@/design/icon";
 import { colors } from "@/design/theme";
 import { Words } from "@/design/words";
-import { useTint } from "@/people/tint";
+import { coloursOf } from "@/people/colours";
 import { ComparedSong } from "@/ranking/compared-song";
 
 /** Of each list, once they are asked for. */
@@ -21,7 +21,8 @@ const HARDLY = 0.58;
 export function Together({ person, compatibility: { score, both_love, disagreements } }: { person: Person; compatibility: Compatibility }) {
   const [isLong, setLong] = useState(false);
   const { data: me } = useMe();
-  const [mine, theirs] = [useTint(me), useTint(person)];
+  // Mine, then theirs the other way round: the vivid ones meet in the middle.
+  const both = [...(me ? coloursOf(me) : []), ...coloursOf(person).reverse()];
   const parts = [
     { title: t("You both love"), songs: both_love },
     { title: t("You disagree on"), songs: disagreements },
@@ -30,7 +31,7 @@ export function Together({ person, compatibility: { score, both_love, disagreeme
   const hasMore = parts.some(({ songs }) => songs.length > 1);
   return (
     <Animated.View layout={LinearTransition.duration(260)} style={styles.card} accessibilityLabel={t("You and {name}", { name: person.username })}>
-      <View style={[StyleSheet.absoluteFill, styles.colours, { experimental_backgroundImage: `linear-gradient(120deg, ${mine}, ${theirs})` }]} />
+      <View style={[StyleSheet.absoluteFill, styles.colours, { experimental_backgroundImage: `linear-gradient(120deg, ${both.join(", ")})` }]} />
       <View style={styles.much} accessible accessibilityLabel={`${t("{share} the same taste", { share: percent(score) })}. ${verdict(score)}`}>
         <Words kind="title" maxFontSizeMultiplier={1.1} style={styles.figure}>
           {percent(score)}
@@ -72,7 +73,7 @@ function Songs({ title, songs, name }: { title: string; songs: ComparedTrack[]; 
 }
 
 const styles = StyleSheet.create({
-  colours: { opacity: 0.46 },
+  colours: { opacity: 0.55 },
   card: { marginTop: 22, marginHorizontal: 16, paddingTop: 18, borderRadius: 26, overflow: "hidden", backgroundColor: colors.card },
   much: { flexDirection: "row", alignItems: "center", gap: 16, paddingHorizontal: 18, paddingBottom: 6 },
   figure: { fontSize: 56, lineHeight: 60, letterSpacing: -2.5 },

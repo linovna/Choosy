@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { session, type ActiveGroup, type DividingDuel, type HomeToday, type LovedSong, type SongOfTheDay } from "@choosy/shared/api";
 import { contender, fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const person = (user_id: number, username: string) => ({ user_id, username, code: username.toLowerCase(), avatar_url: null, avatar_design: null, record_skin: null });
+const person = (user_id: number, username: string) => ({ user_id, username, code: username.toLowerCase(), avatar_design: null, record_skin: null });
 const [bob, chloe, hugo] = [person(2, "Bob"), person(3, "Chloe"), person(4, "Hugo")];
 const trip = playlist({ nb_comparisons: 9 });
 const duel: DividingDuel = { playlist_id: 1, track_a: contender(11), track_b: contender(12), friends_a: [chloe], friends_b: [bob, hugo], share_a: null, chosen: null, comparison_id: null };

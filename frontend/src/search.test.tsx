@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { session, type Album } from "@choosy/shared/api";
 import { fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const lea = { user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
+const lea = { user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
 const album = (over: Partial<Album> = {}): Album => ({ album_id: 302127, title: "Discovery", artist: "Daft Punk", picture_med: null, picture_big: null, nb_people: 12, nb_friends: 0, ...over });
 const homework = album({ album_id: 7, title: "Homework", nb_people: 0 });
 const base = {
@@ -52,10 +52,10 @@ test("typing finds the ranked albums, then all the others once it stops", async 
 test("an album only a friend ranks opens, with their face", async () => {
   fakeApi({
     ...base,
-    "GET /friends": () => ({ friends: [{ user_id: 2, code: "maxcode", username: "max", avatar_url: null, avatar_design: null, record_skin: null }], received: [], sent: [] }),
+    "GET /friends": () => ({ friends: [{ user_id: 2, code: "maxcode", username: "max", avatar_design: null, record_skin: null }], received: [], sent: [] }),
     "GET /albums": () => [album({ nb_people: 0, nb_friends: 1 })],
     "GET /albums/302127": () => ranking({ nb_people: 0, nb_friends: 1 }),
-    "GET /friends/rankings": () => [{ user_id: 2, code: "maxcode", username: "max", avatar_url: null, avatar_design: null, record_skin: null, playlist_id: 8, nb_comparisons: 3, placement_progress: 0.2 }],
+    "GET /friends/rankings": () => [{ user_id: 2, code: "maxcode", username: "max", avatar_design: null, record_skin: null, playlist_id: 8, nb_comparisons: 3, placement_progress: 0.2 }],
   });
   renderApp("/albums");
   expect(await screen.findByText("Ranked by 1 friend")).toBeInTheDocument();
@@ -155,7 +155,7 @@ test("an album without any public ranking", async () => {
 });
 
 test("the search shows one kind of result only, kept in the address", async () => {
-  const people = ["max", "maxime", "maxence", "maxou"].map((username, i) => ({ user_id: i + 2, code: `${username}code`, username, avatar_url: null, avatar_design: null, record_skin: null, relation: "none" }));
+  const people = ["max", "maxime", "maxence", "maxou"].map((username, i) => ({ user_id: i + 2, code: `${username}code`, username, avatar_design: null, record_skin: null, relation: "none" }));
   const group = { code: "maxfans", name: "Max fans", is_open: true, music: null, people: [], nb_people: 2 };
   const calls = fakeApi({ ...base, "GET /albums/deezer": () => [homework], "GET /friends/search": () => people, "GET /groups/search": () => [group] });
   const router = renderApp("/albums?q=max");

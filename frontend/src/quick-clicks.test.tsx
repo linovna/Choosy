@@ -7,7 +7,7 @@ import { contender, fakeApi, playlist, renderApp } from "@/test/render";
 // The next pair comes at once, between the two clicks.
 vi.mock("@choosy/shared/result-pause", () => ({ RESULT_MS: 0, LAST_RESULT_MS: 0, LATE_CLICK_MS: 60_000 }));
 
-const me = { user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false };
+const me = { user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false };
 const rated = { rating_a_before: 800, rating_b_before: 800, rating_a_after: 832, rating_b_after: 768, move: null };
 const pairOf = (song: number) => screen.findByRole("button", { name: `Prefer Song ${song} by Artist ${song}` });
 const undoButton = () => screen.getByRole("button", { name: "Undo your last choice" });

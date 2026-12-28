@@ -1,5 +1,5 @@
 /** The trophies drawn pixel by pixel, on the grid of the avatars and with the same dithering (`pixel-avatar.ts`). */
-import { type Motif, MOTIFS, randomFrom, SIDE } from "../pixel-avatar";
+import { MOTIFS, type Random, randomFrom, ripple, SIDE } from "../pixel-avatar";
 import { hidden, INK, LILAC, part, PLUM, PURPLE, TURN, type Draw, type Ramp } from "./draw";
 import { turns, type Scene } from "./scene";
 
@@ -115,9 +115,17 @@ const COINS: [Outline, Outline, Outline] = [
   (size) => (x, y) => hypot(x - 12, y - 12) <= size * (0.92 + 0.09 * Math.cos(8 * Math.atan2(y - 12, x - 12))),
 ];
 type Outline = (size: number) => Mask;
+/** The motifs of the avatars, with a flower that only the coins have. */
+const SHADES = {
+  ...MOTIFS,
+  flower: (random: Random) => {
+    const [petals, turn, phase] = [3 + Math.floor(random() * 4), random() * TURN, random() * TURN];
+    return (x: number, y: number) => ripple(Math.hypot(x, y) * 4 + Math.cos(petals * Math.atan2(y, x) + turn) * 0.9 + phase);
+  },
+};
 interface Striking {
-  motif: Motif;
-  /** The numbers that draw it, from 0 to 1, as `MOTIFS` asks for them. */
+  motif: keyof typeof SHADES;
+  /** The numbers that draw it, from 0 to 1, as `SHADES` asks for them. */
   numbers: number[];
   /** How far each one may go from there for another ranking. */
   vary: number[];
@@ -147,7 +155,7 @@ export const coin: Draw = (metal, tier, seed) => {
   const { motif, numbers, vary, folded } = strikings[seed === 0 ? 0 : floor(random() * strikings.length)]!;
   const drawn = numbers.map((n, i) => (seed === 0 ? n : (n + (random() - 0.5) * vary[i]! + 1) % 1));
   let next = 0;
-  const shade = MOTIFS[motif](() => drawn[next++]!);
+  const shade = SHADES[motif](() => drawn[next++]!);
   const at = (x: number, y: number) => {
     const [u, v] = [(x - 12) / 9, (y - 12) / 9];
     return folded ? shade(max(Math.abs(u), Math.abs(v)), min(Math.abs(u), Math.abs(v))) : shade(u, v);

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { session, type GroupPage } from "@choosy/shared/api";
 import { fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const person = (user_id: number, username: string) => ({ user_id, code: `${username}code`, username, avatar_url: null, avatar_design: null, record_skin: null });
+const person = (user_id: number, username: string) => ({ user_id, code: `${username}code`, username, avatar_design: null, record_skin: null });
 const lea = { ...person(1, "lea"), email: "lea@example.com", eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
 const max = person(2, "max");
 const zoe = person(3, "zoe");

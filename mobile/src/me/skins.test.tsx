@@ -11,7 +11,7 @@ jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn(), choice: jest.fn() } }));
 jest.mock("expo-router", () => ({ useRouter: () => ({ back: jest.fn(), push: jest.fn() }) }));
 
-const ALICE = { user_id: 1, username: "Alice", code: "alice", avatar_url: null, avatar_design: null, record_skin: "neon", eyes_skin: null, is_guest: false };
+const ALICE = { user_id: 1, username: "Alice", code: "alice", avatar_design: null, record_skin: "neon", eyes_skin: null, is_guest: false };
 const skin = (name: string, is_earned = true): Skin => ({ name, how: name === "classic" ? null : `How to get ${name}`, is_earned, is_new: false });
 
 beforeEach(() => {

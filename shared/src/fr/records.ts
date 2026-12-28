@@ -106,7 +106,7 @@ export const records: French = {
   "Send my page": "Envoyer ma page",
   "Share my page": "Partager ma page",
   "Make a story of my favourites": "Faire une story de mes préférés",
-  "Change my picture": "Changer ma photo",
+  "Change my picture": "Changer d'avatar",
   "Create an account to keep it all": "Créer un compte pour tout garder",
   "See all {n}": "Voir les {n}",
   "You found new ones": "Tu en as de nouveaux",
@@ -143,8 +143,6 @@ export const records: French = {
   "Your link is copied. On Instagram, paste it in a Link sticker.": "Ton lien est copié. Sur Instagram, colle-le dans un sticker Lien.",
   "Your link is copied along, to paste in a Link sticker on Instagram.": "Ton lien est copié avec l'image, à coller dans un sticker Lien sur Instagram.",
   "Your link is copied along: paste it in a Link sticker, on Instagram.": "Ton lien est copié avec l'image : colle-le dans un sticker Lien, sur Instagram.",
-  "This file can't be opened as an image. Try a JPEG or a PNG.": "Ce fichier ne s'ouvre pas comme une image. Essaie un JPEG ou un PNG.",
-  "This photo can't be prepared. Try another one.": "Impossible de préparer cette photo. Essaies-en une autre.",
 
   // What they say.
   "Would you agree?": "Tu serais d'accord ?",

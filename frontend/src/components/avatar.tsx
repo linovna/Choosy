@@ -1,4 +1,4 @@
-import { memo, useState } from "react";
+import { memo } from "react";
 import type { Person } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { designOf, PALETTES, pathsOf, SIDE, writeDesign, type Design } from "@choosy/shared/pixel-avatar";
@@ -16,15 +16,10 @@ export const PixelAvatar = memo(function PixelAvatar({ design, className }: { de
   );
 }, (a, b) => a.className === b.className && writeDesign(a.design) === writeDesign(b.design));
 
-/** The photo of someone, or their drawing. Their name is written next to it. */
-export function Avatar({ person, className }: { person: Pick<Person, "user_id" | "avatar_url" | "avatar_design">; className?: string }) {
-  const [broken, setBroken] = useState<string | null>(null);
-  const { avatar_url: photo } = person;
-  if (!photo || photo === broken) return <PixelAvatar design={designOf(person)} className={cn("size-9", className)} />;
-  return (
-    <img src={photo} alt="" draggable={false} onError={() => setBroken(photo)} className={cn("size-9 shrink-0 rounded-full bg-muted object-cover", className)} />
-  );
-}
+/** The drawing of someone. Their name is written next to it. */
+export const Avatar = ({ person, className }: { person: Pick<Person, "user_id" | "avatar_design">; className?: string }) => (
+  <PixelAvatar design={designOf(person)} className={cn("size-9", className)} />
+);
 
 /** A group: up to four faces, in one circle that they share. Two share it by the middle; of three, the first one has a whole side. */
 export function AvatarCircle({ people, className }: { people: Person[]; className?: string }) {

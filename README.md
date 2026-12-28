@@ -115,7 +115,7 @@ Version 2.0 (December 2026) adds albums, friends, shared rankings, profiles and 
 Claude Code too, on my direction.
 
 Version 2.1 (December 2026) adds the name Choosy, a new landing page, a demo made of albums, undoing duels, custom
-covers, photos and pixel art avatars, password changes and hosting on Vercel, written by Claude Code too, on my direction.
+covers and pixel art avatars, password changes and hosting on Vercel, written by Claude Code too, on my direction.
 
 The ranking method (December 2026) was studied on simulated listeners, then written, by Claude Code, on my direction:
 I chose between its proposals. The study is in [`docs/ranking/`](docs/ranking/README.md).

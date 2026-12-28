@@ -21,9 +21,7 @@ export interface User extends Socials {
   /** Others may have the same. */
   username: string;
   email: string;
-  /** Their photo. */
-  avatar_url: string | null;
-  /** What draws their avatar when there is no photo: pixel-avatar.ts. */
+  /** What draws their avatar: pixel-avatar.ts. */
   avatar_design: string | null;
   /** What their records look like: trophies/skins.ts. Null: the classic one. `ONE_OF_EACH`: each has the `mixed_skin` of its ranking. */
   record_skin: string | null;
@@ -43,7 +41,7 @@ export interface User extends Socials {
 }
 
 /** What other people see of an account. */
-export type Person = Pick<User, "user_id" | "code" | "username" | "avatar_url" | "avatar_design" | "record_skin">;
+export type Person = Pick<User, "user_id" | "code" | "username" | "avatar_design" | "record_skin">;
 
 /** What is wrong with someone. */
 export type ReportReason = "content" | "impersonation" | "harassment" | "spam" | "other";
@@ -1092,8 +1090,6 @@ export const api = {
     request<Token>("POST", "/auth/convert", body),
   me: () => request<User>("GET", "/users/me"),
   updateMe: (body: { username?: string; email?: string; current_password?: string; is_suggested?: boolean; visibility?: Visibility } & { [network in keyof Socials]?: string }) => request<User>("PATCH", "/users/me", body),
-  uploadPhoto: (image: Blob) => request<User>("PUT", "/users/me/photo", image),
-  /** Replaces the photo, if there is one. */
   chooseAvatar: (design: string) => request<User>("PUT", "/users/me/avatar", { design }),
   /** For an account just created, whose session is not open yet. */
   chooseName: (username: string, token: string) => request<User>("PATCH", "/users/me", { username }, token),
