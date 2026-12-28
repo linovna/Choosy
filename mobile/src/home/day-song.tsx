@@ -31,7 +31,7 @@ export function DaySong({ song }: { song: SongOfTheDay }) {
   const listen = () => {
     feel.touch();
     if (me) heardNow(me.user_id, track.track_id);
-    player.toggle(track.track_id, track.preview_url);
+    player.toggle(track.track_id);
   };
   return (
     <Part title={t("Song of the day")}>

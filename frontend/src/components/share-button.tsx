@@ -12,6 +12,7 @@ import { QuietRow } from "@/components/quiet-row";
 import { SendButton } from "@/components/send-button";
 import { t } from "@choosy/shared/i18n";
 import { storiesOf } from "@choosy/shared/ranking-stories";
+import { useWeeklyAlbum } from "@choosy/shared/weekly-album";
 import { StoryView } from "@/components/story-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, ErrorText } from "@/components/ui/dialog";
@@ -318,10 +319,11 @@ function AnswersRow({ playlist }: { playlist: Playlist }) {
 function RankingStory({ playlist }: { playlist: Playlist }) {
   const { data: me } = useMe();
   const { data: tracks, error } = useQuery(tracksQuery(playlist.playlist_id));
+  const { album: weekly } = useWeeklyAlbum();
   const url = useStoryLink(playlist);
   if (error) return <ErrorText>{error.message}</ErrorText>;
   if (!tracks || !url) return <Skeleton className="mx-auto aspect-9/16 h-[min(52dvh,30rem)] rounded-2xl" />;
-  const stories = storiesOf(playlist, tracks, dressOf(playlist, me?.record_skin));
+  const stories = storiesOf(playlist, tracks, dressOf(playlist, me?.record_skin), weekly);
   if (stories.length === 0) return <p className="text-muted-foreground">{t("Play a few duels first, so that there is something to show.")}</p>;
   return <StoryView stories={stories} url={url} />;
 }

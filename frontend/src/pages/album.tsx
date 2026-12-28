@@ -25,7 +25,7 @@ import { useMyAlbum } from "@/lib/use-my-album";
 export function AlbumPage() {
   const id = Number(useParams().albumId);
   const { data: album, error, refetch } = useQuery(albumQuery(id));
-  const { mine } = useMyAlbum(id);
+  const { mine, start, isStarting } = useMyAlbum(id);
   const music = useMemo(() => ({ kind: "album" as const, deezer_id: id }), [id]);
   const subject = { music, mine };
   const together = useTogether(subject);
@@ -42,9 +42,9 @@ export function AlbumPage() {
         icon={<DiscIcon />}
         title={t("No ranking to show")}
         action={
-          <Link to="/albums" className={buttonVariants()}>
-            {t("Search an album")}
-          </Link>
+          <Button onClick={start} busy={isStarting}>
+            {t("Rank this album")}
+          </Button>
         }
       >
         {t("Nobody shows a ranking of this album yet.")}

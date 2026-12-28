@@ -1,0 +1,156 @@
+"""The album of the week and the song of the day, the same for everyone: those that an administrator planned, or else
+those that `featured_choice` picks."""
+
+from __future__ import annotations
+
+from dataclasses import asdict
+from datetime import date, timedelta
+from typing import Any
+
+from fastapi import HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.names import plain
+from app.models.featured import Featured
+from app.schemas.featured import ComingFeatured, FeaturedMusic
+from app.services.activity_service import today
+from app.services.deezer_service import DeezerService
+from app.services.featured_choice import Kind, Music, Shown, candidates_for, choose
+
+STEP: dict[Kind, timedelta] = {"album": timedelta(days=7), "track": timedelta(days=1)}
+# How many administrators see and may plan, the current one included.
+SEEN: dict[Kind, int] = {"album": 10, "track": 21}
+# The apps know the weeks to come: a phone tells of them while it is closed.
+WEEKS_AHEAD = 4
+MAX_FOUND = 12
+
+
+def current(kind: Kind) -> date:
+    """The Monday of this week, or today."""
+    day = today()
+    return day - timedelta(days=day.weekday()) if kind == "album" else day
+
+
+def _turn(kind: Kind, day: date) -> int:
+    return day.toordinal() // STEP[kind].days
+
+
+def _shown(kind: Kind, day: date, music: Music | Featured) -> Shown:
+    return Shown(_turn(kind, day), music.deezer_id, music.artist)
+
+
+class FeaturedService:
+    def of_today(self, db: Session, kind: Kind) -> Featured | None:
+        """Chosen at the first visit of anyone, then only read."""
+        day = current(kind)
+        if found := db.get(Featured, (kind, day)):
+            return found
+        music = self._ahead(db, kind, 1).get(day)
+        if not music:
+            return None
+        db.add(Featured(kind=kind, day=day, **_columns(music)))
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()  # two first visits at once: it is that of the other one
+        return db.get(Featured, (kind, day))
+
+    def weeks(self, db: Session) -> list[FeaturedMusic]:
+        """The albums of last week, of this one and of the next: it may be another week where the visitor is."""
+        self.of_today(db, "album")
+        monday = current("album")
+        last = db.get(Featured, ("album", monday - STEP["album"]))
+        found = {**({last.day: last} if last else {}), **self._ahead(db, "album", 1 + WEEKS_AHEAD)}
+        return [_public(day, music) for day, music in sorted(found.items())]
+
+    def coming(self, db: Session, kind: Kind) -> list[ComingFeatured]:
+        """For the administrators: what shows now, then what will unless they plan something else."""
+        self.of_today(db, kind)
+        return [
+            ComingFeatured(
+                **_public(day, music).model_dump(), is_planned=isinstance(music, Featured) and day > current(kind)
+            )
+            for day, music in self._ahead(db, kind, SEEN[kind]).items()
+        ]
+
+    @staticmethod
+    def _ahead(db: Session, kind: Kind, count: int) -> dict[date, Music | Featured]:
+        """From the current one on. What is not kept yet is chosen in turn, each knowing those before it."""
+        rows = {row.day: row for row in db.scalars(select(Featured).where(Featured.kind == kind))}
+        shown = [_shown(kind, day, row) for day, row in rows.items()]
+        found: dict[date, Music | Featured] = {}
+        for n in range(count):
+            day = current(kind) + n * STEP[kind]
+            music = rows.get(day)
+            if music is None:
+                if (music := choose(kind, _turn(kind, day), candidates_for(kind), shown)) is None:
+                    continue
+                shown.append(_shown(kind, day, music))
+            found[day] = music
+        return found
+
+    # --- For the administrators ---
+
+    def plan(self, db: Session, *, kind: Kind, day: date, deezer_id: int, deezer: DeezerService) -> None:
+        """Instead of what was planned or would have been chosen, today included."""
+        if day not in [current(kind) + n * STEP[kind] for n in range(SEEN[kind])]:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Not a day to plan")
+        db.commit()  # gives the connection back while Deezer answers
+        music = self._from_deezer(kind, deezer_id, deezer)
+        db.merge(Featured(kind=kind, day=day, **_columns(music)))
+        db.commit()
+
+    def leave(self, db: Session, *, kind: Kind, day: date) -> None:
+        """It will be chosen as the others are. What already shows stays."""
+        row = db.get(Featured, (kind, day))
+        if row and day > current(kind):
+            db.delete(row)
+            db.commit()
+
+    def search(self, *, kind: Kind, text: str, deezer: DeezerService) -> list[FeaturedMusic]:
+        """Among all the music of Deezer."""
+        if kind == "album":
+            found = [a for a in deezer.search_albums(text, limit=MAX_FOUND) if int(a.get("nb_tracks") or 0) >= 2]
+            # Deezer often has the same one several times: the best match only.
+            once: dict[tuple[str, str], Music] = {}
+            for album in map(_album, found):
+                once.setdefault((plain(album.title), plain(album.artist)), album)
+            return [_public(None, album) for album in once.values()]
+        return [_public(None, _song(t)) for t in deezer.search_tracks(text, limit=MAX_FOUND)]
+
+    @staticmethod
+    def _from_deezer(kind: Kind, deezer_id: int, deezer: DeezerService) -> Music:
+        if kind == "album":
+            return _album(deezer.get_album(deezer_id))
+        return _song(deezer.get_track(deezer_id))
+
+
+def _columns(music: Music) -> dict[str, Any]:
+    return {name: asdict(music)[name] for name in Music.__dataclass_fields__}
+
+
+def _public(day: date | None, music: Music | Featured) -> FeaturedMusic:
+    return FeaturedMusic(day=day, **{name: getattr(music, name) for name in Music.__dataclass_fields__})
+
+
+def _album(info: dict[str, Any]) -> Music:
+    title = str(info.get("title") or "Untitled")
+    return Music(info["id"], title, _artist(info), info["id"], title, info.get("cover_big"))
+
+
+def _song(info: dict[str, Any]) -> Music:
+    album = info.get("album") or {}
+    return Music(
+        info["id"],
+        str(info.get("title") or "Untitled"),
+        _artist(info),
+        album["id"],
+        str(album.get("title") or "Untitled"),
+        album.get("cover_big"),
+    )
+
+
+def _artist(info: dict[str, Any]) -> str:
+    return str((info.get("artist") or {}).get("name") or "Unknown artist")

@@ -48,7 +48,7 @@ export function daySongLine({ title, friend, friend_place, my_place, like_title,
   if (friend && friend_place) return t("{name} ranks it {place}", { name: friend.username, place: nth(friend_place) });
   if (my_place) return t("Your number {n} on {title}", { n: my_place, title });
   if (like_title && like_place) return t("By the artist of {title}, your number {n}", { title: like_title, n: like_place });
-  return t("Everyone’s favourite on {title}", { title });
+  return t("From the album {title}", { title });
 }
 
 /** Who made the ranking of a group move. */

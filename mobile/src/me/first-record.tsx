@@ -1,8 +1,7 @@
 import type { Playlist } from "@choosy/shared/api";
-import { coverUrl } from "@choosy/shared/cover-size";
 import { t } from "@choosy/shared/i18n";
 import { duelsLeft } from "@choosy/shared/ranking";
-import { albumOfTheWeek } from "@choosy/shared/weekly-album";
+import { useWeeklyAlbum } from "@choosy/shared/weekly-album";
 import { useRouter } from "expo-router";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Cover } from "@/design/cover";
@@ -18,8 +17,9 @@ export function FirstRecord({ playlists }: { playlists: Playlist[] }) {
   const toDuel = (id: number) => router.push({ pathname: "/duel/[id]", params: { id } });
   const add = useAdd(({ playlist_id }) => toDuel(playlist_id));
   const [next] = playlists.filter((p) => p.role !== "viewer" && p.nb_tracks >= 2).sort((a, b) => Number(b.nb_comparisons > 0) - Number(a.nb_comparisons > 0) || duelsLeft(a) - duelsLeft(b));
-  const album = albumOfTheWeek();
-  const { title, cover } = next ? { title: next.title, cover: next.picture_big ?? next.picture_med } : { title: album.title, cover: coverUrl(album, 500) };
+  const { album } = useWeeklyAlbum();
+  if (!next && !album) return null;
+  const { title, cover } = next ? { title: next.title, cover: next.picture_big ?? next.picture_med } : { title: album!.title, cover: album!.cover_url };
   const hasBegun = next !== undefined && next.nb_comparisons > 0;
   return (
     <Part title={t("Your first record")}>
@@ -27,7 +27,7 @@ export function FirstRecord({ playlists }: { playlists: Playlist[] }) {
         url={cover}
         accessibilityLabel={hasBegun ? t("{title}. {state}. Keep ranking", { title, state: stateOf(next) }) : t("{title}. Rank it to win gold", { title })}
         disabled={add.isPending}
-        onPress={() => (next ? toDuel(next.playlist_id) : add.mutate({ kind: "album", id: album.id, title }))}
+        onPress={() => (next ? toDuel(next.playlist_id) : add.mutate({ kind: "album", id: album!.album_id, title }))}
         style={styles.tile}
       >
         <Cover url={cover} size={112} corner={6} />

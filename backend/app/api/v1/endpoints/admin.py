@@ -1,8 +1,10 @@
 """For the people who run Choosy only: `ADMIN_CODES`."""
 
+from datetime import date
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, status
+from pydantic import StringConstraints
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_admin
@@ -20,9 +22,13 @@ from app.schemas.admin import (
     System,
     Visits,
 )
+from app.schemas.featured import ComingFeatured, FeaturedChoice, FeaturedMusic
 from app.schemas.feedback import FeedbackPublic
 from app.services.admin_service import AdminService
+from app.services.deezer_service import DeezerService
 from app.services.evolution_service import EvolutionService
+from app.services.featured_choice import Kind
+from app.services.featured_service import FeaturedService
 from app.services.feedback_service import FeedbackService
 from app.services.moderation_service import ModerationService
 from app.services.visits_service import VisitsService
@@ -106,3 +112,28 @@ def suspend(code: str, db: Session = Depends(get_db), admin: AppUser = Depends(g
 @router.delete("/suspended/{code}", status_code=status.HTTP_204_NO_CONTENT)
 def restore(code: str, db: Session = Depends(get_db)) -> None:
     ModerationService().set_active(db, code=code, is_active=True)
+
+
+@router.get("/featured/{kind}", response_model=list[ComingFeatured])
+def featured(kind: Kind, db: Session = Depends(get_db)) -> list[ComingFeatured]:
+    """What Home shows to everyone: the album of this week or the song of today, and the next ones."""
+    return FeaturedService().coming(db, kind)
+
+
+@router.get("/featured/{kind}/search", response_model=list[FeaturedMusic])
+def search_featured(
+    kind: Kind, q: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100), Query()]
+) -> list[FeaturedMusic]:
+    return FeaturedService().search(kind=kind, text=q, deezer=DeezerService())
+
+
+@router.put("/featured/{kind}/{day}", status_code=status.HTTP_204_NO_CONTENT)
+def plan_featured(kind: Kind, day: date, payload: FeaturedChoice, db: Session = Depends(get_db)) -> None:
+    """For an album, `day` is a Monday."""
+    FeaturedService().plan(db, kind=kind, day=day, deezer_id=payload.deezer_id, deezer=DeezerService())
+
+
+@router.delete("/featured/{kind}/{day}", status_code=status.HTTP_204_NO_CONTENT)
+def leave_featured(kind: Kind, day: date, db: Session = Depends(get_db)) -> None:
+    """No longer planned: it is chosen as the others are."""
+    FeaturedService().leave(db, kind=kind, day=day)

@@ -25,8 +25,6 @@ erDiagram
     album |o--o{ playlist : "is ranked in"
     album |o--o{ track : contains
     album ||--o| album_ranking : "is ranked by all"
-    album ||--o{ day_song : "gives a day"
-    track ||--o{ day_song : "is that of a day"
     deezer_playlist |o--o{ playlist : "is ranked in"
     playlist ||--o| playlist_cover : "may have"
     playlist ||--o{ invite : "is sent with"
@@ -152,10 +150,15 @@ erDiagram
         text thread "the notice that shows it"
         timestamptz told_at
     }
-    day_song {
+    featured {
+        text kind PK "album of the week, song of the day"
         date day PK
-        bigint track_id FK
-        bigint album_id FK
+        bigint deezer_id "maybe not in album nor track"
+        text title
+        text artist
+        bigint album_id
+        text album
+        text cover_url "nullable"
     }
     album_ranking {
         bigint album_id PK, FK

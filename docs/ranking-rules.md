@@ -125,14 +125,27 @@ Once a day, Home asks the duel of one of my rankings that divides people most (`
 
 My answer is an ordinary one: it goes to the ranking, and is undone, as any other.
 
+## The album of the week
+
+Home shows one album from Monday to Sunday, the same for everyone (`featured_choice.py`): a well-known one, by a well-known artist, that makes most people want to play.
+
+- **Which ones**: the 100 most popular of the albums proposed at first (`MOST`, `shared/src/first-albums.ts`), by artists with a million fans on Deezer at least (`ARTIST_FANS`). The fans of the album and those of
+  the artist count as much. An album of more than twenty songs is half as likely.
+- **By lot, the more popular the more often**, with the same result each time it is drawn: the next ones are known ahead.
+- **Without repeating**: an artist rests for 14 weeks (`ARTIST_RESTS`), an album for a year (`MUSIC_RESTS`). A style that was there one or two weeks before or after is four times less likely.
+- **An administrator may plan it**, up to ten weeks ahead, with any album of Deezer. What is chosen around it takes it into account.
+
+Popularity is measured now and then on Deezer, by `backend/scripts/popular_music.py`, and kept in `backend/app/assets/popular_music.json`: nobody waits for it.
+
 ## The song of the day
 
-Home plays one song a day, the same for everyone (`day_song_service.py`): the first of the [common ranking](ranking/everyone.md) of an album.
+Home plays one song a day, the same for everyone. It is chosen as the [album of the week](#the-album-of-the-week) is, with days instead of weeks, and planned up to three weeks ahead, except that:
 
-- **Enough people**: at least as many as a common score takes (`MIN_PEOPLE_FOR_COMMON_SCORES`), among the 200 most ranked albums (`MOST_ALBUMS`). Without any, there is none.
-- **In turn**: the albums that gave the fewest songs first, and among them the most ranked. An album gives its first song, then its second and its third (`SONGS_PER_ALBUM`), each once, before any comes back.
-- **Not the same artist** within fourteen days (`ARTIST_RESTS`), nor a song tied with another or in an album that is not ranked whole, if one of the five albums next in turn (`ALBUMS_TRIED`) has better.
-- It is chosen at the first visit of the day, by whoever comes, and kept.
+- only how much the **song** is listened to counts, whoever sings it, among the 400 best known: the only hit of an artist has its chance;
+- a song that is there only because its album is well known is about three times less likely than a hit (`NOT_A_HIT`);
+- a song rests for half a year.
+
+It is kept from the first visit of the day on. Nobody may rank its album here yet.
 
 With it comes one thing about me: the place that [a friend](social-rules.md#the-song-of-the-day) gives it, and mine, each once the ranking has a top three (`PODIUM_FROM`) and the song two duels. Without
 either, one of my own first three songs of a ranking, by the same artist.

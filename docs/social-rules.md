@@ -283,7 +283,7 @@ others, as a [favourite that stands out](ranking-rules.md#a-favourite-that-stand
 
 ## The song of the day
 
-The home page plays [a song](ranking-rules.md#the-song-of-the-day) that is the same for everyone. It comes from the rankings that [count for everyone](#common-ranking-of-an-album), and names nobody but one friend, with the
+The home page plays [a song](ranking-rules.md#the-song-of-the-day) that is the same for everyone. It names nobody but one friend, with the
 place they give it: the one whose taste is the closest among those who [rank its album](#friends-who-rank-the-same-music), once they have a top three. Never from a hidden ranking, nor from an answer to my link that still waits to be
 revealed.
 

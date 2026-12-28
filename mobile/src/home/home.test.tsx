@@ -2,6 +2,7 @@ import { api, session, type DividingDuel, type FriendActivity, type HomeToday, t
 import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
 import { finalQuery } from "@choosy/shared/queries";
 import { duelsLeft } from "@choosy/shared/ranking";
+import { mondayOf } from "@choosy/shared/weekly-album";
 import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { Undoing } from "@/design/undone";
 import { player } from "@/device/player";
@@ -42,6 +43,7 @@ beforeEach(() => {
   jest.spyOn(api, "friendActivity").mockReset().mockResolvedValue([]);
   jest.spyOn(api, "clearestFavourite").mockResolvedValue(null);
   jest.spyOn(api, "homeToday").mockReset().mockResolvedValue(NOTHING_TODAY);
+  jest.spyOn(api, "weeks").mockResolvedValue([{ day: mondayOf(new Date()).toLocaleDateString("sv"), deezer_id: 700, title: "Weekly", artist: "Someone known", album_id: 700, album: "Weekly", cover_url: null }]);
   jest.spyOn(api, "moreFromArtist").mockReset().mockResolvedValue(null);
 });
 

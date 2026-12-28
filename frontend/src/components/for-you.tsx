@@ -16,7 +16,7 @@ import { albumsToShow } from "@choosy/shared/home-today";
 import { t } from "@choosy/shared/i18n";
 import { authorOf } from "@choosy/shared/kinds";
 import { moreFromArtistQuery } from "@choosy/shared/queries";
-import { albumOfTheWeek } from "@choosy/shared/weekly-album";
+import { useWeeklyAlbum } from "@choosy/shared/weekly-album";
 import { useDismiss } from "@/lib/put-away";
 
 /** Of those imported and never played, before the albums one does not have. The others are in "Your music". */
@@ -38,9 +38,10 @@ interface SomethingNewProps {
 /** What to start: some of what waits in one's music, then albums that should please. Loaded apart, for its list of albums. */
 export function SomethingNew({ playlists, untouched, found, friends, onImport }: SomethingNewProps) {
   const { isAway, dismiss } = useDismiss();
+  const weekly = useWeeklyAlbum().album?.deezer_id;
   // What the page shows already.
-  const shown = new Set([albumOfTheWeek().id, ...friends.filter((f) => f.kind === "album").map((f) => f.deezer_id)]);
-  const waiting = untouched.filter((p) => p.kind !== "album" || p.deezer_id !== albumOfTheWeek().id).slice(0, MAX_UNTOUCHED);
+  const shown = new Set([weekly, ...friends.filter((f) => f.kind === "album").map((f) => f.deezer_id)]);
+  const waiting = untouched.filter((p) => p.kind !== "album" || p.deezer_id !== weekly).slice(0, MAX_UNTOUCHED);
   // What is put away leaves its place to another.
   const picks = forYou(
     playlists,

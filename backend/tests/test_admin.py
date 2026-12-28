@@ -75,6 +75,10 @@ def live(session_factory, name, *days_ago, joined=None) -> None:
         ("GET", "evolution?figure=visits"),
         ("GET", "deezer"),
         ("GET", "system"),
+        ("GET", "featured/album"),
+        ("GET", "featured/track/search?q=air"),
+        ("PUT", "featured/track/{today}"),
+        ("DELETE", "featured/track/{today}"),
         ("GET", "reports"),
         ("DELETE", "reports/{code}"),
         ("GET", "feedback"),
@@ -84,11 +88,12 @@ def live(session_factory, name, *days_ago, joined=None) -> None:
     ],
 )
 def test_to_the_others_these_pages_do_not_exist(client, auth, admin, deezer, method, path):
-    path = f"{API}/admin/{path.format(code=code_of('lea'))}"
+    path = f"{API}/admin/{path.format(code=code_of('lea'), today=TODAY)}"
+    body = {"deezer_id": 101} if "featured" in path and method == "PUT" else None
     for who in (auth, guest(client)):
-        assert client.request(method, path, headers=who).status_code == 404
+        assert client.request(method, path, headers=who, json=body).status_code == 404
     assert client.request(method, path).status_code in (401, 403)
-    assert client.request(method, path, headers=admin).status_code in (200, 204)
+    assert client.request(method, path, headers=admin, json=body).status_code in (200, 204)
 
 
 def test_the_interface_knows_who_runs_choosy(client, auth, admin, settings):

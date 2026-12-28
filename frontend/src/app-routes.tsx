@@ -237,6 +237,7 @@ export const createRoutes = (): RouteObject[] => [
                   { index: true, lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminOverview } },
                   { path: "growth", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminGrowth } },
                   { path: "music", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminMusic } },
+                  { path: "featured", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminFeatured } },
                   { path: "visits", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminVisits } },
                   { path: "reports", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminReports } },
                   { path: "feedback", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminFeedback } },

@@ -25,15 +25,15 @@ from app.models.invite_answer import InviteAnswer
 from app.models.playlist import Playlist
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.track import Track
-from app.schemas.home import DividingDuel, HomeToday, LovedSong, SongOfTheDay
+from app.schemas.home import DayTrack, DividingDuel, HomeToday, LovedSong, SongOfTheDay
 from app.schemas.matchups import TrackInMatchup
 from app.schemas.social import UserSummary
 from app.schemas.tracks import TrackPublic
 from app.services.access import accessible_to, counted_for_everyone, ranked_by_friends
 from app.services.activity_service import today
 from app.services.compatibility_service import compare
-from app.services.day_song_service import DaySongService
 from app.services.division_service import Division, division_of_the_day, divisions
+from app.services.featured_service import FeaturedService
 from app.services.final_service import chance_of, placed_among
 from app.services.group_service import GroupService
 from app.services.playlist_service import same_music
@@ -125,7 +125,7 @@ class HomeService:
         return HomeToday(
             duel=duel,
             song=song,
-            day_song=self._day_song(db, viewer, day, shared),
+            day_song=self._day_song(db, viewer, shared),
             group=GroupService().lately(db, user=viewer),
         )
 
@@ -391,16 +391,14 @@ class HomeService:
 
     # --- The song of the day ---
 
-    def _day_song(self, db: Session, viewer: AppUser, day: date, shared: Shared | None) -> SongOfTheDay | None:
+    def _day_song(self, db: Session, viewer: AppUser, shared: Shared | None) -> SongOfTheDay | None:
         """The song of everyone, with the places that the closest friend and I give it, or else a song like it."""
-        found = DaySongService().get(db, day)
-        # Once nobody ranks its album in public any more, it is no longer found on Choosy.
-        if not found or not found[1].nb_people:
+        song = FeaturedService().of_today(db, "track")
+        if not song:
             return None
-        track, album = found
-        hidden = to_reveal(viewer).where(same_music("album", album.album_id))
+        hidden = to_reveal(viewer).where(same_music("album", song.album_id))
         placed = placed_among(
-            same_music("album", album.album_id),
+            same_music("album", song.album_id),
             or_(
                 accessible_to(viewer.user_id),
                 ranked_by_friends(viewer) & Playlist.user_id.not_in(hidden.with_only_columns(InviteAnswer.user_id)),
@@ -410,7 +408,7 @@ class HomeService:
             select(AppUser, placed.c.place)
             .join(Playlist, Playlist.user_id == AppUser.user_id)
             .join(placed, placed.c.playlist_id == Playlist.playlist_id)
-            .where(placed.c.track_id == track.track_id, placed.c.matches_played >= COMPARABLE_FROM)
+            .where(placed.c.track_id == song.deezer_id, placed.c.matches_played >= COMPARABLE_FROM)
         )
         places = {person.user_id: (person, place) for person, place in rows}
         _, my_place = places.pop(viewer.user_id, (None, None))
@@ -420,11 +418,16 @@ class HomeService:
                 shared = shared or self._shared(db, viewer, among=places)
             friend, friend_place = places[min(places, key=shared.closest if shared else None)]
         elif my_place is None:
-            like = self._like(db, viewer, track)
+            like = self._like(db, viewer, song)
         return SongOfTheDay(
-            track=TrackPublic.model_validate(track),
-            album_id=album.album_id,
-            title=album.title,
+            track=DayTrack(
+                track_id=song.deezer_id,
+                title=song.title,
+                artist=song.artist,
+                cover_url=song.cover_url,
+            ),
+            album_id=song.album_id,
+            title=song.album,
             friend=UserSummary.model_validate(friend) if friend else None,
             friend_place=friend_place,
             my_place=my_place,

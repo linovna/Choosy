@@ -48,6 +48,7 @@ export const toRankQuery = queryOptions({ queryKey: ["playlists", "to-rank"], qu
 /** Another artist each day: no need to ask again before. */
 /** Under its day, that of the server: what was chosen the day before never shows first. */
 export const homeTodayQuery = (day = new Date().toISOString().slice(0, 10)) => queryOptions({ queryKey: [...HOME_TODAY, day], queryFn: () => api.homeToday() });
+export const weeksQuery = queryOptions({ queryKey: ["weeks"], queryFn: () => api.weeks(), staleTime: 60 * 60_000 });
 export const moreFromArtistQuery = queryOptions({ queryKey: ["more-from-artist"], queryFn: () => api.moreFromArtist(), staleTime: 60 * 60_000, retry: false });
 export const albumQuery = (id: number) => queryOptions({ queryKey: ["albums", id], queryFn: () => api.album(id) });
 /** Of my friends and me. My next duel changes it, and so may one of theirs at any time. */
@@ -83,6 +84,7 @@ export const adminEvolutionQuery = (figure: AdminFigureName, days: AdminDays) =>
 export const adminSystemQuery = queryOptions({ queryKey: ["admin", "system"], queryFn: () => api.adminSystem() });
 export const adminFeedbackQuery = queryOptions({ queryKey: ["admin", "feedback"], queryFn: () => api.adminFeedback() });
 export const adminReportsQuery = queryOptions({ queryKey: ["admin", "reports"], queryFn: () => api.adminReports() });
+export const adminFeaturedQuery = (kind: "album" | "track") => queryOptions({ queryKey: ["admin", "featured", kind], queryFn: () => api.adminFeatured(kind) });
 /** Any duel may change it. */
 export const friendTastesQuery = queryOptions({ queryKey: ["friend-tastes"], queryFn: () => api.friendTastes(), staleTime: 0 });
 export const inviteLinkQuery = (playlistId: number, befriends: boolean) =>

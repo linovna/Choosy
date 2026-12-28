@@ -1,4 +1,4 @@
-import type { Final, FriendActivity, Playlist } from "@choosy/shared/api";
+import type { FeaturedMusic, Final, FriendActivity, Playlist } from "@choosy/shared/api";
 import { challengersOf, describe, isWaiting } from "@choosy/shared/final";
 import { plural, tn } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
@@ -13,10 +13,12 @@ interface Mine {
   final?: Final;
   /** What friends ranked lately. */
   friends?: FriendActivity[];
+  /** The albums of the week, now and next. */
+  weeks?: FeaturedMusic[];
 }
 
 /** What my music has to say on a day to come, the most precise first. Told days later, so only what stays true if I do nothing. */
-export function newsOf({ playlists, final, friends = [] }: Mine, day: Date): News[] {
+export function newsOf({ playlists, final, friends = [], weeks }: Mine, day: Date): News[] {
   const news: News[] = [];
 
   if (final && isWaiting(final)) {
@@ -49,10 +51,10 @@ export function newsOf({ playlists, final, friends = [] }: Mine, day: Date): New
     });
   }
 
-  const album = albumOfTheWeek(day);
+  const album = albumOfTheWeek(weeks, day);
   const mine = playlists.filter((p) => p.kind === "album");
-  if (!mine.some((p) => p.deezer_id === album.id && p.nb_comparisons > 0)) {
-    const friend = friends.find((f) => f.kind === "album" && f.deezer_id === album.id);
+  if (album && !mine.some((p) => p.deezer_id === album.album_id && p.nb_comparisons > 0)) {
+    const friend = friends.find((f) => f.kind === "album" && f.deezer_id === album.album_id);
     const isKnown = mine.some((p) => p.artist === album.artist && p.nb_comparisons > 0);
     const why = friend
       ? tn(friend.nb_friends, "One of your friends ranked it.", "{n} of your friends ranked it.")
@@ -61,13 +63,13 @@ export function newsOf({ playlists, final, friends = [] }: Mine, day: Date): New
         : undefined;
     if (why) {
       news.push({
-        key: `week-${album.id}`,
+        key: `week-${album.album_id}`,
         kind: "week",
         ways: [
           { title: t("Album of the week: {title}", { title: album.title }), body: t("{why} How would you?", { why }) },
           { title: t("This week, {title}", { title: album.title }), body: t("{why} Your turn?", { why }) },
         ],
-        path: `/albums/${album.id}`,
+        path: `/albums/${album.album_id}`,
       });
     }
   }

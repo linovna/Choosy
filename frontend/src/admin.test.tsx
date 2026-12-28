@@ -226,3 +226,26 @@ test("countries and devices show without Vercel, each with its share", async () 
   const devices = screen.getByRole("region", { name: "Devices" });
   expect(devices).toHaveTextContent("iPhone80 · 80%iPhone Duo75 · 75%Model not told5 · 5%Unknown20 · 20%");
 });
+
+test("what Home shows next: an administrator replaces it, then lets Choosy choose again", async () => {
+  const music = (day: string | null, deezer_id: number, title: string) => ({ day, deezer_id, title, artist: "Someone", album_id: deezer_id, album: title, cover_url: null });
+  let next = { ...music("2027-01-04", 2, "Chosen"), is_planned: false };
+  const calls = setup({
+    "GET /admin/featured/album": () => [{ ...music("2026-12-28", 1, "Shown"), is_planned: false }, next],
+    "GET /admin/featured/track": () => [],
+    "GET /admin/featured/album/search": () => [music(null, 3, "Found")],
+    "PUT /admin/featured/album/2027-01-04": () => ((next = { ...music("2027-01-04", 3, "Found"), is_planned: true }), null),
+    "DELETE /admin/featured/album/2027-01-04": () => ((next = { ...music("2027-01-04", 2, "Chosen"), is_planned: false }), null),
+  });
+  renderApp("/admin/featured");
+  const albums = within(await screen.findByRole("region", { name: "Album of the week" }));
+  expect(albums.getAllByRole("listitem").map((row) => row.textContent)).toEqual(["This weekShownSomeoneReplace", "Jan 4ChosenSomeoneReplace"]);
+  await userEvent.click(albums.getByRole("button", { name: "Replace Chosen" }));
+  await userEvent.type(screen.getByRole("searchbox"), "fou");
+  await userEvent.click(await screen.findByRole("button", { name: /^Found/ }));
+  expect(await albums.findByText("Jan 4 · Planned")).toBeInTheDocument();
+  expect(calls).toContainEqual({ key: "PUT /admin/featured/album/2027-01-04", body: { deezer_id: 3 } });
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  await userEvent.click(albums.getByRole("button", { name: "Let Choosy choose instead of Found" }));
+  expect(await albums.findByText("Chosen")).toBeInTheDocument();
+});

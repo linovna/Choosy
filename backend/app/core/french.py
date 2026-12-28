@@ -177,6 +177,7 @@ FRENCH = {
     "Do we hear\nthe same\nthing?": "On entend\nla même\nchose ?",
     # --- how the skins are earned ---
     "You haven't earned this skin yet": "Tu n'as pas encore gagné ce skin",
+    "Not a day to plan": "Ce jour ne peut pas être planifié",
     "Not a skin of records": "Ce skin n'est pas pour les disques",
     "Connect your Deezer profile": "Connecte ton profil Deezer",
     "Design your own avatar": "Crée ton propre avatar",

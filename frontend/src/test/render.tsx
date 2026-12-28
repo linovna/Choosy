@@ -20,8 +20,9 @@ import "@/pages/how-it-works-maths";
 import "@/pages/how-it-works-tastes";
 import "@/pages/privacy";
 import { createRoutes } from "@/app-routes";
-import type { Contender, Playlist, RankingMove, Track } from "@choosy/shared/api";
+import type { Contender, FeaturedMusic, Playlist, RankingMove, Track } from "@choosy/shared/api";
 import { createQueryClient } from "@choosy/shared/queries";
+import { mondayOf } from "@choosy/shared/weekly-album";
 
 export function track(id: number, over: Partial<Track> = {}): Track {
   return {
@@ -80,8 +81,12 @@ export const playlist = (over: Partial<Playlist> = {}): Playlist => ({
 
 type Handler = (body: unknown) => unknown;
 
+/** Of this week. */
+export const weekly: FeaturedMusic = { day: mondayOf(new Date()).toLocaleDateString("sv"), deezer_id: 700, title: "Weekly", artist: "Someone known", album_id: 700, album: "Weekly", cover_url: null };
+
 /** Answers requests by "METHOD /path"; a Response sets its own status. Returns the calls received. */
-export function fakeApi(handlers: Record<string, Handler>) {
+export function fakeApi(given: Record<string, Handler>) {
+  const handlers: Record<string, Handler> = { "GET /home/weeks": () => [weekly], ...given };
   const calls: { key: string; body: unknown }[] = [];
   vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
     const key = `${init.method} ${url.replace("/api/v1", "").split("?")[0]}`;

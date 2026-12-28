@@ -108,7 +108,7 @@ export const home: French = {
   "{name} ranks it {place}": "{name} le met {place}",
   "Your number {n} on {title}": "Ton n° {n} sur {title}",
   "By the artist of {title}, your number {n}": "Par l'artiste de {title}, ton n° {n}",
-  "Everyone’s favourite on {title}": "Le préféré de tous sur {title}",
+  "From the album {title}": "Sur l’album {title}",
   "{names} played this week": ["{names} a joué cette semaine", "{names} ont joué cette semaine"],
   "Keep ranking {title}": "Continuer à classer {title}",
   "You might like": "Ça pourrait te plaire",

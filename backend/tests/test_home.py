@@ -12,10 +12,9 @@ from test_queries import assert_no_table_is_read_whole
 from test_social import my_id
 from test_together import LINK, TRACKS, rank
 
-from app.models import Album, Comparison, DaySong, Track
-from app.services import home_service
-from app.services.common_ranking import CommonTrack
-from app.services.day_song_service import DaySongService, candidate_of
+from app.models import Album, Comparison, Featured, Track
+from app.services import featured_service, home_service
+from app.services.activity_service import today
 from app.services.division_service import division_of_the_day, divisions
 from app.services.group_service import telling_moves
 from app.services.rating_service import TrackRating
@@ -59,14 +58,20 @@ def test_the_duel_still_teaches_something():
 def test_another_duel_each_day():
     mine = ranked(*range(1, 9), doubt=600)
     found = divisions(7, mine, {1: ranked(*range(1, 9)), 2: ranked(*range(8, 0, -1))})
-    today = division_of_the_day(found, DAY)
-    assert today == division_of_the_day(found[::-1], DAY)
-    assert today.pair != division_of_the_day(found, DAY + timedelta(1), last=today.pair).pair
-    assert division_of_the_day([today], DAY, last=today.pair) == today  # alone, it comes back
+    first = division_of_the_day(found, DAY)
+    assert first == division_of_the_day(found[::-1], DAY)
+    assert first.pair != division_of_the_day(found, DAY + timedelta(1), last=first.pair).pair
+    assert division_of_the_day([first], DAY, last=first.pair) == first  # alone, it comes back
     assert division_of_the_day([], DAY) is None
 
 
 # --- the route ---
+
+
+@pytest.fixture(autouse=True)
+def nothing_chosen(monkeypatch):
+    """No song of the day unless a test sets it."""
+    monkeypatch.setattr(featured_service, "candidates_for", lambda _kind: ())
 
 
 def home(client, auth) -> dict:
@@ -144,9 +149,9 @@ def test_the_answer_is_an_ordinary_duel_and_the_part_stays(client, auth, split):
 
 
 def test_the_day_does_not_change_when_friends_play(client, auth, friends, split, session_factory, monkeypatch):
-    today = home(client, auth)
+    seen = home(client, auth)
     rate(session_factory, split, {101: 5000, 102: 0}, doubt=10)  # settled by now
-    assert home(client, auth)["duel"]["track_a"]["track"] == today["duel"]["track_a"]["track"]
+    assert home(client, auth)["duel"]["track_a"]["track"] == seen["duel"]["track_a"]["track"]
     monkeypatch.setattr(home_service, "today", lambda: DAY + timedelta(400))
     assert home(client, auth)["duel"] is None
 
@@ -271,37 +276,17 @@ def test_the_closest_friends_first_then_another_each_day(client, auth, friends, 
 # --- the song of the day ---
 
 
-def test_the_first_song_of_an_album_then_the_next_ones():
-    common = {t: CommonTrack(TrackRating(1000 - 200 * t, 50), 1 - t / 10) for t in (1, 2, 3, 4)}
-
-    def found(shown, playable=(1, 2, 3, 4), nb_tracks=4):
-        return candidate_of(common, nb_tracks=nb_tracks, playable=playable, shown=shown)
-
-    assert (found({}).track_id, found({}).was_shown, found({}).is_clear) == (1, False, True)
-    assert not found({}, nb_tracks=5).is_clear, "the missing one may be a favourite"
-    assert found({1: DAY}).track_id == found({}, playable=(2, 3)).track_id == 2
-    again = found({1: DAY, 2: DAY - timedelta(1), 3: DAY})
-    assert (again.track_id, again.was_shown) == (2, True), "never the fourth"
-    assert found({}, playable=(4,)) is None
-    common[2] = CommonTrack(TrackRating(799, 50), 0.8)
-    assert not found({}).is_clear
-
-
 @pytest.fixture
-def ranked_by_all(client, album):
-    """An album that five strangers rank, best first."""
-    number = count()
+def song_of_the_day(session_factory):
+    """Which it is today, by its id: the first digits are those of its album."""
 
-    def add(album_id: int, *first: int, people: int = 5) -> None:
-        for _ in range(people):
-            album(sign_up(client, f"q{next(number)}"), album_id, *first)
+    def set_to(track_id: int, artist: str = "Someone") -> None:
+        music = {"title": f"Track {track_id}", "artist": artist, "album": "An album", "album_id": track_id // 100}
+        with session_factory() as db:
+            db.merge(Featured(kind="track", day=today(), deezer_id=track_id, **music))
+            db.commit()
 
-    return add
-
-
-@pytest.fixture
-def on_day(monkeypatch):
-    return lambda n: monkeypatch.setattr(home_service, "today", lambda: DAY + timedelta(n))
+    return set_to
 
 
 def by(session_factory, artist: str, album_id: int, *songs: int) -> None:
@@ -313,55 +298,17 @@ def by(session_factory, artist: str, album_id: int, *songs: int) -> None:
         db.commit()
 
 
-def test_the_same_song_for_everyone(client, auth, album, ranked_by_all):
-    ranked_by_all(1, 3, people=4)
-    assert home(client, auth)["day_song"] is None, "the taste of a few"
-    ranked_by_all(1, 3, people=1)
+def test_a_song_that_nobody_here_ranks(client, auth, song_of_the_day):
+    song_of_the_day(103)
     song = home(client, auth)["day_song"]
-    assert (song["track"]["track_id"], song["album_id"], song["title"]) == (103, 1, "Album 1")
+    assert song["track"]["track_id"] == 103
+    assert (song["album_id"], song["title"]) == (1, "An album")
     assert {song[k] for k in ("friend", "friend_place", "my_place", "like_title", "like_place")} == {None}
-    # Another album that more people rank changes nothing until tomorrow.
-    ranked_by_all(2, 4, people=6)
-    assert home(client, auth)["day_song"] == home(client, guest(client))["day_song"] == song
+    assert home(client, guest(client))["day_song"] == song
 
 
-def test_two_first_visits_at_once_agree(client, auth, ranked_by_all, session_factory, monkeypatch):
-    ranked_by_all(1, 3)
-    choose = DaySongService._choose
-
-    def slowly(db, day):
-        with session_factory() as other:
-            other.add(DaySong(day=day, track_id=105, album_id=1))
-            other.commit()
-        return choose(db, day)
-
-    monkeypatch.setattr(DaySongService, "_choose", staticmethod(slowly))
-    assert home(client, auth)["day_song"]["track"]["track_id"] == 105
-
-
-def test_a_song_does_not_come_back_while_there_are_others(client, auth, ranked_by_all, on_day):
-    ranked_by_all(1, 1, 2, 3, people=6)
-    ranked_by_all(2, 1, 2, 3)
-    shown = []
-    for n in range(7):
-        on_day(n)
-        shown.append(home(client, auth)["day_song"]["track"]["track_id"])
-    assert shown == [101, 201, 102, 202, 103, 203, 101]
-
-
-def test_an_artist_rests(client, auth, ranked_by_all, session_factory, on_day):
-    for album_id, people, artist in ((1, 7, "Air"), (2, 6, "Air"), (3, 5, "Moby")):
-        ranked_by_all(album_id, 1, people=people)
-        by(session_factory, artist, album_id)
-    shown = []
-    for n in (0, 1, 2, 20):
-        on_day(n)
-        shown.append(home(client, auth)["day_song"]["album_id"])
-    assert shown == [1, 3, 2, 1], "on the third day, nobody else is left"
-
-
-def test_what_a_friend_and_i_think_of_it(client, auth, friends, album, ranked_by_all, session_factory):
-    ranked_by_all(1, 1)
+def test_what_a_friend_and_i_think_of_it(client, auth, friends, album, song_of_the_day, session_factory):
+    song_of_the_day(101)
     album(auth, 2, 1, 2, 3)
     album(friends["max"], 2, 6, 5, 4)
     album(friends["zoe"], 2, 1, 2, 3)
@@ -380,8 +327,8 @@ def test_what_a_friend_and_i_think_of_it(client, auth, friends, album, ranked_by
     assert home(client, auth)["day_song"]["my_place"] is None
 
 
-def test_an_answer_to_reveal_is_not_told_with_the_song(client, auth, friends, album, ranked_by_all):
-    ranked_by_all(1, 1)
+def test_an_answer_to_reveal_is_not_told_with_the_song(client, auth, friends, album, song_of_the_day):
+    song_of_the_day(101)
     mine, zoe = album(auth, 1, 2, 1), friends["zoe"]
     album(zoe, 1, 1)
     assert home(client, auth)["day_song"]["friend"]
@@ -395,9 +342,8 @@ def test_an_answer_to_reveal_is_not_told_with_the_song(client, auth, friends, al
     assert home(client, auth)["day_song"]["friend"]["username"] == "zoe"
 
 
-def test_without_any_place_a_song_of_mine_by_its_artist(client, auth, friends, album, ranked_by_all, session_factory):
-    ranked_by_all(1, 1)
-    by(session_factory, "Air", 1)
+def test_without_any_place_a_song_of_mine_by_its_artist(client, auth, friends, album, song_of_the_day, session_factory):
+    song_of_the_day(101, artist="Air")
 
     def like() -> tuple:
         song = home(client, auth)["day_song"]
@@ -568,9 +514,9 @@ def test_what_is_hidden_or_blocked_does_not_play(client, flat, before):
     assert home(client, zoe)["group"] is None
 
 
-def test_a_guest_has_both(client, flat, before, album, ranked_by_all, deezer):
+def test_a_guest_has_both(client, flat, before, album, song_of_the_day, deezer):
     lea, _, _, code = flat
-    ranked_by_all(1, 1)
+    song_of_the_day(101)
     someone = guest(client)
     join(client, someone, code)
     album(someone, 1, 2, 1)
@@ -584,11 +530,11 @@ def test_a_guest_has_both(client, flat, before, album, ranked_by_all, deezer):
     assert names(home(client, lea)["group"]["players"]) == ["Guest"]
 
 
-def test_a_full_page_takes_few_statements(client, flat, before, album, ranked_by_all, deezer, session_factory):
+def test_a_full_page_takes_few_statements(client, flat, before, album, song_of_the_day, deezer, session_factory):
     lea, max_, zoe, _ = flat
     for friend in (max_, zoe):
         befriend(client, lea, friend)
-    ranked_by_all(1, 1)
+    song_of_the_day(101)
     for who in (max_, zoe):
         album(who, 1, 1)
     deezer.tracks = [deezer_track(i) for i in TRACKS]

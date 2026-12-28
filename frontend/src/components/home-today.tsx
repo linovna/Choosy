@@ -195,7 +195,7 @@ export function DaySong({ song }: { song: SongOfTheDay }) {
               {daySongLine(song)}
             </p>
           </div>
-          <PreviewButton trackId={track.track_id} title={track.title} url={track.preview_url} size="lg" />
+          <PreviewButton trackId={track.track_id} title={track.title} size="lg" />
         </div>
       </div>
     </Part>

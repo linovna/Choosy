@@ -4,18 +4,18 @@ import { Link } from "react-router";
 import { DuelIcon } from "@/components/brand";
 import { Cover } from "@/components/cover";
 import { Faces } from "@/components/faces";
+import { Skeleton } from "@/components/feedback";
 import { Halo } from "@/components/halo";
 import { Button, buttonVariants } from "@/components/ui/button";
-import type { Final, FriendActivity } from "@choosy/shared/api";
+import type { FeaturedMusic, Final, FriendActivity } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { thumbnail } from "@choosy/shared/cover-size";
 import { challengersOf, describe, invitationTo } from "@choosy/shared/final";
-import { coverUrl } from "@choosy/shared/cover-size";
+import { thumbnail } from "@choosy/shared/cover-size";
 import { tn } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { useMyAlbum } from "@/lib/use-my-album";
 import { albumQuery, tracksQuery } from "@choosy/shared/queries";
-import { albumOfTheWeek } from "@choosy/shared/weekly-album";
+import { useWeeklyAlbum } from "@choosy/shared/weekly-album";
 
 interface HighlightsProps {
   /** A final already played, that new songs want to enter. */
@@ -28,11 +28,12 @@ interface HighlightsProps {
 /** What happens now, next to the first thing to do: two at most, and always the album of the week. */
 export function Highlights({ challenged, mix, friends }: HighlightsProps) {
   const isAlone = !challenged && !mix;
+  const { album, isPending } = useWeeklyAlbum();
   return (
     <div className={cn("grid gap-4", !isAlone && "sm:max-xl:grid-cols-2")}>
       {challenged && <Challengers final={challenged} />}
       {mix && <SmallMix covers={mix} />}
-      <WeeklyAlbum friends={friends} isAlone={isAlone} />
+      {album ? <WeeklyAlbum album={album} friends={friends} isAlone={isAlone} /> : isPending && <Skeleton className={cn("h-36 rounded-3xl sm:h-38", isAlone && "xl:h-54")} />}
     </div>
   );
 }
@@ -114,21 +115,20 @@ function SmallMix({ covers }: { covers: string[] }) {
 const strong = (title: ReactNode) => <span className="font-semibold text-foreground">{title}</span>;
 
 /** A rendezvous: everyone ranks the same album, then looks at what the others think. */
-function WeeklyAlbum({ friends, isAlone }: { friends: FriendActivity[] | undefined; isAlone: boolean }) {
-  const album = albumOfTheWeek();
-  const { mine, start, isStarting } = useMyAlbum(album.id);
+function WeeklyAlbum({ album, friends, isAlone }: { album: FeaturedMusic; friends: FriendActivity[] | undefined; isAlone: boolean }) {
+  const { mine, start, isStarting } = useMyAlbum(album.album_id);
   const isRanked = mine !== undefined && mine.placement_progress >= 0.5;
-  const { data: ofAll } = useQuery({ ...albumQuery(album.id), enabled: isRanked, retry: false });
+  const { data: ofAll } = useQuery({ ...albumQuery(album.album_id), enabled: isRanked, retry: false });
   const { data: rows } = useQuery({ ...tracksQuery(mine?.playlist_id ?? 0), enabled: isRanked });
   const favourite = rows?.[0]?.track.title;
   const theirs = ofAll?.tracks[0]?.score != null ? ofAll.tracks[0].track.title : undefined;
-  const ranked = friends?.find((f) => f.kind === "album" && f.deezer_id === album.id);
+  const ranked = friends?.find((f) => f.kind === "album" && f.deezer_id === album.album_id);
   return (
     <Highlight
       label={t("Album of the week")}
       title={album.title}
-      picture={coverUrl(album, 250)}
-      art={<Cover src={coverUrl(album, 500)} className={cn("size-24 shadow-2xl sm:size-28", isAlone && "xl:size-44")} />}
+      picture={thumbnail(album.cover_url)}
+      art={<Cover src={album.cover_url} className={cn("size-24 shadow-2xl sm:size-28", isAlone && "xl:size-44")} />}
       detail={
         isRanked && favourite && theirs ? (
           <>
@@ -145,7 +145,7 @@ function WeeklyAlbum({ friends, isAlone }: { friends: FriendActivity[] | undefin
       }
       action={
         isRanked ? (
-          <Link to={`/albums/${album.id}`} className={buttonVariants({ variant: "secondary" })}>
+          <Link to={`/albums/${album.album_id}`} className={buttonVariants({ variant: "secondary" })}>
             {t("What everyone thinks")}
           </Link>
         ) : (

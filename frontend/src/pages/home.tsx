@@ -21,7 +21,7 @@ import { songToShow } from "@choosy/shared/home-today";
 import { t } from "@choosy/shared/i18n";
 import { nextUp } from "@choosy/shared/next-up";
 import { recordOf } from "@choosy/shared/ranking";
-import { albumOfTheWeek } from "@choosy/shared/weekly-album";
+import { useWeeklyAlbum } from "@choosy/shared/weekly-album";
 import { homeTodayQuery, playlistsQuery, toRankQuery, useFriendActivity, useMe } from "@choosy/shared/queries";
 
 // With its long list of albums, only for those who have none. Imported from here, it shares the code already loaded.
@@ -82,6 +82,7 @@ function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Sugge
   const memory = useHomeMemory(me?.user_id ?? 0);
   const activity = useFriendActivity();
   const { data: today, isPending: isChoosing } = useQuery(homeTodayQuery());
+  const weekly = useWeeklyAlbum();
   const { isAway, isKnown, dismiss } = useDismiss();
   const split = today?.duel;
   const splitOn = split && playlists.find((p) => p.playlist_id === split.playlist_id);
@@ -108,12 +109,12 @@ function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Sugge
     // The mix is at the top of the page.
     mixes: () => null,
   };
-  const ofTheWeek = playlists.find((p) => p.kind === "album" && p.deezer_id === albumOfTheWeek().id && p.role !== "viewer");
+  const ofTheWeek = playlists.find((p) => p.kind === "album" && p.deezer_id === weekly.album?.deezer_id && p.role !== "viewer");
   // Once it is read, nothing moves, even to come back to it with Back. Another visit has its own.
   const { key: visit } = useLocation();
   const kept = useQueryClient();
   const [order, setOrder] = useState(() => kept.getQueryData<HomePart[]>(["home-order", visit]));
-  if (!order && friends) {
+  if (!order && friends && !weekly.isPending) {
     setOrder(
       homeOrder({
         split: split && splitOn ? { isVoted: split.chosen !== null } : undefined,

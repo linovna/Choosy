@@ -34,10 +34,19 @@ class LovedSong(BaseModel):
     title: str = Field(description="Of the album or the playlist")
 
 
+class DayTrack(BaseModel):
+    """Without its preview: nobody may rank it here, and Deezer renews the link every quarter of an hour."""
+
+    track_id: int
+    title: str
+    artist: str
+    cover_url: str | None
+
+
 class SongOfTheDay(BaseModel):
     """The same for everyone on a given day, with what makes one line about it for the current user."""
 
-    track: TrackPublic
+    track: DayTrack
     album_id: int = Field(description="Its album on Deezer")
     title: str = Field(description="Of the album")
     friend: UserSummary | None = Field(description="Of the friends who rank this album, the one whose taste is closest")

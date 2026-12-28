@@ -11,7 +11,7 @@ import { useMixes } from "@choosy/shared/mix";
 import { begunOf, nextUp } from "@choosy/shared/next-up";
 import { clearestQuery, finalQuery, friendActivityQuery, homeTodayQuery, moreFromArtistQuery, playlistsQuery, toRankQuery, useMe } from "@choosy/shared/queries";
 import { recordOf } from "@choosy/shared/ranking";
-import { albumOfTheWeek } from "@choosy/shared/weekly-album";
+import { useWeeklyAlbum } from "@choosy/shared/weekly-album";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { Fragment, useMemo, useState, type ReactNode } from "react";
@@ -34,7 +34,7 @@ import { NextDuel } from "@/home/next-duel";
 import { Rings } from "@/home/rings";
 import { Split } from "@/home/split";
 import { TheEnd } from "@/home/the-end";
-import { Weekly } from "@/home/weekly";
+import { Weekly, WeeklyToCome } from "@/home/weekly";
 import { useComing } from "@/music/coming";
 import { Page } from "@/pages/page";
 import { useIsShown } from "@/pages/pager";
@@ -62,8 +62,8 @@ export function Home() {
   const { news, opened } = useHomeNews(isShown);
   const memory = useHomeMemory(me?.user_id ?? 0);
 
-  const album = albumOfTheWeek();
-  const ofTheWeek = playlists?.find((p) => p.kind === "album" && p.deezer_id === album.id && p.role === "owner");
+  const { album, isPending: isWeekUnknown } = useWeeklyAlbum();
+  const ofTheWeek = playlists?.find((p) => p.kind === "album" && p.deezer_id === album?.deezer_id && p.role === "owner");
   // Read again each time one comes back: a ranking may have had its dose meanwhile.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const begun = useMemo(() => begunOf(playlists ?? [], doses.isResting), [playlists, isShown]);
@@ -81,14 +81,14 @@ export function Home() {
   const splitOn = split && playlists?.find((p) => p.playlist_id === split.playlist_id);
   const song = songToShow(today, playlists ?? [], isAway);
   const isSong = ({ kind, deezer_id }: FriendActivity) => kind === song?.kind && deezer_id === song.deezer_id;
-  const fromFriends = newsAmong(lately.filter((news) => (news.kind !== "album" || news.deezer_id !== album.id) && !isSong(news)), playlists ?? [], isAway);
+  const fromFriends = newsAmong(lately.filter((news) => (news.kind !== "album" || news.deezer_id !== album?.deezer_id) && !isSong(news)), playlists ?? [], isAway);
   // What is put away leaves its place to another.
   const picks = useMemo(
     () => forYou(playlists ?? [], found?.albums.filter((a) => !isAway("album", a.album_id)) ?? [], FIRST_ALBUMS.filter((a) => !isAway("album", a.id))),
     [playlists, found, isAway],
   );
   // Not twice on the page.
-  const isShownAbove = (id: number) => [album.id, song?.kind === "album" && song.deezer_id].includes(id) || fromFriends.some(({ news }) => news.kind === "album" && news.deezer_id === id);
+  const isShownAbove = (id: number) => [album?.deezer_id, song?.kind === "album" && song.deezer_id].includes(id) || fromFriends.some(({ news }) => news.kind === "album" && news.deezer_id === id);
   const liked = picks.filter(({ album_id }) => !isShownAbove(album_id));
   const ofArtist = albumsToShow(more, playlists ?? [], (kind, id) => isAway(kind, id) || isShownAbove(id) || liked.some((a) => a.album_id === id), ENOUGH_ALBUMS);
   const mixes = useMixes();
@@ -139,7 +139,7 @@ export function Home() {
         {news && <News news={news} onOpen={opened} />}
         {isNew && duel}
         {final && <FinalDoor final={final} />}
-        <Weekly album={album} mine={ofTheWeek} />
+        {album ? <Weekly album={album} mine={ofTheWeek} /> : isWeekUnknown && <WeeklyToCome />}
       </View>
       {playlists?.length === 0 && (
         <Part title={t("Albums you know by heart")}>

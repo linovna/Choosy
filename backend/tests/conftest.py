@@ -54,7 +54,7 @@ def deezer_track(track_id: int, **overrides) -> dict:
         "id": track_id,
         "title": f"Track {track_id}",
         "artist": {"name": f"Artist {track_id}"},
-        "album": {"title": "Album", "cover_big": f"https://covers.test/{track_id}.jpg"},
+        "album": {"id": track_id // 100, "title": "Album", "cover_big": f"https://covers.test/{track_id}.jpg"},
         "duration": 200,
         "preview": preview_url(track_id),
         "readable": True,
@@ -104,6 +104,10 @@ class FakeDeezer:
         self._count(f"search {text}")
         return self.found[:limit]
 
+    def search_tracks(self, text: str, *, limit: int) -> list[dict]:
+        self._count(f"search {text}")
+        return self.tracks[:limit]
+
     def get_user(self, user_id: int) -> dict:
         self._count("user")
         return {"id": user_id, "name": "dadbond"}
@@ -136,6 +140,9 @@ def deezer(monkeypatch) -> FakeDeezer:
     monkeypatch.setattr(DeezerService, "get_album", lambda _self, i: fake.get_album(i))
     monkeypatch.setattr(
         DeezerService, "search_albums", lambda _self, text, limit: fake.search_albums(text, limit=limit)
+    )
+    monkeypatch.setattr(
+        DeezerService, "search_tracks", lambda _self, text, limit: fake.search_tracks(text, limit=limit)
     )
     monkeypatch.setattr(DeezerService, "get_user", lambda _self, i: fake.get_user(i))
     monkeypatch.setattr(DeezerService, "get_user_albums", lambda _self, _i: fake.get_library("albums"))

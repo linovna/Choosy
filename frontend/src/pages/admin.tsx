@@ -5,6 +5,7 @@ import { Link, Navigate, Outlet, useLocation } from "react-router";
 import { Answer } from "@/components/admin-answer";
 import { Bars, DayColumns, DeezerColumns, Panel, Tile, tileOf, Tiles } from "@/components/admin-charts";
 import { Evolution, Figures, FigureTile, OneFigure, useFigure } from "@/components/admin-evolution";
+import { AdminFeatured } from "@/components/admin-featured";
 import { AdminFeedback } from "@/components/admin-feedback";
 import { AdminReports } from "@/components/admin-reports";
 import { Cover } from "@/components/cover";
@@ -19,9 +20,9 @@ import { cn } from "@/lib/cn";
 import { compact, exact, formatDaysAgo, formatShortDay, percent, plural } from "@choosy/shared/format";
 import { adminDeezerQuery, adminFeedbackQuery, adminGrowthQuery, adminMusicQuery, adminOriginsQuery, adminOverviewQuery, adminReportsQuery, adminSystemQuery, adminVisitsQuery, useMe } from "@choosy/shared/queries";
 
-const TABS = { "": "Overview", growth: "Growth", music: "Music", visits: "Visits", reports: "Reports", feedback: "Feedback", system: "System" };
+const TABS = { "": "Overview", growth: "Growth", music: "Music", featured: "Featured", visits: "Visits", reports: "Reports", feedback: "Feedback", system: "System" };
 /** These say how things are now. */
-const WITHOUT_PERIOD = ["reports", "feedback", "system"];
+const WITHOUT_PERIOD = ["featured", "reports", "feedback", "system"];
 
 /** For the people who run Choosy: the API answers nobody else. */
 export function AdminPage() {
@@ -402,4 +403,4 @@ export function AdminSystem() {
   );
 }
 
-export { AdminFeedback, AdminReports };
+export { AdminFeatured, AdminFeedback, AdminReports };

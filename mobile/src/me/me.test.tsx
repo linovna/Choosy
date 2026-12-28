@@ -3,6 +3,7 @@ import { api, session, type Final as FinalOf, type Playlist, type Profile } from
 import { FRENCH } from "@choosy/shared/fr/french";
 import { speak } from "@choosy/shared/i18n";
 import type { Story } from "@choosy/shared/story";
+import { mondayOf } from "@choosy/shared/weekly-album";
 import { screen, userEvent, waitFor } from "@testing-library/react-native";
 import { Share } from "react-native";
 import Final from "@/app/final";
@@ -59,12 +60,13 @@ test("my page has my favourites, my records and the way to share both", async ()
 });
 
 test("a guest has something to keep only after a duel, and no page to share", async () => {
+  jest.spyOn(api, "weeks").mockResolvedValue([{ day: mondayOf(new Date()).toLocaleDateString("sv"), deezer_id: 700, title: "Weekly", artist: "Someone known", album_id: 700, album: "Weekly", cover_url: null }]);
   jest.spyOn(api, "me").mockResolvedValue({ ...ALICE, is_guest: true } as never);
   jest.spyOn(api, "profile").mockRejectedValue(new Error("Not found"));
   jest.spyOn(api, "playlists").mockResolvedValue([]);
   const { unmount } = await inApp(<Me />);
   await waitFor(() => expect(screen.getByText("No duel yet")).toBeOnTheScreen());
-  expect(screen.getByText("Your first record")).toBeOnTheScreen();
+  await waitFor(() => expect(screen.getByText("Your first record")).toBeOnTheScreen());
   expect(screen.queryByRole("button", { name: "Create an account to keep it all" })).toBeNull();
   expect(screen.queryByLabelText("Share my page")).toBeNull();
   await unmount();

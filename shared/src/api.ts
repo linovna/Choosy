@@ -763,9 +763,23 @@ export interface LovedSong {
   title: string;
 }
 
+/** An album of the week or a song of the day, the same for everyone. `day`: of an album, its Monday; null in a search. `album`: of a song, the one it leads to. */
+export interface FeaturedMusic {
+  day: string | null;
+  deezer_id: number;
+  title: string;
+  artist: string;
+  album_id: number;
+  album: string;
+  cover_url: string | null;
+}
+
+/** For the administrators. `is_planned`: by one of them, and not shown yet. */
+export type ComingFeatured = FeaturedMusic & { day: string; is_planned: boolean };
+
 /** The same for everyone on a given day, with what makes one line about it for me. */
 export interface SongOfTheDay {
-  track: Track;
+  track: Pick<Track, "track_id" | "title" | "artist" | "cover_url">;
   album_id: number;
   /** Of the album. */
   title: string;
@@ -1120,6 +1134,8 @@ export const api = {
 
   toRank: () => request<Suggestions>("GET", "/suggestions"),
   homeToday: () => request<HomeToday>("GET", "/home/today"),
+  /** The album of the week, and those of the weeks around it. */
+  weeks: () => request<FeaturedMusic[]>("GET", "/home/weeks"),
   /** May ask Deezer. Null when there is nothing to show. */
   moreFromArtist: () => request<ArtistSuggestion | null>("GET", "/suggestions/artist"),
 
@@ -1242,6 +1258,13 @@ export const api = {
   adminFeedback: () => request<Feedback[]>("GET", "/admin/feedback"),
   /** Handled: erases it. */
   closeFeedback: (id: number) => request<null>("DELETE", `/admin/feedback/${id}`),
+  /** What Home shows to everyone: now, then next. */
+  adminFeatured: (kind: "album" | "track") => request<ComingFeatured[]>("GET", `/admin/featured/${kind}`),
+  /** May ask Deezer. */
+  searchFeatured: (kind: "album" | "track", text: string) => request<FeaturedMusic[]>("GET", `/admin/featured/${kind}/search?q=${encodeURIComponent(text)}`),
+  planFeatured: (kind: "album" | "track", day: string, deezer_id: number) => request<null>("PUT", `/admin/featured/${kind}/${day}`, { deezer_id }),
+  /** No longer planned. */
+  leaveFeatured: (kind: "album" | "track", day: string) => request<null>("DELETE", `/admin/featured/${kind}/${day}`),
   suspend: (code: string) => request<null>("PUT", `/admin/suspended/${encodeURIComponent(code)}`),
   restore: (code: string) => request<null>("DELETE", `/admin/suspended/${encodeURIComponent(code)}`),
 

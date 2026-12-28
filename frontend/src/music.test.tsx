@@ -77,6 +77,7 @@ test("a final to play takes the first place, and the mix goes next to it", async
 test("the challengers of a final already played stay next to the mix", async () => {
   open("/", { "GET /final": () => ({ ...final, is_decided: true }) });
   expect((await region("The final")).getByRole("heading", { name: "A new challenger" })).toBeInTheDocument();
+  await region("Album of the week");
   expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label")).slice(0, 3)).toEqual(["Your mix", "The final", "Album of the week"]);
 });
 

@@ -222,6 +222,14 @@ class DeezerService:
         found = self._get_json(f"{DEEZER_API_BASE}/search/album?{urlencode({'q': text, 'limit': limit})}").get("data")
         return [a for a in found if isinstance(a, dict)] if isinstance(found, list) else []
 
+    def search_tracks(self, text: str, *, limit: int) -> list[dict[str, Any]]:
+        """Best matches first, each with its album."""
+        found = self._get_json(f"{DEEZER_API_BASE}/search/track?{urlencode({'q': text, 'limit': limit})}").get("data")
+        return [t for t in found if isinstance(t, dict)] if isinstance(found, list) else []
+
+    def get_artist(self, artist_id: int) -> dict[str, Any]:
+        return self._get_json(f"{DEEZER_API_BASE}/artist/{artist_id}")
+
     def get_album_with_tracks(self, album_id: int) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         """The album, and every track with its album, like those of a playlist."""
         album = self.get_album(album_id)
