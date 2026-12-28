@@ -30,7 +30,7 @@ import { api, type HiddenProfile, type Person, type Profile, type ProfilePlaylis
 import { cn } from "@/lib/cn";
 import { hasShareMenu } from "@/lib/invites";
 import { thumbnail } from "@choosy/shared/cover-size";
-import { compact, exact, formatMonth, percent } from "@choosy/shared/format";
+import { compact, exact, percent } from "@choosy/shared/format";
 import { phrase, t } from "@choosy/shared/i18n";
 import { authorOf } from "@choosy/shared/kinds";
 import { profilePath } from "@choosy/shared/profile-path";
@@ -109,7 +109,6 @@ export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile })
                 </span>
               )}
             </div>
-            {!profile.hidden && <p className="mt-1 text-muted-foreground max-sm:text-sm">{t("On Choosy since {month}", { month: formatMonth(profile.member_since) })}</p>}
             {!profile.hidden && <RecordShelf records={profile.records} found={profile.skins} toCollection={relation === "self"} className="mt-2 sm:mt-3" />}
           </div>
           {!profile.hidden && (

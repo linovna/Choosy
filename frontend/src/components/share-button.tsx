@@ -246,7 +246,7 @@ function SendLink({ playlist }: { playlist: Playlist }) {
           <p className="text-sm text-muted-foreground">{error ? `${error.message}.` : t("No account needed to answer")}</p>
         </div>
       </div>
-      <SwitchField label={t("Become friends too")} checked={befriends} onCheckedChange={setBefriends} />
+      <SwitchField label={t("Offer to be friends")} description={t("Whoever opens the link can add you as a friend.")} checked={befriends} onCheckedChange={setBefriends} />
       {/* Another link for another choice: the one copied before is no longer the right one. */}
       <SendButton
         key={String(befriends)}

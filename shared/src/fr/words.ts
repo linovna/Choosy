@@ -84,6 +84,7 @@ export const words: French = {
   "New group": "Nouveau groupe",
   "People": "Personnes",
   "Everyone": "Tout le monde",
+  "Everyone // who sees my page": "Tous",
   "Nobody": "Personne",
   "You": "Moi",
   "Me": "Moi",

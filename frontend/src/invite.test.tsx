@@ -278,7 +278,7 @@ describe("sharing", () => {
     await user.click(dialog.getByRole("button", { name: "Copy the link" }));
     expect(await navigator.clipboard.readText()).toBe(`I ranked Discovery by Daft Punk. Would you agree? ${location.origin}/i/friend`);
     expect(dialog.getByRole("status")).toHaveTextContent("Link copied");
-    await user.click(dialog.getByRole("switch", { name: "Become friends too" }));
+    await user.click(dialog.getByRole("switch", { name: "Offer to be friends" }));
     await waitFor(() => expect(dialog.getByRole("button", { name: "Copy the link" })).toBeEnabled());
     await user.click(dialog.getByRole("button", { name: "Copy the link" }));
     expect(await navigator.clipboard.readText()).toContain("/i/plain");

@@ -104,7 +104,6 @@ export const people: French = {
   // Someone's page.
   Profile: "Profil",
   Overview: "Aperçu",
-  "On Choosy since {month}": "Sur Choosy depuis {month}",
   "My music on Choosy:": "Voilà ma musique sur Choosy :",
   "{name} chooses who sees their rankings.": "{name} choisit qui voit ses classements.",
   "{n} in common": "{n} en commun",

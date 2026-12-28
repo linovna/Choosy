@@ -155,7 +155,7 @@ function Alone({ isGuest = false }: { isGuest?: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  plus: { width: 54, height: 54, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: colors.raised },
+  plus: { width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center", backgroundColor: colors.raised },
   alone: { alignItems: "center", gap: 26, paddingTop: 64, paddingHorizontal: SIDE },
   words: { gap: 12 },
   question: { fontSize: 34, lineHeight: 37, textAlign: "center" },

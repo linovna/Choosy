@@ -25,7 +25,7 @@ export function SendLink({ playlist, onBack }: { playlist: Playlist; onBack: () 
     <View style={styles.sheet}>
       <StepHead title={t("Send a link")} onBack={onBack} />
       <Row before={<Cover url={playlist.picture_med} size={54} corner={6} />} title={playlist.title} detail={t("No account needed to answer")} />
-      <OnOff title={t("Become friends too")} value={befriends} onChange={setBefriends} />
+      <OnOff title={t("Offer to be friends")} detail={t("Whoever opens the link can add you as a friend.")} value={befriends} onChange={setBefriends} />
       <View style={styles.side}>
         <Button title={t("Send")} isBusy={!link} onPress={() => link && void sendInvite(link.token, playlist).then(setSent)} />
       </View>
