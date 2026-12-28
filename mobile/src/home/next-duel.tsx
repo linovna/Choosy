@@ -7,6 +7,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Cover } from "@/design/cover";
+import { Fade } from "@/design/fade";
 import { Icon } from "@/design/icon";
 import { Part } from "@/design/part";
 import { Ring } from "@/design/progress";
@@ -16,14 +17,15 @@ import { useSound } from "@/device/player";
 import { useAnswers } from "@/duel/answers";
 import { Deck } from "@/duel/deck";
 import { lineOf } from "@/duel/lines";
-import { cornerOf } from "@/duel/picture";
 import { useIsShown } from "@/pages/pager";
 
-const AROUND = 16;
 /** Wider than it is high: the page goes on under it. */
-const SHAPE = 0.66;
+const SHAPE = 0.82;
+/** What melts into the page, and how far the line under it goes up over that, in points. */
+const FOOT = 86;
+const OVER = 62;
 
-/** The same card, lower, and nothing around it. The first answer counts, and the rest goes on over the whole screen, with the duels that are ready here. */
+/** The same card from one edge of the screen to the other, melting into the page. The first answer counts, and the rest goes on over the whole screen, with the duels that are ready here. */
 export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /** Nothing is begun yet. */ isFirst?: boolean }) {
   const router = useRouter();
   const id = playlist.playlist_id;
@@ -31,7 +33,7 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
   const { duel, outcome, answers, error, isPaused } = useLine(line);
   const { knows, choose } = useAnswers(line);
   const isShown = useIsShown();
-  const width = Math.min(useWindowDimensions().width, 480) - 2 * AROUND;
+  const width = Math.min(useWindowDimensions().width, 480);
   const height = Math.round(width * SHAPE);
   useSound(isShown);
   useEffect(() => (isShown ? line.open() : undefined), [isShown, line]);
@@ -50,12 +52,13 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
     <Part title={playlist.nb_comparisons === 0 && isFirst ? t("Your first duel") : t("Your next duel")}>
       <View style={[styles.deck, { width, height }]}>
         {duel && !isPaused ? (
-          <Deck isAlone size={width} height={height} line={line} hasArtists={playlist.kind !== "album"} isHint={!knows} onChoose={choose} />
+          <Deck isAlone size={width} height={height} foot={FOOT} line={line} hasArtists={playlist.kind !== "album"} isHint={!knows} onChoose={choose} />
         ) : (
-          <View style={[styles.waits, { borderRadius: cornerOf(height) }]}>
+          <View style={styles.waits}>
             <Cover url={playlist.picture_big} size={width} corner={0} />
           </View>
         )}
+        <Fade from={1} to={0.62} />
       </View>
       <View accessibilityHint={t("Opens its duels")}>
         <Row
@@ -75,6 +78,6 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
 }
 
 const styles = StyleSheet.create({
-  deck: { alignSelf: "center", marginBottom: 6 },
+  deck: { alignSelf: "center", marginBottom: -OVER },
   waits: { flex: 1, justifyContent: "center", overflow: "hidden" },
 });

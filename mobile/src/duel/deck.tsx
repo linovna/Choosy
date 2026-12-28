@@ -23,6 +23,8 @@ interface DeckProps {
   size: number;
   /** When it is not square. */
   height?: number;
+  /** What melts into the page at its bottom, in points. The card then goes from one edge of the screen to the other, and stays in place. */
+  foot?: number;
   line: Answerable;
   /** Nothing on screen for now, such as during a pause. */
   isEmpty?: boolean;
@@ -47,7 +49,7 @@ function wayOut(outcome: LineAnswer | null): Place {
 }
 
 /** The pile of cards: the duel, the next one behind, and the last one as it leaves. */
-export function Deck({ size, height = size, line, isEmpty = false, isAlone = false, hasArtists, isHint, onChoose }: DeckProps) {
+export function Deck({ size, height = size, foot, line, isEmpty = false, isAlone = false, hasArtists, isHint, onChoose }: DeckProps) {
   const { duel, behind, outcome } = { ...useLine(line), ...(isEmpty && { duel: undefined, behind: undefined }) };
   const drag = useSharedValue(0);
   const spot = useSharedValue({ x: 0.5, y: 0.5 });
@@ -145,6 +147,7 @@ export function Deck({ size, height = size, line, isEmpty = false, isAlone = fal
             {...card}
             size={size}
             height={height}
+            foot={foot}
             drag={drag}
             spot={spot}
             hasArtists={hasArtists}

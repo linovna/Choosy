@@ -39,9 +39,9 @@ function Lit({ icon, ground, lights, size }: { icon: IconName; ground: string; l
 /** Everyone. */
 export const Planet = ({ size }: { size: number }) => <Lit icon="world" ground="#3a1f7a" lights={WORLD} size={size} />;
 
-/** My friends, by the colours of up to four of them: they change with who is there. */
-export const FriendsSign = ({ colours: [first = WORLD[0]!, ...others], size }: { colours: string[]; size: number }) => (
-  <Lit icon="people" ground={first} lights={others.length > 0 ? others.slice(0, PLACES.length) : ["#ffffff55"]} size={size} />
+/** My friends, by the colours of up to four of them, from `useColours`: they change with who is there. */
+export const FriendsSign = ({ colours: [ground = WORLD[0]!, ...lights], size }: { colours: string[]; size: number }) => (
+  <Lit icon="people" ground={ground} lights={lights.slice(0, PLACES.length)} size={size} />
 );
 
 const styles = StyleSheet.create({ lit: { alignItems: "center", justifyContent: "center" } });

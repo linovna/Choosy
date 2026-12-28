@@ -68,6 +68,7 @@ export default function Pieces() {
   const eyes = useRef<EyesHandle>(null);
   const room = useSharedValue(300);
   const colours = useColours(PEOPLE);
+  const alone = useColours(PEOPLE.slice(0, 1));
   const versions = useVersions(playlists[0], playlists[0]);
   const { data: tracks = [] } = useQuery({ ...tracksQuery(playlists[0]?.playlist_id ?? 0), enabled: playlists.length > 0 });
   return (
@@ -101,6 +102,7 @@ export default function Pieces() {
         <Faces people={PEOPLE.slice(0, 3)} size={32} />
         <Circle people={PEOPLE} size={44} />
         <FriendsSign colours={colours} size={44} />
+        <FriendsSign colours={alone} size={44} />
         <Planet size={44} />
       </View>
       <View style={styles.across}>

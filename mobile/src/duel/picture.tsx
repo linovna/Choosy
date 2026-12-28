@@ -28,6 +28,10 @@ export const cornerOf = (size: number) => size * 0.085;
 interface PictureProps {
   size: number;
   height: number;
+  /** How round its corners are. */
+  corner: number;
+  /** What is under the low title, in points: its shadow goes up with it. */
+  foot: number;
   covers: [SkImage | null, SkImage | null];
   /** One card out of two leans the other way. */
   isFlipped: boolean;
@@ -35,20 +39,20 @@ interface PictureProps {
 }
 
 /** One picture made of two, cut by a seam that leans. */
-export function CardPicture({ size, height, covers, isFlipped, look }: PictureProps) {
+export function CardPicture({ size, height, corner, foot, covers, isFlipped, look }: PictureProps) {
   return (
     <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Group clip={rrect(rect(0, 0, size, height), cornerOf(height), cornerOf(height))}>
+      <Group clip={rrect(rect(0, 0, size, height), corner, corner)}>
         <Fill color={colors.page} />
-        <Half side={0} size={size} height={height} cover={covers[0]} isFlipped={isFlipped} look={look} />
-        <Half side={1} size={size} height={height} cover={covers[1]} isFlipped={isFlipped} look={look} />
+        <Half side={0} size={size} height={height} foot={foot} cover={covers[0]} isFlipped={isFlipped} look={look} />
+        <Half side={1} size={size} height={height} foot={foot} cover={covers[1]} isFlipped={isFlipped} look={look} />
         <Rings size={size} height={height} look={look} />
       </Group>
     </Canvas>
   );
 }
 
-function Half({ side, size, height, cover, isFlipped, look }: { side: 0 | 1; size: number; height: number; cover: SkImage | null; isFlipped: boolean; look: CardLook }) {
+function Half({ side, size, height, foot, cover, isFlipped, look }: { side: 0 | 1; size: number; height: number; foot: number; cover: SkImage | null; isFlipped: boolean; look: CardLook }) {
   const lean = ((isFlipped ? -LEAN : LEAN) * size) / 100;
   const { seam, slip } = look;
   const light = look.light[side];
@@ -72,7 +76,7 @@ function Half({ side, size, height, cover, isFlipped, look }: { side: 0 | 1; siz
   });
   const place = useDerivedValue(() => [{ translateY: slip.value * (side ? 1 : -1) }, { scale: zoom.value }]);
   // The title is in the corner that the seam leaves free.
-  const corner = vec(side ? size : 0, (side === 0) === isFlipped ? height : 0);
+  const corner = vec(side ? size : 0, (side === 0) === isFlipped ? height - foot : 0);
   return (
     <Group clip={shape} layer={<Paint><ColorMatrix matrix={matrix} /></Paint>}>
       <Fill color={colors.raised} />
