@@ -4,6 +4,8 @@ Rank the songs of an album or a playlist by answering one question over and over
 do you prefer?* Each answer updates the ratings, and the list sorts itself from favourite to
 least favourite.
 
+**New here?** [The guide](docs/guide.md) explains in ten minutes, without code, how it all works.
+
 - **Rank** by clicking, swiping or with the arrow keys, with a 30-second preview of each song.
 - **Import** any album or public playlist from Deezer, or pick among those of your own Deezer profile. Tracks that cannot be imported are listed with the reason.
 - **Albums first**: everyone ranks the same ones, so friends can compare. Playlists work the same way.
