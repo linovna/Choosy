@@ -18,7 +18,7 @@ class Track(Base):
     artist: Mapped[str] = mapped_column(Text, nullable=False)
     # The name of its album, even when nobody ranks that album.
     album: Mapped[str] = mapped_column(Text, nullable=False)
-    # Filled when someone ranks the album. On Deezer, a track belongs to one album.
+    # Filled when someone opens or ranks the album. On Deezer, a track belongs to one album.
     album_id: Mapped[int | None] = mapped_column(
         ForeignKey("album.album_id", ondelete="SET NULL", name="fk_track_album"), nullable=True
     )

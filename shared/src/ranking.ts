@@ -48,12 +48,16 @@ export function recordOf({ nb_rounds, record_progress }: Progress) {
   return { record: RECORDS[reached - 1]?.name, next: RECORDS[reached], progress: record_progress };
 }
 
-/** About how many duels are left before the next record: a duel counts for two tracks. 0 with the last one. */
+/**
+ * About how many duels are left before the next record; 0 with the last one. A duel counts for two tracks, except at the end: those that
+ * still need some, about a third of the tracks, then meet others that have enough (docs/ranking-rules.md, "Records").
+ */
 export function duelsLeft(playlist: Progress & Pick<Playlist, "nb_tracks">) {
   const { next, progress } = recordOf(playlist);
   if (!next) return 0;
   const since = RECORDS[RECORDS.indexOf(next) - 1]?.rounds ?? 0;
-  return Math.max(1, Math.round(((1 - progress) * (next.rounds - since) * playlist.nb_tracks) / 2));
+  const missing = Math.round((1 - progress) * (next.rounds - since) * playlist.nb_tracks);
+  return Math.max(1, Math.round((missing + Math.min(missing, playlist.nb_tracks / 3)) / 2));
 }
 
 /** The server does not count further: beyond, the figure would mean nothing. */

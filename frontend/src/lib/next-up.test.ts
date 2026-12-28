@@ -34,9 +34,11 @@ describe("what to do next", () => {
   });
 });
 
-test("how many duels are left counts each one for two tracks", () => {
-  expect(duelsLeft({ nb_tracks: 12, nb_rounds: 0, record_progress: 0 })).toBe(30);
+test("how many duels are left counts each one for two tracks, except the last ones", () => {
+  expect(duelsLeft({ nb_tracks: 12, nb_rounds: 0, record_progress: 0 })).toBe(32);
   expect(duelsLeft({ nb_tracks: 12, nb_rounds: 4, record_progress: 0.99 })).toBe(1);
-  expect(duelsLeft({ nb_tracks: 12, nb_rounds: 5, record_progress: 0 })).toBe(30);
+  // One song that lacks four duels takes four, not two.
+  expect(duelsLeft({ nb_tracks: 12, nb_rounds: 1, record_progress: 56 / 60 })).toBe(4);
+  expect(duelsLeft({ nb_tracks: 12, nb_rounds: 5, record_progress: 0 })).toBe(32);
   expect(duelsLeft({ nb_tracks: 12, nb_rounds: 20, record_progress: 1 })).toBe(0);
 });

@@ -332,7 +332,7 @@ One field for everything: an album, to see how everyone ranks it or to be the fi
   page does not mention: where an album comes from is not the visitor's concern. Never at each letter, since the quota is
   shared by everyone.
 - "All", "Albums", "My music", "People" and "Groups", above what is found, keep one kind only, and show more of it.
-- A ranked album says by how many people, or friends when it does not count for everyone yet, and its text opens its common ranking. Any other says "Not ranked yet".
+- A ranked album says by how many people, or friends when it does not count for everyone yet, and its text opens its common ranking. Any other says "Not ranked yet", and its text opens the same page, with its songs.
 - An album already in my music only shows among one's own rankings. With "Albums", it is with the others, a small tick on its cover and nothing about its progress.
 - The search is in the address, so that Back finds it again.
 
@@ -350,8 +350,8 @@ The tracks of an album as [everyone ranks them](ranking-rules.md#common-ranking-
 - The bracket of the ties.
 - "Deezer" beside the button to rank it, as on a [playlist](#playlist).
 - A track that too few people ranked is at the end, in grey, with a dash instead of a place.
-- While too few people rank the album, the tracks are in the order of the album, without any score, and a line says how many
-  people it takes.
+- While too few people rank the album, or nobody, the tracks are in the order of the album, without any score, and a line says how many
+  people it takes. Any album of Deezer has this page: its songs come from there the first time someone opens it.
 - As a list, compared with mine, or [track by track](#track-by-track).
 - "Friends", when there is one: [the ranking they make together](#around-the-ranking), even of an album that I do not rank.
 - A friend who [asks me to rank it](social-rules.md#asking-a-friend) is named at the top.

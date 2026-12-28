@@ -30,7 +30,7 @@ test("a duel opens itself, says how far the record is, and each cover is given o
   const mine = ranking(7, { nb_comparisons: 12, nb_rounds: 5, record_progress: 0.5 });
   const { shown, covers } = shownOf(mine, [pair(12, 31), { track_a: song(4), track_b: song(5, null) }], [mine], []);
   expect(shown.duels.map((duel) => duel.opens)).toEqual(["/duel/7?pair=12-31", "/duel/7?pair=4-5"]);
-  expect(shown.goal).toEqual({ title: "Ranking 7", left: 13, unit: "duels", words: "13 duels to platinum", done: 0.5, colour: "#f2b93b" });
+  expect(shown.goal).toEqual({ title: "Ranking 7", left: 14, unit: "duels", words: "14 duels to platinum", done: 0.5, colour: "#f2b93b" });
   expect(covers.size).toBe(1);
   expect([...covers.keys()][0]).toMatch(/^[\w-]+\.jpg$/);
   expect(shown.duels[1]!.songs[1]!.cover).toBeNull();
@@ -44,7 +44,7 @@ test("all its words are in the language of the app", () => {
   const { goal, duels } = shownOf(ranking(7, { nb_comparisons: 12, nb_rounds: 5, record_progress: 0.5 }), [pair(1, 2)], [], []).shown;
   const [first] = shownOf(undefined, [], [], [week(1, "2026-12-21")], new Date(2026, 11, 24)).shown.weeks;
   speak("en");
-  expect([goal!.unit, goal!.words]).toEqual(["duels", "13 duels avant le platine"]);
+  expect([goal!.unit, goal!.words]).toEqual(["duels", "14 duels avant le platine"]);
   expect(duels[0]).toMatchObject({ question: "Lequel préfères-tu\u202f?", label: "Lequel préfères-tu\u202f? Song 1, ou Song 2" });
   expect(first).toMatchObject({ heading: "Album de la semaine", action: "Classer" });
 });

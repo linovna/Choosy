@@ -139,8 +139,8 @@ def save_album(db: Session, album_id: int, info: dict[str, Any], rows: dict[int,
 
 def get_album(db: Session, album_id: int, *, deezer: DeezerService, issues: ImportIssues) -> Album:
     """
-    The album, taken from Deezer the first time someone ranks it only. It is locked until the next commit: the cleanup
-    cannot delete it before the caller saves its ranking, nor an update change its tracks.
+    The album, taken from Deezer the first time someone opens or ranks it only. It is locked until the next commit: the
+    cleanup cannot delete it before the caller saves its ranking, nor an update change its tracks.
     """
     in_use = {"read": True, "key_share": True}
     album = db.get(Album, album_id, with_for_update=in_use)

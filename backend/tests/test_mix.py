@@ -160,10 +160,11 @@ def test_nothing_is_the_star_of_two_opposite_mixes():
 @pytest.mark.parametrize(
     ("source", "left"),
     [
-        (started(1, 0.0), 30),
-        (started(1, 0.5), 15),
-        (started(1, 0.0, nb_rounds=5), 30),
-        (started(1, 0.2, nb_rounds=12), 48),
+        (started(1, 0.0), 32),
+        (started(1, 0.5), 17),
+        (started(1, 0.0, nb_rounds=5), 32),
+        (started(1, 0.2, nb_rounds=12), 50),
+        (started(1, 56 / 60, nb_rounds=1), 4),
     ],
 )
 def test_the_duels_left_are_those_that_the_app_shows(source, left):

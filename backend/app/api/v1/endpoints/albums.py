@@ -4,13 +4,14 @@ from fastapi import APIRouter, Depends, Path, Query
 from pydantic import StringConstraints
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_current_user, limited
-from app.core.limits import DEEZER_SEARCH
+from app.core.dependencies import get_current_user, limited, visitor
+from app.core.limits import DEEZER_SEARCH, OPENED_ALBUM
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.albums import AlbumPublic, AlbumRanking
 from app.services.album_service import AlbumService
-from app.services.deezer_service import DeezerService
+from app.services.deezer_service import DeezerService, ImportDeezer
+from app.services.rate_limit_service import RateLimitService
 
 router = APIRouter(dependencies=[Depends(get_current_user)])
 
@@ -40,6 +41,13 @@ def get_album(
     album_id: int = Path(..., gt=0, lt=2**63),
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
+    address: str = Depends(visitor),
 ) -> AlbumRanking:
-    """The tracks of an album as everyone ranks them."""
-    return AlbumService().get_ranking(db, viewer=current_user, album_id=album_id)
+    """The tracks of any album of Deezer, as everyone ranks them, or in its order when nobody does."""
+
+    def count_opening() -> None:
+        RateLimitService().count(db, OPENED_ALBUM, user=current_user, address=address)
+
+    return AlbumService().get_ranking(
+        db, viewer=current_user, album_id=album_id, deezer=ImportDeezer(db), count_opening=count_opening
+    )

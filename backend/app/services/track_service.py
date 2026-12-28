@@ -25,8 +25,12 @@ class TrackService:
             .options(load_only(Playlist.album_id, Playlist.deezer_playlist_id), lazyload(Playlist.album))
             .limit(1)
         )
-        if not playlist:
-            return None
         track = db.get(Track, track_id)
-        PreviewService().ensure_playable(db, source=(playlist.kind, playlist.deezer_id), tracks=(track,), deezer=deezer)
+        if playlist:
+            source = (playlist.kind, playlist.deezer_id)
+        elif track and track.album_id:
+            source = ("album", track.album_id)  # anyone may open any album, ranked or not
+        else:
+            return None
+        PreviewService().ensure_playable(db, source=source, tracks=(track,), deezer=deezer)
         return None if is_stale(track) else track.preview_url

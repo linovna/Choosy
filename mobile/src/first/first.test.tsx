@@ -130,6 +130,19 @@ test("an album shows its songs in their order, and everyone's only when asked", 
   await waitFor(() => expect(names().flat()).toEqual(["Song 2", "Song 1"]));
 });
 
+test("an album that nobody ranks shows its songs", async () => {
+  session.set("a-token");
+  mockParams = { id: "10", title: "Album 1", artist: "Someone" };
+  jest.spyOn(api, "me").mockResolvedValue({ is_guest: true, user_id: 1, username: "Guest" } as never);
+  jest.spyOn(api, "playlists").mockResolvedValue([]);
+  const song = (track_id: number, position: number) => ({ track: { track_id, title: `Song ${track_id}`, preview_url: null }, position, score: null });
+  jest.spyOn(api, "album").mockResolvedValue({ album_id: 10, title: "Album 1", artist: "Someone", nb_people: 0, nb_favourites: 0, tracks: [song(1, 1), song(2, 2)] } as never);
+  await inApp(<AlbumByEveryone />);
+  await waitFor(() => expect(screen.getByText("Song 2")).toBeOnTheScreen());
+  expect(screen.getByText("Not ranked yet")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Rank it" })).toBeOnTheScreen();
+});
+
 test("an account asks one thing at a time, and exists before the name", async () => {
   session.set("guest");
   jest.spyOn(api, "me").mockResolvedValue({ is_guest: true, user_id: 1 } as never);

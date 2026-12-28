@@ -164,10 +164,16 @@ test("too few people: the tracks, without any score", async () => {
   expect(await screen.findByRole("link", { name: "Your ranking" })).toHaveAttribute("href", "/playlists/2");
 });
 
-test("an album without any public ranking", async () => {
-  fakeApi({ ...base, "GET /albums/9": () => Response.json({ detail: "Nobody has ranked this album yet" }, { status: 404 }) });
-  renderApp("/albums/9");
-  expect(await screen.findByRole("heading", { name: "No ranking to show" })).toBeInTheDocument();
+test("an album that nobody ranks opens on its songs", async () => {
+  fakeApi({
+    ...base,
+    "GET /albums/deezer": () => [homework],
+    "GET /albums/7": () => ranking({ album_id: 7, title: "Homework", nb_people: 0, tracks: [{ track: track(1), score: null, tie_group: null }] }),
+  });
+  renderApp("/albums?q=homework");
+  await userEvent.click(await screen.findByRole("link", { name: "Homework" }, { timeout: 3000 }));
+  expect(await screen.findByText("Song 1")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Rank this album" })).toBeInTheDocument();
 });
 
 test("the search shows one kind of result only, kept in the address", async () => {

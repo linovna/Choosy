@@ -97,7 +97,6 @@ FRENCH = {
     "Cover not found": "Pochette introuvable",
     "An album has the same title and cover for everyone": "Un album a le même titre et la même pochette pour tout le "
     "monde",
-    "Nobody has ranked this album yet": "Personne n'a encore classé cet album",
     "No preview for this track": "Pas d'extrait pour ce titre",
     "Not enough tracks to rank": "Pas assez de titres à classer",
     "Tracks must be distinct": "Il faut deux titres différents",

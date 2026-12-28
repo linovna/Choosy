@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import random
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from datetime import UTC, datetime, timedelta
 from itertools import zip_longest
 
-from fastapi import HTTPException, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -18,14 +17,13 @@ from app.core.ranking import COMPARABLE_FROM
 from app.models.album import Album
 from app.models.album_ranking import AlbumRanking as SavedRanking
 from app.models.app_user import AppUser
-from app.models.featured import Featured
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
 from app.schemas.albums import AlbumPublic, AlbumRanking, AlbumTrackPublic
 from app.schemas.tracks import TrackPublic
-from app.services.access import accessible_to, counted_for_everyone, ranked_by_friends
-from app.services.activity_service import today
+from app.services.access import counted_for_everyone, ranked_by_friends
+from app.services.catalog_service import ImportIssues, get_album
 from app.services.common_ranking import CommonTrack, common_ranking_of_rows
 from app.services.deezer_service import DeezerService
 from app.services.rating_service import TrackRating, count_favourites, tie_groups
@@ -91,17 +89,24 @@ class AlbumService:
             for album_id, a in found.items()
         ]
 
-    def get_ranking(self, db: Session, *, viewer: AppUser, album_id: int) -> AlbumRanking:
-        # Someone can still come from their own ranking, or from that of a friend, when it does not count.
-        known = select(Playlist.playlist_id).where(
-            Playlist.album_id == album_id,
-            or_(counted_for_everyone(), accessible_to(viewer.user_id), ranked_by_friends(viewer)),
-        )
+    def get_ranking(
+        self,
+        db: Session,
+        *,
+        viewer: AppUser,
+        album_id: int,
+        deezer: DeezerService,
+        count_opening: Callable[[], None] = lambda: None,
+    ) -> AlbumRanking:
+        """
+        Any album of Deezer: one that is not here yet is taken from there, with its tracks, and goes with the cleanup if
+        nobody ranks it. The answer is the same when only hidden rankings exist: it tells nothing of them.
+        ``count_opening``: called before Deezer is asked. Raises when it is too many.
+        """
         album = db.get(Album, album_id)
-        # Shown to everyone on Home: that it is here tells nothing of anyone.
-        featured = select(Featured.day).where(Featured.album_id == album_id, Featured.day <= today())
-        if not album or (db.scalar(known.limit(1)) is None and db.scalar(featured.limit(1)) is None):
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nobody has ranked this album yet")
+        if not album or not album.tracks:
+            count_opening()
+            album = get_album(db, album_id, deezer=deezer, issues=ImportIssues())
 
         common = self.common(db, album)
         # The sort keeps the order of the album between equal scores.

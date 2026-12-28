@@ -76,12 +76,13 @@ class Source:
 
     @property
     def duels_left(self) -> float | None:
-        """About how many before its next record; None with the last one."""
+        """About how many before its next record, as the apps say it (`duelsLeft`); None with the last one."""
         until = min((rounds for rounds in RECORDS.values() if rounds > self.nb_rounds), default=None)
         if until is None:
             return None
         since = RECORDS.get(record_of(self.nb_rounds) or "", 0)
-        return (1 - self.record_progress) * (until - since) * self.nb_tracks / 2
+        missing = (1 - self.record_progress) * (until - since) * self.nb_tracks
+        return (missing + min(missing, self.nb_tracks / 3)) / 2
 
     @property
     def near(self) -> float:

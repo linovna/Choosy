@@ -32,7 +32,8 @@ export const ahead = {
   },
   /** For what only has an address. */
   to: (href: Href) => {
-    if (typeof href !== "string") return href.pathname === "/album/[id]" ? first(albumQuery(Number(href.params?.id))) : undefined;
+    // Nor for an album that nobody ranks: its songs may have to come from Deezer.
+    if (typeof href !== "string") return href.pathname === "/album/[id]" && href.params?.people !== 0 ? first(albumQuery(Number(href.params?.id))) : undefined;
     const [, screen, id] = href.split("/");
     if (screen === "ranking") ahead.ranking(Number(id));
     if (screen === "duel") ahead.duel(Number(id));

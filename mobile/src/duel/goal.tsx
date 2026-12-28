@@ -44,14 +44,18 @@ interface Changed {
 const ROW = 38;
 const MOVES = { duration: 520, easing: Easing.bezier(0.3, 1.3, 0.5, 1) } as const;
 
-/** The three places around the winner of an answer, itself among them. Null for an answer without a winner, or when the server said nothing. */
-function climbOf({ verdict, change }: LineAnswer): ClimbOf | null {
+/**
+ * The three places around the winner of an answer, itself among them. After "Equal", around the song that gained the most, if the answer
+ * moved it at all. Null when there is nothing to show, or when the server said nothing.
+ */
+export function climbOf({ verdict, change }: Pick<LineAnswer, "verdict" | "change">): ClimbOf | null {
   const move = change?.move;
-  if (!move || verdict === "D") return null;
+  if (!move) return null;
   const { place, place_before, rating_before, elo_rating, matches_played } = move.around.find(({ track }) => track.track_id === move.track_id)!;
   // Before its first duel, it had no place of its own. The points are those between the two ratings as they are read.
   const up = matches_played > 1 ? place_before - place : 0;
   const points = Math.round(elo_rating) - Math.round(rating_before);
+  if (verdict === "D" && place === place_before && points === 0) return null;
   for (const first of [place - 1, place, place - 2]) {
     const rows = move.around.filter((row) => row.place >= first && row.place < first + 3);
     if (rows.length === 3) return { rows, winner: move.track_id, rose: Math.max(0, place_before - place), up, points };
@@ -98,7 +102,7 @@ export function Climb({ rows, winner, rose, up, points }: ClimbOf) {
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "=");
 const placesIn = (up: number) => (up === 0 ? t("Same place") : up > 0 ? tn(up, "{n} place up", "{n} places up") : tn(-up, "{n} place down", "{n} places down"));
 const pointsIn = (points: number) => (points < 0 ? tn(-points, "{n} point less", "{n} points less") : tn(points, "{n} point more", "{n} points more"));
-const inWords = ({ up, points }: Changed) => `${placesIn(up)}, ${pointsIn(points)}`;
+const inWords = ({ up, points }: Changed) => [placesIn(up), points !== 0 && pointsIn(points)].filter(Boolean).join(", ");
 
 function Place({ place, title, isUp, from, rating, changed }: { place: number; title: string; isUp: boolean; from: number; rating?: number; changed?: Changed }) {
   const isStill = useReducedMotion();

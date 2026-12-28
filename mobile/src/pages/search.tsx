@@ -176,7 +176,7 @@ function AlbumFound({ album, nbPeople = 0 }: { album: Found; nbPeople?: number }
       before={<Cover url={album.picture_med} size={50} corner={4} />}
       title={album.title}
       detail={[album.artist, nbPeople > 0 && t("ranked by {people}", { people: plural(nbPeople, "person", "people") })].filter(Boolean).join(", ")}
-      onPressIn={() => ahead.to({ pathname: "/album/[id]", params: { id: album.album_id } })}
+      onPressIn={() => ahead.to({ pathname: "/album/[id]", params: { id: album.album_id, people: nbPeople } })}
       onPress={() => open(album, nbPeople)}
     />
   );
@@ -200,7 +200,9 @@ function Someone({ person }: { person: Person }) {
 const GAP = 2;
 /** How the rows of the wall follow each other: three covers, or a large one beside two. */
 const SHAPES = ["left", "row", "right", "row", "row"] as const;
-type Block = { shape: (typeof SHAPES)[number]; albums: Found[] };
+/** `nb_people`: who ranks it. Without it, nobody that one may know of. */
+type OnWall = Found & { nb_people?: number };
+type Block = { shape: (typeof SHAPES)[number]; albums: OnWall[] };
 
 /** What others rank, as covers edge to edge, then the albums that everyone knows. Without those I have: one comes for something new. */
 function Wall({ list, onSearch }: { list: object; onSearch: () => void }) {
@@ -212,7 +214,7 @@ function Wall({ list, onSearch }: { list: object; onSearch: () => void }) {
     const mine = myAlbums(playlists);
     const others = (ranked ?? []).filter((album) => !mine.has(album.album_id));
     const known = new Set([...mine.keys(), ...others.map((album) => album.album_id)]);
-    const albums: Found[] = [
+    const albums: OnWall[] = [
       ...others,
       ...FIRST_ALBUMS.filter(({ id }) => !known.has(id)).map((album) => ({ album_id: album.id, title: album.title, artist: album.artist, picture_med: coverUrl(album, 250), picture_big: coverUrl(album, 500) })),
     ];
@@ -234,8 +236,8 @@ function Wall({ list, onSearch }: { list: object; onSearch: () => void }) {
         </Pressable>
       }
       renderItem={({ item: { shape, albums } }) => {
-        const [first, second, third] = albums as [Found, Found, Found];
-        const tile = (album: Found, size: number) => <Tile key={album.album_id} album={album} size={size} />;
+        const [first, second, third] = albums as [OnWall, OnWall, OnWall];
+        const tile = (album: OnWall, size: number) => <Tile key={album.album_id} album={album} size={size} />;
         if (shape === "row") return <View style={styles.row}>{albums.map((album) => tile(album, small))}</View>;
         const pair = (
           <View style={styles.pair}>
@@ -254,12 +256,12 @@ function Wall({ list, onSearch }: { list: object; onSearch: () => void }) {
   );
 }
 
-const Tile = memo(function Tile({ album, size }: { album: Found; size: number }) {
+const Tile = memo(function Tile({ album, size }: { album: OnWall; size: number }) {
   const router = useRouter();
   const { album_id: id, title, artist } = album;
   const add = useAdd(({ playlist_id }) => router.push({ pathname: "/duel/[id]", params: { id: playlist_id } }));
   const cover = album.picture_big ?? album.picture_med ?? undefined;
-  const href = { pathname: "/album/[id]", params: { id, title, artist, cover } } as const;
+  const href = { pathname: "/album/[id]", params: { id, title, artist, cover, people: album.nb_people ?? 0 } } as const;
   const choices: Choice[] = [
     { title: t("Rank it"), symbol: "rectangle.split.2x1", onPress: () => add.mutate({ kind: "album", id, title }) },
     { title: t("See the album"), symbol: "list.number", onPress: () => router.push(href) },

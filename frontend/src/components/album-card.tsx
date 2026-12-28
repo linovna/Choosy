@@ -22,15 +22,13 @@ interface AlbumCardProps {
 }
 
 /**
- * An album of Deezer, in one's music or not: the cover ranks it, the text under it opens its ranking, mine or the one of
- * everyone. Nobody's ranking to show: the text starts mine too.
+ * An album of Deezer, in one's music or not: the cover ranks it, the text under it opens its page, mine or the one of everyone, where
+ * its songs are even when nobody ranks it.
  */
 export function AlbumCard({ album, detail, action, toEveryone = false, onOpen, className }: AlbumCardProps) {
   const { mine, start, isStarting } = useMyAlbum(album.album_id);
-  const isRanked = album.nb_people + album.nb_friends > 0;
-  const page = mine && !toEveryone ? `/playlists/${mine.playlist_id}` : isRanked ? `/albums/${album.album_id}` : undefined;
+  const page = mine && !toEveryone ? `/playlists/${mine.playlist_id}` : `/albums/${album.album_id}`;
   const rank = () => !isStarting && start();
-  const label = t("Rank {title}", { title: album.title });
   return (
     <li onClickCapture={onOpen} className={cn("relative min-w-0", className)}>
       {mine ? (
@@ -42,21 +40,15 @@ export function AlbumCard({ album, detail, action, toEveryone = false, onOpen, c
           </span>
         </div>
       ) : (
-        <button type="button" onClick={rank} aria-busy={isStarting || undefined} {...(page ? { "aria-label": label } : { tabIndex: -1, "aria-hidden": true })} className={cn(COVER_HIT, "w-full")}>
+        <button type="button" onClick={rank} aria-busy={isStarting || undefined} aria-label={t("Rank {title}", { title: album.title })} className={cn(COVER_HIT, "w-full")}>
           <CoverFace src={album.picture_big ?? album.picture_med} isBusy={isStarting} className="w-full" />
         </button>
       )}
       <div className="flex items-start justify-between gap-1">
         <div className={CARD_TEXT}>
-          {page ? (
-            <Link to={page} className={CARD_TITLE}>
-              {album.title}
-            </Link>
-          ) : (
-            <button type="button" onClick={rank} aria-busy={isStarting || undefined} aria-label={label} className={CARD_TITLE}>
-              {album.title}
-            </button>
-          )}
+          <Link to={page} className={CARD_TITLE}>
+            {album.title}
+          </Link>
           <p className="truncate text-sm text-muted-foreground">
             {album.artist}
           </p>

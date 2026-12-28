@@ -223,7 +223,7 @@ test("the records hang on the wall, the rarest first, with the closest one to ea
   const [first, , last] = wall.getAllByRole("listitem");
   expect(first).toHaveTextContent("SOSdiamond · 1 duel");
   expect(first!.querySelector(`img[src="${trophyUrl("doughnut", "diamond", 2)}"]`)).toBeInTheDocument();
-  expect(last).toHaveTextContent("AM1 duel to gold");
+  expect(last).toHaveTextContent("AM2 duels to gold");
   // The new skin is told on its tab, and stays new until it is opened.
   expect(await screen.findByRole("link", { name: /^Skins\s*New$/ })).toHaveAttribute("href", "/collection");
 });

@@ -191,7 +191,7 @@ long for "much better", and a new swipe does not even wait for that.
 
 Left to test on a real phone: the distances of the swipe, and whether the movement stays smooth.
 
-Above them, how far the next record is: a sentence and a short bar, both centred, with nothing at the end of the bar that would pull it to one side. After an answer, in a ranking as in a mix, the three places around the winner take
+Above them, how far the next record is: a sentence and a short bar, both centred, with nothing at the end of the bar that would pull it to one side. After an answer, in a ranking as in a mix, the three places around the winner (after "Equal", around the song that gained the most, if any moved) take
 their place, and it climbs there: Lino loves this short animation, it stays. No record under the duel: Lino tried it with and without.
 
 **The wall of Search.** Covers edge to edge, some twice as large, and never cut. Those already in my music are not there: one comes here for what is new. They are found by typing, or in Music.
@@ -247,7 +247,7 @@ stays at the bottom, under the thumb.
 - **The logo of Deezer** at the top, in white, opens the whole album or playlist there: one sees where it leads. The first time, a bubble says so. It is never there together with that of the number of people, which waits for another page.
 - **The three dots of a song**: the place each of us gives it, the duels it won, and whether it is too close to another to be sure. The site joins the [tied songs](ranking-rules.md#tied-for-now) with a bracket; here it is a sentence, since the sign had to be explained.
 - **The chart** opens over the list, with the button beside the title, and the list follows the finger. "Over time" takes the ranking back to any moment, from the first duel; let go, it is today again. "Track by track" has the songs in the order of the album, with my ranking dotted behind that of someone else.
-- **Not ranked yet**: the songs in the order of the album, without numbers, and "Rank it". The opinion of the others is a touch away, never shown first.
+- **Not ranked yet**, by me or by anyone: the songs in the order of the album, without numbers, and "Rank it". The opinion of the others is a touch away, never shown first.
 - **Inviting** is at the end of the faces, a "+", or at the end of their list when they are too many: one sheet that goes on in steps, each with one thing to do and the way back. First the faces of the friends, chosen with a touch, and under them what to do with those chosen; without any, "Link", "Group" and "Story" ([what each does](pages.md#around-the-ranking)). The faces keep two rows, whatever a search finds, so that nothing moves under the finger. The same choice of friends serves to make a group and to invite to one. When nobody else ranks it, there is no row of faces, since mine alone says nothing: the "+" says "Rank it with a friend" instead. Without a friend yet, only the three ways are there. The other actions are in the three dots at the top, the ones that lose something apart from the rest. A playlist, which can be long, has a search beside them.
 
 **The page of an album** says who [asks me to rank it](social-rules.md#asking-a-friend), and its button answers them. One that I do not rank is the same page: the same faces, on the songs in their order, and "Rank it".

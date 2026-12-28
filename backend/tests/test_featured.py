@@ -214,7 +214,8 @@ def test_what_shows_is_already_here(client, auth, admin, deezer, prepares, sessi
     shown, next_one = weeks[0]["album_id"], weeks[1]["album_id"]
     page = client.get(f"{API}/albums/{shown}", headers=auth)
     assert page.status_code == 200 and page.json()["nb_people"] == 0
-    assert client.get(f"{API}/albums/{next_one}", headers=auth).status_code == 404, "not before its week"
+    # That of the next week opens as any album does: nothing says that its week comes.
+    assert client.get(f"{API}/albums/{next_one}", headers=auth).json().keys() == page.json().keys()
 
     # Planned by an administrator, it does not wait for the next day.
     assert plan(client, admin, "track", days[1]["day"], 912) == 204

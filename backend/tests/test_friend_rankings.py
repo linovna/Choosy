@@ -93,7 +93,7 @@ def test_only_friends_show(client, friends):
     assert search(client, visitor).json() == []
 
 
-def test_an_album_only_a_friend_ranks_opens_for_friends(client, friends):
+def test_an_album_only_a_friend_ranks_says_so_to_friends_only(client, friends):
     """Too few duels, or a profile for friends only: it does not count for everyone."""
     lea, maxime, _ = friends
     show_to(client, maxime, "friends")
@@ -103,8 +103,8 @@ def test_an_album_only_a_friend_ranks_opens_for_friends(client, friends):
     assert album(client, lea).json()["nb_people"] == 0
     assert client.get(f"{API}/tracks/1/preview", headers=lea).status_code == 200
     stranger = sign_up(client, "tom")
-    assert client.get(f"{API}/tracks/1/preview", headers=stranger).status_code == 404
-    assert album(client, stranger).status_code == 404
+    seen = album(client, stranger).json()
+    assert (seen["nb_people"], seen["nb_friends"]) == (0, 0), "as any album of Deezer"
     assert search(client, stranger, "discovery").json() == []
 
 

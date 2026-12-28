@@ -93,10 +93,6 @@ export const ranking: French = {
   "Two of your favourites": "Deux de tes préférés",
 
   // Everyone's.
-  "Nobody shows a ranking of this album yet.": "Personne ne montre encore son classement de cet album.",
-  "Not ranked yet: you would be the first": "Pas encore classé : à toi d'ouvrir le bal",
-  "Its songs come with the first duel": "Les titres arrivent avec le premier duel",
-  "No ranking to show": "Pas de classement à montrer",
   "No public ranking yet": "Pas encore de classement public",
   "{title}, by everyone · Choosy": "{title}, par tout le monde · Choosy",
   "Rank this album": "Classer cet album",

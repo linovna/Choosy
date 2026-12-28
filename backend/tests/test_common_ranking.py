@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import numpy as np
 import pytest
@@ -9,8 +9,10 @@ from test_api import API, expire_previews, guest, import_playlist
 from test_profiles import hide, rate, show_to
 
 from app.core.config import get_settings
-from app.models import AppUser
+from app.core.limits import Limit
+from app.models import Album, AppUser
 from app.services import album_service
+from app.services.cleanup_service import ALBUM_KEPT, CleanupService
 from app.services.common_ranking import Opinion, common_ranking, measure
 from app.services.rating_service import SPREAD, TrackRating, count_favourites
 
@@ -204,19 +206,41 @@ def test_anyone_can_listen_to_an_album_with_common_ratings(client, fans, session
     visitor = guest(client)
     expire_previews(session_factory)
     assert client.get(f"{API}/tracks/1/preview", headers=visitor).status_code == 200
+    # The songs of an album, not those of a ranking: hiding the rankings changes nothing.
     for headers, playlist_id in fans:
         hide(client, headers, playlist_id)
-    assert client.get(f"{API}/tracks/1/preview", headers=visitor).status_code == 404
+    assert client.get(f"{API}/tracks/1/preview", headers=visitor).status_code == 200
 
 
 def test_a_hidden_ranking_does_not_show_that_the_album_is_here(client, fans):
     for headers, playlist_id in fans:
         hide(client, headers, playlist_id)
     stranger = sign_up(client, "tom")
-    assert album(client, stranger).status_code == album(client, stranger, 999).status_code == 404
+    hidden, unknown = album(client, stranger).json(), album(client, stranger, 999).json()
+    assert {**hidden, "album_id": 999} == unknown and hidden["nb_people"] == 0
     assert search(client, stranger, "discovery").json() == []
     # One can still come from one's own ranking.
     assert album(client, fans[0][0]).json()["nb_people"] == 0
+
+
+def test_the_songs_of_an_album_nobody_ranks(client, auth, deezer, session_factory):
+    res = album(client, auth, 777).json()
+    assert [t["track"]["track_id"] for t in res["tracks"]] == [t["id"] for t in deezer.tracks]
+    assert {t["score"] for t in res["tracks"]} == {None} and res["nb_people"] == 0
+    assert client.get(f"{API}/playlists", headers=auth).json() == [], "looking adds nothing"
+    asked = len(deezer.calls)
+    assert album(client, auth, 777).json() == res and len(deezer.calls) == asked, "taken once"
+    assert client.get(f"{API}/tracks/{deezer.tracks[0]['id']}/preview", headers=auth).status_code == 200
+    with session_factory() as db:
+        db.execute(update(Album).values(synced_at=datetime.now(UTC) - 2 * ALBUM_KEPT))
+        db.commit()
+        CleanupService._delete_albums(db)
+        assert db.get(Album, 777) is None
+
+
+def test_opening_unknown_albums_has_a_limit(client, auth, deezer, monkeypatch):
+    monkeypatch.setattr("app.api.v1.endpoints.albums.OPENED_ALBUM", Limit("open-album", person={60: 2}))
+    assert [album(client, auth, i).status_code for i in (1, 2, 2, 3)] == [200, 200, 200, 429]
 
 
 @pytest.mark.parametrize(
@@ -253,7 +277,7 @@ def test_searches_on_deezer_are_limited(client, auth, deezer):
 def test_a_playlist_is_not_an_album(client, auth, deezer, session_factory):
     playlist_id = import_playlist(client, auth, ref=PLAYLIST).json()["playlist"]["playlist_id"]
     rate(session_factory, playlist_id, {t["id"]: 900 for t in deezer.tracks})
-    assert album(client, auth).status_code == 404
+    assert album(client, auth).json()["nb_people"] == 0
     assert search(client, auth).json() == []
 
 
