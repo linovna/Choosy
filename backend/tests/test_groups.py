@@ -7,6 +7,8 @@ from conftest import code_of, deezer_track, sign_up
 from sqlalchemy import update
 from test_api import API, guest
 from test_profiles import hide, show_to
+from test_push import apple, key, remember  # noqa: F401
+from test_social import ask as befriend
 from test_social import my_id
 from test_together import ALBUM_ID, LINK, TRACKS, rank
 
@@ -14,6 +16,7 @@ from app.models import AppUser, Playlist
 from app.services.auth_service import PHONE_GUEST_TTL
 from app.services.cleanup_service import CleanupService
 from app.services.demo_service import INVITED_GUEST_TTL
+from app.services.waiting_service import nb_waiting
 
 MUSIC = {"kind": "album", "deezer_id": ALBUM_ID}
 
@@ -59,7 +62,7 @@ def test_strangers_make_one_ranking(client, three):
     code = create(client, lea)
     alone = ask(client, lea, "GET", f"/{code}/ranking", params=MUSIC)
     assert alone == {"people": [], "nb_people": 0, "tracks": []}
-    assert join(client, max_, code) == {"playlist_id": None, "access_token": None}
+    assert join(client, max_, code)["role"] == "member"
     join(client, max_, code)  # twice changes nothing
 
     mine, theirs, outside = (ask(client, w, "GET", f"/{code}/ranking", params=MUSIC) for w in three)
@@ -194,20 +197,119 @@ def test_several_managers(client, three):
     ask(client, max_, "PUT", f"/{code}/managers/{my_id(client, someone)}", 404)
 
 
-def test_a_group_about_one_music(client, three):
-    lea, max_, _ = three
+def test_a_music_is_proposed_until_it_is_ranked_together(client, three):
+    lea, max_, zoe = three
     mine = rank(client, lea, [1, 2, 3, 4, 5, 6])
     code = create(client, lea, playlist_id=mine)
     ask(client, max_, "POST", "", 404, json={"name": "Theirs", "playlist_id": mine})
     seen = client.get(f"{API}/groups/{code}/preview").json()
     assert seen["music"]["deezer_id"] == ALBUM_ID and seen["nb_people"] == 1 and not seen["is_full"]
-    theirs = join(client, max_, code)["playlist_id"]
-    assert theirs != mine
-    tracks = client.get(f"{API}/playlists/{theirs}/tracks", headers=max_).json()
-    assert len(tracks) == 6
-    assert ask(client, max_, "GET", "/about", params=MUSIC) == []
+    assert ask(client, lea, "GET", "/proposed", params=MUSIC) == [code]
+    assert page(client, max_, code)["proposed"] == [], "only for the members"
+
+    [proposed] = join(client, max_, code)["proposed"]
+    assert (proposed["title"], proposed["by"]["username"]) == ("Discovery", "lea")
+    assert (proposed["nb_people"], proposed["is_ranked"], proposed["can_remove"]) == (1, False, False)
+    [proposed] = page(client, lea, code)["proposed"]
+    assert proposed["is_ranked"] and proposed["can_remove"], "it waits for a second person"
     rank(client, max_, [2, 1, 3, 4, 5, 6])
-    assert [g["code"] for g in ask(client, max_, "GET", "/about", params=MUSIC)] == [code]
+    assert page(client, max_, code)["proposed"] == page(client, lea, code)["proposed"] == []
+    join(client, zoe, code)
+    assert page(client, zoe, code)["proposed"][0]["nb_people"] == 2, "she still has to rank it"
+    assert [r["deezer_id"] for r in page(client, zoe, code)["rankings"]] == [ALBUM_ID]
+
+
+def test_who_proposes_and_withdraws(client, three):
+    lea, max_, zoe = three
+    code = create(client, lea)
+    theirs = rank(client, max_, [1, 2, 3, 4, 5, 6])
+    ask(client, max_, "POST", f"/{code}/music", 403, json={"playlist_id": theirs})
+    for who in (max_, zoe):
+        join(client, who, code)
+    for _ in range(2):
+        shown = ask(client, max_, "POST", f"/{code}/music", json={"playlist_id": theirs})
+        assert len(shown["proposed"]) == 1, "twice changes nothing"
+    ask(client, zoe, "DELETE", f"/{code}/music", 403, params=MUSIC)
+    assert ask(client, lea, "DELETE", f"/{code}/music", params=MUSIC)["proposed"] == []
+
+
+@pytest.fixture
+def friends(client, three):
+    """Lea is a friend of Max. Zoe is nobody's."""
+    lea, max_, zoe = three
+    befriend(client, lea, "max")
+    befriend(client, max_, "lea")
+    return lea, max_, zoe
+
+
+def invite(client, who, code, *people, expected=200):
+    ids = [my_id(client, p) for p in people]
+    return ask(client, who, "POST", f"/{code}/invites", expected, json={"user_ids": ids})
+
+
+def invited(client, who) -> list[str]:
+    return [f"{i['sender']['username']}: {i['group']['name']}" for i in ask(client, who, "GET", "/invites")]
+
+
+def test_a_friend_is_invited_then_joins(client, friends, apple, session_factory):  # noqa: F811
+    lea, max_, zoe = friends
+    remember(client, max_)
+    code = create(client, lea, is_open=False, invite=[my_id(client, max_)])
+    shown = page(client, lea, code)
+    assert names(shown["waiting"]) == ["max"] and names(shown["members"]) == ["lea"], "they count once they accept"
+    assert invited(client, max_) == ["lea: Les colocs"]
+    assert apple.said == ["lea invites you to Les colocs"]
+    with session_factory() as db:
+        assert nb_waiting(db, user=db.get(AppUser, my_id(client, max_))) == 1
+    invite(client, lea, code, zoe, expected=403)
+
+    assert names(join(client, max_, code)["members"]) == ["lea", "max"]
+    assert invited(client, max_) == [] and page(client, lea, code)["waiting"] == []
+
+
+def test_an_invitation_taken_back_or_put_away(client, friends, apple):  # noqa: F811
+    lea, max_, _ = friends
+    remember(client, max_)
+    code = create(client, lea)
+    invite(client, lea, code, max_)
+    assert ask(client, lea, "DELETE", f"/{code}/invites/{my_id(client, max_)}")["waiting"] == []
+    assert invited(client, max_) == []
+    invite(client, lea, code, max_)
+    assert invited(client, max_) == ["lea: Les colocs"]
+    assert ask(client, max_, "DELETE", f"/{code}/invite") == []
+    assert names(page(client, lea, code)["waiting"]) == ["max"], "nobody is told"
+    invite(client, lea, code, max_)
+    assert invited(client, max_) == [] and len(apple.said) == 1, "put away for good, and told once"
+
+
+def test_an_invitation_ends_with_the_friendship_or_the_membership(client, friends):
+    lea, max_, zoe = friends
+    befriend(client, zoe, "max")
+    befriend(client, max_, "zoe")
+    code = create(client, lea)
+    join(client, zoe, code)
+    for who in (lea, zoe):
+        invite(client, who, code, max_)
+    assert len(invited(client, max_)) == 1, "one group is one invitation"
+    assert names(page(client, zoe, code)["waiting"]) == ["max"]
+    ask(client, zoe, "POST", f"/{code}/leave", 204)
+    assert invited(client, max_) == ["lea: Les colocs"]
+    client.delete(f"{API}/friends/{my_id(client, max_)}", headers=lea)
+    assert invited(client, max_) == []
+
+
+def test_only_a_manager_brings_someone_back(client, friends):
+    lea, max_, zoe = friends
+    befriend(client, zoe, "max")
+    befriend(client, max_, "zoe")
+    code = create(client, lea)
+    for who in (max_, zoe):
+        join(client, who, code)
+    ask(client, lea, "DELETE", f"/{code}/members/{my_id(client, max_)}")
+    join(client, max_, code, 403)
+    invite(client, zoe, code, max_, expected=403)
+    invite(client, lea, code, max_)
+    assert "max" in names(join(client, max_, code)["members"])
 
 
 def test_a_guest_joins_then_creates_an_account(client, three):
@@ -279,25 +381,14 @@ def test_a_guest_of_a_group_is_kept_a_month(client, three, session_factory):
         assert names(page(client, lea, code)["members"]) == left
 
 
-def test_a_group_about_one_music_ranks_nothing_else(client, three):
-    """Its members agreed to count in this music only."""
-    lea, max_, zoe = three
-    playlist = rank(client, lea, [1, 2, 3, 4, 5, 6], ref=LINK)
-    for who in (lea, max_):
-        rank(client, who, [1, 2, 3, 4, 5, 6])
-    code = create(client, lea, playlist_id=playlist)
-    join(client, max_, code)
-    for path in ("/ranking", "/ranking/history"):
-        ask(client, zoe, "GET", f"/{code}{path}", 404, params=MUSIC)
-
-
 def test_a_cover_of_ones_own_stays_out_of_the_group(client, three, session_factory):
     lea, *_ = three
     mine = rank(client, lea, [1, 2, 3, 4, 5, 6], ref=LINK)
     with session_factory() as db:
         db.execute(update(Playlist).where(Playlist.playlist_id == mine).values(cover_url="/api/v1/covers/mine"))
         db.commit()
-    assert page(client, lea, create(client, lea, playlist_id=mine))["music"]["picture_big"] != "/api/v1/covers/mine"
+    [proposed] = page(client, lea, create(client, lea, playlist_id=mine))["proposed"]
+    assert proposed["picture_big"] != "/api/v1/covers/mine"
 
 
 def test_the_title_someone_hidden_gave_does_not_show(client, three):

@@ -3,21 +3,25 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.endpoints.playlists import ranked_public
 from app.core.dependencies import get_current_user, get_registered_user, limited
-from app.core.limits import FIND_GROUPS, JOIN_GROUP, NEW_ACCOUNT, NEW_GROUP
+from app.core.limits import ASK, FIND_GROUPS, JOIN_GROUP, NEW_ACCOUNT, NEW_GROUP
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.groups import (
     GroupCard,
-    GroupJoined,
+    GroupInvited,
     GroupPage,
     GroupPreview,
     GroupRanking,
     GroupRequest,
     GroupUpdate,
+    GuestJoined,
+    InviteRequest,
+    ProposeRequest,
 )
 from app.schemas.playlists import Kind
 from app.schemas.together import TogetherHistory
 from app.services.group_service import GroupService
+from app.services.push_service import Tell, get_tell
 
 router = APIRouter()
 
@@ -37,8 +41,28 @@ def create_group(
     db: Session = Depends(get_db),
     # A guest disappears, and nobody would manage the group.
     current_user: AppUser = Depends(get_registered_user),
+    tell: Tell = Depends(get_tell),
 ) -> GroupPage:
-    return GroupService().create(db, user=current_user, wanted=payload)
+    return GroupService().create(db, user=current_user, wanted=payload, tell=tell)
+
+
+@router.get("/invites", response_model=list[GroupInvited])
+def list_invited(
+    db: Session = Depends(get_db), current_user: AppUser = Depends(get_registered_user)
+) -> list[GroupInvited]:
+    """The groups that friends invite the current user to, the latest first."""
+    return GroupService().invited(db, user=current_user)
+
+
+@router.get("/proposed", response_model=list[str])
+def list_proposed(
+    kind: Kind,
+    deezer_id: int = DeezerId,
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> list[str]:
+    """The codes of the groups of the current user to which this music is proposed."""
+    return GroupService().where_proposed(db, user=current_user, kind=kind, deezer_id=deezer_id)
 
 
 @router.get("/search", response_model=list[GroupCard], dependencies=[Depends(limited(FIND_GROUPS))])
@@ -95,19 +119,20 @@ def end_group(
 
 @router.post(
     "/{code}/guest",
-    response_model=GroupJoined,
+    response_model=GuestJoined,
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(limited(NEW_ACCOUNT))],
 )
-def join_as_guest(code: str = Code, db: Session = Depends(get_db)) -> GroupJoined:
+def join_as_guest(code: str = Code, db: Session = Depends(get_db)) -> GuestJoined:
     """A guest account in the group, for someone signed out."""
     return GroupService().join_as_guest(db, code=code)
 
 
-@router.post("/{code}/join", response_model=GroupJoined, dependencies=[Depends(limited(JOIN_GROUP))])
+@router.post("/{code}/join", response_model=GroupPage, dependencies=[Depends(limited(JOIN_GROUP))])
 def join_group(
     code: str = Code, db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)
-) -> GroupJoined:
+) -> GroupPage:
+    """From the link, from an open group, or as an answer to an invitation."""
     return GroupService().join(db, user=current_user, code=code)
 
 
@@ -117,6 +142,57 @@ def leave_group(
 ) -> None:
     """The last one to leave ends the group."""
     GroupService().leave(db, user=current_user, code=code)
+
+
+@router.post("/{code}/invites", response_model=GroupPage, dependencies=[Depends(limited(ASK))])
+def invite_friends(
+    payload: InviteRequest,
+    code: str = Code,
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_registered_user),
+    tell: Tell = Depends(get_tell),
+) -> GroupPage:
+    return GroupService().invite(db, user=current_user, code=code, friend_ids=payload.user_ids, tell=tell)
+
+
+@router.delete("/{code}/invites/{user_id}", response_model=GroupPage)
+def take_invite_back(
+    code: str = Code,
+    user_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_registered_user),
+) -> GroupPage:
+    return GroupService().take_back(db, user=current_user, code=code, friend_id=user_id)
+
+
+@router.delete("/{code}/invite", response_model=list[GroupInvited])
+def put_invite_away(
+    code: str = Code, db: Session = Depends(get_db), current_user: AppUser = Depends(get_registered_user)
+) -> list[GroupInvited]:
+    """Not joining. Whoever invited is not told."""
+    return GroupService().put_away(db, user=current_user, code=code)
+
+
+@router.post("/{code}/music", response_model=GroupPage, dependencies=[Depends(limited(NEW_GROUP))])
+def propose_music(
+    payload: ProposeRequest,
+    code: str = Code,
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_registered_user),
+) -> GroupPage:
+    """To rank it together."""
+    return GroupService().propose(db, user=current_user, code=code, playlist_id=payload.playlist_id)
+
+
+@router.delete("/{code}/music", response_model=GroupPage)
+def withdraw_music(
+    kind: Kind,
+    code: str = Code,
+    deezer_id: int = DeezerId,
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_registered_user),
+) -> GroupPage:
+    return GroupService().withdraw(db, user=current_user, code=code, kind=kind, deezer_id=deezer_id)
 
 
 @router.delete("/{code}/members/{user_id}", response_model=GroupPage)

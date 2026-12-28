@@ -175,6 +175,7 @@ describe("everyone who answered", () => {
       "GET /playlists": () => [mine],
       "GET /friends": () => ({ friends: [], received: [], sent: [] }),
       "GET /invites/asks": () => ({ received: [], sent: [] }),
+      "GET /groups/invites": () => [],
       "GET /invites": () => (seen ? [] : [{ token: "abc", kind: "album", title: "Discovery", picture_med: null, people: group.people }]),
       "GET /invites/abc": () => ({ ...invite, sender: { ...lea, user_id: 2, code: "maxcode", username: "max" } }),
       "GET /invites/abc/comparison": () => comparison({ is_sender: true, relation: "self", compatibility: null }),
@@ -205,6 +206,7 @@ describe("everyone who answered", () => {
       "GET /invites": () => [],
       "GET /friends": () => ({ friends: [], received: [], sent: [] }),
       "GET /invites/asks": asks,
+      "GET /groups/invites": () => [],
       "DELETE /invites/abc/ask": () => {
         isAway = true;
         return asks();
@@ -270,12 +272,13 @@ describe("sharing", () => {
     const user = userEvent.setup();
     setup();
     await user.click(await screen.findByRole("button", { name: "Share" }));
-    const dialog = within(await screen.findByRole("dialog"));
+    await user.click(await screen.findByRole("button", { name: "Link" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Send a link" }));
     await waitFor(() => expect(dialog.getByRole("button", { name: "Copy the link" })).toBeEnabled());
     await user.click(dialog.getByRole("button", { name: "Copy the link" }));
     expect(await navigator.clipboard.readText()).toBe(`I ranked Discovery by Daft Punk. Would you agree? ${location.origin}/i/friend`);
     expect(dialog.getByRole("status")).toHaveTextContent("Link copied");
-    await user.click(dialog.getByRole("switch", { name: "Offer to be friends" }));
+    await user.click(dialog.getByRole("switch", { name: "Become friends too" }));
     await waitFor(() => expect(dialog.getByRole("button", { name: "Copy the link" })).toBeEnabled());
     await user.click(dialog.getByRole("button", { name: "Copy the link" }));
     expect(await navigator.clipboard.readText()).toContain("/i/plain");
@@ -287,17 +290,15 @@ describe("sharing", () => {
     expect(await screen.findByText("Play 2 more duels first.")).toBeInTheDocument();
   });
 
-  test("the window opens again on the link", async () => {
+  test("the window opens again on who to ask", async () => {
     const user = userEvent.setup();
     setup();
     await user.click(await screen.findByRole("button", { name: "Share" }));
-    // Nobody is added to a ranking: there is only a link to send, or an image.
-    expect(screen.queryByRole("button", { name: /Rank together/ })).not.toBeInTheDocument();
-    await user.click(await screen.findByRole("button", { name: /Make a story/ }));
-    expect(screen.queryByRole("button", { name: "Copy the link" })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Story" }));
+    expect(await screen.findByRole("dialog", { name: "Your story" })).toBeInTheDocument();
     await user.keyboard("{Escape}");
     await user.click(await screen.findByRole("button", { name: "Share" }));
-    expect(await screen.findByRole("button", { name: "Copy the link" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Who else should rank it?" })).toBeInTheDocument();
   });
 
   test("a guest is offered an account first", async () => {
@@ -312,7 +313,7 @@ describe("sharing", () => {
     const row = (id: number) => ({ track: track(id), position: id, elo_rating: 1100 - id, doubt: 50, tie_group: null, one_in: null, matches_played: 4, wins: 2, losses: 2, draws: 0 });
     const calls = setup({ "GET /playlists/7/tracks": () => [row(1), row(2)] });
     await userEvent.click(await screen.findByRole("button", { name: "Share" }));
-    await userEvent.click(await screen.findByRole("button", { name: /Make a story/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Story" }));
     const choices = within(await screen.findByRole("group", { name: "Which image" }));
     expect(choices.getAllByRole("button").map((b) => b.textContent)).toEqual(["Your top", "A duel"]);
     // Anyone may see a story: its link never offers my friendship.

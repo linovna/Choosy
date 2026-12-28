@@ -1,7 +1,7 @@
 import { useLocation, useNavigate } from "react-router";
 import { namesOf, plural, tn } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
-import { useInviteNews, useWaiting } from "@choosy/shared/queries";
+import { useGroupInvites, useInviteNews, useWaiting } from "@choosy/shared/queries";
 import { Avatar } from "@/components/avatar";
 import { MenuItem } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
@@ -38,10 +38,17 @@ export function WaitingAtHome({ className }: { className?: string }) {
   return <Waiting count={pathname === "/" ? 0 : answers} label={plural(answers, "new answer")} className={className} />;
 }
 
-/** Next to the way to my friends: their requests, and the albums they ask me to rank. */
+/** Next to the way to my friends: their requests, the groups they invite me to, and the albums they ask me to rank. */
 export function WaitingAtFriends({ className }: { className?: string }) {
   const { people } = useWaiting() ?? { people: 0 };
   return <Waiting count={people} label={tn(people, "{n} from your friends", "{n} from your friends")} className={className} />;
+}
+
+/** The same without the groups, which are in sight on every tab of that page. */
+export function WaitingToAdd({ className }: { className?: string }) {
+  const { people } = useWaiting() ?? { people: 0 };
+  const count = people - (useGroupInvites()?.length ?? 0);
+  return <Waiting count={Math.max(count, 0)} label={tn(count, "{n} from your friends", "{n} from your friends")} className={className} />;
 }
 
 /** More would push the rest of the menu away: the next ones come as these are seen. */

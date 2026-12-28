@@ -7,6 +7,9 @@ from app.schemas.social import UserSummary
 from app.schemas.text import clean_group_name
 from app.schemas.tracks import PlaylistTrackPublic
 
+# At once: as many as a group holds.
+MOST_INVITED = 50
+
 GroupName = Annotated[str, AfterValidator(clean_group_name)]
 
 
@@ -14,7 +17,10 @@ class GroupRequest(BaseModel):
     name: GroupName
     is_open: bool = Field(default=True, description="Anyone finds it and joins; otherwise the link is needed")
     playlist_id: int | None = Field(
-        default=None, gt=0, description="A ranking of the current user: the group is then about this music only"
+        default=None, gt=0, description="A ranking of the current user: its music is the first one proposed"
+    )
+    invite: list[Annotated[int, Field(gt=0)]] = Field(
+        default_factory=list, max_length=MOST_INVITED, description="Friends of the current user, by `user_id`"
     )
 
 
@@ -36,7 +42,6 @@ class GroupCard(BaseModel):
     code: str = Field(description="The end of its address, which is also the link that invites")
     name: str
     is_open: bool
-    music: GroupMusic | None = Field(description="What it is about, when it is about one music only")
     people: list[UserSummary] = Field(description="A few of the members that the reader may see")
     nb_people: int
 
@@ -44,6 +49,7 @@ class GroupCard(BaseModel):
 class GroupPreview(GroupCard):
     """What the link shows, even signed out."""
 
+    music: GroupMusic | None = Field(description="The latest one proposed: what a guest starts with")
     is_full: bool
 
 
@@ -56,18 +62,47 @@ class GroupRanked(GroupMusic):
     nb_people: int = Field(description="The members whose duels count on it")
 
 
+class GroupProposed(GroupMusic):
+    """To rank together. It leaves once the reader ranked it, and enough of the others for it to be in `rankings`."""
+
+    by: UserSummary | None = Field(description="Who proposed it, if the reader may know")
+    nb_people: int = Field(description="The members who ranked it enough to count")
+    is_ranked: bool = Field(description="The reader is one of them")
+    can_remove: bool = Field(description="Their own, or any for a manager")
+
+
 class GroupPage(GroupCard):
     role: Literal["manager", "member"] | None = Field(description="None for someone who only looks")
     is_full: bool
     members: list[Member] = Field(
         description="The oldest first. To someone who only looks, without those who have a closed profile"
     )
+    proposed: list[GroupProposed] = Field(description="The latest first. Only for the members")
+    waiting: list[UserSummary] = Field(
+        description="Those whom the reader invited, and may no longer; for a manager, whom anyone did. One who put it "
+        "away is still there"
+    )
     rankings: list[GroupRanked] = Field(description="What at least two of them rank, the most shared first")
 
 
-class GroupJoined(BaseModel):
-    playlist_id: int | None = Field(description="The ranking to go on with, in a group about one music")
-    access_token: str | None = Field(default=None, description="Of the guest account, for someone signed out")
+class GroupInvited(BaseModel):
+    """A group that waits for the answer of the current user."""
+
+    sender: UserSummary
+    group: GroupCard
+
+
+class InviteRequest(BaseModel):
+    user_ids: list[Annotated[int, Field(gt=0)]] = Field(min_length=1, max_length=MOST_INVITED)
+
+
+class ProposeRequest(BaseModel):
+    playlist_id: int = Field(gt=0, description="A ranking of the current user")
+
+
+class GuestJoined(BaseModel):
+    playlist_id: int | None = Field(description="The ranking of the latest music proposed, to start with")
+    access_token: str = Field(description="Of the guest account")
 
 
 class Voice(UserSummary):

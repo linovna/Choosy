@@ -50,7 +50,6 @@ export const words: French = {
   "Save": "Enregistrer",
   "Send": "Envoyer",
   "Sent": "Envoyé",
-  "See": "Voir",
   "Reveal": "Découvrir",
   "Edit": "Modifier",
   "Change": "Changer",

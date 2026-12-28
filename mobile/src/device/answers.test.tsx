@@ -50,8 +50,8 @@ test("Home opens on what it showed last time, before the server says anything", 
   // And asked again behind, all at once: a request that waited for another would show here as missing.
   await waitFor(() => expect(asked).toContain("/playlists"));
   expect(asked).toHaveLength(new Set(asked).size);
-  // The server is far: each one more is paid at each opening. Three of them are those of the red dot.
-  expect(asked.length).toBeLessThanOrEqual(13);
+  // The server is far: each one more is paid at each opening. Four of them are those of the red dot.
+  expect(asked.length).toBeLessThanOrEqual(14);
 });
 
 test("nobody sees what was there before them", async () => {

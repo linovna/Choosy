@@ -273,12 +273,12 @@ The rating of each track along the duels: the ratings the ranking showed at the 
 - "Update from Deezer", in the menu, also in Your music, takes the latest tracks and keeps the ranking. It then lists the new tracks,
   those that are back with their rating, and those that left. The menu of a playlist says when it was last done.
 - "Start over", in the menu, forgets the ranking and its duels, once confirmed.
-- "Share", only the icon everyone knows, opens a window. First the link to [send to a friend](social-rules.md#inviting-by-link): the
-  share menu of the phone, or a copied link on a computer, with a switch to offer one's friendship. Too early to compare, it says
-  how many duels are missing. A guest is invited to create an account instead.
+- "Share", only the icon everyone knows, opens "Who else should rank it?": [my friends](social-rules.md#asking-a-friend), the closest first, on two rows that go on to the side, with a search from nine on. Under each, "Ranked it" or "Asked".
+  Once one is chosen, one button asks, opens their ranking, or takes back what was asked. From two on, "As a group" [makes one](#group) with them, those who already ranked it included. A guest is invited to create an account instead.
+- Without anyone chosen, three other ways: "Link", a step of its own with what is sent and a switch to offer one's friendship, then the share menu of the phone, or a copied link on a computer ([rules](social-rules.md#inviting-by-link)); "Group", which proposes the music to one of mine or to a new one; "Story".
+  Too early to compare, it says how many duels are missing.
 - Once copied or sent, the button says it itself: its icon turns into a tick being drawn, and a wave leaves it. No message elsewhere.
-- Under the link, [my friends to ask](social-rules.md#asking-a-friend), one button each, which takes it back when pressed again. Those who already rank it are last, and "See" opens their ranking.
-- Quiet rows under them lead further: who answered, once someone did; "Make a [story](#stories)", for a guest too.
+- Who answered the link is above the faces, once someone did. "Make a [story](#stories)" is for a guest too.
 - On the ranking of someone else, "Share" sends one's own, and says so; without one, there is only "Rank it too".
 - After "Friends", each of my [groups](#group) that ranks this music has a tab with its name, and the same views.
 - "Hidden" follows the figures when the owner keeps it off their profile.
@@ -511,14 +511,15 @@ and a press anywhere opens their profile. On a smaller one, it leads to the prof
 
 What [people rank together](social-rules.md#groups), friends or not.
 
-- "New group", in the tab of the groups or "Rank it as a group" in the window that shares a ranking: a name, one music or all, and open to everyone or by invitation.
-- Its page: up to four of its faces in one circle, its name, how many members; then one button, "Join" for a visitor, "Invite with a link" for a member.
-- About one music, the ranking is there, with the same views and the same comparison with mine as that of ["Friends"](#around-the-ranking), and the way to my own duels. About all music, a
-  wall of what at least two members rank, the most shared first; each cover opens that ranking.
-- The members, beside it or under it, each leading to their profile. A [manager](social-rules.md#groups) is called so under their name, and has three dots on each line: "Make manager", "No longer a manager" ("Stop managing" for
+- "New group", in the tab of the groups or from the window that [shares a ranking](#around-the-ranking), which is then the first thing proposed: the friends to invite, then its name, and whether it is open to everyone or by invitation.
+- Its page: up to four of its faces in one circle, its name, how many members; then one button, "Join" for a visitor, "Invite" for a member: friends who are not in it to choose from, or the link when nobody is chosen.
+- "Rank together": what was proposed, by whom or how many ranked it, with "Rank" beside it, and "Propose an album", from my music. Then "Rankings", a wall of what at least two members rank, the most shared first; each cover opens that ranking,
+  with the same views and the same comparison with mine as that of ["Friends"](#around-the-ranking), and the way to my own duels.
+- The members, beside it or under it, each leading to their profile, then those who were invited, faded, with a cross to take it back. A [manager](social-rules.md#groups) is called so under their name, and has three dots on each line: "Make manager", "No longer a manager" ("Stop managing" for
   oneself, once there is another one), "Remove". Editing, leaving and ending the group are behind the three dots at the top.
 - A guest finds the groups they joined under "Groups", in the menu, and leads to nobody's profile.
-- Its link, signed out: the cover, the faces, what one joins, and "Start", without an account. In a message, it shows the name of the group and the cover.
+- An invitation received is a card at the top of Friends, "Join" or "Not now", and is said on the home page as the other [people who wait](#home).
+- Its link, signed out: the cover of what was proposed last, the faces, what one joins, and "Start", without an account. In a message, it shows the name of the group and the cover.
 
 ## Profile
 

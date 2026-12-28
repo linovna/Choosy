@@ -124,11 +124,11 @@ false hurry, and nothing that the app would like rather than the person. It spea
 
 **My friends**, told by the server at once:
 
-- Someone asks to be friends, [asks to rank an album](#asking-a-friend), or answers a link. The notice names them, and does not give away how much you agree.
+- Someone asks to be friends, [asks to rank an album](#asking-a-friend), invites to a [group](#groups), or answers a link. The notice names them, and does not give away how much you agree.
 - A friend wins the first record of an album that one ranks too, and whose ranking one may see: "Paul ranked AM too. Do you agree?". It waits for nothing, so it
   is told alone, never within a day of another notice, once every three days at most, and no longer after three without opening the app.
 
-**A red dot**, with a number from two on, says how much waits for me: friend requests and albums that friends ask for on People, answers to my links on Home, and their sum on the icon of
+**A red dot**, with a number from two on, says how much waits for me: friend requests, albums that friends ask for and groups they invite to on People, answers to my links on Home, and their sum on the icon of
 the app, where the system always writes the number, as long as "My friends" is on in the settings. It goes as each one is answered or seen, never by itself. A friend who ranked the same album, or anything about my own music, waits for
 nothing and has none: red only means that someone is there.
 
@@ -236,13 +236,15 @@ An album or a playlist that friends rank too has a ranking of ours, "Friends", w
 
 ## Groups
 
-People, friends or not, whose rankings of the same music make one, the same for whoever looks: flatmates, a team, a class. A group is about one album or playlist, or
-about all music: it then has a ranking of everything that at least two of its members rank.
+People, friends or not, whose rankings of the same music make one, the same for whoever looks: flatmates, a team, a class. A group is about people, never about one
+music: it has a ranking of everything that at least two of its members rank.
 
 - Anyone with an account makes one. **Open to everyone**, as it is at first, it is found by its name, shows on the profiles of its members, and anyone joins it. **By
   invitation**, it shows to its members only, and its link opens it. Whoever sees a group sees its rankings, and plays their songs.
-- Every member may send the link. Someone without an account joins as a [guest](#guests), and plays at once when the group is about one music.
-- Joining is agreeing to count: a closed profile counts too. A hidden ranking never does, and a group about one music gives no other ranking.
+- Every member with an account **invites their friends**, inside the app. A friend counts once they join, or puts the invitation away for good: whoever invited is not told, and still sees "Invitation sent". Who invited may take it back, and so may a manager. Several friends who invite to the same group make one invitation. It ends with the friendship, or once the one who invited is no longer a member.
+- For anyone else, every member may send the link. Someone without an account joins as a [guest](#guests), and plays at once what was proposed last.
+- Every member with an account **proposes** an album or a playlist that they rank, for the group to rank it together. A member sees it until they ranked it and the group has a ranking of it. Whoever proposed it takes it away, and so does a manager; the twelve latest are kept (`MAX_PROPOSED`).
+- Joining is agreeing to count: a closed profile counts too. A hidden ranking never does.
 - The members know each other by name. To the others, a closed profile is only a number, and so is a guest, whom the members see as "Guest". A playlist has the title it has for whoever looks, or for a member they may see: someone may have renamed theirs. A cover that someone chose for their own never shows. Two people who
   [blocked](#blocking-and-reporting) each other do not see each other there, and both still count.
 - It is computed as the ranking of [friends](#the-ranking-friends-make-together): one voice each, from a top three on, from two people on, with a chart that names nobody. Of a playlist that changed on
@@ -250,9 +252,9 @@ about all music: it then has a ranking of everything that at least two of its me
 - Its managers change its name and who may find it, remove someone, or end it. Whoever makes the group is the first, and a manager names others, among the members with an account.
 - Managers are equal: each may take it back from another one, or stop managing. There is always at least one: the last cannot stop, and when they leave, the oldest member with an account
   takes over.
-- Someone who leaves or is removed leaves the ranking too, its past included. Someone removed is not told, and the link no longer lets them in.
+- Someone who leaves or is removed leaves the ranking too, its past included. Someone removed is not told, and the link no longer lets them in: only the invitation of a manager does.
 - Fifty members at most (`MOST_PEOPLE`): beyond, the common ranking says as much. A group without anyone left is erased.
-- It tells nothing to the phone of its members.
+- Only an invitation is [told to a phone](#what-a-phone-is-told), once. What the members do in a group, and what they propose, is not.
 - The home page of a member shows the ranking of one group, if at least two members played in it in the last seven days and it changed since: of the last eight that someone else played, the one that changed the most. The whole ranking counts, not only its top: two places anywhere are told, or a song that reaches the first or the second place (`weight_of`). Without that, nothing shows. It names those who did, the latest first, never when,
   and tells the three songs that moved the most, with their place and how many they won or lost; if fewer moved, the first ones that stayed make three. A hidden ranking, or one without a top three yet, is not played there, nor is that of someone [blocked](#blocking-and-reporting).
 

@@ -210,7 +210,7 @@ export interface FriendActivity extends Pick<Playlist, "kind" | "deezer_id" | "t
 }
 
 /** A friend who ranks the same album or playlist, on their side. */
-/** What a group is about, when it is about one album or playlist only. */
+/** An album or a playlist, as a group names it. */
 export interface GroupMusic {
   kind: Playlist["kind"];
   deezer_id: number;
@@ -227,25 +227,47 @@ export interface GroupCard {
   name: string;
   /** Anyone finds it and joins. Otherwise the link is needed. */
   is_open: boolean;
-  music: GroupMusic | null;
   /** A few of those I may see. */
   people: Person[];
   nb_people: number;
 }
 
 export interface GroupPreview extends GroupCard {
+  /** The latest one proposed: what a guest starts with. */
+  music: GroupMusic | null;
   is_full: boolean;
+}
+
+/** To rank together: it leaves once I ranked it, and someone else too. */
+export interface GroupProposed extends GroupMusic {
+  /** Null when I may not know. */
+  by: Person | null;
+  nb_people: number;
+  is_ranked: boolean;
+  /** Mine, or any for a manager. */
+  can_remove: boolean;
+}
+
+/** A group that waits for my answer. */
+export interface GroupInvited {
+  sender: Person;
+  group: GroupCard;
 }
 
 /** A guest has no profile, and is called "Guest". */
 export type Member = Person & { is_manager: boolean; is_guest: boolean };
 
-export interface GroupPage extends GroupPreview {
+export interface GroupPage extends GroupCard {
+  is_full: boolean;
   /** Null for someone who only looks. */
   role: "manager" | "member" | null;
   /** The oldest first. Those with a closed profile are shown to members only. */
   members: Member[];
-  /** What at least two of them rank, the most shared first. Empty for a group about one music. */
+  /** The latest first. Empty for someone who only looks. */
+  proposed: GroupProposed[];
+  /** Those I invited and who are not in it yet; for a manager, whom anyone did. */
+  waiting: Person[];
+  /** What at least two of them rank, the most shared first. */
   rankings: (GroupMusic & { nb_people: number })[];
 }
 
@@ -1133,14 +1155,26 @@ export const api = {
   searchGroups: (q: string) => request<GroupCard[]>("GET", `/groups/search?q=${encodeURIComponent(q)}`),
   /** Those I am in where this music has a ranking. */
   groupsAbout: (kind: Playlist["kind"], deezerId: number) => request<GroupCard[]>("GET", `/groups/about?kind=${kind}&deezer_id=${deezerId}`),
-  createGroup: (body: { name: string; is_open: boolean; playlist_id?: number }) => request<GroupPage>("POST", "/groups", body),
+  /** `playlist_id`: a ranking of mine, the first one proposed. `invite`: friends of mine. */
+  createGroup: (body: { name: string; is_open: boolean; playlist_id?: number; invite?: number[] }) => request<GroupPage>("POST", "/groups", body),
   group: (code: string) => request<GroupPage>("GET", `/groups/${code}`),
   /** Without a session. */
   groupPreview: (code: string) => request<GroupPreview>("GET", `/groups/${code}/preview`),
   updateGroup: (code: string, body: { name?: string; is_open?: boolean }) => request<GroupPage>("PATCH", `/groups/${code}`, body),
   /** For everyone. */
   endGroup: (code: string) => request<null>("DELETE", `/groups/${code}`),
-  joinGroup: (code: string) => request<{ playlist_id: number | null }>("POST", `/groups/${code}/join`),
+  joinGroup: (code: string) => request<GroupPage>("POST", `/groups/${code}/join`),
+  /** Those that wait for my answer, the latest first. */
+  groupInvites: () => request<GroupInvited[]>("GET", "/groups/invites"),
+  inviteToGroup: (code: string, user_ids: number[]) => request<GroupPage>("POST", `/groups/${code}/invites`, { user_ids }),
+  takeBackGroupInvite: (code: string, userId: number) => request<GroupPage>("DELETE", `/groups/${code}/invites/${userId}`),
+  /** Nobody is told. */
+  putGroupInviteAway: (code: string) => request<GroupInvited[]>("DELETE", `/groups/${code}/invite`),
+  /** The codes of my groups to which this music is proposed. */
+  groupsProposed: (kind: Playlist["kind"], deezerId: number) => request<string[]>("GET", `/groups/proposed?kind=${kind}&deezer_id=${deezerId}`),
+  /** A ranking of mine, for the group to rank it too. */
+  proposeToGroup: (code: string, playlist_id: number) => request<GroupPage>("POST", `/groups/${code}/music`, { playlist_id }),
+  withdrawFromGroup: (code: string, kind: Playlist["kind"], deezerId: number) => request<GroupPage>("DELETE", `/groups/${code}/music?kind=${kind}&deezer_id=${deezerId}`),
   /** Signed out: a guest account comes with it. */
   joinGroupAsGuest: (code: string) => request<{ playlist_id: number | null; access_token: string }>("POST", `/groups/${code}/guest`),
   leaveGroup: (code: string) => request<null>("POST", `/groups/${code}/leave`),

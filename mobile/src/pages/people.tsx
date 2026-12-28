@@ -1,7 +1,8 @@
-import type { AskReceived, Person } from "@choosy/shared/api";
+import type { AskReceived, GroupInvited, Person } from "@choosy/shared/api";
 import { namesOf } from "@choosy/shared/format";
+import { sendersOf } from "@choosy/shared/home-news";
 import { t } from "@choosy/shared/i18n";
-import { friendsQuery, groupsQuery, useAsks, useMe } from "@choosy/shared/queries";
+import { friendsQuery, groupsQuery, useAsks, useGroupInvites, useMe } from "@choosy/shared/queries";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
@@ -13,6 +14,7 @@ import { Row } from "@/design/row";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { GroupRow } from "@/groups/group-row";
+import { InvitedCard } from "@/groups/invited";
 import { AskedCard } from "@/invite/asked";
 import { Eyes } from "@/mascot/eyes";
 import { Page } from "@/pages/page";
@@ -37,6 +39,7 @@ export function People() {
   const { data } = known;
   const friends = useFriendLines();
   const asks = useAsks();
+  const invites = useGroupInvites();
   const refresh = () => client.refetchQueries({ type: "active" });
   if (!me) return <Page title={t("People // a page")}><Missing of={[asked]} /></Page>;
   if (me.is_guest) {
@@ -50,7 +53,7 @@ export function People() {
   const isLong = (friends?.length ?? 0) > CLOSEST + 1;
   return (
     <Page title={t("People // a page")} buttons={[{ icon: "add", label: t("Add a friend"), onPress: () => router.push("/find") }]} onRefresh={refresh}>
-      <Waiting requests={data?.received ?? []} asks={asks?.received ?? []} />
+      <Waiting requests={data?.received ?? []} invites={invites ?? []} asks={asks?.received ?? []} />
       {!friends ? (
         <Missing of={[known]} />
       ) : friends.length === 0 ? (
@@ -99,10 +102,12 @@ function Groups({ canMake = false }: { canMake?: boolean }) {
 }
 
 /** What waits for my answer. Of each kind, one is answered here; several are one line, which opens them all. */
-function Waiting({ requests, asks }: { requests: Person[]; asks: AskReceived[] }) {
+function Waiting({ requests, invites, asks }: { requests: Person[]; invites: GroupInvited[]; asks: AskReceived[] }) {
   const router = useRouter();
-  const senders = [...new Map(asks.map(({ sender }) => [sender.user_id, sender])).values()];
+  const senders = sendersOf(asks);
+  const inviters = sendersOf(invites);
   const [person] = requests;
+  const [invited] = invites;
   const [ask] = asks;
   return (
     <>
@@ -110,6 +115,11 @@ function Waiting({ requests, asks }: { requests: Person[]; asks: AskReceived[] }
         <Several people={requests} title={t("{n} friend requests", { n: requests.length })} detail={namesOf(requests.map((p) => p.username))} onPress={() => router.push("/requests")} />
       ) : (
         person && <RequestCard key={person.user_id} person={person} />
+      )}
+      {invites.length > 1 ? (
+        <Several people={inviters} title={t("{n} groups invite you", { n: invites.length })} detail={namesOf(inviters.map((p) => p.username))} onPress={() => router.push("/group-invites")} />
+      ) : (
+        invited && <InvitedCard key={invited.group.code} invited={invited} />
       )}
       {asks.length > 1 ? (
         <Several people={senders} title={t("{n} to rank for your friends", { n: asks.length })} detail={namesOf(senders.map((p) => p.username))} onPress={() => router.push("/asks")} />

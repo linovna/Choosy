@@ -10,16 +10,11 @@ export const invites: French = {
 
   // Sending it.
   Share: "Partager",
-  "Would they agree?": "Qui ferait pareil ?",
-  "Your friend ranks it too, no account needed. Then you compare.": "Pas besoin de compte pour classer aussi. Ensuite, vous comparez.",
   "Your friends rank the same music, then you see how much you agree. It takes an account, so that your ranking is still there when they answer.":
     "Tes amis classent la même musique, puis vous comparez. Il faut un compte, pour que ton classement soit encore là quand ils répondent.",
-  "Offer to be friends": "Proposer d'être amis",
-  "Send to a friend": "Envoyer à un ami",
   "Copy the link": "Copier le lien",
   "The link could not be copied: {url}": "Impossible de copier le lien : {url}",
   "Challenge someone else": "Défier quelqu'un d'autre",
-  "All your duels make one ranking": "Tous vos duels font un seul classement",
   "Your top as an image": "Ton top en image",
   "Your result as an image": "Ton résultat en image",
   "Play a few duels first, so that there is something to show.": "Fais d'abord quelques duels, pour avoir quelque chose à montrer.",
@@ -27,7 +22,6 @@ export const invites: French = {
   // Asking a friend.
   Ask: "Demander",
   Asked: "Demandé",
-  "Ask a friend": "Demander à un ami",
   "Ask {name} to rank {title}": "Demander à {name} de classer {title}",
   "Take it back": "Annuler",
   "Take back what you asked {name}": "Annuler la demande à {name}",

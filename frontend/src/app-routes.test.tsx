@@ -45,5 +45,5 @@ test("the profile and the list are asked for without waiting for the code, only 
   code.arrive();
   expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
   await wait(100);
-  expect(asked().sort()).toEqual(["GET /final", "GET /friends", "GET /friends/activity", "GET /home/today", "GET /invites", "GET /invites/asks", "GET /playlists", "GET /put-away", "GET /skins", "GET /suggestions", "GET /users/me"]);
+  expect(asked().sort()).toEqual(["GET /final", "GET /friends", "GET /friends/activity", "GET /groups/invites", "GET /home/today", "GET /invites", "GET /invites/asks", "GET /playlists", "GET /put-away", "GET /skins", "GET /suggestions", "GET /users/me"]);
 });

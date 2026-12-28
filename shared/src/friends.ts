@@ -1,5 +1,5 @@
 import type { FriendActivity, FriendTaste, InviteAsks, Person, Playlist, ProfilePlaylist, PutAway, RecordName } from "./api";
-import { compareNames, formatMonth, tn } from "./format";
+import { compareNames, formatMonth, normalize, tn } from "./format";
 import { phrase, t, type Phrase } from "./i18n";
 import { further, PODIUM_FROM, recordOf } from "./ranking";
 import { goalOf, metalOf, recordTitle } from "./record-names";
@@ -17,6 +17,9 @@ const HARDLY = 0.5;
 /** Nothing compares us yet, and that is normal: we have been friends for less than a week. */
 export const isNewFriend = ({ taste }: Friend, now = Date.now()) =>
   taste !== undefined && taste.compatibility === null && now - new Date(taste.friends_since).getTime() < WEEK;
+
+/** Those whose name starts with what is typed, accents and capitals aside. */
+export const calledLike = <T extends Pick<Person, "username">>(people: T[], typed: string) => people.filter(({ username }) => normalize(username).startsWith(normalize(typed.trim())));
 
 /** What there is to say of a friend, the most telling first, each of its own kind. */
 function sayings(friend: Friend, now?: number): [kind: string, words: string][] {

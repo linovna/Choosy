@@ -41,6 +41,7 @@ beforeEach(() => {
   jest.spyOn(api, "suggestions").mockResolvedValue([]);
   jest.spyOn(api, "inviteNews").mockResolvedValue([]);
   jest.spyOn(api, "asks").mockResolvedValue({ received: [], sent: [] });
+  jest.spyOn(api, "groupInvites").mockResolvedValue([]);
   jest.spyOn(api, "putAway").mockResolvedValue([]);
   jest.spyOn(api, "groups").mockResolvedValue([]);
   jest.spyOn(api, "playlists").mockResolvedValue([]);
@@ -63,6 +64,7 @@ test("however many wait, those of a kind are one line", async () => {
   circle = { friends: [BOB], received: people, sent: [] } as unknown as Friends;
   const ask = (i: number) => ({ token: `t${i}`, sender: BOB, kind: "album", deezer_id: i, title: `Album ${i}`, artist: "Someone", picture_med: null, playlist_id: null, is_ready: false });
   jest.spyOn(api, "asks").mockResolvedValue({ received: [ask(1), ask(2)], sent: [] } as never);
+  jest.spyOn(api, "groupInvites").mockResolvedValue([]);
   await inApp(<People />);
   await userEvent.press(await screen.findByRole("button", { name: "3 friend requests, Paola and 2 others" }));
   expect(mockRouter.push).toHaveBeenCalledWith("/requests");
@@ -83,6 +85,7 @@ test("all the requests are answered from their page, each with one touch", async
 
 test("all that friends ask me to rank is put away or begun from its page", async () => {
   jest.spyOn(api, "asks").mockResolvedValue({ received: [{ token: "abc", sender: BOB, kind: "album", deezer_id: 1, title: "Discovery", artist: null, picture_med: null, playlist_id: null, is_ready: false }], sent: [] });
+  jest.spyOn(api, "groupInvites").mockResolvedValue([]);
   const away = jest.spyOn(api, "putAskAway").mockResolvedValue({ received: [], sent: [] });
   await inApp(<Asks />);
   expect(await screen.findByRole("button", { name: "Rank it, Discovery" })).toBeOnTheScreen();

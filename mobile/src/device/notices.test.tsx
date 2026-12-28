@@ -51,6 +51,7 @@ describe("the number on the icon", () => {
     jest.mocked(Notifications.setBadgeCountAsync).mockClear();
     jest.spyOn(api, "inviteNews").mockResolvedValue([{ people: [{}, {}] }] as never);
     jest.spyOn(api, "asks").mockResolvedValue({ received: [{}], sent: [] } as never);
+    jest.spyOn(api, "groupInvites").mockResolvedValue([]);
     noticeSwitches.set({ friends: true });
   });
   afterEach(() => queries.clear());

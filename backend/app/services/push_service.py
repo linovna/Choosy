@@ -82,6 +82,16 @@ def asked_to_rank(name: str, *, title: str, token: str, by: int, nb: int) -> Not
     )
 
 
+def invited_to_join(name: str, *, group: str, code: str, by: int) -> Notice:
+    return Notice(
+        title=Said("{name}", name=name),
+        text=Said("invites you to {group}", group=group),
+        path=f"/g/{code}",
+        key=f"group-{code}-{by}",
+        thread=f"group-{code}",
+    )
+
+
 def answered(name: str, *, title: str, token: str, by: int, nb: int) -> Notice:
     """Without the figure: the app keeps it for the moment it is revealed. ``nb``: how many answers are still to see."""
     return Notice(

@@ -3,10 +3,10 @@
 from collections.abc import Collection
 
 from sqlalchemy import ColumnElement, and_, false, or_, select
-from sqlalchemy.orm import InstrumentedAttribute
+from sqlalchemy.orm import InstrumentedAttribute, aliased
 
 from app.models.app_user import AppUser
-from app.models.group import Group, GroupMember
+from app.models.group import Group, GroupInvite, GroupMember
 from app.models.invite import Invite
 from app.models.invite_ask import InviteAsk
 from app.models.playlist import Playlist
@@ -110,6 +110,32 @@ def member_of(user_id: int) -> ColumnElement[bool]:
     """The groups someone is in."""
     return Group.group_id.in_(
         select(GroupMember.group_id).where(GroupMember.user_id == user_id, GroupMember.removed_at.is_(None))
+    )
+
+
+def invited_to_group(user_id: int) -> ColumnElement[bool]:
+    """
+    `GroupInvite`, for those that wait for the answer of this person: from a friend who is still a member.
+    """
+    sender = aliased(GroupMember)
+    return and_(
+        GroupInvite.user_id == user_id,
+        GroupInvite.taken_back_at.is_(None),
+        GroupInvite.put_away_at.is_(None),
+        GroupInvite.group_id.not_in(
+            select(GroupMember.group_id).where(GroupMember.user_id == user_id, GroupMember.removed_at.is_(None))
+        ),
+        GroupInvite.invited_by_id.in_(friends_of(user_id)),
+        select(sender.user_id)
+        .join(AppUser, AppUser.user_id == sender.user_id)
+        .where(
+            sender.group_id == GroupInvite.group_id,
+            sender.user_id == GroupInvite.invited_by_id,
+            sender.removed_at.is_(None),
+            AppUser.is_active,
+        )
+        .correlate(GroupInvite)
+        .exists(),
     )
 
 

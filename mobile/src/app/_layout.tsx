@@ -96,6 +96,9 @@ export default function Layout() {
               <Stack.Screen name="group/new" options={SHEET} />
               <Stack.Screen name="group/[code]/index" />
               <Stack.Screen name="group/[code]/edit" options={SHEET} />
+              <Stack.Screen name="group/[code]/invite" options={SHEET} />
+              <Stack.Screen name="group/[code]/propose" options={SHEET} />
+              <Stack.Screen name="group-invites" />
               <Stack.Screen name="group/[code]/[kind]/[id]" />
               <Stack.Screen name="deezer" />
               <Stack.Screen name="friends" />

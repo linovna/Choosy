@@ -21,7 +21,8 @@ export function News({ news, onOpen }: { news: HomeNews; onOpen: () => void }) {
     } else if (news.kind === "request") {
       const [person, ...others] = news.people;
       router.push(others.length > 0 || !person ? "/requests" : { pathname: "/person/[code]", params: { code: person.code } });
-    } else if (news.count > 1) router.push("/asks");
+    } else if (news.kind === "invite") router.push(news.count > 1 ? "/group-invites" : { pathname: "/group/[code]", params: { code: news.latest.group.code } });
+    else if (news.count > 1) router.push("/asks");
     else ask?.answer();
   };
   return (

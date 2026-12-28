@@ -56,7 +56,11 @@ export const togetherQuery = (kind: Playlist["kind"], deezerId: number) =>
 export const togetherHistoryQuery = (kind: Playlist["kind"], deezerId: number) =>
   queryOptions({ queryKey: ["together", kind, deezerId, "history"], queryFn: () => api.togetherHistory(kind, deezerId), staleTime: 0 });
 export const groupsQuery = queryOptions({ queryKey: ["groups"], queryFn: () => api.groups() });
-export const groupQuery = (code: string) => queryOptions({ queryKey: ["groups", "page", code], queryFn: () => api.group(code) });
+export const groupInvitesQuery = queryOptions({ queryKey: ["groups", "invites"], queryFn: () => api.groupInvites() });
+export const groupsProposedQuery = (kind: Playlist["kind"], deezerId: number) =>
+  queryOptions({ queryKey: ["groups", "proposed", kind, deezerId], queryFn: () => api.groupsProposed(kind, deezerId) });
+/** Any of its members changes it, and so do my duels. */
+export const groupQuery = (code: string) => queryOptions({ queryKey: ["groups", "page", code], queryFn: () => api.group(code), staleTime: 0 });
 export const groupSearchQuery = (q: string) => queryOptions({ queryKey: ["groups", "search", q], queryFn: () => api.searchGroups(q) });
 export const groupPreviewQuery = (code: string) => queryOptions({ queryKey: ["groups", "preview", code], queryFn: () => api.groupPreview(code) });
 export const groupsAboutQuery = (kind: Playlist["kind"], deezerId: number) =>
@@ -139,17 +143,24 @@ export function useAsks() {
   return useQuery({ ...asksQuery, enabled: me !== undefined && !me.is_guest }).data;
 }
 
-/** How much waits for me: the people who answered my links, until the home page no longer says it, then friend requests and albums that friends ask me to rank. Undefined until it is known. */
+/** The groups that friends invite me to; undefined until they are known. Guests have no friends. */
+export function useGroupInvites() {
+  const { data: me } = useMe();
+  return useQuery({ ...groupInvitesQuery, enabled: me !== undefined && !me.is_guest }).data;
+}
+
+/** How much waits for me: the people who answered my links, until the home page no longer says it, then friend requests, groups, and albums that friends ask me to rank. Undefined until it is known. */
 export function useWaiting(): { answers: number; people: number } | undefined {
   const { data: me } = useMe();
   const isKnown = me !== undefined && !me.is_guest;
   const { data: news } = useQuery({ ...inviteNewsQuery, enabled: isKnown });
   const { data: friends } = useQuery({ ...friendsQuery, enabled: isKnown });
   const asks = useAsks();
+  const invites = useGroupInvites();
   const { looks } = useHomeMemory(me?.user_id ?? 0);
   if (me?.is_guest) return { answers: 0, people: 0 };
-  if (!me || !news || !friends || !asks) return undefined;
-  return { answers: isTired(looks.answer, idsOf(news)) ? 0 : news.reduce((sum, { people }) => sum + people.length, 0), people: friends.received.length + asks.received.length };
+  if (!me || !news || !friends || !asks || !invites) return undefined;
+  return { answers: isTired(looks.answer, idsOf(news)) ? 0 : news.reduce((sum, { people }) => sum + people.length, 0), people: friends.received.length + asks.received.length + invites.length };
 }
 
 /** Each change answers with the new lists. */
@@ -339,16 +350,19 @@ export function useProfileMutation<TVariables = void>(mutationFn: (variables: TV
   });
 }
 
-/** A change of a group: who is in it, its name, or the group itself. Null: I am no longer in it, or it ended. */
+/** Not joining: what is left of the invitations. */
+export function usePutGroupInviteAway() {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: (code: string) => api.putGroupInviteAway(code), onSuccess: (left) => put(client, groupInvitesQuery.queryKey, () => left) });
+}
+
+/** A change of a group: who is in it, its name, what it ranks, or the group itself. Null: I am no longer in it, or it ended. */
 export function useGroupMutation<TVariables = void>(mutationFn: (variables: TVariables) => Promise<GroupPage | null>) {
   const client = useQueryClient();
   return useMutation({
     mutationFn,
     onSuccess: (group) => {
       if (group) client.setQueryData(groupQuery(group.code).queryKey, group);
-      // Whoever joins a group about one music has it to rank.
-      void client.invalidateQueries({ queryKey: playlistsQuery.queryKey, exact: true });
-      void client.invalidateQueries({ queryKey: toRankQuery.queryKey });
       void client.invalidateQueries({ queryKey: ["groups"], predicate: ({ queryKey }) => queryKey[2] !== group?.code || queryKey[1] !== "page" });
       void client.invalidateQueries({ queryKey: ["profile"] });
     },
@@ -378,6 +392,7 @@ export function useFriendsMutation<TVariables>(mutationFn: (variables: TVariable
       void client.invalidateQueries({ queryKey: ["friend-rankings"] });
       void client.invalidateQueries({ queryKey: ["together"] });
       void client.invalidateQueries({ queryKey: asksQuery.queryKey });
+      void client.invalidateQueries({ queryKey: groupInvitesQuery.queryKey });
       void client.invalidateQueries({ queryKey: friendActivityQuery.queryKey });
       void client.invalidateQueries({ queryKey: friendTastesQuery.queryKey });
       void client.invalidateQueries({ queryKey: ["albums"], predicate: ({ queryKey }) => queryKey[1] !== "deezer" });

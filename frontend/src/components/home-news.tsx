@@ -3,9 +3,14 @@ import { Link } from "react-router";
 import { Avatar } from "@/components/avatar";
 import { Cover } from "@/components/cover";
 import { sayNews, type HomeNews } from "@choosy/shared/home-news";
+import { groupPagePath } from "@/lib/groups";
 import { groupPath, invitePath } from "@/lib/invites";
 
-const pathOf = (news: HomeNews) => (news.kind === "answer" ? groupPath(news.latest.token) : news.kind === "ask" && news.count === 1 ? invitePath(news.latest.token) : "/friends");
+function pathOf(news: HomeNews): string {
+  if (news.kind === "answer") return groupPath(news.latest.token);
+  if (news.kind === "invite" && news.count === 1) return groupPagePath(news.latest.group.code);
+  return news.kind === "ask" && news.count === 1 ? invitePath(news.latest.token) : "/friends";
+}
 
 /** Someone waits for me, in one line: the only one, above the rest. */
 export function News({ news, onOpen }: { news: HomeNews; onOpen: () => void }) {

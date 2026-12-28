@@ -1,5 +1,6 @@
 import { api, session, type AskReceived, type Invite, type InviteComparison } from "@choosy/shared/api";
 import { screen, userEvent, waitFor } from "@testing-library/react-native";
+import { Share } from "react-native";
 import { inApp } from "@/test/in-app";
 import Invitation from "@/app/i/[token]";
 import ToInvite from "@/app/ranking/[id]/invite";
@@ -62,28 +63,69 @@ test("the figure comes with the songs that say why, and becoming friends is offe
   expect(accept).toHaveBeenCalledWith("abc");
 });
 
-test.each(["album", "playlist"])("a friend is asked to rank it too: %s", async (kind) => {
-  session.set("a-token");
-  jest.spyOn(api, "me").mockResolvedValue({ ...ALICE, is_guest: false } as never);
-  jest.spyOn(api, "friends").mockResolvedValue({ friends: [BOB], received: [], sent: [] } as never);
-  jest.spyOn(api, "createInvite").mockResolvedValue({ token: "abc", answers: [] });
-  jest.spyOn(api, "playlist").mockResolvedValue({ playlist_id: 7, title: "Mine", kind, role: "owner", deezer_id: 302127 } as never);
+describe("who else should rank it", () => {
+  const ZOE = { ...ALICE, user_id: 3, username: "Zoe" };
   const sent = (...ids: number[]) => ({ received: [], sent: ids.map((user_id) => ({ user_id, playlist_id: 7 })) });
-  jest.spyOn(api, "asks").mockResolvedValue(sent());
-  const ask = jest.spyOn(api, "askToRank").mockResolvedValue(sent(2));
-  const takeBack = jest.spyOn(api, "takeBackAsk").mockResolvedValue(sent());
-  const zoe = { ...ALICE, user_id: 3, username: "Zoe" };
-  jest.spyOn(api, "friends").mockResolvedValue({ friends: [zoe, BOB], received: [], sent: [] } as never);
-  jest.spyOn(api, "friendRankings").mockResolvedValue([{ ...zoe, playlist_id: 12 }] as never);
-  await inApp(<ToInvite />);
-  await waitFor(() => expect(screen.getByRole("button", { name: "Send the link" })).toBeOnTheScreen());
-  await userEvent.press(await screen.findByRole("button", { name: "Ask Bob to rank Mine" }));
-  expect(ask).toHaveBeenCalledWith(7, 2);
-  await userEvent.press(await screen.findByRole("button", { name: "Take back what you asked Bob" }));
-  expect(takeBack).toHaveBeenCalledWith(7, 2);
-  // Zoe already ranks it: there is only to look.
-  await userEvent.press(screen.getByRole("button", { name: "See how Zoe ranks it" }));
-  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/ranking/[id]", params: { id: 7, with: 3 } });
+  beforeEach(() => {
+    session.set("a-token");
+    jest.spyOn(api, "me").mockResolvedValue({ ...ALICE, is_guest: false } as never);
+    jest.spyOn(api, "friends").mockResolvedValue({ friends: [BOB, ZOE], received: [], sent: [] } as never);
+    jest.spyOn(api, "friendTastes").mockResolvedValue([]);
+    jest.spyOn(api, "inviteNews").mockResolvedValue([]);
+    jest.spyOn(api, "groups").mockResolvedValue([]);
+    jest.spyOn(api, "createInvite").mockResolvedValue({ token: "abc", answers: [] });
+    jest.spyOn(api, "playlist").mockResolvedValue({ playlist_id: 7, title: "Mine", kind: "album", role: "owner", deezer_id: 302127 } as never);
+    jest.spyOn(api, "playlistTracks").mockResolvedValue([]);
+    jest.spyOn(api, "asks").mockResolvedValue(sent());
+    // Zoe already ranks it.
+    jest.spyOn(api, "friendRankings").mockResolvedValue([{ ...ZOE, playlist_id: 12 }] as never);
+  });
+
+  test("a friend is chosen, then asked, and taken back", async () => {
+    const ask = jest.spyOn(api, "askToRank").mockResolvedValue(sent(2));
+    const takeBack = jest.spyOn(api, "takeBackAsk").mockResolvedValue(sent());
+    await inApp(<ToInvite />);
+    await userEvent.press(await screen.findByRole("checkbox", { name: "Bob" }));
+    await userEvent.press(screen.getByRole("button", { name: "Ask Bob" }));
+    expect(ask).toHaveBeenCalledWith(7, 2);
+    await userEvent.press(await screen.findByRole("checkbox", { name: "Bob, Asked" }));
+    await userEvent.press(screen.getByRole("button", { name: "Take back what you asked" }));
+    expect(takeBack).toHaveBeenCalledWith(7, 2);
+  });
+
+  test("someone who ranked it is seen, and can still be in a group", async () => {
+    await inApp(<ToInvite />);
+    await userEvent.press(await screen.findByRole("checkbox", { name: "Zoe, Ranked it" }));
+    await userEvent.press(screen.getByRole("button", { name: "See their ranking" }));
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/ranking/[id]", params: { id: 7, with: 3 } });
+    await userEvent.press(screen.getByRole("checkbox", { name: "Bob" }));
+    expect(screen.getByRole("button", { name: "Ask (1)" })).toBeOnTheScreen();
+    await userEvent.press(screen.getByRole("button", { name: "As a group" }));
+    const create = jest.spyOn(api, "createGroup").mockResolvedValue({ code: "g" } as never);
+    await userEvent.type(screen.getByLabelText("Name of the group"), "Flatmates");
+    await userEvent.press(screen.getByRole("button", { name: "Create and invite Zoe and Bob" }));
+    expect(create).toHaveBeenCalledWith({ name: "Flatmates", is_open: true, playlist_id: 7, invite: [3, 2] });
+  });
+
+  test("a link shows what it is before it is sent", async () => {
+    const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction", activityType: undefined });
+    await inApp(<ToInvite />);
+    await userEvent.press(await screen.findByRole("button", { name: "Link" }));
+    expect(screen.getByText("No account needed to answer")).toBeOnTheScreen();
+    await userEvent.press(screen.getByRole("button", { name: "Send" }));
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining("/i/abc") }));
+  });
+
+  test("it is proposed to one of my groups", async () => {
+    jest.spyOn(api, "groups").mockResolvedValue([{ code: "g", name: "Flatmates", is_open: true, people: [ALICE], nb_people: 3 }]);
+    jest.spyOn(api, "groupsProposed").mockResolvedValue([]);
+    const propose = jest.spyOn(api, "proposeToGroup").mockResolvedValue({ code: "g" } as never);
+    await inApp(<ToInvite />);
+    await screen.findByRole("checkbox", { name: "Bob" });
+    await userEvent.press(screen.getByRole("button", { name: "Group" }));
+    await userEvent.press(await screen.findByRole("button", { name: /^Flatmates/ }));
+    expect(propose).toHaveBeenCalledWith("g", 7);
+  });
 });
 
 describe("what a friend asks me to rank", () => {

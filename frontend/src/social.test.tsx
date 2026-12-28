@@ -21,6 +21,7 @@ describe("friends", () => {
       "GET /friends": () => lists,
       "GET /invites": () => [],
       "GET /invites/asks": () => ({ received: [], sent: [] }),
+      "GET /groups/invites": () => [],
       "GET /friends/search": () => [max],
       "POST /friends": () => (lists = { ...lists, sent: [max] }),
       "POST /friends/2/accept": () => (lists = { ...lists, received: [], friends: [max] }),

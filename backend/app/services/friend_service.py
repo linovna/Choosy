@@ -10,6 +10,7 @@ from app.core.names import closeness, plain
 from app.models.app_user import AppUser
 from app.models.block import Block
 from app.models.friendship import Friendship
+from app.models.group import GroupInvite
 from app.models.invite import Invite
 from app.models.invite_ask import InviteAsk
 from app.schemas.social import FriendsResponse, Relation, SuggestedFriend, UserSummary
@@ -92,10 +93,12 @@ def friends_of_friends(user_id: int) -> Subquery:
 
 
 def forget_asks(db: Session, user_id: int, other_id: int) -> None:
-    """What each asked the other to rank, once they are no longer friends. Without the commit."""
+    """What each asked the other to rank, and the groups they invited them to, once they are no longer friends. Without
+    the commit."""
     for sender_id, friend_id in ((user_id, other_id), (other_id, user_id)):
         links = select(Invite.token).where(Invite.user_id == sender_id)
         db.execute(delete(InviteAsk).where(InviteAsk.user_id == friend_id, InviteAsk.token.in_(links)))
+        db.execute(delete(GroupInvite).where(GroupInvite.user_id == friend_id, GroupInvite.invited_by_id == sender_id))
 
 
 def _seen_by(link: Friendship, user_id: int) -> Relation:

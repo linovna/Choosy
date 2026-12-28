@@ -1,12 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router";
 import { toast } from "sonner";
-import { Avatar } from "@/components/avatar";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { api, type Person, type Playlist } from "@choosy/shared/api";
-import { invitePath } from "@/lib/invites";
 import { t } from "@choosy/shared/i18n";
-import { friendRankingsQuery, friendsQuery, inviteLinkQuery, useAsks, useAsksMutation } from "@choosy/shared/queries";
+import { useAsks, useAsksMutation } from "@choosy/shared/queries";
 
 /** Asks a friend to rank a music of mine. Pressed again, it takes it back. */
 export function AskToRank({ friend, playlist: { playlist_id, title } }: { friend: Person; playlist: Playlist }) {
@@ -33,40 +29,5 @@ export function AskToRank({ friend, playlist: { playlist_id, title } }: { friend
     >
       {isAsked ? t("Asked") : t("Ask")}
     </Button>
-  );
-}
-
-/** My friends, to ask them to rank a music of mine. Those who already rank it are last: there is only to look at theirs. */
-export function AskFriends({ playlist, onLeave }: { playlist: Playlist; /** One of them was opened. */ onLeave: () => void }) {
-  const { data: friends } = useQuery(friendsQuery);
-  const { data: link } = useQuery(inviteLinkQuery(playlist.playlist_id, true));
-  const { data: rankings } = useQuery(friendRankingsQuery(playlist.kind, playlist.deezer_id));
-  if (!friends?.friends.length || !link || !rankings) return null;
-  const pathTo = (friend: Person) => {
-    const theirs = rankings.find((r) => r.user_id === friend.user_id);
-    if (theirs) return `/playlists/${theirs.playlist_id}`;
-    return link.answers.some((p) => p.user_id === friend.user_id) ? `${invitePath(link.token)}?with=${friend.user_id}` : undefined;
-  };
-  const people = friends.friends.map((friend) => ({ friend, to: pathTo(friend) })).toSorted((a, b) => Number(!!a.to) - Number(!!b.to));
-  return (
-    <section aria-label={t("Ask a friend")}>
-      <h3 className="font-sans text-sm font-semibold tracking-normal">{t("Ask a friend")}</h3>
-      {/* The last one is cut: it says that the list goes on. */}
-      <ul className="-mx-3 mt-1 max-h-60 overflow-y-auto px-3">
-        {people.map(({ friend, to }) => (
-          <li key={friend.user_id} className="flex items-center gap-3 py-1.5">
-            <Avatar person={friend} />
-            <span className="min-w-0 flex-1 truncate text-sm font-medium">{friend.username}</span>
-            {to ? (
-              <Link to={to} onClick={onLeave} aria-label={t("See how {name} ranks it", { name: friend.username })} className={buttonVariants({ variant: "ghost", size: "sm", className: "min-w-18" })}>
-                {t("See")}
-              </Link>
-            ) : (
-              <AskToRank friend={friend} playlist={playlist} />
-            )}
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }

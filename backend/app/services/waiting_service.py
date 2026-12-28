@@ -7,11 +7,13 @@ from app.models.app_user import AppUser
 from app.models.friendship import Friendship
 from app.services.ask_service import AskService
 from app.services.friend_service import waiting_for
+from app.services.group_service import GroupService
 from app.services.invite_service import InviteService
 
 
 def nb_waiting(db: Session, *, user: AppUser) -> int:
-    """People who want to be friends, albums that friends ask for, and answers still to see."""
+    """People who want to be friends, albums that friends ask for, groups they invite to, and answers still to see."""
     requests = db.scalar(select(func.count()).select_from(Friendship).where(waiting_for(user.user_id)))
     asks = AskService().list_asks(db, user=user).received
-    return requests + len(asks) + sum(len(about.people) for about in InviteService().news(db, user=user))
+    groups = GroupService().invited(db, user=user)
+    return requests + len(asks) + len(groups) + sum(len(about.people) for about in InviteService().news(db, user=user))

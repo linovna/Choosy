@@ -41,6 +41,7 @@ test("a red number says where someone waits for me", async () => {
   jest.spyOn(api, "inviteNews").mockResolvedValue([{ people: [person, { user_id: 3 }] }] as never);
   jest.spyOn(api, "friends").mockResolvedValue({ friends: [], received: [person], sent: [] } as never);
   jest.spyOn(api, "asks").mockResolvedValue({ received: [], sent: [person] } as never);
+  jest.spyOn(api, "groupInvites").mockResolvedValue([]);
   await inApp(<Pager pages={[{ ...PAGES[0]!, waits: "answers" }, { ...PAGES[1]!, waits: "people" }]} />);
   await waitFor(() => expect(screen.getByRole("tab", { name: "First" })).toHaveAccessibilityValue({ text: "2 new" }));
   expect(screen.getByRole("tab", { name: "Second" })).toHaveAccessibilityValue({ text: "1 new" });

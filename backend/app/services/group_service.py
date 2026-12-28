@@ -7,9 +7,9 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, status
-from sqlalchemy import and_, false, func, or_, select
+from sqlalchemy import Select, delete, false, func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app.core.language import say, spoken
 from app.core.names import closeness, plain
@@ -17,18 +17,20 @@ from app.core.ranking import PODIUM_FROM
 from app.models.activity import Activity
 from app.models.app_user import AppUser
 from app.models.comparison import Comparison
-from app.models.group import Group, GroupMember
+from app.models.group import Group, GroupInvite, GroupMember, GroupProposal
 from app.models.playlist import Playlist
 from app.models.track import Track
 from app.schemas.groups import (
     GroupCard,
-    GroupJoined,
+    GroupInvited,
     GroupMusic,
     GroupPage,
     GroupPreview,
+    GroupProposed,
     GroupRanked,
     GroupRequest,
     GroupUpdate,
+    GuestJoined,
     Member,
     Voice,
 )
@@ -36,17 +38,20 @@ from app.schemas.home import ActiveGroup, MovingTrack
 from app.schemas.playlists import Kind
 from app.schemas.social import UserSummary
 from app.schemas.tracks import TrackPublic
-from app.services.access import counted_in_group, group_listed_to, member_of, open_to
+from app.services.access import counted_in_group, group_listed_to, invited_to_group, member_of, open_to
 from app.services.demo_service import INVITED_GUEST_TTL, clean_up, new_guest
-from app.services.friend_service import blocked_with
+from app.services.friend_service import blocked_with, friends_of
 from app.services.matchup_service import SKIPPED
 from app.services.playlist_service import PlaylistService, same_music
+from app.services.push_service import Tell, invited_to_join, tell_nobody
 from app.services.together_service import FROM, MOST_PEOPLE, Together, TogetherHistory, TogetherService
 from app.services.user_service import end_empty_groups
 
 MAX_FACES = 5
 MAX_FOUND = 24
 MAX_RANKINGS = 60
+# Proposed to a group: a list to go through together, not a library. The oldest ones leave.
+MAX_PROPOSED = 12
 # Read to find a name: the latest.
 MAX_READ = 5000
 # On the home page: the group in which people played since then, and what changed the most in its ranking.
@@ -84,18 +89,18 @@ class Seen:
 
 
 class GroupService:
-    def create(self, db: Session, *, user: AppUser, wanted: GroupRequest) -> GroupPage:
+    def create(self, db: Session, *, user: AppUser, wanted: GroupRequest, tell: Tell = tell_nobody) -> GroupPage:
         group = Group(
             code=secrets.token_urlsafe(9), name=wanted.name, plain_name=plain(wanted.name), is_open=wanted.is_open
         )
-        if wanted.playlist_id is not None:
-            music = PlaylistService().get_owned_playlist(db, user_id=user.user_id, playlist_id=wanted.playlist_id)
-            for column, value in _music(music).model_dump().items():
-                setattr(group, column, value)
         db.add(group)
         db.flush()
         db.add(GroupMember(group_id=group.group_id, user_id=user.user_id, joined_at=datetime.now(UTC), is_manager=True))
+        if wanted.playlist_id is not None:
+            self._propose(db, user=user, group=group, playlist_id=wanted.playlist_id)
+        new = self._invite(db, user=user, group=group, friend_ids=wanted.invite)
         db.commit()
+        self._tell(user, group, new, tell)
         return self.page(db, viewer=user, code=group.code)
 
     def read(self, db: Session, *, code: str) -> Group:
@@ -151,7 +156,7 @@ class GroupService:
                 .group_by(GroupMember.group_id)
             )
         }
-        found = [g for g in groups if counts.get(g.group_id, 0) >= FROM and _is_about(g, kind, deezer_id)]
+        found = [g for g in groups if counts.get(g.group_id, 0) >= FROM]
         if kind == "playlist":
             count = TogetherService().nb_people_of_group
             found = [g for g in found if count(db, group_id=g.group_id, kind=kind, deezer_id=deezer_id) >= FROM]
@@ -181,11 +186,6 @@ class GroupService:
                 Playlist.user_id.not_in(blocked_with(user.user_id)),
                 # Spares looking into the rankings of those who did not come.
                 Playlist.user_id.in_(select(Activity.user_id).where(Activity.day >= since.date())),
-                or_(
-                    Group.kind.is_(None),
-                    and_(Group.kind == "album", Group.deezer_id == Playlist.album_id),
-                    and_(Group.kind == "playlist", Group.deezer_id == Playlist.deezer_playlist_id),
-                ),
                 last_answer > since,
             )
             .order_by(last_answer.desc(), Playlist.playlist_id, Group.group_id.desc())
@@ -230,7 +230,7 @@ class GroupService:
             name=card.name,
             people=card.people,
             nb_people=card.nb_people,
-            music=card.music or _music(example),
+            music=_music(example),
             moves=[
                 MovingTrack(track=TrackPublic.model_validate(t), place=place, moved=moved) for t, place, moved in moves
             ],
@@ -241,7 +241,12 @@ class GroupService:
         """For someone signed out: of the people, only those whom anyone may see."""
         group = self.read(db, code=code)
         people = self._people(db, None, [group])[group.group_id]
-        return GroupPreview(**_card(group, people).model_dump(), is_full=len(people.everyone) >= MOST_PEOPLE)
+        latest = db.scalar(_proposed_to(group).limit(1))
+        return GroupPreview(
+            **_card(group, people).model_dump(),
+            music=GroupMusic.model_validate(latest, from_attributes=True) if latest else None,
+            is_full=len(people.everyone) >= MOST_PEOPLE,
+        )
 
     def page(self, db: Session, *, viewer: AppUser, code: str) -> GroupPage:
         group = self.read(db, code=code)
@@ -258,7 +263,9 @@ class GroupService:
                 Member(**_named(p).model_dump(), is_manager=p.user_id in managers, is_guest=p.is_guest)
                 for p in people.shown
             ],
-            rankings=[] if group.kind else self._rankings(db, group, viewer=viewer, shown=people.shown),
+            proposed=self._proposed(db, group, viewer=viewer, people=people) if role else [],
+            waiting=self._waiting(db, group, viewer=viewer, is_manager=role == "manager") if role else [],
+            rankings=self._rankings(db, group, viewer=viewer, shown=people.shown),
         )
 
     def update(self, db: Session, *, user: AppUser, code: str, wanted: GroupUpdate) -> GroupPage:
@@ -274,34 +281,109 @@ class GroupService:
         db.delete(self._managed(db, user=user, code=code)[0])
         db.commit()
 
-    def join(self, db: Session, *, user: AppUser, code: str) -> GroupJoined:
-        """From now on, their rankings count in it. In a group about one music, they have it to rank."""
+    def join(self, db: Session, *, user: AppUser, code: str) -> GroupPage:
+        """From now on, their rankings count in it."""
         group = self.read(db, code=code)
         # Two people at once must not both take the last place.
         db.scalar(select(Group.group_id).where(Group.group_id == group.group_id).with_for_update())
         known = db.get(GroupMember, (group.group_id, user.user_id))
-        if known and known.removed_at:
+        # Once removed, only an invitation lets them back in.
+        if known and known.removed_at and not db.scalar(self._invites_for(user).where(Group.code == code)):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can't join this group")
-        if not known:
-            nb_people = db.scalar(
-                select(func.count()).where(GroupMember.group_id == group.group_id, GroupMember.removed_at.is_(None))
+        if not known or known.removed_at:
+            self._check_room(db, group)
+            db.execute(
+                delete(GroupInvite).where(GroupInvite.group_id == group.group_id, GroupInvite.user_id == user.user_id)
             )
-            if nb_people >= MOST_PEOPLE:
-                raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This group is full")
-            db.add(GroupMember(group_id=group.group_id, user_id=user.user_id, joined_at=datetime.now(UTC)))
+            if known:
+                known.removed_at, known.joined_at = None, datetime.now(UTC)
+            else:
+                db.add(GroupMember(group_id=group.group_id, user_id=user.user_id, joined_at=datetime.now(UTC)))
             try:
                 db.commit()
             except IntegrityError:
                 db.rollback()  # pressed twice
-        return GroupJoined(playlist_id=self._give_music(db, user=user, group=self.read(db, code=code)))
+        return self.page(db, viewer=user, code=code)
 
-    def join_as_guest(self, db: Session, *, code: str) -> GroupJoined:
-        """For someone signed out, who creates an account later if they want."""
+    def join_as_guest(self, db: Session, *, code: str) -> GuestJoined:
+        """For someone signed out, who creates an account later if they want. They have something to rank at once."""
         self.read(db, code=code)
         clean_up(db)
         user, access_token = new_guest(db, ttl=INVITED_GUEST_TTL)
-        joined = self.join(db, user=user, code=code)
-        return GroupJoined(playlist_id=joined.playlist_id, access_token=access_token)
+        self.join(db, user=user, code=code)
+        first = self._give_music(db, user=user, group=self.read(db, code=code))
+        return GuestJoined(playlist_id=first, access_token=access_token)
+
+    def invited(self, db: Session, *, user: AppUser) -> list[GroupInvited]:
+        """By whom and to which groups, the latest first. Several friends may invite to the same one."""
+        latest: dict[int, AppUser] = {}
+        groups: dict[int, Group] = {}
+        for group, sender in db.execute(
+            self._invites_for(user).order_by(GroupInvite.invited_at.desc(), GroupInvite.invited_by_id)
+        ):
+            groups[group.group_id] = group
+            latest.setdefault(group.group_id, sender)
+        cards = self._cards(db, user, list(groups.values()))
+        return [
+            GroupInvited(sender=_named(latest[group_id]), group=card)
+            for group_id, card in zip(groups, cards, strict=True)
+        ]
+
+    def invite(
+        self, db: Session, *, user: AppUser, code: str, friend_ids: Sequence[int], tell: Tell = tell_nobody
+    ) -> GroupPage:
+        """Friends only: anyone else comes by the link."""
+        group = self._joined(db, user=user, code=code)
+        self._check_room(db, group)
+        new = self._invite(db, user=user, group=group, friend_ids=friend_ids)
+        db.commit()
+        self._tell(user, group, new, tell)
+        return self.page(db, viewer=user, code=code)
+
+    def take_back(self, db: Session, *, user: AppUser, code: str, friend_id: int) -> GroupPage:
+        """One's own; for a manager, those of anyone."""
+        group = self._joined(db, user=user, code=code)
+        invites = select(GroupInvite).where(GroupInvite.group_id == group.group_id, GroupInvite.user_id == friend_id)
+        if user.user_id not in self._people(db, user, [group])[group.group_id].managers:
+            invites = invites.where(GroupInvite.invited_by_id == user.user_id)
+        for invite in db.scalars(invites):
+            invite.taken_back_at = datetime.now(UTC)
+        db.commit()
+        return self.page(db, viewer=user, code=code)
+
+    def put_away(self, db: Session, *, user: AppUser, code: str) -> list[GroupInvited]:
+        group = self.read(db, code=code)
+        for invite in db.scalars(
+            select(GroupInvite).where(GroupInvite.group_id == group.group_id, GroupInvite.user_id == user.user_id)
+        ):
+            invite.put_away_at = invite.put_away_at or datetime.now(UTC)
+        db.commit()
+        return self.invited(db, user=user)
+
+    def propose(self, db: Session, *, user: AppUser, code: str, playlist_id: int) -> GroupPage:
+        self._propose(db, user=user, group=self._joined(db, user=user, code=code), playlist_id=playlist_id)
+        db.commit()
+        return self.page(db, viewer=user, code=code)
+
+    def withdraw(self, db: Session, *, user: AppUser, code: str, kind: Kind, deezer_id: int) -> GroupPage:
+        """One's own; for a manager, those of anyone. The rankings of each stay."""
+        group = self._joined(db, user=user, code=code)
+        proposal = db.get(GroupProposal, (group.group_id, kind, deezer_id))
+        if proposal:
+            if proposal.proposed_by_id != user.user_id:
+                self._managed(db, user=user, code=code)
+            db.delete(proposal)
+            db.commit()
+        return self.page(db, viewer=user, code=code)
+
+    def where_proposed(self, db: Session, *, user: AppUser, kind: Kind, deezer_id: int) -> list[str]:
+        return list(
+            db.scalars(
+                select(Group.code)
+                .join(GroupProposal, GroupProposal.group_id == Group.group_id)
+                .where(member_of(user.user_id), GroupProposal.kind == kind, GroupProposal.deezer_id == deezer_id)
+            )
+        )
 
     def leave(self, db: Session, *, user: AppUser, code: str) -> None:
         """Their duels leave the ranking too, its past included."""
@@ -311,18 +393,23 @@ class GroupService:
         member = db.get(GroupMember, (group.group_id, user.user_id))
         if member and not member.removed_at:
             db.delete(member)
+            self._forget_invites_by(db, group, user.user_id)
             db.flush()
             end_empty_groups(db, [group.group_id])
             db.commit()
 
     def remove(self, db: Session, *, user: AppUser, code: str, member_id: int) -> GroupPage:
-        """They are not told, and the link no longer lets them in."""
+        """They are not told, and the link no longer lets them in: a manager has to invite them."""
         group, _ = self._managed(db, user=user, code=code)
         if member_id == user.user_id:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Leave the group instead")
         if member := db.get(GroupMember, (group.group_id, member_id)):
             member.removed_at = datetime.now(UTC)
             member.is_manager = False
+            self._forget_invites_by(db, group, member_id)
+            db.execute(
+                delete(GroupInvite).where(GroupInvite.group_id == group.group_id, GroupInvite.user_id == member_id)
+            )
             db.commit()
         return self.page(db, viewer=user, code=code)
 
@@ -346,21 +433,21 @@ class GroupService:
         self, db: Session, *, viewer: AppUser, code: str, kind: Kind, deezer_id: int
     ) -> tuple[Together, list[Voice]]:
         """The ranking, and the people behind it whom the viewer may know of."""
-        group = self._about(db, code=code, kind=kind, deezer_id=deezer_id)
+        group = self.read(db, code=code)
         found = TogetherService().get_of_group(db, group_id=group.group_id, kind=kind, deezer_id=deezer_id)
         counted = {p.user_id for p in found.people}
         shown = self._people(db, viewer, [group])[group.group_id].shown
         return found, [Voice(**_named(p).model_dump(), is_guest=p.is_guest) for p in shown if p.user_id in counted]
 
     def history(self, db: Session, *, code: str, kind: Kind, deezer_id: int) -> TogetherHistory:
-        group = self._about(db, code=code, kind=kind, deezer_id=deezer_id)
+        group = self.read(db, code=code)
         return TogetherService().history_of_group(db, group_id=group.group_id, kind=kind, deezer_id=deezer_id)
 
-    def _about(self, db: Session, *, code: str, kind: Kind, deezer_id: int) -> Group:
-        """Its members agreed to count in what the group is about, and in nothing else."""
+    def _joined(self, db: Session, *, user: AppUser, code: str) -> Group:
         group = self.read(db, code=code)
-        if not _is_about(group, kind, deezer_id):
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This group doesn't rank this music")
+        member = db.get(GroupMember, (group.group_id, user.user_id))
+        if not member or member.removed_at:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Join the group first")
         return group
 
     def _managed(self, db: Session, *, user: AppUser, code: str) -> tuple[Group, Seen]:
@@ -371,21 +458,176 @@ class GroupService:
         return group, people
 
     @staticmethod
-    def _give_music(db: Session, *, user: AppUser, group: Group) -> int | None:
-        if not group.kind:
-            return None
-        ranking = db.scalar(
-            select(Playlist)
-            .where(
-                same_music(group.kind, group.deezer_id),
-                Playlist.nb_tracks > 0,
-                (Playlist.user_id == user.user_id) | counted_in_group(group.group_id),
-            )
-            .order_by((Playlist.user_id == user.user_id).desc(), Playlist.synced_at.desc(), Playlist.playlist_id)
-            .limit(1)
+    def _check_room(db: Session, group: Group) -> None:
+        nb_people = db.scalar(
+            select(func.count()).where(GroupMember.group_id == group.group_id, GroupMember.removed_at.is_(None))
         )
-        # Nobody ranks it any more: they can still import it.
-        return ranking and PlaylistService().same_for(db, source=ranking, user_id=user.user_id).playlist_id
+        if nb_people >= MOST_PEOPLE:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This group is full")
+
+    @staticmethod
+    def _invites_for(user: AppUser):
+        sender = aliased(AppUser)
+        return (
+            select(Group, sender)
+            .join(GroupInvite, GroupInvite.group_id == Group.group_id)
+            .join(sender, sender.user_id == GroupInvite.invited_by_id)
+            .where(invited_to_group(user.user_id))
+        )
+
+    def _invite(self, db: Session, *, user: AppUser, group: Group, friend_ids: Sequence[int]) -> list[int]:
+        """Without the commit. Those who were not invited before: they are told, once."""
+        wanted = set(friend_ids)
+        if not wanted:
+            return []
+        friends = set(
+            db.scalars(
+                select(AppUser.user_id).where(
+                    AppUser.user_id.in_(wanted), AppUser.user_id.in_(friends_of(user.user_id)), AppUser.is_active
+                )
+            )
+        )
+        if friends != wanted:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can only invite your friends")
+        members = {
+            m.user_id: m
+            for m in db.scalars(
+                select(GroupMember).where(GroupMember.group_id == group.group_id, GroupMember.user_id.in_(wanted))
+            )
+        }
+        # Who was removed is not said to anyone but the managers, who may change their mind.
+        managers = self._people(db, user, [group])[group.group_id].managers
+        if user.user_id not in managers and any(m.removed_at for m in members.values()):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN, detail="Only a manager of the group can invite them"
+            )
+        known = {
+            i.user_id: i
+            for i in db.scalars(
+                select(GroupInvite).where(
+                    GroupInvite.group_id == group.group_id,
+                    GroupInvite.invited_by_id == user.user_id,
+                    GroupInvite.user_id.in_(wanted),
+                )
+            )
+        }
+        new = []
+        for friend_id in sorted(wanted):
+            if (member := members.get(friend_id)) and not member.removed_at:
+                continue
+            if before := known.get(friend_id):
+                before.taken_back_at = None
+            else:
+                db.add(GroupInvite(group_id=group.group_id, user_id=friend_id, invited_by_id=user.user_id))
+                new.append(friend_id)
+        db.flush()
+        return new
+
+    @staticmethod
+    def _tell(user: AppUser, group: Group, friend_ids: Sequence[int], tell: Tell) -> None:
+        for friend_id in friend_ids:
+            tell(friend_id, invited_to_join(user.username, group=group.name, code=group.code, by=user.user_id))
+
+    @staticmethod
+    def _forget_invites_by(db: Session, group: Group, user_id: int) -> None:
+        """Once they are no longer a member. Without the commit."""
+        db.execute(
+            delete(GroupInvite).where(GroupInvite.group_id == group.group_id, GroupInvite.invited_by_id == user_id)
+        )
+
+    @staticmethod
+    def _waiting(db: Session, group: Group, *, viewer: AppUser, is_manager: bool) -> list[UserSummary]:
+        invites = (
+            select(AppUser)
+            .join(GroupInvite, GroupInvite.user_id == AppUser.user_id)
+            .where(
+                GroupInvite.group_id == group.group_id,
+                GroupInvite.taken_back_at.is_(None),
+                AppUser.is_active,
+                AppUser.user_id.not_in(blocked_with(viewer.user_id)),
+                AppUser.user_id.not_in(
+                    select(GroupMember.user_id).where(
+                        GroupMember.group_id == group.group_id, GroupMember.removed_at.is_(None)
+                    )
+                ),
+            )
+            .group_by(AppUser.user_id)
+            .order_by(func.min(GroupInvite.invited_at), AppUser.user_id)
+        )
+        if not is_manager:
+            invites = invites.where(GroupInvite.invited_by_id == viewer.user_id)
+        return [_named(p) for p in db.scalars(invites)]
+
+    @staticmethod
+    def _propose(db: Session, *, user: AppUser, group: Group, playlist_id: int) -> None:
+        """Without the commit. Proposing again only brings it back to the top."""
+        playlist = PlaylistService().get_owned_playlist(db, user_id=user.user_id, playlist_id=playlist_id)
+        music = _music(playlist)
+        now = datetime.now(UTC)
+        if known := db.get(GroupProposal, (group.group_id, music.kind, music.deezer_id)):
+            known.proposed_at = now
+        else:
+            db.add(
+                GroupProposal(
+                    group_id=group.group_id, **music.model_dump(), proposed_by_id=user.user_id, proposed_at=now
+                )
+            )
+        db.flush()
+        for old in db.scalars(_proposed_to(group).offset(MAX_PROPOSED)).all():
+            db.delete(old)
+
+    @staticmethod
+    def _proposed(db: Session, group: Group, *, viewer: AppUser, people: Seen) -> list[GroupProposed]:
+        """Those that the viewer still has to rank, or that wait for a second person."""
+        proposals = db.scalars(_proposed_to(group)).all()
+        if not proposals:
+            return []
+        ranked: dict[tuple[str, int], set[int]] = defaultdict(set)
+        for user_id, album_id, deezer_playlist_id in db.execute(
+            select(Playlist.user_id, Playlist.album_id, Playlist.deezer_playlist_id).where(
+                counted_in_group(group.group_id),
+                Playlist.placement_progress >= PODIUM_FROM,
+                func.coalesce(Playlist.album_id, Playlist.deezer_playlist_id).in_([p.deezer_id for p in proposals]),
+            )
+        ):
+            music = ("album", album_id) if album_id is not None else ("playlist", deezer_playlist_id)
+            ranked[music].add(user_id)
+        shown = {p.user_id: p for p in people.shown}
+        is_manager = viewer.user_id in people.managers
+        found = []
+        for p in proposals:
+            who = ranked[p.kind, p.deezer_id]
+            if viewer.user_id in who and len(who) >= FROM:
+                continue
+            by = shown.get(p.proposed_by_id)
+            found.append(
+                GroupProposed(
+                    **GroupMusic.model_validate(p, from_attributes=True).model_dump(),
+                    by=_named(by) if by else None,
+                    nb_people=len(who),
+                    is_ranked=viewer.user_id in who,
+                    can_remove=is_manager or p.proposed_by_id == viewer.user_id,
+                )
+            )
+        return found
+
+    @staticmethod
+    def _give_music(db: Session, *, user: AppUser, group: Group) -> int | None:
+        """The latest music proposed that a member still ranks."""
+        for proposal in db.scalars(_proposed_to(group)):
+            ranking = db.scalar(
+                select(Playlist)
+                .where(
+                    same_music(proposal.kind, proposal.deezer_id),
+                    Playlist.nb_tracks > 0,
+                    counted_in_group(group.group_id),
+                )
+                .order_by(Playlist.synced_at.desc(), Playlist.playlist_id)
+                .limit(1)
+            )
+            if ranking:
+                return PlaylistService().same_for(db, source=ranking, user_id=user.user_id).playlist_id
+        return None
 
     @staticmethod
     def _rankings(db: Session, group: Group, *, viewer: AppUser, shown: Sequence[AppUser]) -> list[GroupRanked]:
@@ -468,13 +710,18 @@ def _named(person: AppUser) -> UserSummary:
     return summary.model_copy(update={"username": say("Guest", spoken())}) if person.is_guest else summary
 
 
-def _is_about(group: Group, kind: Kind, deezer_id: int) -> bool:
-    return not group.kind or (group.kind, group.deezer_id) == (kind, deezer_id)
+def _proposed_to(group: Group) -> Select[tuple[GroupProposal]]:
+    """The latest first."""
+    return (
+        select(GroupProposal)
+        .where(GroupProposal.group_id == group.group_id)
+        .order_by(GroupProposal.proposed_at.desc(), GroupProposal.deezer_id)
+    )
 
 
-def _music(source: Playlist | Group) -> GroupMusic:
+def _music(source: Playlist) -> GroupMusic:
     music = GroupMusic.model_validate(source, from_attributes=True)
-    if isinstance(source, Playlist) and source.cover_url:
+    if source.cover_url:
         # A cover that someone chose is theirs, and goes with their ranking.
         music.picture_med, music.picture_big = source.own_picture_med, source.own_picture_big
     return music
@@ -485,7 +732,6 @@ def _card(group: Group, people: Seen) -> GroupCard:
         code=group.code,
         name=group.name,
         is_open=group.is_open,
-        music=_music(group) if group.kind else None,
         people=[_named(p) for p in people.shown[:MAX_FACES]],
         nb_people=len(people.everyone),
     )

@@ -35,13 +35,16 @@ import { Missing } from "@/design/missing";
 import { LargeName } from "@/design/large-name";
 import { Turning } from "@/design/late";
 import { OnOff } from "@/design/on-off";
+import { StepHead } from "@/design/step-head";
 import { colors, SIDE } from "@/design/theme";
 import { offerUndo } from "@/design/undone";
+import { Way, Ways } from "@/design/ways";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
 import { GroupRow } from "@/groups/group-row";
 import { Eyes, type EyesHandle } from "@/mascot/eyes";
 import { GLAD, Looking, LOOKS, LOWER, PULLED } from "@/mascot/looking";
+import { FriendFaces } from "@/people/choose";
 import { useColours } from "@/people/tint";
 import { Perched } from "@/mascot/perched";
 import { Entry } from "@/music/entry";
@@ -52,6 +55,7 @@ import { FacesRow } from "@/ranking/whose";
 
 const nothing = () => undefined;
 const PEOPLE: Pick<Person, "user_id" | "avatar_url" | "avatar_design">[] = [1, 2, 3, 4, 5].map((user_id) => ({ user_id, avatar_url: null, avatar_design: null }));
+const SOMEONE: Person[] = PEOPLE.map((p) => ({ ...p, username: "Someone", code: "", record_skin: null }));
 const RECORDS = [undefined, "gold", "platinum", "diamond"] as const;
 
 /** Every piece that screens are made of, to see them all after a change. */
@@ -179,7 +183,16 @@ export default function Pieces() {
           <Pulled by={PULLED} lasts={5000} />
         </View>
       </Part>
-      <GroupRow group={{ code: "", name: "Les colocs", is_open: true, music: null, people: PEOPLE.map((p) => ({ ...p, username: "Someone", code: "", record_skin: null })), nb_people: 12 }} />
+      <GroupRow group={{ code: "", name: "Les colocs", is_open: true, people: SOMEONE, nb_people: 12 }} />
+      <StepHead title="A step of a sheet" onBack={nothing}>
+        <Round icon="search" label="Search" onPress={nothing} />
+      </StepHead>
+      <FriendFaces friends={SOMEONE} isMany={false} chosen={SOMEONE.slice(1, 2)} onTouch={nothing} stateOf={({ user_id }) => (user_id === 3 ? "Asked" : undefined)} />
+      <Ways>
+        <Way icon="link" title="Link" onPress={nothing} />
+        <Way icon="people" title="Group" onPress={nothing} />
+        <Way icon="story" title="Off" isOff onPress={nothing} />
+      </Ways>
       <Perched eyes={eyes} room={room} />
       <View style={styles.part}>
         <Field isAlone label="A field alone, whose label is only read aloud" placeholder="Alone" value={text} onChangeText={setText} />

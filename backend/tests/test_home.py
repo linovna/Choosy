@@ -549,22 +549,6 @@ def test_the_music_that_someone_else_played_last(client, flat, before, played):
     assert (group["music"]["kind"], group["music"]["title"]) == ("playlist", "Road trip")
 
 
-def test_a_group_about_one_music_tells_nothing_else(client, flat, before):
-    lea, max_, zoe, code = flat
-    client.post(f"{API}/groups/{code}/leave", headers=zoe)
-    mine = import_playlist(client, lea, ref=LINK).json()["playlist"]["playlist_id"]
-    other = create(client, lea, "Road", playlist_id=mine)
-    join(client, zoe, other)
-    before(lea, zoe)
-    before(lea, zoe, ref=LINK)
-    for who in (lea, zoe):
-        change(client, who)
-    assert home(client, lea)["group"] is None
-    for who in (lea, zoe):
-        change(client, who, ref=LINK)
-    assert home(client, zoe)["group"]["code"] == other
-
-
 def test_what_is_hidden_or_blocked_does_not_play(client, flat, before):
     lea, max_, zoe, code = flat
     _, theirs, _ = before(lea, max_, zoe)

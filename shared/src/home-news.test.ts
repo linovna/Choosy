@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from "vitest";
-import type { AskReceived, InviteNews, Person } from "./api";
+import type { AskReceived, GroupInvited, InviteNews, Person } from "./api";
 import { connect } from "./device";
 import { heardNow, isTired, lookedAt, wasHeard, type HomeMemory } from "./home-memory";
 import { newsOf, sayNews } from "./home-news";
@@ -17,11 +17,13 @@ const marius = person(3, "Marius");
 const answer = { token: "a", title: "Thriller", picture_med: null, people: [chloe] } as unknown as InviteNews;
 const ask = { token: "b", title: "RAM", picture_med: null, sender: marius } as unknown as AskReceived;
 
-test("answers first, then requests, then what friends ask", () => {
-  const all = newsOf([answer], [marius], [ask]);
-  expect(all.map(({ kind }) => kind)).toEqual(["answer", "request", "ask"]);
-  expect(all.map((news) => sayNews(news).title)).toEqual(["Chloe answered you", "Marius", "Marius asks you to rank"]);
-  expect(newsOf([], [], [])).toEqual([]);
+const invite = { sender: chloe, group: { code: "g", name: "Flatmates" } } as unknown as GroupInvited;
+
+test("answers first, then requests, then groups, then what friends ask", () => {
+  const all = newsOf([answer], [marius], [invite], [ask]);
+  expect(all.map(({ kind }) => kind)).toEqual(["answer", "request", "invite", "ask"]);
+  expect(all.map((news) => sayNews(news).title)).toEqual(["Chloe answered you", "Marius", "Chloe", "Marius asks you to rank"]);
+  expect(newsOf([], [], [], [])).toEqual([]);
 });
 
 test("seen on two visits without a touch, a kind waits for something newer", () => {

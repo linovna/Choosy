@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeftIcon, EllipsisIcon, LinkIcon, LogOutIcon, PencilIcon, PlusIcon, ShareIcon, ShieldIcon, ShieldOffIcon, Trash2Icon, UsersIcon, XIcon } from "lucide-react";
+import { ArrowLeftIcon, EllipsisIcon, LinkIcon, LogOutIcon, PencilIcon, PlusIcon, ShareIcon, ShieldIcon, ShieldOffIcon, Trash2Icon, UserPlusIcon, UsersIcon, XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
@@ -9,21 +9,24 @@ import { DuelIcon } from "@/components/brand";
 import { Cover } from "@/components/cover";
 import { DeezerButton } from "@/components/deezer-button";
 import { EmptyState, ErrorState, Skeleton } from "@/components/feedback";
+import { FriendPicker, useClosestFriends } from "@/components/friend-picker";
 import { GroupTogether } from "@/components/friends-together";
-import { GroupDialog, GroupList } from "@/components/groups";
+import { EditGroupDialog, GroupList, NewGroupDialog } from "@/components/groups";
 import { Halo } from "@/components/halo";
 import { InviteFrame } from "@/components/invite-frame";
 import { NoOne, PeopleLoading } from "@/components/people";
 import { PersonRow } from "@/components/person-row";
 import { SendButton } from "@/components/send-button";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/dialog";
+import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
-import { api, ApiError, session, type GroupMusic, type GroupPage as Group, type Member, type Playlist } from "@choosy/shared/api";
+import { SearchField } from "@/components/ui/search-field";
+import { api, ApiError, session, type GroupMusic, type GroupPage as Group, type GroupProposed, type Member, type Person, type Playlist } from "@choosy/shared/api";
 import { thumbnail } from "@choosy/shared/cover-size";
 import { plural } from "@choosy/shared/format";
-import { leavingText, MANAGING, powersOver, roleText } from "@choosy/shared/groups";
+import { chosenNames, leavingText, MANAGING, powersOver, proposedLine, roleText } from "@choosy/shared/groups";
 import { t } from "@choosy/shared/i18n";
+import { found, sorted } from "@choosy/shared/music-list";
 import { groupPreviewQuery, groupQuery, groupsQuery, playlistsQuery, useGroupMutation, useIsSignedIn, useMe } from "@choosy/shared/queries";
 import { groupMusicPath, groupPagePath, joinText, joinUrl } from "@/lib/groups";
 import { cn } from "@/lib/cn";
@@ -56,7 +59,7 @@ export function GroupsTab() {
           <GroupList label={t("Your groups")} groups={data} />
         </div>
       )}
-      <GroupDialog open={making} onOpenChange={setMaking} />
+      <NewGroupDialog open={making} onOpenChange={setMaking} />
     </>
   );
 }
@@ -71,7 +74,7 @@ function GroupGone() {
   );
 }
 
-/** A group: its ranking, or all those it has, and who is in it. */
+/** A group: what there is to rank together, its rankings, and who is in it. */
 export function GroupPage() {
   const { code = "" } = useParams();
   const { data: group, error, refetch } = useQuery(groupQuery(code));
@@ -83,7 +86,10 @@ export function GroupPage() {
       <title>{t("{page} · Choosy", { page: group.name })}</title>
       <Head group={group} />
       <div className="grid gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="min-w-0">{group.music ? <MusicTogether group={group} music={group.music} path={groupPagePath(code)} /> : <Rankings group={group} />}</div>
+        <div className="flex min-w-0 flex-col gap-10">
+          <ToRank group={group} />
+          <Rankings group={group} />
+        </div>
         <Members group={group} />
       </div>
     </>
@@ -91,21 +97,17 @@ export function GroupPage() {
 }
 
 function Head({ group }: { group: Group }) {
-  const { music, name, role, is_full: isFull } = group;
-  const join = useGroupMutation(async () => {
-    await api.joinGroup(group.code);
-    return api.group(group.code);
-  });
+  const { name, role, is_full: isFull } = group;
+  const join = useGroupMutation(() => api.joinGroup(group.code));
   return (
     <header className="relative isolate pt-5 pb-8 lg:pt-0">
       <div className="pointer-events-none absolute inset-x-[-50vw] -top-8 -bottom-10 -z-10 overflow-hidden mask-b-from-20%" aria-hidden>
-        <Halo src={thumbnail(music?.picture_med ?? null)} opacity={0.25} className="scale-150 saturate-150" />
+        <Halo src={thumbnail((group.proposed[0] ?? group.rankings[0])?.picture_med ?? null)} opacity={0.25} className="scale-150 saturate-150" />
       </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-5">
         <AvatarCircle people={group.people} className="size-20 sm:size-28" />
         <div className="min-w-0 flex-1 basis-60">
           <h1 className="text-3xl leading-[1.1] wrap-break-word sm:text-4xl xl:text-[2.75rem]">{name}</h1>
-          {music && <p className="mt-2 font-semibold wrap-break-word">{[music.title, music.artist].filter(Boolean).join(", ")}</p>}
           <p className="mt-1 text-sm text-muted-foreground">
             {group.is_open ? t("{members}, open to everyone", { members: plural(group.nb_people, "member") }) : t("{members}, by invitation", { members: plural(group.nb_people, "member") })}
           </p>
@@ -116,16 +118,55 @@ function Head({ group }: { group: Group }) {
               {isFull ? t("This group is full") : t("Join")}
             </Button>
           ) : (
-            !isFull && (
-              <SendButton size="lg" copied={t("Link copied")} icon={hasShareMenu() ? <ShareIcon /> : <LinkIcon />} message={{ text: joinText(group), url: joinUrl(group.code) }}>
-                {t("Invite with a link")}
-              </SendButton>
-            )
+            !isFull && <Invite group={group} />
           )}
           {role !== null && <GroupMenu group={group} />}
         </div>
       </div>
     </header>
+  );
+}
+
+/** Friends who are not in it, chosen inside Choosy; a link for the others. A guest has the link only. */
+function Invite({ group }: { group: Group }) {
+  const { data: me } = useMe();
+  const [open, setOpen] = useState(false);
+  const [chosen, setChosen] = useState<Person[]>([]);
+  const friends = useClosestFriends();
+  const invite = useGroupMutation((people: Person[]) => api.inviteToGroup(group.code, people.map((p) => p.user_id)));
+  if (!me) return null;
+  const isIn = new Set(group.members.map((m) => m.user_id));
+  const isWaiting = new Set(group.waiting.map((p) => p.user_id));
+  const others = friends?.filter((p) => !isIn.has(p.user_id)) ?? [];
+  if (me.is_guest || friends?.length === 0) return <InviteLink group={group} title={t("Invite with a link")} />;
+  const change = (isOpen: boolean) => {
+    setOpen(isOpen);
+    setChosen([]);
+  };
+  return (
+    <>
+      <Button size="lg" onClick={() => change(true)}>
+        <UserPlusIcon /> {t("Invite")}
+      </Button>
+      <Dialog open={open} onOpenChange={change} title={t("Invite to {group}", { group: group.name })}>
+        {others.length > 0 && <FriendPicker friends={others} chosen={chosen} onChange={setChosen} stateOf={(p) => (isWaiting.has(p.user_id) ? t("Invitation sent") : undefined)} isOff={(p) => isWaiting.has(p.user_id)} />}
+        {chosen.length > 0 ? (
+          <Button size="lg" busy={invite.isPending} onClick={() => invite.mutate(chosen, { onSuccess: () => setChosen([]), onError: (error) => toast.error(error.message) })}>
+            {t("Invite {names}", { names: chosenNames(chosen) })}
+          </Button>
+        ) : (
+          <InviteLink group={group} title={t("Send a link")} isCalm />
+        )}
+      </Dialog>
+    </>
+  );
+}
+
+function InviteLink({ group, title, isCalm = false }: { group: Group; title: string; isCalm?: boolean }) {
+  return (
+    <SendButton size="lg" variant={isCalm ? "secondary" : "primary"} copied={t("Link copied")} icon={hasShareMenu() ? <ShareIcon /> : <LinkIcon />} message={{ text: joinText(group), url: joinUrl(group.code) }}>
+      {title}
+    </SendButton>
   );
 }
 
@@ -162,7 +203,7 @@ function GroupMenu({ group }: { group: Group }) {
           )}
         </MenuContent>
       </Menu>
-      <GroupDialog group={group} open={dialog === "edit"} onOpenChange={(open) => setDialog(open ? "edit" : null)} />
+      <EditGroupDialog group={group} open={dialog === "edit"} onOpenChange={(open) => setDialog(open ? "edit" : null)} />
       <ConfirmDialog
         open={dialog === "leave"}
         onOpenChange={(open) => setDialog(open ? "leave" : null)}
@@ -190,6 +231,7 @@ function GroupMenu({ group }: { group: Group }) {
 function Members({ group }: { group: Group }) {
   const { data: me } = useMe();
   const [leaving, setLeaving] = useState<Member | null>(null);
+  const takeBack = useGroupMutation((userId: number) => api.takeBackGroupInvite(group.code, userId));
   const remove = useGroupMutation((userId: number) => api.removeMember(group.code, userId));
   const setManager = useGroupMutation((member: Member) => api.setManager(group.code, member.user_id, !member.is_manager));
   const hidden = group.nb_people - group.members.length;
@@ -246,6 +288,25 @@ function Members({ group }: { group: Group }) {
             </PersonRow>
           );
         })}
+        {/* They count once they accept. */}
+        {group.waiting.map((person) => (
+          <li key={person.user_id} className="flex items-center gap-3 py-2">
+            <Avatar person={person} className="size-10 opacity-50" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-medium text-muted-foreground">{person.username}</span>
+              <span className="block truncate text-sm text-muted-foreground">{t("Invitation sent")}</span>
+            </span>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              busy={takeBack.isPending && takeBack.variables === person.user_id}
+              aria-label={t("Take back the invitation of {name}", { name: person.username })}
+              onClick={() => takeBack.mutate(person.user_id, { onError: (error) => toast.error(error.message) })}
+            >
+              <XIcon />
+            </Button>
+          </li>
+        ))}
       </ul>
       {hidden > 0 && <p className="mt-2 text-sm text-muted-foreground">{t("And {others}", { others: plural(hidden, group.role === null ? "private member" : "other") })}</p>}
       <ConfirmDialog
@@ -262,7 +323,106 @@ function Members({ group }: { group: Group }) {
   );
 }
 
-/** Of a group about all music: everything that at least two of them rank. */
+/** What members propose: it stays until I ranked it, and someone else too. */
+function ToRank({ group }: { group: Group }) {
+  const { data: me } = useMe();
+  const { data: playlists } = useQuery(playlistsQuery);
+  const [proposing, setProposing] = useState(false);
+  if (group.role === null || !me) return null;
+  // A guest ranks what the others propose.
+  const canPropose = !me.is_guest && (playlists?.some((p) => p.role === "owner") ?? false);
+  if (group.proposed.length === 0 && !canPropose) return null;
+  return (
+    <section aria-label={t("Rank together")}>
+      <h2 className="mb-3 text-2xl">{t("Rank together")}</h2>
+      <ul className="max-w-2xl">
+        {group.proposed.map((music) => (
+          <Proposed key={`${music.kind} ${music.deezer_id}`} group={group} music={music} mine={playlists?.find((p) => p.role === "owner" && p.kind === music.kind && p.deezer_id === music.deezer_id)} />
+        ))}
+        {canPropose && (
+          <li>
+            <button type="button" onClick={() => setProposing(true)} className="-mx-3 flex w-[calc(100%+1.5rem)] items-center gap-4 rounded-2xl px-3 py-2 text-left font-medium transition-colors hover:bg-foreground/10">
+              <span className="grid size-14 shrink-0 place-items-center rounded-cover bg-elevated" aria-hidden>
+                <PlusIcon className="size-5" />
+              </span>
+              {t("Propose an album")}
+            </button>
+          </li>
+        )}
+      </ul>
+      <Dialog open={proposing} onOpenChange={setProposing} title={t("Propose to {group}", { group: group.name })}>
+        {proposing && <MyMusic group={group} playlists={playlists ?? []} onDone={() => setProposing(false)} />}
+      </Dialog>
+    </section>
+  );
+}
+
+function Proposed({ group, music, mine }: { group: Group; music: GroupProposed; mine: Playlist | undefined }) {
+  const { data: me } = useMe();
+  const navigate = useNavigate();
+  const from = { state: { from: groupPagePath(group.code) } };
+  const { start, isStarting } = useStartRanking(music, ({ playlist_id }) => void navigate(`/playlists/${playlist_id}/duel`, from));
+  const withdraw = useGroupMutation(() => api.withdrawFromGroup(group.code, music.kind, music.deezer_id));
+  return (
+    <li className="flex items-center gap-4 py-2">
+      <Cover src={thumbnail(music.picture_med)} className="size-14 shrink-0" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold">{music.title}</span>
+        <span className="block truncate text-sm text-muted-foreground">{proposedLine(music, group, me?.user_id)}</span>
+      </span>
+      {!music.is_ranked && (
+        <Button size="sm" busy={isStarting} aria-label={`${t("Rank it")}, ${music.title}`} onClick={() => (mine ? void navigate(`/playlists/${mine.playlist_id}/duel`, from) : start())}>
+          {t("Rank it")}
+        </Button>
+      )}
+      {music.can_remove && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          busy={withdraw.isPending}
+          aria-label={`${t("Stop proposing it")}, ${music.title}`}
+          data-tip={t("Stop proposing it")}
+          onClick={() => withdraw.mutate(undefined, { onError: (error) => toast.error(error.message) })}
+        >
+          <XIcon />
+        </Button>
+      )}
+    </li>
+  );
+}
+
+/** With fewer, all of them are nearly in sight. */
+const SEARCHED_FROM = 13;
+
+/** My music, the furthest ranked first, without what the group has already. One touch proposes it. */
+function MyMusic({ group, playlists, onDone }: { group: Group; playlists: Playlist[]; onDone: () => void }) {
+  const [typed, setTyped] = useState("");
+  const propose = useGroupMutation((playlistId: number) => api.proposeToGroup(group.code, playlistId));
+  const has = new Set([...group.proposed, ...group.rankings].map((m) => `${m.kind} ${m.deezer_id}`));
+  const all = playlists.filter((p) => p.role === "owner" && !has.has(`${p.kind} ${p.deezer_id}`));
+  return (
+    <>
+      {all.length >= SEARCHED_FROM && <SearchField label={t("Search your music")} placeholder={t("Search your music")} value={typed} onChange={setTyped} maxLength={50} autoComplete="off" />}
+      <ul className="-mx-6 grid max-h-[55dvh] grid-cols-3 gap-3 overflow-y-auto px-6 py-1">
+        {sorted(found(all, typed), { sort: "progress" }).map((p) => (
+          <li key={p.playlist_id} className="min-w-0">
+            <button
+              type="button"
+              disabled={propose.isPending}
+              onClick={() => propose.mutate(p.playlist_id, { onSuccess: onDone, onError: (error) => toast.error(error.message) })}
+              className="block w-full rounded-cover text-left transition hover:brightness-115 disabled:opacity-60"
+            >
+              <Cover src={p.picture_med} className="w-full" />
+              <span className="mt-2 block truncate text-xs font-semibold sm:text-sm">{p.title}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** Everything that at least two of them rank. */
 function Rankings({ group }: { group: Group }) {
   return (
     <section aria-label={t("Rankings")}>

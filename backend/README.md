@@ -310,7 +310,7 @@ erDiagram
 - A track or an album that no playlist uses any more is deleted, like the guests of the day before (a month for those who answered a link): a few at a time, when a
   new guest arrives (`cleanup_service.py`). Without the demo, nothing is cleaned.
 - `comparison` is one duel, with both ratings before and after: the ratings can be rebuilt from the history.
-- `people_group` and `people_group_member` hold only who is in what: the rankings of a group are computed from those of its members, and nothing of them is stored.
+- `people_group` and `people_group_member` hold only who is in what: the rankings of a group are computed from those of its members, and nothing of them is stored. `people_group_music` is what is proposed to it, `people_group_invite` the friends invited inside the app.
 - `final_comparison` is one duel of the [final](../docs/ranking-rules.md#the-final). Neither its ratings nor its finalists are saved.
 
 ## API conventions
