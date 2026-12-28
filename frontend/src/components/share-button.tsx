@@ -42,7 +42,7 @@ export function ShareButton({ playlist, title, onSignUp }: ShareButtonProps) {
   return (
     <>
       {/* The icon alone: everyone knows it, and "Rank" is what matters there. */}
-      <Button variant="secondary" size="lg" aria-label={t("Share")} data-tip={t("Share")} onClick={() => setOpen(true)} className="w-12 px-0">
+      <Button variant="ghost" size="icon" aria-label={t("Share")} data-tip={t("Share")} onClick={() => setOpen(true)}>
         <ShareIcon />
       </Button>
       {me.is_guest ? (

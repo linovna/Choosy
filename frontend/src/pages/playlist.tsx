@@ -249,22 +249,22 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
           )}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 max-sm:col-span-2 xl:row-span-2 xl:flex-col xl:flex-nowrap xl:items-end">
-          <div className="flex items-center gap-2 max-sm:w-full xl:flex-row-reverse">
+          <div className="flex items-center gap-1 max-sm:w-full xl:flex-row-reverse">
             {role === "viewer" && !mine && <RankItToo playlist={playlist} />}
             {role !== "viewer" && nb_tracks >= 2 && (
-              <div className="max-sm:flex-1 xl:ml-2">
+              <div className="mr-2 max-sm:flex-1 xl:mr-0 xl:ml-2">
                 <Link to={`/playlists/${playlist.playlist_id}/duel`} viewTransition className={cn(buttonVariants(), RANK_BUTTON)}>
                   <RankEyes /> {t("Rank")}
                 </Link>
               </div>
             )}
+            <DeezerButton kind={playlist.kind} deezer_id={playlist.deezer_id} />
             {/* The ranking of someone else is not mine to send: there, the button sends mine, once there is one. */}
             {role !== "viewer" ? (
               <ShareButton key={`share-${playlist.playlist_id}`} playlist={playlist} onSignUp={openSignUp} />
             ) : (
               mine && <ShareButton key={`share-${mine.playlist_id}`} playlist={mine} title={t("Share your ranking")} onSignUp={openSignUp} />
             )}
-            <DeezerButton kind={playlist.kind} deezer_id={playlist.deezer_id} />
             <PlaylistMenu key={`menu-${playlist.playlist_id}`} playlist={playlist} onGone={() => void navigate("/")} isOnPage />
           </div>
           <FriendFaces key={playlist.playlist_id} kind={playlist.kind} deezerId={playlist.deezer_id} except={playlist.playlist_id} />

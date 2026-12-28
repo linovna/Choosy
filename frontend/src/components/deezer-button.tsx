@@ -1,4 +1,3 @@
-import { ArrowUpRightIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -13,7 +12,7 @@ const KEY = "choosy_deezer_told";
 const TOLD_AFTER = 900;
 
 /** Opens the music of the page in Deezer. The first time someone sees it, a bubble says what it does. */
-export function DeezerButton({ kind, deezer_id, size = "lg" }: Pick<Playlist, "kind" | "deezer_id"> & { size?: "md" | "lg" }) {
+export function DeezerButton({ kind, deezer_id }: Pick<Playlist, "kind" | "deezer_id">) {
   const [telling, setTelling] = useState(false);
   useEffect(() => {
     if (localStorage.getItem(KEY)) return;
@@ -42,12 +41,12 @@ export function DeezerButton({ kind, deezer_id, size = "lg" }: Pick<Playlist, "k
         rel="noreferrer"
         onClick={() => goesToDeezer(kind)}
         aria-label={t("Listen on Deezer")}
-        className={cn(buttonVariants({ variant: "secondary", size }), "px-4 sm:px-5")}
+        className={cn(buttonVariants({ variant: "ghost", size: "md" }), "px-3")}
       >
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
           <path d={DEEZER_LOGO} />
         </svg>
-        {"Deezer"} <ArrowUpRightIcon className="max-sm:hidden" />
+        {"Deezer"}
       </a>
       {telling && (
         <p

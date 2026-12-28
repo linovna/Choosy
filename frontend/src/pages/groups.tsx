@@ -773,7 +773,7 @@ function MusicTogether({ group, music, path }: { group: Group; music: GroupMusic
     <>
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <ToMine music={music} mine={mine} path={path} />
-        <DeezerButton kind={music.kind} deezer_id={music.deezer_id} size="md" />
+        <DeezerButton kind={music.kind} deezer_id={music.deezer_id} />
         <div ref={setCorner} className="ml-auto empty:hidden" />
       </div>
       <GroupTogether code={group.code} name={group.name} subject={subject} title={music.title} path={path} corner={corner} />

@@ -218,8 +218,8 @@ From top to bottom: what it is and what the others think of it, the actions, the
 - Under the name, how many people rank it, from two on: a small sign and the number, which says it in words when pointed at, [never who](social-rules.md#common-ranking-of-an-album).
 - The header stays low
 - The halo behind the header takes the colours of the track being heard, then those of the playlist again.
-- Actions, level with the title: the duel, which is the main one and the only filled button, then sharing. Everything rarer is in the menu.
-- "Deezer", with its logo, next to them, opens the album or the playlist there, on the ranking of someone else too. The first time someone sees this button, a bubble says what it
+- Actions, level with the title: the duel, the only one that looks like a button, then "Deezer", sharing and the menu, without a background. Everything rarer is in the menu.
+- "Deezer", with its logo, opens the album or the playlist there, on the ranking of someone else too. The first time someone sees this button, a bubble says what it
   does; it goes at the first touch, anywhere, and never comes back.
 - Views, as tabs, with the search of the ranking on the same line, from 26 songs on: under that, one finds a title faster by looking:
   - "Ranking", always;
