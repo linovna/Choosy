@@ -1,5 +1,6 @@
 import { isStatus } from "@choosy/shared/account";
 import { api, MAX_NAME_LENGTH, type Invite, type InviteComparison } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { inviteComparisonQuery, inviteQuery, useIsSignedIn } from "@choosy/shared/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
@@ -27,14 +28,14 @@ export default function Invitation() {
   const comparison = useQuery({ ...inviteComparisonQuery(token), enabled: isSignedIn, retry: (count, error) => count < 2 && !isStatus(error, 404) });
   const error = invite.error ?? (isSignedIn ? comparison.error : null);
   const mine = isSignedIn ? comparison.data : undefined;
-  const leave = <Button title="Not now" kind="plain" onPress={() => goHome(router)} />;
+  const leave = <Button title={t("Not now")} kind="plain" onPress={() => goHome(router)} />;
 
   if (error) {
     const isGone = isStatus(error, 404);
     return (
-      <Stage actions={isGone ? <Button title="Back to Choosy" onPress={() => goHome(router)} /> : <><Button title="Try again" onPress={() => void Promise.all([invite.refetch(), isSignedIn && comparison.refetch()])} />{leave}</>}>
-        <Words kind="title" style={styles.center}>{isGone ? "This link no longer leads anywhere" : "This did not work"}</Words>
-        <Words quiet style={styles.center}>{isGone ? "The ranking behind it is gone. You can still rank the same music." : error.message}</Words>
+      <Stage actions={isGone ? <Button title={t("Back to Choosy")} onPress={() => goHome(router)} /> : <><Button title={t("Try again")} onPress={() => void Promise.all([invite.refetch(), isSignedIn && comparison.refetch()])} />{leave}</>}>
+        <Words kind="title" style={styles.center}>{isGone ? t("This link no longer leads anywhere") : t("This did not work")}</Words>
+        <Words quiet style={styles.center}>{isGone ? t("The ranking behind it is gone. You can still rank the same music.") : error.message}</Words>
       </Stage>
     );
   }
@@ -97,11 +98,11 @@ function Welcome({ token, invite, comparison }: { token: string; invite: Invite;
       cover={invite.picture_med}
       actions={
         <>
-          <Button title={isReady ? "See how much you agree" : isUnderWay || waits ? "Keep ranking" : "Start"} isBusy={start.isPending} onPress={() => start.mutate()} />
+          <Button title={isReady ? t("See how much you agree") : isUnderWay || waits ? t("Keep ranking") : t("Start")} isDuel={!isReady} isBusy={start.isPending} onPress={() => start.mutate()} />
           {isSignedIn ? (
-            <Button title="Not now" kind="plain" onPress={() => goHome(router)} />
+            <Button title={t("Not now")} kind="plain" onPress={() => goHome(router)} />
           ) : (
-            <Button title="I have an account" kind="plain" onPress={() => router.push({ pathname: "/sign-in", params: { invite: token } })} />
+            <Button title={t("I have an account")} kind="plain" onPress={() => router.push({ pathname: "/sign-in", params: { invite: token } })} />
           )}
         </>
       }
@@ -115,16 +116,18 @@ function Welcome({ token, invite, comparison }: { token: string; invite: Invite;
         </Words>
       </View>
       <Words kind="title" style={styles.center}>
-        {waits ? `${sender.username} is ranking it again` : isUnderWay ? "A few more duels" : "Do we hear the same thing?"}
+        {waits ? t("{name} is ranking it again", { name: sender.username }) : isUnderWay ? t("A few more duels") : t("Do we hear the same thing?")}
       </Words>
       <Words quiet style={styles.center}>
         {waits
-          ? "Come back to this link once they are done, to see how much you agree."
+          ? t("Come back to this link once they are done, to see how much you agree.")
           : isUnderWay
-            ? `Then you see how much you agree with ${sender.username}.`
+            ? t("Then you see how much you agree with {name}.", { name: sender.username })
             : isReady
-              ? `You ranked ${title} too.`
-              : `${sender.username} ranked ${title}${kind === "album" && artist ? ` by ${artist}` : ""}. Pick your favourites two songs at a time, then see how much you agree.`}
+              ? t("You ranked {title} too.", { title })
+              : kind === "album" && artist
+                ? t("{name} ranked {title} by {artist}. Pick your favourites two songs at a time, then see how much you agree.", { name: sender.username, title, artist })
+                : t("{name} ranked {title}. Pick your favourites two songs at a time, then see how much you agree.", { name: sender.username, title })}
       </Words>
     </Stage>
   );
@@ -140,13 +143,13 @@ function WhoAreYou({ token, sender }: { token: string; sender: Invite["sender"] 
   });
   const submit = () => name.trim() && answer.mutate();
   return (
-    <Stage actions={<Button title="See how much you agree" isOff={!name.trim()} isBusy={answer.isPending} onPress={submit} />}>
+    <Stage actions={<Button title={t("See how much you agree")} isOff={!name.trim()} isBusy={answer.isPending} onPress={submit} />}>
         <Face person={sender} size={72} />
         <Words kind="title" style={styles.center}>
-          Your result is ready
+          {t("Your result is ready")}
         </Words>
         <View style={styles.field}>
-          <Field label={`What does ${sender.username} call you?`} value={name} onChangeText={setName} maxLength={MAX_NAME_LENGTH} autoComplete="given-name" textContentType="givenName" autoFocus returnKeyType="done" onSubmitEditing={submit} error={answer.error?.message} />
+          <Field label={t("What does {name} call you?", { name: sender.username })} value={name} onChangeText={setName} maxLength={MAX_NAME_LENGTH} autoComplete="given-name" textContentType="givenName" autoFocus returnKeyType="done" onSubmitEditing={submit} error={answer.error?.message} />
         </View>
     </Stage>
   );

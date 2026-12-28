@@ -1,4 +1,5 @@
 import type { Skin } from "@choosy/shared/api";
+import { phrase, t } from "@choosy/shared/i18n";
 import { skinsQuery } from "@choosy/shared/queries";
 import { ONE_OF_EACH, someOf, type SkinName } from "@choosy/shared/trophies/skins";
 import { EACH_ITS_OWN, useWardrobe, useWorn, type SkinKind } from "@choosy/shared/wardrobe";
@@ -23,7 +24,7 @@ import { recordAddress } from "@/records/picture";
 import { RecordInHand } from "@/records/record-in-hand";
 import { SkinPicture, titleOf } from "@/records/skins";
 
-const KINDS: Record<SkinKind, string> = { records: "Records", eyes: "Eyes" };
+const KINDS = { records: phrase("Records"), eyes: phrase("Eyes") };
 const GAP = 10;
 
 /** What I wear, large, then all I have, to try on with a touch, then what is left to find. Never how many: nothing here is late. */
@@ -48,7 +49,7 @@ function Wardrobe({ kind, onKind }: { kind: SkinKind; onKind: (kind: SkinKind) =
   const isMixed = worn === ONE_OF_EACH;
   const how = mine?.find(({ name }) => name === worn)?.how;
   return (
-    <Over title="My skins" scrolled={scrolled}>
+    <Over title={t("My skins")} scrolled={scrolled}>
       <Animated.FlatList
         ref={list}
         data={toFind ?? []}
@@ -60,9 +61,9 @@ function Wardrobe({ kind, onKind }: { kind: SkinKind; onKind: (kind: SkinKind) =
         ListHeaderComponent={
           <>
             <Words kind="title" style={styles.title}>
-              My skins
+              {t("My skins")}
             </Words>
-            <Halves among={KINDS} value={kind} onChange={onKind} />
+            <Halves among={{ records: t(KINDS.records), eyes: t(KINDS.eyes) }} value={kind} onChange={onKind} />
             <View style={styles.worn}>
               {kind === "eyes" ? <Eyes height={132} skin={worn} life="lively" /> : <Three skins={isMixed ? someOf(found, 3) : [worn, worn, worn] as SkinName[]} />}
               <View accessibilityLiveRegion="polite" style={styles.named}>
@@ -72,18 +73,18 @@ function Wardrobe({ kind, onKind }: { kind: SkinKind; onKind: (kind: SkinKind) =
                 <View style={styles.how}>
                   {how && <Icon name="check" size={17} color={colors.lilac} width={3} />}
                   <Words quiet style={styles.center}>
-                    {isMixed ? EACH_ITS_OWN : (how ?? "Yours from the start")}
+                    {isMixed ? t(EACH_ITS_OWN) : (how ?? t("Yours from the start"))}
                   </Words>
                 </View>
               </View>
             </View>
             {!mine && <Missing of={[asked]} />}
-            <View accessibilityRole="radiogroup" accessibilityLabel={kind === "eyes" ? "Skin of the eyes" : "Skin of my records"} style={styles.mine}>
+            <View accessibilityRole="radiogroup" accessibilityLabel={kind === "eyes" ? t("Skin of the eyes") : t("Skin of my records")} style={styles.mine}>
               {(canMix ? [ONE_OF_EACH, ...found] : found).map((name) => (
                 <Pressable
                   key={name}
                   accessibilityRole="radio"
-                  accessibilityLabel={fresh?.includes(name) ? `${titleOf(name)}, new` : titleOf(name)}
+                  accessibilityLabel={fresh?.includes(name) ? t("{skin}, new", { skin: titleOf(name)! }) : titleOf(name)}
                   accessibilityState={{ checked: name === worn }}
                   onPress={() => {
                     feel.choice();
@@ -95,7 +96,7 @@ function Wardrobe({ kind, onKind }: { kind: SkinKind; onKind: (kind: SkinKind) =
                   {kind === "eyes" ? <Eyes height={size * 0.36} skin={name} life="still" isOnlySeen /> : name === ONE_OF_EACH ? <Mixed found={found} size={size} /> : <SkinPicture name={name} size={size * 0.76} />}
                   {fresh?.includes(name) && (
                     <View style={styles.new}>
-                      <Words style={styles.newWords}>New</Words>
+                      <Words style={styles.newWords}>{t("New")}</Words>
                     </View>
                   )}
                 </Pressable>
@@ -103,7 +104,7 @@ function Wardrobe({ kind, onKind }: { kind: SkinKind; onKind: (kind: SkinKind) =
             </View>
             {toFind && toFind.length > 0 && (
               <Words kind="heading" accessibilityRole="header" style={styles.toFind}>
-                To find
+                {t("To find")}
               </Words>
             )}
           </>

@@ -7,7 +7,8 @@ import { PersonRow } from "@/components/person-row";
 import { Dialog } from "@/components/ui/dialog";
 import type { FriendRanking, Playlist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { percent, plural } from "@choosy/shared/format";
+import { percent, plural, tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { onIntent } from "@/lib/intent";
 import { friendRankingsQuery, friendsQuery, prefetchPlaylist, useMe } from "@choosy/shared/queries";
 import { useSameSection } from "@/lib/use-section";
@@ -16,7 +17,7 @@ const SHOWN = 5;
 const FACE =
   "rounded-full ring-2 ring-page transition-transform hover:z-10 hover:-translate-y-0.5 focus-visible:z-10 motion-reduce:transition-none";
 
-const effort = (f: FriendRanking) => `${plural(f.nb_comparisons, "duel")}, ${percent(f.placement_progress)} ranked`;
+const effort = (f: FriendRanking) => t("{duels}, {share} ranked", { duels: plural(f.nb_comparisons, "duel"), share: percent(f.placement_progress) });
 
 interface FriendFacesProps {
   kind: Playlist["kind"];
@@ -39,18 +40,20 @@ export function FriendFaces({ kind, deezerId, except, className }: FriendFacesPr
   const friends = data?.filter((f) => f.playlist_id !== except) ?? [];
   if (friends.length === 0) return null;
 
-  const other = friends.length < (data?.length ?? 0) ? "other " : "";
-  const title = `${plural(friends.length, `${other}friend`)} ranked it`;
+  const title =
+    friends.length < (data?.length ?? 0)
+      ? tn(friends.length, "{n} other friend ranked it", "{n} other friends ranked it")
+      : tn(friends.length, "{n} friend ranked it", "{n} friends ranked it");
   return (
     <div className={cn("flex items-center gap-3", className)}>
-      <ul className="flex -space-x-2" aria-label="Friends who ranked it">
+      <ul className="flex -space-x-2" aria-label={t("Friends who ranked it")}>
         {friends.slice(0, SHOWN).map((f) => (
           <li key={f.user_id} className="flex">
             <Link
               to={to(f.playlist_id)}
               className={cn("relative", FACE)}
-              data-tip={`${f.username}: ${effort(f)}`}
-              aria-label={`${f.username}'s ranking`}
+              data-tip={t("{name}: {duels}, {share} ranked", { name: f.username, duels: plural(f.nb_comparisons, "duel"), share: percent(f.placement_progress) })}
+              aria-label={t("{name}'s ranking", { name: f.username })}
               {...onIntent(() => prefetchPlaylist(client, f))}
             >
               <Avatar person={f} />
@@ -59,7 +62,7 @@ export function FriendFaces({ kind, deezerId, except, className }: FriendFacesPr
         ))}
         {friends.length > SHOWN && (
           <li className="flex">
-            <button type="button" onClick={() => setOpen(true)} className={cn("relative", FACE)} data-tip="See them all" aria-label="See all the friends who ranked it">
+            <button type="button" onClick={() => setOpen(true)} className={cn("relative", FACE)} data-tip={t("See them all")} aria-label={t("See all the friends who ranked it")}>
               <span className="grid size-9 place-items-center rounded-full bg-elevated">
                 <EllipsisIcon className="size-4" />
               </span>

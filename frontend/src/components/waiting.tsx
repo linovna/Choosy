@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from "react-router";
-import { namesOf, plural } from "@choosy/shared/format";
-import { useInviteNews, useWaiting } from "@choosy/shared/queries";
+import { namesOf, plural, tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
+import { useGroupInvites, useInviteNews, useWaiting } from "@choosy/shared/queries";
 import { Avatar } from "@/components/avatar";
 import { MenuItem } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
@@ -27,7 +28,7 @@ function Waiting({ count, label, className }: { count: number; label: string; cl
 /** Everything that waits, on the account button of small screens: its menu says where. */
 export function AllWaiting({ className }: { className?: string }) {
   const { answers, people } = useWaiting() ?? { answers: 0, people: 0 };
-  return <Waiting count={answers + people} label={`${answers + people} waiting for you`} className={className} />;
+  return <Waiting count={answers + people} label={tn(answers + people, "{n} waiting for you", "{n} waiting for you")} className={className} />;
 }
 
 /** On large screens, next to the way to Home, which shows who answered my links. On Home itself, they are in sight. */
@@ -37,10 +38,17 @@ export function WaitingAtHome({ className }: { className?: string }) {
   return <Waiting count={pathname === "/" ? 0 : answers} label={plural(answers, "new answer")} className={className} />;
 }
 
-/** Next to the way to my friends: their requests, and the albums they ask me to rank. */
+/** Next to the way to my friends: their requests, the groups they invite me to, and the albums they ask me to rank. */
 export function WaitingAtFriends({ className }: { className?: string }) {
   const { people } = useWaiting() ?? { people: 0 };
-  return <Waiting count={people} label={`${people} from your friends`} className={className} />;
+  return <Waiting count={people} label={tn(people, "{n} from your friends", "{n} from your friends")} className={className} />;
+}
+
+/** The same without the groups, which are in sight on every tab of that page. */
+export function WaitingToAdd({ className }: { className?: string }) {
+  const { people } = useWaiting() ?? { people: 0 };
+  const count = people - (useGroupInvites()?.length ?? 0);
+  return <Waiting count={Math.max(count, 0)} label={tn(count, "{n} from your friends", "{n} from your friends")} className={className} />;
 }
 
 /** More would push the rest of the menu away: the next ones come as these are seen. */
@@ -54,8 +62,8 @@ export function WaitingRows() {
     .map(({ token, people }) => (
       <MenuItem key={token} onClick={() => void navigate(groupPath(token))}>
         <Avatar person={people[0]!} className="size-4 shrink-0" />
-        <span className="max-w-52 truncate">{namesOf(people.map(({ username }) => username))} answered you</span>
-        <Waiting count={people.length} label="New" className="ml-auto" />
+        <span className="max-w-52 truncate">{tn(people.length, "{names} answered you", "{names} answered you", { names: namesOf(people.map(({ username }) => username)) })}</span>
+        <Waiting count={people.length} label={t("New")} className="ml-auto" />
       </MenuItem>
     ));
 }

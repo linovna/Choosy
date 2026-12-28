@@ -256,7 +256,7 @@ class AdminService:
         nb_new = func.count().label("nb_new")
         new = (
             select(Playlist.album_id, nb_new)
-            .where(Playlist.is_counted, Playlist.created_at >= since)
+            .where(Playlist.is_counted, is_album, Playlist.created_at >= since)
             .group_by(Playlist.album_id)
             .order_by(nb_new.desc(), Playlist.album_id)
             .limit(TOP_ALBUMS)

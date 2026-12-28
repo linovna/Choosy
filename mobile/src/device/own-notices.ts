@@ -1,5 +1,5 @@
 import { session } from "@choosy/shared/api";
-import { finalQuery, friendActivityQuery, playlistsQuery } from "@choosy/shared/queries";
+import { finalQuery, friendActivityQuery, playlistsQuery, weeksQuery } from "@choosy/shared/queries";
 import * as Notifications from "expo-notifications";
 import kept from "expo-sqlite/kv-store";
 import { useEffect, useSyncExternalStore } from "react";
@@ -82,12 +82,13 @@ function leave() {
   if (session.get() === null || !switches.music || !playlists) return;
   const final = queries.getQueryData(finalQuery.queryKey);
   const friends = queries.getQueryData(friendActivityQuery.queryKey);
+  const weeks = queries.getQueryData(weeksQuery.queryKey);
   void inTurn(async () => {
     const { granted } = await Notifications.getPermissionsAsync();
     // Already back.
     if (!granted || AppState.currentState !== "background") return;
     const memory = read(MEMORY, NOTHING);
-    const planned = planOf(memory, new Date(), (day) => newsOf({ playlists, final, friends }, day));
+    const planned = planOf(memory, new Date(), (day) => newsOf({ playlists, final, friends, weeks }, day));
     remember({ ...memory, told: [...memory.told, ...planned.map(({ key, kind, at }) => ({ key, kind, at }))] });
     for (const { title, body, path, at } of planned) {
       const day = new Date(at);

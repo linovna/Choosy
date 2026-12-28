@@ -31,11 +31,11 @@ test("the shelf shows the best first, as a pile then with their number, and noth
   expect(container).toBeEmptyDOMElement();
 });
 
-test("a ring and its figure before gold, then the record; the ring goes with the last one", () => {
+test("a ring alone before gold, then the record; the ring goes with the last one", () => {
   const { container, rerender } = render(<RankingBadge playlist={{ nb_rounds: 0, record_progress: 0.4 }} />);
-  expect(screen.getByText("40")).toBeInTheDocument();
+  expect(container.querySelectorAll("circle")).toHaveLength(2);
+  expect(container).toHaveTextContent(/^$/);
   rerender(<RankingBadge playlist={{ nb_rounds: 5, record_progress: 0 }} />);
-  expect(screen.queryByText("40")).not.toBeInTheDocument();
   expect(container.querySelector(".record-gold")).toBeInTheDocument();
   expect(container.querySelector("circle")).toBeInTheDocument();
   rerender(<RankingBadge playlist={{ nb_rounds: 20, record_progress: 1 }} />);

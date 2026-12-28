@@ -121,14 +121,29 @@ test("a friend is asked to rank my music, and it can be taken back", async () =>
   });
   renderApp("/playlists/1");
   await userEvent.click(await screen.findByRole("button", { name: "Share" }));
-  const list = within(await screen.findByRole("region", { name: "Ask a friend" }));
-  // Those who already rank it come last: there is only to look at theirs.
-  expect(list.getAllByRole("listitem").map((li) => li.textContent)).toEqual([expect.stringContaining("zoe"), expect.stringContaining("max")]);
-  expect(list.getByRole("link", { name: "See how max ranks it" })).toHaveAttribute("href", "/playlists/20");
-  await userEvent.click(list.getByRole("button", { name: "Ask zoe to rank Discovery" }));
-  await userEvent.click(await list.findByRole("button", { name: "Take back what you asked zoe" }));
-  expect(await list.findByRole("button", { name: "Ask zoe to rank Discovery" })).toBeInTheDocument();
+  const dialog = within(await screen.findByRole("dialog", { name: "Who else should rank it?" }));
+  // Whoever ranks it already: there is only to look.
+  await userEvent.click(await dialog.findByRole("button", { name: "max, Ranked it" }));
+  expect(dialog.getByRole("link", { name: "See their ranking" })).toHaveAttribute("href", "/playlists/20");
+  await userEvent.click(dialog.getByRole("button", { name: "zoe" }));
+  expect(dialog.getByRole("button", { name: "As a group" })).toBeInTheDocument();
+  await userEvent.click(dialog.getByRole("button", { name: "Ask zoe" }));
+  await userEvent.click(await dialog.findByRole("button", { name: "zoe, Asked" }));
+  await userEvent.click(dialog.getByRole("button", { name: "Take back what you asked" }));
+  expect(await dialog.findByRole("button", { name: "zoe" })).toBeInTheDocument();
   expect(calls.filter((c) => c.key.includes("/asks") && !c.key.startsWith("GET"))).toHaveLength(2);
+});
+
+test("many friends are searched by the start of their name", async () => {
+  const many = ["Éva", "Hugo", "Inès", "Jade", "Karl", "Léo", "Nina", "Omar", "Paul", "Eliott"].map((username, i) => ({ ...zoe, user_id: 100 + i, code: `friend${i}`, username }));
+  fakeApi({ ...base, "GET /friends": () => ({ friends: many, received: [], sent: [] }), "POST /playlists/1/invites": () => ({ token: "abcdefgh", answers: [] }) });
+  renderApp("/playlists/1");
+  await userEvent.click(await screen.findByRole("button", { name: "Share" }));
+  const list = within(await screen.findByRole("list", { name: "Your friends" }));
+  await userEvent.type(screen.getByRole("searchbox", { name: "Search my friends" }), "e");
+  expect(list.getAllByRole("button").map((b) => b.getAttribute("aria-label")).sort()).toEqual(["Eliott", "Éva"]);
+  await userEvent.type(screen.getByRole("searchbox", { name: "Search my friends" }), "zz");
+  expect(screen.getByText("Nobody by that name")).toBeInTheDocument();
 });
 
 describe("the search", () => {

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { RouterProvider, type createBrowserRouter } from "react-router";
 import { Toaster } from "sonner";
 import { session } from "@choosy/shared/api";
+import { onLanguage, useLanguage } from "@choosy/shared/i18n";
 import "@/lib/device";
 import { pagePattern } from "@/lib/page-pattern";
 import { createQueryClient } from "@choosy/shared/queries";
@@ -27,13 +28,18 @@ export function App({ router, onReady }: AppProps) {
     [client],
   );
 
+  // The server says a few things itself, such as the feat of a skin.
+  useEffect(() => onLanguage(() => void client.invalidateQueries()), [client]);
+  const language = useLanguage();
+
   useEffect(() => onReady?.(), [onReady]);
 
   const withoutNames = useCallback((event: BeforeSendEvent) => ({ ...event, url: pagePattern(router.routes, event.url) }), [router]);
 
   return (
     <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
+      {/* In another language, the page is drawn again, at the same address. */}
+      <RouterProvider key={language} router={router} />
       <Toaster theme="dark" position="bottom-center" toastOptions={{ className: "!rounded-2xl !bg-popover !border-border !font-sans" }} />
       {import.meta.env.VITE_ON_VERCEL && (
         // The React version of the package does not read the settings Vercel gives to a Vite build: hand them over.

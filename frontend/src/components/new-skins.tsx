@@ -3,9 +3,11 @@ import { Link } from "react-router";
 import { MascotSymbol } from "@/components/mascot";
 import { RecordDisc } from "@/components/ranking-badge";
 import { cn } from "@/lib/cn";
-import { areEyes, EYES } from "@choosy/shared/eyes/names";
+import { areEyes, titleOfEyes } from "@choosy/shared/eyes/names";
+import { tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { skinsQuery } from "@choosy/shared/queries";
-import { isKnown, skinNamed } from "@choosy/shared/trophies/skins";
+import { isKnown, titleOfWorn } from "@choosy/shared/trophies/skins";
 
 /** Tells that skins were earned, until the collection is opened. */
 export function NewSkins({ className }: { className?: string }) {
@@ -25,7 +27,11 @@ export function NewSkins({ className }: { className?: string }) {
           areEyes(name) ? <MascotSymbol key={name} skin={name} life="still" className="h-6" /> : <RecordDisc key={name} record="gold" skin={name} className="size-6" />,
         )}
       </span>
-      {names.length === 1 ? (areEyes(first) ? `New eyes: ${EYES[first]}` : `New skin: ${skinNamed(first).title}`) : `${names.length} new skins`}
+      {names.length === 1
+        ? areEyes(first)
+          ? t("New eyes: {name}", { name: titleOfEyes(first) })
+          : t("New skin: {name}", { name: titleOfWorn(first) })
+        : tn(names.length, "{n} new skin", "{n} new skins")}
     </Link>
   );
 }

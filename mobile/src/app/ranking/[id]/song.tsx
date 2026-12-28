@@ -1,4 +1,5 @@
 import { api } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { keep, tracksQuery, usePlaylist, usePlaylistMutation } from "@choosy/shared/queries";
 import { duelsOf } from "@choosy/shared/ranking";
 import { useQuery } from "@tanstack/react-query";
@@ -15,6 +16,7 @@ import { Words } from "@/design/words";
 import { openDeezer } from "@/device/deezer";
 import { feel } from "@/device/feel";
 import { player, usePreviewStatus } from "@/device/player";
+import { goBack } from "@/pages/go-home";
 import { Places } from "@/ranking/places";
 
 /** One song of my ranking: what its duels say, and what can be done with it. */
@@ -32,7 +34,7 @@ export default function Song() {
     (client, changed) => keep.withoutTrack(client, changed, trackId),
   );
   const row = tracks?.find((t) => t.track.track_id === trackId);
-  if (!row || !playlist || !tracks) return <Missing of={tracks ? [mine] : [mine, songs]} none="This song is not in the ranking any more" />;
+  if (!row || !playlist || !tracks) return <Missing of={tracks ? [mine] : [mine, songs]} none={t("This song is not in the ranking any more")} />;
   const { track } = row;
   const isHeard = status === "playing" || status === "loading";
   return (
@@ -40,7 +42,7 @@ export default function Song() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${track.title}, ${track.artist}`}
-        accessibilityHint={isHeard ? "Stops it" : "Plays it"}
+        accessibilityHint={t(isHeard ? "Stops it" : "Plays it")}
         onPress={() => {
           feel.touch();
           player.toggle(trackId, track.preview_url);
@@ -67,17 +69,17 @@ export default function Song() {
         {duelsOf(row, tracks)}
       </Words>
       <View>
-        <Deed icon="out" title="Listen on Deezer" onPress={() => openDeezer("track", trackId)} />
+        <Deed icon="out" title={t("Listen on Deezer")} onPress={() => openDeezer("track", trackId)} />
         {playlist.role === "owner" && (
           <Deed
             icon="bin"
-            title="Take it out of the ranking"
+            title={t("Take it out of the ranking")}
             onPress={() =>
-              ask({ title: `Take ${track.title} out?`, detail: playlist.kind === "playlist" ? "An update from Deezer brings it back, with its duels." : "Its duels are kept, but it is no longer ranked.", yes: "Take it out" }, () => {
+              ask({ title: t("Take {title} out?", { title: track.title }), detail: t(playlist.kind === "playlist" ? "An update from Deezer brings it back, with its duels." : "Its duels are kept, but it is no longer ranked."), yes: t("Take it out") }, () => {
                 remove.mutate(undefined, {
                   onSuccess: () => {
-                    router.back();
-                    say(`${track.title} is out of the ranking`);
+                    goBack(router);
+                    say(t("{title} is out of the ranking", { title: track.title }));
                   },
                   onError: (error) => say(error.message),
                 });

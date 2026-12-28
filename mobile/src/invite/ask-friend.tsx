@@ -1,4 +1,5 @@
 import { api, type Person } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { useAsks, useAsksMutation } from "@choosy/shared/queries";
 import { LittleButton } from "@/design/button";
 import { say } from "@/design/message";
@@ -16,8 +17,8 @@ export function AskToRank({ friend, id, title, onAsked }: { friend: Person; /** 
   const isAsked = ask.isPending || (wasAsked && !takeBack.isPending);
   return (
     <LittleButton
-      title={isAsked ? "Asked" : "Ask"}
-      label={isAsked ? `Take back what you asked ${friend.username}` : `Ask ${friend.username} to rank ${title}`}
+      title={isAsked ? t("Asked") : t("Ask")}
+      label={isAsked ? t("Take back what you asked {name}", { name: friend.username }) : t("Ask {name} to rank {title}", { name: friend.username, title })}
       kind="calm"
       isQuiet={isAsked}
       onPress={() => {

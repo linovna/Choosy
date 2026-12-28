@@ -1,6 +1,7 @@
 import { hashKey, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, type Change, type MatchupResult, type Pair, type RankingMove, type Verdict } from "./api";
+import { t } from "./i18n";
 import { withPreviews, type FindPreview } from "./previews";
 import { finalQuery, playlistQuery } from "./queries";
 import { sinceBefore } from "./ranking-move";
@@ -76,7 +77,7 @@ export function sideOf(verdict: Verdict): "A" | "B" | null {
   return verdict === "A" || verdict === "A+" ? "A" : verdict === "B" || verdict === "B+" ? "B" : null;
 }
 
-const reason = (error: unknown) => (error instanceof Error ? error.message : "\"Much better\" was not saved");
+const reason = (error: unknown) => (error instanceof Error ? error.message : t("\"Much better\" was not saved"));
 
 /**
  * The figures of the playlist are known: it is not asked for again. Everything else the duel changed is out of date,
@@ -276,7 +277,7 @@ export function useDuel(source: DuelSource, tools: DuelTools) {
           void client.resetQueries({ queryKey: source.queryKey });
         }
       } catch (error) {
-        showError(error instanceof Error ? error.message : "Your choice was not saved");
+        showError(error instanceof Error ? error.message : t("Your choice was not saved"));
       } finally {
         busy.current = false;
         insist.current = null;
@@ -301,7 +302,7 @@ export function useDuel(source: DuelSource, tools: DuelTools) {
       client.setQueryData(source.queryKey, undone);
       remember(answered.current.slice(0, -1));
     } catch (error) {
-      showError(error instanceof Error ? error.message : "Your choice was not undone");
+      showError(error instanceof Error ? error.message : t("Your choice was not undone"));
       // Refused for good, unlike a lost connection or a server problem; the duels before it would be too.
       if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
         setLast(null);

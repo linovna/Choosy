@@ -1,25 +1,27 @@
-import type { Pair, Playlist, Suggestions } from "@choosy/shared/api";
-import { coverUrl, enlarged } from "@choosy/shared/cover-size";
+import type { FeaturedMusic, Pair, Playlist, Suggestions } from "@choosy/shared/api";
+import { enlarged } from "@choosy/shared/cover-size";
 import { isSameDuel } from "@choosy/shared/duel-line";
-import { plural } from "@choosy/shared/format";
-import { begunOf, nextUp } from "@choosy/shared/next-up";
+import { lettersOf, partsOf } from "@choosy/shared/duel-title";
+import { tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
+import { begunOf, duelsToNext, nextUp } from "@choosy/shared/next-up";
 import { duelsLeft, recordOf } from "@choosy/shared/ranking";
-import { albumOfTheWeek } from "@choosy/shared/weekly-album";
+import { albumOfTheWeek, mondayOf } from "@choosy/shared/weekly-album";
 import { metalOf } from "@/design/theme";
-import { lettersOf } from "@/duel/letters";
 
 /** The albums of the weeks to come are given ahead: the app may stay closed. */
 const WEEKS = 4;
 
-/** What the widget shows, as `modules/home-widget/drawn/Shown.swift` reads it. A cover is the name of its file. */
+/** What the widget shows, as `modules/home-widget/drawn/Shown.swift` reads it, all its words in the language of the app. A cover is the name of its file. */
 export interface Shown {
   /** When it was made, in ms: from there, the duels take turns. */
   at: number;
-  /** The next record of their ranking. Its words are ready to be written. */
-  goal: { title: string; left: number; words: string; done: number; colour: string } | null;
-  duels: { songs: Song[]; opens: string }[];
+  /** The next record of their ranking. `unit`: "duels", under the number that is `left`. */
+  goal: { title: string; left: number; unit: string; words: string; done: number; colour: string } | null;
+  /** `label`: read aloud, in place of the card. */
+  duels: { question: string; label: string; songs: Song[]; opens: string }[];
   /** In place of the duels, for someone who has nothing to rank. */
-  weeks: { from: number; title: string; artist: string; cover: string; opens: string }[];
+  weeks: { from: number; heading: string; action: string; title: string; artist: string; cover: string | null; opens: string }[];
 }
 
 interface Song {
@@ -41,18 +43,15 @@ export function rankingFor(playlists: Playlist[], toStart: Suggestions["to_start
   return all.find((p) => !isResting(p.playlist_id)) ?? all[0];
 }
 
-/** Without what follows it in brackets, "(feat. Someone)", for lack of room. */
-const short = (title: string) => title.replace(/\s*[([].*$/, "") || title;
-
-/** Two versions of one song keep what tells them apart. */
+/** Without what follows them in brackets, for lack of room. Two versions of one song keep what tells them apart. */
 function titlesOf({ track_a, track_b }: Pair): [string, string] {
   const whole = [track_a.track.title, track_b.track.title] as const;
-  const [a, b] = [short(whole[0]), short(whole[1])];
+  const [a, b] = [partsOf(whole[0]).name, partsOf(whole[1]).name];
   return a === b ? [...whole] : [a, b];
 }
 
-/** `covers`: the address of each one, by the name of its file. */
-export function shownOf(ranking: Playlist | undefined, pairs: Pair[], playlists: Playlist[], now = new Date()): { shown: Shown; covers: Map<string, string> } {
+/** `albums`: those of the week, now and next. `covers`: the address of each one, by the name of its file. */
+export function shownOf(ranking: Playlist | undefined, pairs: Pair[], playlists: Playlist[], albums: FeaturedMusic[], now = new Date()): { shown: Shown; covers: Map<string, string> } {
   const covers = new Map<string, string>();
   const named = (url: string) => {
     // The end of an address is what tells two covers apart.
@@ -62,7 +61,7 @@ export function shownOf(ranking: Playlist | undefined, pairs: Pair[], playlists:
   };
   const at = now.getTime();
   if (ranking && pairs.length > 0) {
-    const { record, next, progress } = recordOf(ranking);
+    const { record, progress } = recordOf(ranking);
     const left = duelsLeft(ranking);
     const song = ({ track }: Pair["track_a"], title: string): Song => ({
       title,
@@ -70,18 +69,19 @@ export function shownOf(ranking: Playlist | undefined, pairs: Pair[], playlists:
       letters: lettersOf(title),
       cover: track.cover_url && named(enlarged(track.cover_url)),
     });
-    const goal = { title: ranking.title, left, words: `${plural(left, "duel")} to ${next?.name ?? "go"}`, done: progress, colour: metalOf(record) };
+    const goal = { title: ranking.title, left, unit: tn(left, "duel // under its number", "duels // under its number"), words: duelsToNext(ranking), done: progress, colour: metalOf(record) };
     const duels = pairs.map((pair) => {
       const [a, b] = titlesOf(pair);
-      return { songs: [song(pair.track_a, a), song(pair.track_b, b)], opens: `/duel/${ranking.playlist_id}?pair=${pairText(pair)}` };
+      return { question: t("Which one do you prefer?"), label: t("Which one do you prefer? {a}, or {b}", { a, b }), songs: [song(pair.track_a, a), song(pair.track_b, b)], opens: `/duel/${ranking.playlist_id}?pair=${pairText(pair)}` };
     });
     return { shown: { at, goal, duels, weeks: [] }, covers };
   }
-  const weeks = Array.from({ length: WEEKS }, (_, n) => {
-    const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7) + 7 * n);
-    const album = albumOfTheWeek(from);
-    const mine = playlists.find((p) => p.kind === "album" && p.deezer_id === album.id);
-    return { from: from.getTime(), title: album.title, artist: album.artist, cover: named(coverUrl(album, 1000)), opens: mine ? `/ranking/${mine.playlist_id}` : `/album/${album.id}` };
+  const monday = mondayOf(now);
+  const weeks = Array.from({ length: WEEKS }, (_, n) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7 * n)).flatMap((from) => {
+    const album = albumOfTheWeek(albums, from);
+    if (!album) return [];
+    const mine = playlists.find((p) => p.kind === "album" && p.deezer_id === album.album_id);
+    return { from: from.getTime(), heading: t("Album of the week"), action: t("Rank it"), title: album.title, artist: album.artist, cover: album.cover_url ? named(enlarged(album.cover_url)) : null, opens: mine ? `/ranking/${mine.playlist_id}` : `/album/${album.album_id}` };
   });
   return { shown: { at, goal: null, duels: [], weeks }, covers };
 }

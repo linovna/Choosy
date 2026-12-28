@@ -21,6 +21,7 @@ describe("friends", () => {
       "GET /friends": () => lists,
       "GET /invites": () => [],
       "GET /invites/asks": () => ({ received: [], sent: [] }),
+      "GET /groups/invites": () => [],
       "GET /friends/search": () => [max],
       "POST /friends": () => (lists = { ...lists, sent: [max] }),
       "POST /friends/2/accept": () => (lists = { ...lists, received: [], friends: [max] }),
@@ -233,6 +234,24 @@ test("a friend of a friend is suggested, then asked", async () => {
   expect(calls.find((c) => c.key === "POST /friends")?.body).toEqual({ code: "zoecode" });
 });
 
+test("someone suggested is put away in one press", async () => {
+  let away: object[] = [];
+  const calls = fakeApi({
+    "GET /users/me": () => lea,
+    "GET /playlists": () => [],
+    "GET /friends": () => ({ friends: [max], received: [], sent: [] }),
+    "GET /friends/suggestions": () => [{ ...zoe, nb_mutual_friends: 1 }],
+    "GET /friends/similar": () => [{ ...person(4, "tom"), compatibility: 0.8 }],
+    "GET /put-away": () => away,
+    "POST /put-away": (what) => (away = [what as object]),
+  });
+  renderApp("/friends/add");
+  await userEvent.click(await screen.findByRole("button", { name: "Don’t suggest zoe" }));
+  await waitFor(() => expect(screen.queryByRole("link", { name: "zoe" })).not.toBeInTheDocument());
+  expect(screen.getByRole("link", { name: "tom" })).toBeInTheDocument();
+  expect(calls.find((c) => c.key === "POST /put-away")?.body).toEqual({ kind: "person", target_id: 3, friend_id: 0 });
+});
+
 test("the map says how rare my taste is, and leads to my friends", async () => {
   fakeApi({
     "GET /users/me": () => lea,
@@ -252,7 +271,7 @@ test("the map says how rare my taste is, and leads to my friends", async () => {
   });
   renderApp("/friends/map");
   expect(await screen.findByRole("heading", { name: "One of a kind: few people share your taste" })).toBeInTheDocument();
-  expect(screen.getByRole("region", { name: "How rare my taste is" })).toHaveTextContent("Among 1,500 people.");
+  expect(screen.getByRole("region", { name: "How rare my taste is" })).toHaveTextContent("Among 1.5K people.");
   expect(within(screen.getByRole("list", { name: "Your friends, from mainstream to niche" })).getByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max-maxcode");
   expect(within(screen.getByRole("list", { name: "Your friends on the map" })).getByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max-maxcode");
 });
@@ -396,10 +415,14 @@ describe("profile", () => {
     expect(playlists.queryByText("See all")).not.toBeInTheDocument();
   });
 
-  test("without enough in common, says how to be compared", async () => {
-    setup(profile({ nb_albums: 1, albums: [card(8, { kind: "album", title: "Discovery", artist: "Daft Punk" })] }));
-    const panel = within(await screen.findByRole("region", { name: "Compatibility" }));
-    expect(panel.getByRole("link", { name: "See Discovery" })).toHaveAttribute("href", "/playlists/8");
+  test("without enough in common, proposes what they rank the most, to rank it too", async () => {
+    const album = card(8, { kind: "album", title: "Discovery", artist: "Daft Punk", placement_progress: 1, nb_rounds: 5, nb_comparisons: 40 });
+    setup(profile({ nb_albums: 1, albums: [album] }), [album]);
+    const next = within(await screen.findByRole("region", { name: "Get to know each other" }));
+    expect(next.getByRole("link", { name: /^For you\s*Discovery/ })).toHaveAttribute("href", "/playlists/8");
+    expect(next.getByRole("button", { name: "Rank Discovery too" })).toBeInTheDocument();
+    // Only a friend can be asked for something.
+    expect(next.queryByText(/^For max/)).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Compatibility" })).not.toBeInTheDocument();
   });
 
@@ -575,11 +598,16 @@ test("one choice says who sees the profile", async () => {
     "GET /playlists": () => [],
   });
   renderApp("/settings");
-  const choices = within(await screen.findByRole("group", { name: "Who can see my profile" }));
-  expect(choices.getByRole("radio", { name: "Public" })).toBeChecked();
+  const choices = within(await screen.findByRole("group", { name: "Who sees my page" }));
+  expect(choices.getByRole("radio", { name: "Everyone" })).toBeChecked();
   await userEvent.click(choices.getByRole("radio", { name: "Friends" }));
   await waitFor(() => expect(me.visibility).toBe("friends"));
   expect(choices.getByRole("radio", { name: "Friends" })).toBeChecked();
+  expect(choices.getByText(/^The others only see your name and picture/)).toBeInTheDocument();
+  expect(screen.getByRole("switch", { name: "Suggest me to other people" })).toBeInTheDocument();
+  await userEvent.click(choices.getByRole("radio", { name: "Nobody" }));
+  await waitFor(() => expect(me.visibility).toBe("private"));
+  expect(screen.queryByRole("switch", { name: "Suggest me to other people" })).toBeNull();
 });
 
 test("the owner keeps a playlist off their profile", async () => {

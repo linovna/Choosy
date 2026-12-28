@@ -3,6 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_user
+from app.core.limits import SKIPPED_DUEL
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
@@ -19,7 +20,9 @@ from app.schemas.matchups import MAX_WAITING, RankingMove, TrackInMatchup, Waiti
 from app.schemas.tracks import TrackPublic
 from app.services.deezer_service import DeezerService
 from app.services.final_service import FinalDuel, FinalService
+from app.services.matchup_service import SKIPPED
 from app.services.preview_service import DEEZER_TIMEOUT_SECONDS
+from app.services.rate_limit_service import RateLimitService
 
 router = APIRouter()
 
@@ -87,6 +90,8 @@ def submit_result(
     current_user: AppUser = Depends(get_current_user),
 ) -> SubmitFinalResultResponse:
     """Saves the answer, then gives the next duel in the same trip."""
+    if payload.result == SKIPPED:
+        RateLimitService().count(db, SKIPPED_DUEL, user=current_user)
     saved = FinalService().submit_result(
         db,
         user_id=current_user.user_id,

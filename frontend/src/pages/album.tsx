@@ -9,6 +9,7 @@ import { Halo } from "@/components/halo";
 import { Cover } from "@/components/cover";
 import { DeezerButton } from "@/components/deezer-button";
 import { CommonRanking } from "@/components/common-ranking";
+import { HowMany } from "@/components/how-many";
 import { useRival } from "@/components/compare";
 import { GroupTogether, Together, useTogether } from "@/components/friends-together";
 import { AskedHere } from "@/components/new-answers";
@@ -16,6 +17,7 @@ import { TrackList } from "@/components/track-list";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tab, Tabs } from "@/components/ui/tabs";
 import { ApiError, type AlbumRanking } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { albumQuery, groupsAboutQuery } from "@choosy/shared/queries";
 import { useMyAlbum } from "@/lib/use-my-album";
 
@@ -23,7 +25,7 @@ import { useMyAlbum } from "@/lib/use-my-album";
 export function AlbumPage() {
   const id = Number(useParams().albumId);
   const { data: album, error, refetch } = useQuery(albumQuery(id));
-  const { mine } = useMyAlbum(id);
+  const { mine, start, isStarting } = useMyAlbum(id);
   const music = useMemo(() => ({ kind: "album" as const, deezer_id: id }), [id]);
   const subject = { music, mine };
   const together = useTogether(subject);
@@ -38,14 +40,14 @@ export function AlbumPage() {
     return (
       <EmptyState
         icon={<DiscIcon />}
-        title="No ranking to show"
+        title={t("No ranking to show")}
         action={
-          <Link to="/albums" className={buttonVariants()}>
-            Search an album
-          </Link>
+          <Button onClick={start} busy={isStarting}>
+            {t("Rank this album")}
+          </Button>
         }
       >
-        Nobody shows a ranking of this album yet.
+        {t("Nobody shows a ranking of this album yet.")}
       </EmptyState>
     );
   }
@@ -54,13 +56,13 @@ export function AlbumPage() {
 
   return (
     <>
-      <title>{`${album.title}, by everyone · Choosy`}</title>
+      <title>{t("{title}, by everyone · Choosy", { title: album.title })}</title>
       <Header album={album} />
       {(together || (groups?.length ?? 0) > 0) && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-          <Tabs label="Views" className="mb-0">
-            <Tab to={`/albums/${id}`} active={!isFriends && !group}>Everyone</Tab>
-            {together && <Tab to={`/albums/${id}/friends`} active={isFriends}>Friends</Tab>}
+          <Tabs label={t("Views")} className="mb-0">
+            <Tab to={`/albums/${id}`} active={!isFriends && !group}>{t("Everyone")}</Tab>
+            {together && <Tab to={`/albums/${id}/friends`} active={isFriends}>{t("Friends")}</Tab>}
             {groups?.map((g) => (
               <Tab key={g.code} to={`/albums/${id}/groups/${g.code}`} active={g === group}>
                 <span className="block max-w-40 truncate">{g.name}</span>
@@ -98,16 +100,16 @@ function Header({ album }: { album: AlbumRanking }) {
           <p className="mt-2 text-xl font-semibold wrap-break-word text-muted-foreground">
             {[album.artist, album.release_date?.slice(0, 4)].filter(Boolean).join(", ")}
           </p>
-          {album.nb_people === 0 && <p className="mt-3 text-muted-foreground">No public ranking yet</p>}
+          <p className="mt-3 text-muted-foreground">{album.nb_people > 0 ? <HowMany people={album.nb_people} kind="album" /> : t("No public ranking yet")}</p>
           <FriendFaces kind="album" deezerId={album.album_id} className="mt-4 justify-center sm:justify-start" />
           <div className="mt-6 flex items-center justify-center gap-2 sm:justify-start">
             {mine ? (
               <Link to={`/playlists/${mine.playlist_id}`} className={buttonVariants({ size: "lg" })}>
-                Your ranking
+                {t("Your ranking")}
               </Link>
             ) : (
               <Button size="lg" onClick={start} busy={isStarting}>
-                <DuelIcon className="size-7" /> Rank this album
+                <DuelIcon className="size-7" /> {t("Rank this album")}
               </Button>
             )}
             <DeezerButton kind="album" deezer_id={album.album_id} />
@@ -120,7 +122,7 @@ function Header({ album }: { album: AlbumRanking }) {
 
 function AlbumSkeleton() {
   return (
-    <div aria-label="Loading">
+    <div aria-label={t("Loading")}>
       <div className="flex flex-col items-center gap-8 pt-6 pb-8 sm:flex-row sm:items-end">
         <Skeleton className="size-48 sm:size-56" />
         <div className="w-full flex-1 space-y-4">

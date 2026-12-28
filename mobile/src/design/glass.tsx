@@ -52,9 +52,14 @@ export function GlassButtons({ buttons }: { buttons: GlassButton[] }) {
   );
 }
 
+const WIDE = 48;
+const ALONE = 44;
+/** From the right end of the buttons to the middle of one of them. */
+export const middleOf = (index: number, count: number) => (count === 1 ? ALONE / 2 : (count - index - 0.5) * WIDE);
+
 const styles = StyleSheet.create({
   solid: { backgroundColor: colors.solidGlass, borderColor: colors.line, borderWidth: StyleSheet.hairlineWidth },
   buttons: { flexDirection: "row", height: 44, borderRadius: 22, overflow: "hidden" },
-  button: { width: 48, height: 44, alignItems: "center", justifyContent: "center" },
-  alone: { width: 44 },
+  button: { width: WIDE, height: 44, alignItems: "center", justifyContent: "center" },
+  alone: { width: ALONE },
 });

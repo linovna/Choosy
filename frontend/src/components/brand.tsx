@@ -1,6 +1,7 @@
 import { use, useImperativeHandle, useRef, type ComponentProps } from "react";
 import { EYES_LAYER, MascotEyes, useEyeSkin, type MascotHandle } from "@/components/mascot";
 import { cn } from "@/lib/cn";
+import { DUEL_SIGN } from "@choosy/shared/duel-sign";
 import { LETTERS, WORDMARK } from "@choosy/shared/wordmark";
 import { WornEyes } from "@/lib/worn-skin";
 
@@ -52,12 +53,12 @@ export function Logo({ className, life = "calm", follow, ref }: LogoProps) {
   );
 }
 
-/** Two covers side by side, one in front: a duel. Marks the buttons that start one. */
+/** A card cut in two: a duel. Marks the buttons that start one. */
 export function DuelIcon({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
-      <rect x="2.2" y="6" width="10.5" height="13" rx="2.6" opacity=".5" transform="rotate(-9 7.5 12.5)" />
-      <rect x="11.3" y="5" width="10.5" height="13" rx="2.6" transform="rotate(9 16.5 11.5)" />
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" className={className} aria-hidden>
+      <path d={DUEL_SIGN.full} fill="currentColor" />
+      <path d={DUEL_SIGN.empty} />
     </svg>
   );
 }

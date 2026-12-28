@@ -1,9 +1,11 @@
+import { DEEZER_LOGO } from "@choosy/shared/deezer-logo";
+import { DUEL_SIGN } from "@choosy/shared/duel-sign";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { colors } from "@/design/theme";
 
-type Shape = string | { circle: [x: number, y: number, r: number] } | { rect: [x: number, y: number, width: number, height: number, round: number] } | { thick: string };
+type Shape = string | { circle: [x: number, y: number, r: number] } | { rect: [x: number, y: number, width: number, height: number, round: number] } | { thick: string } | { filled: string };
 
-/** Drawn on 24 by 24, in one line. */
+/** Drawn on 24 by 24, in one line, except a logo. */
 const ICONS = {
   home: ["M4 11.5 12 4l8 7.500V20h-5.500v-5h-5v5H4z"],
   music: ["M5 4v16M10 4v16M14.500 4.600l4.700 15"],
@@ -14,6 +16,7 @@ const ICONS = {
   down: ["m6 9 6 6 6-6"],
   pencil: ["M5 19l1-4.200L16 4.800a1.800 1.800 0 0 1 2.600 0l.6.6a1.800 1.800 0 0 1 0 2.600L9.200 18z"],
   back: ["m15 5-7 7 7 7"],
+  link: ["M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"],
   next: ["m9 5 7 7-7 7"],
   gear: ["M4 7h9M17 7h3M4 17h3M11 17h9", { circle: [15, 7, 2] }, { circle: [9, 17, 2] }],
   plus: ["M12 5v14M5 12h14"],
@@ -24,7 +27,7 @@ const ICONS = {
   order: ["M8 5v14M4.500 15.500 8 19l3.500-3.500M16 19V5M12.500 8.500 16 5l3.500 3.500"],
   rose: ["M12 20V4M5 11l7-7 7 7"],
   fell: ["M12 4v16M5 13l7 7 7-7"],
-  compare: ["M8 20V4M3.500 8.500L8 4l4.500 4.500M16 4v16M11.500 15.500L16 20l4.500-4.500"],
+  duel: [{ filled: DUEL_SIGN.full }, DUEL_SIGN.full, DUEL_SIGN.empty],
   shuffle: ["M16 4h4v4M20 4L4 20M16 20h4v-4M20 20l-5.500-5.500M4 4l5.500 5.500"],
   chart: ["M4 4v16h16M7.500 15.500l3.500-5 3.500 3L20 6"],
   bell: ["M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4"],
@@ -34,9 +37,12 @@ const ICONS = {
   sort: ["M4 7h16M7 12h10M10 17h4"],
   undo: ["M8 5 4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-3"],
   equal: ["M6 9.500h12M6 14.500h12"],
+  play: [{ filled: "M8 4.800v14.400a.8.8 0 0 0 1.200.7l11.600-7.200a.8.8 0 0 0 0-1.400L9.200 4.100a.8.8 0 0 0-1.200.7z" }],
+  pause: [{ filled: "M7 5h3.500v14H7zM13.500 5H17v14h-3.500z" }],
   skip: ["m6 6 7 6-7 6zM17.500 6v12"],
   add: [{ circle: [9, 8.5, 3.5] }, "M2.500 20c.4-4 2.900-6 6.500-6s6.100 2 6.500 6M19 6v6M16 9h6"],
   talk: ["M5 5h14v11h-7l-4.500 3.500V16H5z"],
+  deezer: [{ filled: DEEZER_LOGO }],
   more: [{ thick: "M6 12h.01M12 12h.01M18 12h.01" }],
 } satisfies Record<string, Shape[]>;
 export type IconName = keyof typeof ICONS;
@@ -47,6 +53,7 @@ export function Icon({ name, size = 25, color = colors.text, width = 1.9 }: { na
       {(ICONS[name] as Shape[]).map((shape, i) => {
         if (typeof shape === "string") return <Path key={i} d={shape} />;
         if ("thick" in shape) return <Path key={i} d={shape.thick} strokeWidth={3} />;
+        if ("filled" in shape) return <Path key={i} d={shape.filled} fill={color} stroke="none" />;
         if ("circle" in shape) return <Circle key={i} cx={shape.circle[0]} cy={shape.circle[1]} r={shape.circle[2]} />;
         const [x, y, w, h, round] = shape.rect;
         return <Rect key={i} x={x} y={y} width={w} height={h} rx={round} />;

@@ -13,10 +13,12 @@ export interface Preferences {
   showMargins: boolean;
   /** "Your music" as lines with every figure, or as a wall of covers. */
   musicView: "list" | "covers";
+  /** The rankings of a group, the same way. */
+  groupView: "list" | "covers";
 }
 
 const KEY = "choosy_settings";
-const DEFAULTS: Preferences = { volume: 0.6, volumeBeforeMute: 0.6, autoplay: true, showRatings: true, showMargins: false, musicView: "list" };
+const DEFAULTS: Preferences = { volume: 0.6, volumeBeforeMute: 0.6, autoplay: true, showRatings: true, showMargins: false, musicView: "list", groupView: "covers" };
 
 function read(): Preferences {
   try {

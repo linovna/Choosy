@@ -102,5 +102,4 @@ class AppUser(Base):
     @property
     def is_admin(self) -> bool:
         """Named in the settings of the server, and nowhere in the database: nothing in the app can give this right."""
-        settings = get_settings()
-        return not self.is_guest and (settings.test_mode or self.code in settings.admin_codes)
+        return not self.is_guest and self.email.lower() in get_settings().admin_emails

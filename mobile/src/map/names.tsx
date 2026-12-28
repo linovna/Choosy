@@ -1,4 +1,5 @@
 import type { Person, TasteMap, User } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import type { Frame, Someone, Spot } from "@choosy/shared/taste-map";
 import type { Camera } from "@choosy/shared/taste-map-camera";
 import { memo, type ReactNode } from "react";
@@ -57,7 +58,7 @@ export const Names = memo(function Names({ landmarks, friends, me, user, chosen,
       ))}
       {me && (
         <Pin spot={me} isOver {...pinned}>
-          <View accessible accessibilityLabel="You" style={[styles.face, styles.me]}>
+          <View accessible accessibilityLabel={t("You")} style={[styles.face, styles.me]}>
             <Face person={user} size={ME} />
           </View>
         </Pin>
@@ -74,7 +75,7 @@ export function Ring({ someone, ...pinned }: Pinned & { someone: Someone | (Spot
       {!someone.person && (
         <Animated.View entering={FadeIn.duration(150)} style={styles.said}>
           <Words kind="small" style={styles.why}>
-            Private profile
+            {t("Private profile")}
           </Words>
         </Animated.View>
       )}

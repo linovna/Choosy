@@ -3,7 +3,8 @@ from collections.abc import Sequence
 from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_current_user, limit_by_user
+from app.core.dependencies import get_current_user, limited, visitor
+from app.core.limits import DEEZER_LINK, IMPORT, IMPORTED_SONGS
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.playlists import (
@@ -19,18 +20,16 @@ from app.schemas.playlists import (
 )
 from app.schemas.tracks import PlaylistTrackPublic, TrackPublic
 from app.services.cover_service import CoverService
-from app.services.deezer_service import DeezerService
+from app.services.deezer_service import DeezerService, ImportDeezer
 from app.services.demo_service import DemoDeezer
 from app.services.history_service import HistoryService
 from app.services.playlist_service import PlaylistService, RankedRow, precision_of
+from app.services.rate_limit_service import RateLimitService
 from app.services.skin_service import SkinService
 
 router = APIRouter()
 
-# Deezer limits the whole server: one person must not use it all. Enough for all that one choice can hold
-# (`MAX_PICKS` in `deezer-profile.tsx`), with a few retries.
-limit_imports = limit_by_user("import", 30)
-limit_links = limit_by_user("link", 20)
+limit_imports = limited(IMPORT)
 
 
 @router.get("", response_model=list[PlaylistPublic])
@@ -88,7 +87,7 @@ def delete_playlist(
     return {"ok": True}
 
 
-@router.post("/link", response_model=DeezerLinkPublic, dependencies=[Depends(limit_links)])
+@router.post("/link", response_model=DeezerLinkPublic, dependencies=[Depends(limited(DEEZER_LINK))])
 def open_link(payload: DeezerLinkRequest) -> DeezerLinkPublic:
     """What a link of Deezer leads to: an album, a playlist or a profile. Nothing is imported."""
     kind, deezer_id = DeezerService().open_link(payload.link)
@@ -100,13 +99,18 @@ def import_playlist(
     payload: ImportPlaylistRequest,
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
+    address: str = Depends(visitor),
 ) -> ImportPlaylistResponse:
+    def count_songs(songs: int) -> None:
+        RateLimitService().count(db, IMPORTED_SONGS, user=current_user, address=address, times=songs)
+
     result = PlaylistService().import_from_deezer(
         db,
         user_id=current_user.user_id,
         link=payload.link,
         overwrite=payload.overwrite,
-        deezer=DeezerService(),
+        deezer=ImportDeezer(db),
+        count_songs=count_songs,
     )
     return ImportPlaylistResponse.model_validate(result, from_attributes=True)
 
@@ -119,7 +123,7 @@ def sync_playlist(
 ) -> SyncPlaylistResponse:
     """Takes the latest tracks from Deezer and keeps the ranking."""
     result = PlaylistService().sync_from_deezer(
-        db, user_id=current_user.user_id, playlist_id=playlist_id, deezer=DeezerService()
+        db, user_id=current_user.user_id, playlist_id=playlist_id, deezer=ImportDeezer(db)
     )
     return SyncPlaylistResponse.model_validate(result, from_attributes=True)
 

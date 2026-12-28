@@ -6,12 +6,14 @@ import type { Credentials } from "@choosy/shared/account";
 import { Logo } from "@/components/brand";
 import { Cover } from "@/components/cover";
 import type { MascotHandle } from "@/components/mascot";
+import { LanguageLinks } from "@/components/language";
 import { NumbersQuestion } from "@/components/numbers-question";
 import { Perched } from "@/components/perched";
 import { SampleDuel } from "@/components/sample-duel";
 import { Button } from "@/components/ui/button";
 import { api, session } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
+import { t } from "@choosy/shared/i18n";
 import { demoQuery } from "@choosy/shared/queries";
 import { NUMBERS, useCompany } from "@choosy/shared/sign-up";
 import { loadApp } from "@/lib/load-app";
@@ -41,7 +43,7 @@ export function LandingPage() {
   const other = open === "sign-in" ? "sign-up" : "sign-in";
   const corner = (
     <Button variant="ghost" className="-mr-5" onClick={() => setOpen(other)}>
-      {other === "sign-up" ? "Sign up" : "Sign in"}
+      {t(other === "sign-up" ? "Sign up" : "Sign in")}
     </Button>
   );
   const form = {
@@ -55,7 +57,7 @@ export function LandingPage() {
         under={
           back && (
             <Button variant="ghost" className={UNDER} onClick={back} disabled={busy}>
-              Back
+              {t("Back")}
             </Button>
           )
         }
@@ -68,7 +70,7 @@ export function LandingPage() {
   return (
     // Whole pixels: on a fraction, a light line shows at the edge of the covers.
     <div className="flex min-h-dvh flex-col overflow-x-clip lg:grid lg:grid-cols-[round(200vw/3,2px)_1fr]">
-      <title>Choosy</title>
+      <title>{"Choosy"}</title>
       <TestAccounts />
       <header className="flex h-16 shrink-0 items-center justify-between px-5 sm:px-8 lg:hidden">
         <Logo life="lively" follow />
@@ -86,21 +88,23 @@ export function LandingPage() {
           </div>
 
           <p className="font-display text-xl leading-[1.15] font-extrabold tracking-tight text-balance sm:text-2xl lg:text-[clamp(1.25rem,min(8.3cqi,4.8dvh),2.5rem)]">
-            Rank any album or public playlist from Deezer, two songs at a time.
+            {t("Rank any album or public playlist from Deezer, two songs at a time.")}
           </p>
           <Ranking duels={duels} className={cn("lg:min-h-0 lg:flex-1 max-lg:[@media(max-height:38rem)]:hidden", open && "max-lg:hidden lg:pb-8 [@media(max-height:54rem)]:hidden")} />
 
-          <section aria-label={open === "sign-in" ? "Sign in" : "Sign up"} className="mt-auto pt-6">
+          <section aria-label={t(open === "sign-in" ? "Sign in" : "Sign up")} className="mt-auto pt-6">
             {open === "sign-up" ? (
               <SignUp form={form} onSignIn={() => setOpen("sign-in")} />
             ) : open === "sign-in" ? (
               <SignInForm {...form} />
             ) : (
               <MainButton onClick={() => setOpen("sign-up")} autoFocus={left} under={<DemoButton />}>
-                Sign up
+                {t("Sign up")}
               </MainButton>
             )}
           </section>
+          {/* In the margin: what lines up with the covers stays where it is. Not beside a form, which another language would empty. */}
+          {!open && <LanguageLinks className="-mb-3 pt-3 sm:-mb-6 sm:pt-2" />}
         </div>
       </main>
     </div>
@@ -120,9 +124,9 @@ function SignUp({ form, onSignIn }: { form: Pick<ComponentProps<typeof SignUpSte
         {made ? (
           <div className="animate-in duration-300 ease-out-soft fade-in slide-in-from-right-6">
             <h2 className="text-2xl leading-tight wrap-break-word">
-              Nice to meet you, <span className="text-primary-text">{made.name}</span>
+              {t("Nice to meet you, <b>{name}</b>", { name: made.name, b: (name) => <span className="text-primary-text">{name}</span> })}
             </h2>
-            <p className="mt-2 text-muted-foreground">{NUMBERS.question}</p>
+            <p className="mt-2 text-muted-foreground">{t(NUMBERS.question)}</p>
             <NumbersQuestion onAnswer={() => session.set(made.token)} className="mt-6" />
           </div>
         ) : (
@@ -174,7 +178,7 @@ function TestAccounts() {
   });
   if (!names.length) return null;
   return (
-    <div role="group" aria-label="Test accounts" className="fixed top-19 left-1/2 z-50 flex -translate-x-1/2 gap-1 rounded-full bg-page p-1 lg:top-3 lg:left-1/3">
+    <div role="group" aria-label={t("Test accounts")} className="fixed top-19 left-1/2 z-50 flex -translate-x-1/2 gap-1 rounded-full bg-page p-1 lg:top-3 lg:left-1/3">
       {names.map((name) => (
         <Button
           key={name}
@@ -204,7 +208,7 @@ function DemoButton() {
   if (!demo?.enabled) return null;
   return (
     <Button variant="ghost" className={UNDER} onClick={() => start.mutate()} busy={start.isPending}>
-      {start.isPending ? "Preparing an album…" : "Try it without an account"}
+      {t(start.isPending ? "Preparing an album…" : "Try it without an account")}
     </Button>
   );
 }

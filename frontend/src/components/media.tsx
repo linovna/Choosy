@@ -3,6 +3,7 @@ import { Cover } from "@/components/cover";
 import type { Track } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@choosy/shared/cover-size";
+import { t } from "@choosy/shared/i18n";
 import { player, usePreview } from "@/lib/player";
 
 /** Moving bars shown on the preview being played. */
@@ -46,8 +47,8 @@ export function PreviewButton({ trackId, title, url, size = "sm", className }: P
     <button
       type="button"
       onClick={() => player.toggle(trackId, url)}
-      aria-label={failed ? `No preview for ${title}. Try again` : `${active ? "Pause" : "Play"} ${title}`}
-      data-tip={failed ? "No preview for this track" : undefined}
+      aria-label={failed ? t("No preview for {title}. Try again", { title }) : active ? t("Pause {title}", { title }) : t("Play {title}", { title })}
+      data-tip={failed ? t("No preview for this track") : undefined}
       className={cn(
         // No blur of what is behind: there is one of these on each row of a list, and on covers that move.
         "relative grid place-items-center rounded-full bg-page/80 text-foreground transition hover:scale-105 hover:bg-page/90 active:scale-95",

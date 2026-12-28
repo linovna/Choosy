@@ -73,7 +73,7 @@ def test_the_test_accounts_have_people_to_meet(client, deezer, test_mode):
     assert [p["username"] for p in get("/friends/suggestions")] == ["Felix", "Sacha"]
     assert [p["username"] for p in get("/friends/similar")] == ["Oscar", "Tess"]
     friends = get("/friends")
-    assert [p["username"] for p in friends["received"]] == ["Paola", "Quentin"]
+    assert [p["username"] for p in friends["received"]] == ["Quentin", "Paola"]
     assert [p["username"] for p in friends["sent"]] == ["Rose"]
     for text, found in (("feli", ["Felix"]), ("grac", []), ("grace", ["Grace"])):
         assert [p["username"] for p in get(f"/friends/search?q={text}")] == found

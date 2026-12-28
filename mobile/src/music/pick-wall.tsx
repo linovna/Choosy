@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import type { ReactElement } from "react";
 import { memo, useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -86,9 +87,9 @@ export function PickWall({ items, most, hasNames = false, header, footer, empty 
           {error ? (
             <Words style={styles.said}>{error.message}</Words>
           ) : (
-            isFull && <Words style={styles.said}>That’s plenty to start with</Words>
+            isFull && <Words style={styles.said}>{t("That’s plenty to start with")}</Words>
           )}
-          <Button title={`${isNew ? "Add to my music" : "Start ranking"} (${picks.length})`} isBusy={isPending} onPress={() => start.mutate(picks)} />
+          <Button title={`${isNew ? t("Add to my music") : t("Start ranking")} (${picks.length})`} isDuel={!isNew} isBusy={isPending} onPress={() => start.mutate(picks)} />
         </Foot>
       )}
     </>
@@ -112,7 +113,7 @@ const Tile = memo(function Tile({ item, size, hasName, isPicked, isOff, isPale, 
   return (
     <Pressable
       accessibilityRole="checkbox"
-      accessibilityLabel={[item.title, item.author, item.isMine && "in my music"].filter(Boolean).join(", ")}
+      accessibilityLabel={[item.title, item.author, item.isMine && t("in my music")].filter(Boolean).join(", ")}
       accessibilityState={{ checked: isPicked, disabled: isOff }}
       disabled={isOff}
       onPress={() => onToggle(item)}
@@ -132,7 +133,7 @@ const Tile = memo(function Tile({ item, size, hasName, isPicked, isOff, isPale, 
             {item.title}
           </Words>
           <Words kind="small" quiet numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.author}>
-            {item.isMine ? "In my music" : item.author}
+            {item.isMine ? t("In my music") : item.author}
           </Words>
         </View>
       )}

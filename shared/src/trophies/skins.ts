@@ -3,6 +3,7 @@
  * the server (`backend/app/core/skins.py`), which knows them by the names used here.
  */
 import type { Playlist, RecordName } from "../api";
+import { phrase, t, type Phrase } from "../i18n";
 import * as arcana from "./arcana";
 import * as charms from "./charms";
 import { grain, RAMPS, type Draw, type Ramp } from "./draw";
@@ -26,7 +27,7 @@ export interface Act {
   calm?: true;
 }
 interface Skin extends Act {
-  title: string;
+  title: Phrase;
   /** Without one, it is the record of `RecordDisc`, drawn by the style sheet. */
   draw?: Draw;
   /** What it does this time, instead of always the same. `chance`: from 0 to 1. `inARow`: how many times it has just moved, this one included. Then which one it is, for a skin that gives each its own. */
@@ -60,41 +61,41 @@ const CAT_SLEEPS: Act = { motion: "doze", scene: charms.catNap, calm: true };
 /** Strokes in a row before it has had enough. */
 const PATIENCE = 3;
 export const SKINS = {
-  classic: { title: "Classic", motion: "turn" },
-  doughnut: { title: "Doughnut", motion: "munch", draw: charms.doughnut, scene: charms.doughnutScene },
-  neon: { title: "Neon", motion: "flicker", draw: smooth.neon },
-  coin: { title: "One of a kind", motion: "flip", draw: pixel.coin, unique: true },
-  cassette: { title: "Mixtape", motion: "bop", draw: pixel.cassette, scene: pixel.cassetteScene },
-  ticket: { title: "Front row", motion: "tear", draw: smooth.ticket, scene: smooth.ticketScene },
-  heart: { title: "Extra life", motion: "beat", draw: pixel.heart },
-  cherries: { title: "Cherries", motion: "dangle", draw: charms.cherries, scene: charms.cherriesScene },
-  jellyfish: { title: "Jellyfish", motion: "swim", draw: charms.jellyfish, scene: charms.jellyfishScene },
-  flame: { title: "On fire", motion: "burn", draw: charms.flame, scene: charms.flameScene },
-  cat: { title: "Purring record", ...CAT_PURRS, draw: charms.cat, acts: (_, inARow) => (inARow > PATIENCE ? CAT_SLEEPS : CAT_PURRS) },
-  turntable: { title: "Turntable", motion: "play", draw: smooth.turntable, scene: smooth.turntableScene },
-  dahlia: { title: "Dahlia", motion: "blossom", draw: smooth.dahlia, scene: smooth.dahliaScene },
-  glass: { title: "Rose window", motion: "weave", draw: smooth.glass, scene: smooth.glassScene },
-  ghost: { title: "Little ghost", ...GHOST_FLOATS, draw: pixel.ghost, acts: ghostActs },
-  bauhaus: { title: "Bauhaus", motion: "arrange", draw: smooth.bauhaus, scene: smooth.bauhausScene },
-  coder: { title: "Pair programmer", ...CODER_THINKS, draw: pixel.coder, acts: (chance) => (chance < 1 / 20 ? CODER_CRASHES : CODER_THINKS) },
-  summer: { title: "Summer hit", motion: "play", draw: charms.summer, scene: charms.summerScene },
-  globe: { title: "Snow globe", motion: "snowfall", draw: charms.globe, scene: charms.globeScene, tinted: true },
-  pick: { title: "Guitar pick", motion: "strum", draw: charms.pick, scene: charms.pickScene },
-  disco: { title: "Disco ball", motion: "swing", draw: smooth.disco, lights: smooth.discoLights },
-  gem: { title: "Cut stone", motion: "shine", draw: smooth.gem, lights: smooth.gemLights },
-  origami: { title: "Paper crane", motion: "fly", draw: smooth.origami, scene: smooth.origamiScene },
-  owl: { title: "Night owl", ...OWL_SPREADS, draw: pixel.owl, acts: (chance) => (chance < 1 / 3 ? OWL_TURNS : OWL_SPREADS) },
-  wave: { title: "Sound wave", motion: "listen", draw: smooth.wave, scene: smooth.waveScene },
-  foil: { title: "Foil sticker", motion: "gleam", draw: charms.foil, scene: charms.foilScene },
-  tarot: { title: "The arcana", motion: "reveal", draw: arcana.tarot, acts: (chance, _, ranking, tier) => ({ motion: "reveal", ...arcana.drawFrom(chance, ranking, tier) }), unique: true, apart: true },
-  crown: { title: "Crown", motion: "toss", draw: pixel.crown },
-  cup: { title: "Someone's home", motion: "hide", draw: smooth.cup, scene: smooth.cupScene },
-  holo: { title: "Holographic", motion: "rainbow", draw: smooth.holo, scene: smooth.holoScene },
-  saturn: { title: "Saturn", motion: "orbit", draw: smooth.saturn, scene: smooth.saturnScene },
-  rosette: { title: "Banknote", motion: "weave", draw: smooth.rosette, scene: smooth.rosetteScene },
-  endless: { title: "Endless groove", motion: "follow", draw: charms.endless, scene: charms.endlessScene },
-  eclipse: { title: "Eclipse", motion: "pass", draw: smooth.eclipse, scene: smooth.eclipseScene },
-  look: { title: "The look", motion: "stare", draw: smooth.look, scene: smooth.lookScene, acts: smooth.lookActs },
+  classic: { title: phrase("Classic"), motion: "turn" },
+  doughnut: { title: phrase("Doughnut"), motion: "munch", draw: charms.doughnut, scene: charms.doughnutScene },
+  neon: { title: phrase("Neon"), motion: "flicker", draw: smooth.neon },
+  coin: { title: phrase("One of a kind"), motion: "flip", draw: pixel.coin, unique: true },
+  cassette: { title: phrase("Mixtape"), motion: "bop", draw: pixel.cassette, scene: pixel.cassetteScene },
+  ticket: { title: phrase("Front row"), motion: "tear", draw: smooth.ticket, scene: smooth.ticketScene },
+  heart: { title: phrase("Extra life"), motion: "beat", draw: pixel.heart },
+  cherries: { title: phrase("Cherries"), motion: "dangle", draw: charms.cherries, scene: charms.cherriesScene },
+  jellyfish: { title: phrase("Jellyfish"), motion: "swim", draw: charms.jellyfish, scene: charms.jellyfishScene },
+  flame: { title: phrase("On fire"), motion: "burn", draw: charms.flame, scene: charms.flameScene },
+  cat: { title: phrase("Purring record"), ...CAT_PURRS, draw: charms.cat, acts: (_, inARow) => (inARow > PATIENCE ? CAT_SLEEPS : CAT_PURRS) },
+  turntable: { title: phrase("Turntable"), motion: "play", draw: smooth.turntable, scene: smooth.turntableScene },
+  dahlia: { title: phrase("Dahlia"), motion: "blossom", draw: smooth.dahlia, scene: smooth.dahliaScene },
+  glass: { title: phrase("Rose window"), motion: "weave", draw: smooth.glass, scene: smooth.glassScene },
+  ghost: { title: phrase("Little ghost"), ...GHOST_FLOATS, draw: pixel.ghost, acts: ghostActs },
+  bauhaus: { title: phrase("Bauhaus"), motion: "arrange", draw: smooth.bauhaus, scene: smooth.bauhausScene },
+  coder: { title: phrase("Pair programmer"), ...CODER_THINKS, draw: pixel.coder, acts: (chance) => (chance < 1 / 20 ? CODER_CRASHES : CODER_THINKS) },
+  summer: { title: phrase("Summer hit"), motion: "play", draw: charms.summer, scene: charms.summerScene },
+  globe: { title: phrase("Snow globe"), motion: "snowfall", draw: charms.globe, scene: charms.globeScene, tinted: true },
+  pick: { title: phrase("Guitar pick"), motion: "strum", draw: charms.pick, scene: charms.pickScene },
+  disco: { title: phrase("Disco ball"), motion: "swing", draw: smooth.disco, lights: smooth.discoLights },
+  gem: { title: phrase("Cut stone"), motion: "shine", draw: smooth.gem, lights: smooth.gemLights },
+  origami: { title: phrase("Paper crane"), motion: "fly", draw: smooth.origami, scene: smooth.origamiScene },
+  owl: { title: phrase("Night owl"), ...OWL_SPREADS, draw: pixel.owl, acts: (chance) => (chance < 1 / 3 ? OWL_TURNS : OWL_SPREADS) },
+  wave: { title: phrase("Sound wave"), motion: "listen", draw: smooth.wave, scene: smooth.waveScene },
+  foil: { title: phrase("Foil sticker"), motion: "gleam", draw: charms.foil, scene: charms.foilScene },
+  tarot: { title: phrase("The arcana"), motion: "reveal", draw: arcana.tarot, acts: (chance, _, ranking, tier) => ({ motion: "reveal", ...arcana.drawFrom(chance, ranking, tier) }), unique: true, apart: true },
+  crown: { title: phrase("Crown"), motion: "toss", draw: pixel.crown },
+  cup: { title: phrase("Someone's home"), motion: "hide", draw: smooth.cup, scene: smooth.cupScene },
+  holo: { title: phrase("Holographic"), motion: "rainbow", draw: smooth.holo, scene: smooth.holoScene },
+  saturn: { title: phrase("Saturn"), motion: "orbit", draw: smooth.saturn, scene: smooth.saturnScene },
+  rosette: { title: phrase("Banknote"), motion: "weave", draw: smooth.rosette, scene: smooth.rosetteScene },
+  endless: { title: phrase("Endless groove"), motion: "follow", draw: charms.endless, scene: charms.endlessScene },
+  eclipse: { title: phrase("Eclipse"), motion: "pass", draw: smooth.eclipse, scene: smooth.eclipseScene },
+  look: { title: phrase("The look"), motion: "stare", draw: smooth.look, scene: smooth.lookScene, acts: smooth.lookActs },
 } satisfies Record<string, Skin>;
 export type SkinName = keyof typeof SKINS;
 
@@ -105,11 +106,12 @@ export const skinOf = (name: string | null | undefined): SkinName => (name && is
 
 /** Worn instead of a skin, it gives each record its own, which the server chose (`one_of_each` in `backend/app/core/skins.py`). */
 export const ONE_OF_EACH = "mixed";
+const ONE_OF_EACH_TITLE = phrase("One of each");
 export type Worn = SkinName | typeof ONE_OF_EACH;
 export const wornOf = (name: string | null | undefined): Worn => (name === ONE_OF_EACH ? name : skinOf(name));
-export const titleOfWorn = (worn: Worn) => (worn === ONE_OF_EACH ? "One of each" : SKINS[worn].title);
+export const titleOfWorn = (worn: Worn) => t(worn === ONE_OF_EACH ? ONE_OF_EACH_TITLE : SKINS[worn].title);
 /** For one record, the choice of no skin of its own. */
-export const titleOfNone = (worn: string | null | undefined) => (worn === ONE_OF_EACH ? titleOfWorn(worn) : "Like the others");
+export const titleOfNone = (worn: string | null | undefined) => (worn === ONE_OF_EACH ? titleOfWorn(worn) : t("Like the others"));
 export type Dressed = Partial<Pick<Playlist, "record_skin" | "mixed_skin">>;
 /** What a record looks like: the skin chosen for it alone, or else what its owner wears. */
 export const dressOf = ({ record_skin, mixed_skin }: Dressed, worn: string | null | undefined): SkinName => skinOf(record_skin ?? (worn === ONE_OF_EACH ? mixed_skin : worn));

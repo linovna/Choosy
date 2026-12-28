@@ -1,6 +1,7 @@
 /** Typed client for the REST API, for every app. Types mirror backend/app/schemas. */
 
 import { device } from "./device";
+import { language, t, type Language } from "./i18n";
 
 /** Usernames on other networks. */
 export interface Socials {
@@ -46,6 +47,30 @@ export type Person = Pick<User, "user_id" | "code" | "username" | "avatar_url" |
 
 /** What is wrong with someone. */
 export type ReportReason = "content" | "impersonation" | "harassment" | "spam" | "other";
+
+/** What people write to those who run Choosy. */
+export type FeedbackKind = "idea" | "problem";
+export const MAX_FEEDBACK = 2000;
+
+export interface Feedback {
+  feedback_id: number;
+  kind: FeedbackKind;
+  words: string;
+  /** Its version and the model of the phone. Null from the site. */
+  app: string | null;
+  /** Null for a guest, who has no name. */
+  author: Person | null;
+  created_at: string;
+}
+
+/** What I no longer want to be suggested. */
+export interface PutAway {
+  kind: "album" | "playlist" | "person";
+  /** On Deezer for a music, ours for a person. */
+  target_id: number;
+  /** The friend I no longer want to ask to rank it. 0: it was offered to me. */
+  friend_id: number;
+}
 
 /** Up to today. */
 export type AdminDays = 7 | 30 | 90;
@@ -180,12 +205,12 @@ export interface FriendActivity extends Pick<Playlist, "kind" | "deezer_id" | "t
   /** A few of them, the latest first. */
   friends: Person[];
   nb_friends: number;
-  /** With the first of them, 0 to 1, on this music alone: only asked for among mine. */
-  compatibility?: number | null;
+  /** With the first of them, 0 to 1, on this music alone. Null when I do not rank it, or not enough. */
+  compatibility: number | null;
 }
 
 /** A friend who ranks the same album or playlist, on their side. */
-/** What a group is about, when it is about one album or playlist only. */
+/** An album or a playlist, as a group names it. */
 export interface GroupMusic {
   kind: Playlist["kind"];
   deezer_id: number;
@@ -202,29 +227,75 @@ export interface GroupCard {
   name: string;
   /** Anyone finds it and joins. Otherwise the link is needed. */
   is_open: boolean;
-  music: GroupMusic | null;
   /** A few of those I may see. */
   people: Person[];
   nb_people: number;
 }
 
+/** One of mine. */
+export interface GroupMine extends GroupCard {
+  /** Of a few of the most shared rankings. */
+  covers: string[];
+  /** What was proposed, and that I did not rank: the latest first. */
+  to_rank: GroupMusic[];
+}
+
 export interface GroupPreview extends GroupCard {
+  /** The latest one proposed: what a guest starts with. */
+  music: GroupMusic | null;
   is_full: boolean;
 }
 
-/** A guest has no profile, and is called "Guest". */
-export type Member = Person & { is_owner: boolean; is_guest: boolean };
+/** What at least two members rank. */
+export interface GroupRanked extends GroupMusic {
+  nb_people: number;
+  /** I am one of them. */
+  is_ranked: boolean;
+}
 
-export interface GroupPage extends GroupPreview {
+/** To rank together: it leaves once I ranked it, and someone else too. */
+export interface GroupProposed extends GroupMusic {
+  /** Null when I may not know. */
+  by: Person | null;
+  nb_people: number;
+  is_ranked: boolean;
+  /** Mine, or any for a manager. */
+  can_remove: boolean;
+}
+
+/** A group that waits for my answer. */
+export interface GroupInvited {
+  sender: Person;
+  group: GroupCard;
+}
+
+/** A guest has no profile, and is called "Guest". */
+export type Member = Person & { is_manager: boolean; is_guest: boolean };
+
+export interface GroupPage extends GroupCard {
+  is_full: boolean;
   /** Null for someone who only looks. */
-  role: "owner" | "member" | null;
+  role: "manager" | "member" | null;
   /** The oldest first. Those with a closed profile are shown to members only. */
   members: Member[];
-  /** What at least two of them rank, the most shared first. Empty for a group about one music. */
-  rankings: (GroupMusic & { nb_people: number })[];
+  /** The latest first. Empty for someone who only looks. */
+  proposed: GroupProposed[];
+  /** Those I invited and who are not in it yet; for a manager, whom anyone did. */
+  waiting: (Person & { is_declined: boolean })[];
+  /** What at least two of them rank, the most shared first. */
+  rankings: GroupRanked[];
+}
+
+/** The first songs of one of its rankings. */
+export interface GroupPodium extends Pick<GroupMusic, "kind" | "deezer_id"> {
+  /** Three at most, the best first. */
+  tracks: Track[];
+  /** A few of those whose duels count. */
+  people: Person[];
 }
 
 export interface GroupRanking extends TogetherRanking {
+  people: (Person & { is_guest: boolean })[];
   /** All those whose duels count, even those I may not see. */
   nb_people: number;
 }
@@ -532,6 +603,8 @@ export interface Playlist {
   mixed_skin: string | null;
   /** Last time the tracks were taken from Deezer. */
   synced_at: string;
+  /** Whose ranking of this music counts for everyone. */
+  nb_people: number;
   nb_comparisons: number;
   /** Share of the placement duels played, 0 to 1: the ranking is meaningful at 1. */
   placement_progress: number;
@@ -619,12 +692,14 @@ export interface Suggestions {
   to_start: { playlist_id: number; reason: Reason | null }[];
   /** Albums I do not have. Without a reason: only popular. */
   albums: (Album & { reason: Reason | null })[];
+  mixes: MixSummary[];
 }
 
 /** Albums I do not have, by an artist I rank a lot. */
 export interface ArtistSuggestion {
   artist: string;
-  albums: Album[];
+  /** With a reason when friends rank it. */
+  albums: (Album & { reason: Reason | null })[];
 }
 
 export interface AlbumRanking extends Album {
@@ -640,7 +715,7 @@ export interface AlbumRanking extends Album {
 /** One ranking of an album or a playlist from all my duels and those of my friends. */
 export interface TogetherRanking {
   /** Whose duels count, me first if mine do. Empty with fewer than two, like the tracks. */
-  people: Person[];
+  people: (Person & { is_guest?: boolean })[];
   tracks: RankedTrack[];
 }
 
@@ -662,8 +737,99 @@ export interface Matchup extends Pair {
   dose_done: boolean;
 }
 
+/** A duel of one of my rankings on which people are divided: my friends, or else everyone. */
+export interface DividingDuel extends Pair {
+  playlist_id: number;
+  /** Who prefers the first track, the closest taste first. */
+  friends_a: Person[];
+  friends_b: Person[];
+  /** Of everyone, how many prefer the first track, 0 to 1. Null when it is about my friends. */
+  share_a: number | null;
+  /** What I answered today. */
+  chosen: "A" | "B" | null;
+  /** My answer, as long as it can be undone. */
+  comparison_id: number | null;
+}
+
+/** What a friend puts first in a ranking that I do not have. */
+export interface LovedSong {
+  friend: Person;
+  track: Track;
+  /** The ranking of this friend, which I may open. */
+  playlist_id: number;
+  kind: Playlist["kind"];
+  deezer_id: number;
+  /** Of the album or the playlist. */
+  title: string;
+}
+
+/** An album of the week or a song of the day, the same for everyone. `day`: of an album, its Monday; null in a search. `album`: of a song, the one it leads to. */
+export interface FeaturedMusic {
+  day: string | null;
+  deezer_id: number;
+  title: string;
+  artist: string;
+  album_id: number;
+  album: string;
+  cover_url: string | null;
+}
+
+/** For the administrators. `is_planned`: by one of them, and not shown yet. */
+export type ComingFeatured = FeaturedMusic & { day: string; is_planned: boolean };
+
+/** The same for everyone on a given day, with what makes one line about it for me. */
+export interface SongOfTheDay {
+  track: Pick<Track, "track_id" | "title" | "artist" | "cover_url">;
+  album_id: number;
+  /** Of the album. */
+  title: string;
+  /** Of my friends who rank this album, the one whose taste is the closest, and the place they give to the song. */
+  friend: Person | null;
+  friend_place: number | null;
+  /** The one I give it, once I ranked the album enough. */
+  my_place: number | null;
+  /** Without any of these places: a song I put among my first ones and that resembles this one, and its place, 1 to 3. */
+  like_title: string | null;
+  like_place: number | null;
+}
+
+/** `place`: 1 for the best. `moved`: places won in 7 days, negative when lost, 0 when it stayed. */
+export interface MovingTrack {
+  track: Track;
+  place: number;
+  moved: number;
+}
+
+/** A ranking of a group of mine in which several members played lately, and which changed. */
+export interface ActiveGroup {
+  code: string;
+  name: string;
+  /** A few of the members that I may see. */
+  people: Person[];
+  nb_people: number;
+  music: GroupMusic;
+  /** What changed the most in the ranking, best first: three songs, if it has as many. */
+  moves: MovingTrack[];
+  /** The other members who played in it in the last 7 days, the latest first. */
+  players: Person[];
+}
+
+/** The same all day long, except `group`, which follows the duels of its members. */
+export interface HomeToday {
+  duel: DividingDuel | null;
+  song: LovedSong | null;
+  day_song: SongOfTheDay | null;
+  group: ActiveGroup | null;
+}
+
 /** Which of my rankings a mix draws its duels from. */
 export type MixKind = "classic" | "records" | "forgotten" | "new";
+
+/** A mix I have enough music for. `playlist_ids`: a few of its rankings, those that say best what it is first. */
+export interface MixSummary {
+  kind: MixKind;
+  playlist_ids: number[];
+}
 
 /** `kinds`: the mixes I have enough music for. */
 export type MixMatchup = Matchup & { kinds: MixKind[] };
@@ -850,8 +1016,8 @@ function errorMessage(body: unknown, status: number): string {
     if (first) return first;
     if (typeof detail === "string") return detail;
   }
-  if (status === 429) return "Too many attempts. Wait a minute and try again.";
-  return status >= 500 ? "The server had a problem. Try again in a moment." : "Something went wrong.";
+  if (status === 429) return t("Too many attempts. Wait a minute and try again.");
+  return status >= 500 ? t("The server had a problem. Try again in a moment.") : t("Something went wrong.");
 }
 
 /** `URLSearchParams` is not whole on a phone. */
@@ -859,8 +1025,8 @@ const ahead = (params: Record<string, string>, waiting: string[]) =>
   [...Object.entries(params), ...waiting.map((duel) => ["waiting", duel] as const)].map((pair) => pair.join("=")).join("&");
 
 async function request<T>(method: string, path: string, body?: unknown, token = session.get()): Promise<T> {
-  const headers: Record<string, string> = {};
-  if (token) headers.Authorization = `Bearer ${token}`;
+  const headers: Record<string, string> = { "Accept-Language": language() };
+  if (token) headers.Authorization = `Bearer ${token}`; // not shown
   const { site, version, model, onOutdated } = device();
   if (version) headers["X-App-Version"] = version;
   if (model) headers["X-Device-Model"] = model;
@@ -875,7 +1041,7 @@ async function request<T>(method: string, path: string, body?: unknown, token = 
       body: body === undefined || file ? body : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError("Can't reach the server. Check your connection.", 0);
+    throw new ApiError(t("Can't reach the server. Check your connection."), 0);
   }
 
   // The same session goes on, with a younger token. Nobody is told: nothing changes on screen.
@@ -934,7 +1100,8 @@ export const api = {
 
   changePassword: (body: Confirmation & { new_password: string }) => request<Token>("POST", "/users/me/password", body),
   /** The address that Apple gave to this phone. `is_test`: an app built to be tried. `utc_offset`: minutes its clock is ahead of UTC. */
-  rememberDevice: (device: { token: string; is_test: boolean; utc_offset: number }) => request<null>("PUT", "/users/me/devices", device),
+  /** `language`: that of the notices there. */
+  rememberDevice: (device: { token: string; is_test: boolean; utc_offset: number; language: Language }) => request<null>("PUT", "/users/me/devices", device),
   forgetDevice: (token: string) => request<null>("DELETE", `/users/me/devices/${token}`),
   deleteAccount: (confirmation: Confirmation) => request<null>("DELETE", "/users/me", confirmation),
 
@@ -966,6 +1133,9 @@ export const api = {
   album: (id: number) => request<AlbumRanking>("GET", `/albums/${id}`),
 
   toRank: () => request<Suggestions>("GET", "/suggestions"),
+  homeToday: () => request<HomeToday>("GET", "/home/today"),
+  /** The album of the week, and those of the weeks around it. */
+  weeks: () => request<FeaturedMusic[]>("GET", "/home/weeks"),
   /** May ask Deezer. Null when there is nothing to show. */
   moreFromArtist: () => request<ArtistSuggestion | null>("GET", "/suggestions/artist"),
 
@@ -1006,34 +1176,51 @@ export const api = {
   searchPeople: (q: string) => request<Person[]>("GET", `/friends/search?q=${encodeURIComponent(q)}`),
   friends: () => request<Friends>("GET", "/friends"),
   friendTastes: () => request<FriendTaste[]>("GET", "/friends/tastes"),
-  /** The latest first. */
+  /** The latest first, with how alike we are on the music I rank too. */
   friendActivity: () => request<FriendActivity[]>("GET", "/friends/activity"),
-  /** Among the music I rank too. */
-  friendActivityInMine: () => request<FriendActivity[]>("GET", "/friends/activity?mine=true"),
+  putAway: () => request<PutAway[]>("GET", "/put-away"),
+  /** No longer suggested. */
+  addPutAway: (what: PutAway) => request<PutAway[]>("POST", "/put-away", what),
+  /** I changed my mind. */
+  removePutAway: ({ kind, target_id, friend_id }: PutAway) => request<PutAway[]>("DELETE", `/put-away/${kind}/${target_id}?friend_id=${friend_id}`),
   friendRankings: (kind: Playlist["kind"], deezerId: number) =>
     request<FriendRanking[]>("GET", `/friends/rankings?kind=${kind}&deezer_id=${deezerId}`),
   together: (kind: Playlist["kind"], deezerId: number) => request<TogetherRanking>("GET", `/friends/together?kind=${kind}&deezer_id=${deezerId}`),
   togetherHistory: (kind: Playlist["kind"], deezerId: number) =>
     request<RatingHistory>("GET", `/friends/together/history?kind=${kind}&deezer_id=${deezerId}`),
   /** Who ranks an album in public, friends or not, the most duels first. */
-  albumPeople: (id: number) => request<FriendRanking[]>("GET", `/albums/${id}/people`),
   /** Those I am in, the latest first. */
-  groups: () => request<GroupCard[]>("GET", "/groups"),
+  groups: () => request<GroupMine[]>("GET", "/groups"),
   searchGroups: (q: string) => request<GroupCard[]>("GET", `/groups/search?q=${encodeURIComponent(q)}`),
   /** Those I am in where this music has a ranking. */
   groupsAbout: (kind: Playlist["kind"], deezerId: number) => request<GroupCard[]>("GET", `/groups/about?kind=${kind}&deezer_id=${deezerId}`),
-  createGroup: (body: { name: string; is_open: boolean; playlist_id?: number }) => request<GroupPage>("POST", "/groups", body),
+  /** `playlist_id`: a ranking of mine, the first one proposed. `invite`: friends of mine. */
+  createGroup: (body: { name: string; is_open: boolean; playlist_id?: number; invite?: number[] }) => request<GroupPage>("POST", "/groups", body),
   group: (code: string) => request<GroupPage>("GET", `/groups/${code}`),
   /** Without a session. */
   groupPreview: (code: string) => request<GroupPreview>("GET", `/groups/${code}/preview`),
   updateGroup: (code: string, body: { name?: string; is_open?: boolean }) => request<GroupPage>("PATCH", `/groups/${code}`, body),
   /** For everyone. */
   endGroup: (code: string) => request<null>("DELETE", `/groups/${code}`),
-  joinGroup: (code: string) => request<{ playlist_id: number | null }>("POST", `/groups/${code}/join`),
+  joinGroup: (code: string) => request<GroupPage>("POST", `/groups/${code}/join`),
+  /** Those that wait for my answer, the latest first. */
+  groupInvites: () => request<GroupInvited[]>("GET", "/groups/invites"),
+  inviteToGroup: (code: string, user_ids: number[]) => request<GroupPage>("POST", `/groups/${code}/invites`, { user_ids }),
+  takeBackGroupInvite: (code: string, userId: number) => request<GroupPage>("DELETE", `/groups/${code}/invites/${userId}`),
+  /** Nobody is told. */
+  putGroupInviteAway: (code: string) => request<GroupInvited[]>("DELETE", `/groups/${code}/invite`),
+  /** The codes of my groups to which this music is proposed. */
+  groupsProposed: (kind: Playlist["kind"], deezerId: number) => request<string[]>("GET", `/groups/proposed?kind=${kind}&deezer_id=${deezerId}`),
+  /** For the group to rank it together: a ranking of mine, or any album of Deezer. */
+  proposeToGroup: (code: string, music: { playlist_id: number } | { album_id: number }) => request<GroupPage>("POST", `/groups/${code}/music`, music),
+  withdrawFromGroup: (code: string, kind: Playlist["kind"], deezerId: number) => request<GroupPage>("DELETE", `/groups/${code}/music?kind=${kind}&deezer_id=${deezerId}`),
   /** Signed out: a guest account comes with it. */
   joinGroupAsGuest: (code: string) => request<{ playlist_id: number | null; access_token: string }>("POST", `/groups/${code}/guest`),
   leaveGroup: (code: string) => request<null>("POST", `/groups/${code}/leave`),
   removeMember: (code: string, userId: number) => request<GroupPage>("DELETE", `/groups/${code}/members/${userId}`),
+  /** Whether a member manages the group: refused for the last one who does. */
+  setManager: (code: string, userId: number, isManager: boolean) => request<GroupPage>(isManager ? "PUT" : "DELETE", `/groups/${code}/managers/${userId}`),
+  groupPodiums: (code: string) => request<GroupPodium[]>("GET", `/groups/${code}/podiums`),
   groupRanking: (code: string, kind: Playlist["kind"], deezerId: number) =>
     request<GroupRanking>("GET", `/groups/${code}/ranking?kind=${kind}&deezer_id=${deezerId}`),
   groupHistory: (code: string, kind: Playlist["kind"], deezerId: number) =>
@@ -1054,6 +1241,7 @@ export const api = {
   /** Ends the friendship too. */
   block: (code: string) => request<null>("POST", "/blocks", { code }),
   unblock: (userId: number) => request<null>("DELETE", `/blocks/${userId}`),
+  sendFeedback: (body: { kind: FeedbackKind; words: string }) => request<null>("POST", "/feedback", body),
   report: (body: { code: string; reason: ReportReason; details: string }) => request<null>("POST", "/reports", body),
 
   adminOverview: (days: AdminDays) => request<AdminOverview>("GET", `/admin/overview?days=${days}`),
@@ -1067,6 +1255,18 @@ export const api = {
   adminReports: () => request<ReportedPerson[]>("GET", "/admin/reports"),
   /** Handled: erases what was said of this person. */
   dismissReports: (code: string) => request<null>("DELETE", `/admin/reports/${encodeURIComponent(code)}`),
+  adminFeedback: () => request<Feedback[]>("GET", "/admin/feedback"),
+  /** Handled: erases it. */
+  closeFeedback: (id: number) => request<null>("DELETE", `/admin/feedback/${id}`),
+  /** What Home shows to everyone: now, then next. */
+  adminFeatured: (kind: "album" | "track") => request<ComingFeatured[]>("GET", `/admin/featured/${kind}`),
+  /** May ask Deezer. */
+  searchFeatured: (kind: "album" | "track", text: string) => request<FeaturedMusic[]>("GET", `/admin/featured/${kind}/search?q=${encodeURIComponent(text)}`),
+  planFeatured: (kind: "album" | "track", day: string, deezer_id: number) => request<null>("PUT", `/admin/featured/${kind}/${day}`, { deezer_id }),
+  /** Another one instead, chosen by Choosy too. */
+  drawFeatured: (kind: "album" | "track", day: string) => request<null>("POST", `/admin/featured/${kind}/${day}/draw`),
+  /** No longer planned. */
+  leaveFeatured: (kind: "album" | "track", day: string) => request<null>("DELETE", `/admin/featured/${kind}/${day}`),
   suspend: (code: string) => request<null>("PUT", `/admin/suspended/${encodeURIComponent(code)}`),
   restore: (code: string) => request<null>("DELETE", `/admin/suspended/${encodeURIComponent(code)}`),
 

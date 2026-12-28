@@ -1,14 +1,14 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from itertools import chain
 from typing import Any, Protocol
 
 from fastapi import HTTPException, status
-from sqlalchemy import ColumnElement, delete, func, or_, select, true
+from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
@@ -28,7 +28,7 @@ from app.models.track import Track
 from app.schemas.playlists import Kind, Role, SongFound
 from app.schemas.social import FriendActivity, FriendRanking, UserSummary
 from app.services import figures_service
-from app.services.access import accessible_to, open_to, ranked_by_friends, visible_to
+from app.services.access import accessible_to, ranked_by_friends, visible_to
 from app.services.catalog_service import (
     ImportIssue,
     ImportIssues,
@@ -39,6 +39,7 @@ from app.services.catalog_service import (
     save_tracks,
 )
 from app.services.deezer_service import DeezerService
+from app.services.put_away_service import not_put_away
 from app.services.rating_service import TrackRating, standout_one_in, tie_groups
 
 logger = logging.getLogger(__name__)
@@ -49,8 +50,6 @@ LATELY = timedelta(days=30)
 MAX_LATELY = 60
 MAX_ACTIVITY = 12
 MAX_FACES = 3
-# Of those who rank an album in public.
-MAX_PEOPLE = 100
 # Songs found in one's own music.
 MAX_SONGS = 30
 
@@ -139,22 +138,6 @@ class PlaylistService:
         )
         return self._rankings_of(rankings)
 
-    def list_public_rankings(self, db: Session, *, viewer: AppUser, kind: Kind, deezer_id: int) -> list[FriendRanking]:
-        """The others who rank this music on a profile that the viewer may see, most duels first."""
-        rankings = db.scalars(
-            select(Playlist)
-            .where(
-                same_music(kind, deezer_id),
-                Playlist.user_id != viewer.user_id,
-                Playlist.is_hidden.is_(False),
-                Playlist.nb_comparisons > 0,
-                Playlist.user.has(open_to(viewer) & AppUser.is_active),
-            )
-            .order_by(Playlist.nb_comparisons.desc(), Playlist.playlist_id)
-            .limit(MAX_PEOPLE)
-        )
-        return self._rankings_of(rankings)
-
     @staticmethod
     def _rankings_of(rankings: Iterable[Playlist]) -> list[FriendRanking]:
         return [
@@ -167,11 +150,8 @@ class PlaylistService:
             for p in rankings
         ]
 
-    def list_friend_activity(
-        self, db: Session, *, viewer: AppUser, among: ColumnElement[bool] | None = None
-    ) -> list[FriendActivity]:
-        """What friends ranked lately, far enough to have a top three: the latest first, each music once.
-        ``among``: only the rankings that meet this condition."""
+    def list_friend_activity(self, db: Session, *, viewer: AppUser) -> list[FriendActivity]:
+        """What friends ranked lately, far enough to have a top three: the latest first, each music once."""
         # Not `last_duel_at`: skipping a duel says nothing new about the ranking.
         last_answer = (
             select(func.max(Comparison.created_at))
@@ -185,7 +165,7 @@ class PlaylistService:
                 ranked_by_friends(viewer),
                 Playlist.placement_progress >= PODIUM_FROM,
                 last_answer > datetime.now(UTC) - LATELY,
-                true() if among is None else among,
+                not_put_away(viewer.user_id),
             )
             .order_by(last_answer.desc(), Playlist.playlist_id.desc())
             .limit(MAX_LATELY)
@@ -253,10 +233,8 @@ class PlaylistService:
         return playlist
 
     def delete_playlist(self, db: Session, *, user_id: int, playlist_id: int) -> None:
-        playlist = self.get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
-        album_id = playlist.album_id
-        db.delete(playlist)
-        figures_service.recount_albums(db, [album_id])
+        self.get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
+        figures_service.delete_rankings(db, Playlist.playlist_id == playlist_id)
         db.commit()
 
     def import_from_deezer(
@@ -267,7 +245,9 @@ class PlaylistService:
         link: str,
         overwrite: bool,
         deezer: DeezerService,
+        count_songs: Callable[[int], None] = lambda _songs: None,
     ) -> ImportResult:
+        """``count_songs``: told how many a playlist brings, before they are saved. Raises when it is too many."""
         kind, deezer_id = deezer.parse_link(link)
         same = select(Playlist).where(Playlist.user_id == user_id, same_music(kind, deezer_id))
         existing = db.scalar(same)
@@ -289,6 +269,7 @@ class PlaylistService:
         else:
             info = deezer.get_playlist(deezer_id)
             rows = catalog_tracks(deezer.get_playlist_tracks(deezer_id), issues)
+            count_songs(len(rows))
             durations = {track_id: duration_of(t) for track_id, t in rows.items()}
             values = _deezer_values(deezer_id, info)
 
@@ -298,9 +279,7 @@ class PlaylistService:
             # The links already sent still work, and remember who was asked and who answered.
             links, answers, asks = self._links(db, existing.playlist_id) if existing else ([], [], [])
             if existing:
-                db.delete(existing)
-                figures_service.recount_albums(db, [existing.album_id])
-                db.flush()
+                figures_service.delete_rankings(db, Playlist.playlist_id == existing.playlist_id)
 
             playlist = Playlist(
                 user_id=user_id,

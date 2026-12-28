@@ -10,6 +10,7 @@ import { TrackList } from "@/components/track-list";
 import { Ways } from "@/components/ways";
 import type { RatingHistory, TogetherRanking } from "@choosy/shared/api";
 import { allOf, plural } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { profilePath } from "@choosy/shared/profile-path";
 import { friendRankingsQuery, friendsQuery, groupHistoryQuery, groupRankingQuery, togetherHistoryQuery, togetherQuery, useMe } from "@choosy/shared/queries";
 import { PODIUM_FROM } from "@choosy/shared/ranking";
@@ -48,7 +49,7 @@ export function GroupTogether({ code, name, subject, title, path, corner }: Omit
   const rival = useRival(subject, keyOfGroup(code));
   if (error && !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!data) return <Skeleton className="h-72" />;
-  if (data.tracks.length === 0) return <p className="max-w-md py-6 text-muted-foreground">The ranking of the group appears once two members have ranked enough of the same songs.</p>;
+  if (data.tracks.length === 0) return <p className="max-w-md py-6 text-muted-foreground">{t("The ranking of the group appears once two members have ranked enough of the same songs.")}</p>;
   return (
     <Together subject={subject} title={title} path={path} together={data} corner={corner} group={{ code, name }}>
       <TrackList subject={subject} tracks={data.tracks} search="" hasPodium rival={rival} />
@@ -68,11 +69,11 @@ export function Together({ subject, title, path, together, corner, group, childr
       <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <WhoCounts subject={subject} together={together} isList={shown === "ranking"} shown={group ? keyOfGroup(group.code) : "us"} />
         <Ways
-          label={group ? `Views of the ranking of ${group.name}` : "Views of our ranking"}
+          label={group ? t("Views of the ranking of {name}", { name: group.name }) : t("Views of our ranking")}
           ways={[
-            { to: path, name: "Ranking", active: shown === "ranking" },
-            ...(kind === "album" ? [{ to: `${path}/chart`, name: "Track by track", active: shown === "chart" }] : []),
-            { to: `${path}/history`, name: "History", active: shown === "history", load: () => void client.prefetchQuery(past) },
+            { to: path, name: t("Ranking"), active: shown === "ranking" },
+            ...(kind === "album" ? [{ to: `${path}/chart`, name: t("Track by track"), active: shown === "chart" }] : []),
+            { to: `${path}/history`, name: t("History"), active: shown === "history", load: () => void client.prefetchQuery(past) },
           ]}
         />
       </div>
@@ -86,7 +87,7 @@ function OurHistory({ title, past, together, corner }: Pick<TogetherProps, "titl
   if (data) return <RatingHistoryChart title={title} history={data} tracks={together.tracks} corner={corner} />;
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   return (
-    <div aria-label="Loading">
+    <div aria-label={t("Loading")}>
       <Skeleton className="mt-7 mb-24 h-72 sm:h-96" />
     </div>
   );
@@ -100,21 +101,28 @@ function WhoCounts({ subject, together: { people, tracks, nb_people = people.len
   const duels = tracks.reduce((sum, t) => sum + t.matches_played, 0) / 2;
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <ul className="flex shrink-0 -space-x-2" aria-label="Whose duels count">
+      <ul className="flex shrink-0 -space-x-2" aria-label={t("Whose duels count")}>
         {people.slice(0, FACES).map((p) => (
           <li key={p.user_id} className="max-sm:nth-[n+4]:hidden">
-            <Link to={profilePath(p)} aria-label={`Profile of ${p.username}`} data-tip={p.username} className="relative block rounded-full ring-2 ring-page transition-transform hover:z-10 hover:-translate-y-0.5 focus-visible:z-10 motion-reduce:transition-none">
-              <Avatar person={p} />
-            </Link>
+            {/* A guest has no profile, and sees that of nobody. */}
+            {p.is_guest || me?.is_guest ? (
+              <span data-tip={p.username} className="block rounded-full ring-2 ring-page">
+                <Avatar person={p} />
+              </span>
+            ) : (
+              <Link to={profilePath(p)} aria-label={t("Profile of {name}", { name: p.username })} data-tip={p.username} className="relative block rounded-full ring-2 ring-page transition-transform hover:z-10 hover:-translate-y-0.5 focus-visible:z-10 motion-reduce:transition-none">
+                <Avatar person={p} />
+              </Link>
+            )}
           </li>
         ))}
       </ul>
       <div className="min-w-0">
         <p className="font-semibold wrap-break-word" data-tip={others.length > 3 ? allOf(others.map((p) => p.username).slice(0, 20)) : undefined}>
-          {nb_people > people.length ? plural(nb_people, "person", "people") : allOf(others.map((p) => p.username), others.length < people.length ? "you" : undefined)}
+          {nb_people > people.length ? plural(nb_people, "person", "people") : allOf(others.map((p) => p.username), others.length < people.length ? t("you") : undefined)}
         </p>
         <div className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
-          {plural(duels, "duel")} together
+          {t("{duels} together", { duels: plural(duels, "duel") })}
           {isList && <ComparedWith subject={subject} shown={shown} />}
         </div>
       </div>

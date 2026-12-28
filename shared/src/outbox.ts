@@ -1,4 +1,5 @@
 import { api, ApiError, session, type FinalResult, type MatchupResult, type Verdict } from "./api";
+import { t } from "./i18n";
 
 /** Where an answer goes: one of my rankings, or my final. */
 export type Destination = { playlist_id: number } | "final";
@@ -13,7 +14,7 @@ export interface Answer {
 }
 
 /** What leaves, in order. `key`: made here, so that an answer sent twice counts once. */
-type Letter = { key: string } & (({ answer: Answer; replaces?: string }) | { undoes: string; to: Destination });
+type Letter = { key: string } & ({ answer: Answer } | { undoes: string; to: Destination });
 
 export interface OutboxEvents {
   saved: (key: string, result: MatchupResult | FinalResult, answer: Answer) => void;
@@ -29,7 +30,7 @@ export interface Store {
 
 interface Kept {
   letters: Letter[];
-  /** What the server calls the last answers saved, for those that undo or replace one. */
+  /** What the server calls the last answers saved, for those that undo one. */
   ids: [key: string, comparisonId: number][];
 }
 
@@ -53,7 +54,7 @@ export class Outbox {
   private letters: Letter[] = [];
   private ids = new Map<string, number>();
   private listeners = new Set<Partial<OutboxEvents>>();
-  /** The one being sent: too late to change it. */
+  /** The one being sent: too late to take it back. */
   private sending: string | null = null;
   private failures = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -105,25 +106,12 @@ export class Outbox {
     return this.put({ key: newKey(), answer });
   }
 
-  /** The answer `key` becomes `result`. Gives the key that it has from now on. */
-  change(key: string, result: Verdict, answer: Answer): string {
-    const letter = this.letters.find((l) => l.key === key);
-    if (letter && "answer" in letter && this.sending !== key) {
-      letter.answer = { ...letter.answer, result };
-      this.keep();
-      return key;
-    }
-    return this.put({ key: newKey(), answer: { ...answer, result }, replaces: key });
-  }
-
   undo(key: string, to: Destination) {
     const letter = this.letters.find((l) => l.key === key);
     if (letter && "answer" in letter && this.sending !== key) {
       this.letters = this.letters.filter((l) => l !== letter);
       this.keep();
-      // What it was going to replace is undone in its place.
-      if (letter.replaces) this.undo(letter.replaces, to);
-      else this.tell("undone", key);
+      this.tell("undone", key);
       return;
     }
     this.put({ key: newKey(), undoes: key, to });
@@ -217,7 +205,7 @@ export class Outbox {
     const { answer, key } = letter;
     const { to, ...body } = answer;
     const line = [...this.answersTo(to).map((a) => `${a.track_a_id}-${a.track_b_id}`), ...this.waitingFor(to)].slice(0, 10);
-    const more = { ...body, key, replaces: letter.replaces === undefined ? undefined : this.ids.get(letter.replaces), waiting: line };
+    const more = { ...body, key, waiting: line };
     const result = to === "final" ? await api.submitFinalResult(more) : await api.submitResult({ playlist_id: to.playlist_id, ...more });
     this.ids.set(key, result.comparison_id);
     return () => this.tell("saved", key, result, answer);
@@ -232,7 +220,7 @@ const isFinal = (status: number) => status >= 400 && status < 500 && status !== 
 
 function inTime<T>(promise: Promise<T>): Promise<T> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new ApiError("The server takes too long.", 0)), TIMEOUT);
+    const timer = setTimeout(() => reject(new ApiError(t("The server takes too long."), 0)), TIMEOUT);
     promise.then(resolve, reject).finally(() => clearTimeout(timer));
   });
 }

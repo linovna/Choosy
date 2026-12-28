@@ -1,6 +1,7 @@
 import { isWaiting, playersOf } from "@choosy/shared/final";
 import type { Final } from "@choosy/shared/api";
-import { plural } from "@choosy/shared/format";
+import { plural, tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { useRoom } from "@/design/room";
@@ -27,7 +28,7 @@ export function FinalDoor({ final }: { final: Final }) {
   const one = players.length === 1 ? players[0] : undefined;
   const isHalfway = !isNew && final.progress > 0;
   return (
-    <Part title="The final" note={isNew ? plural(players.length, "new song", "new songs") : plural(players.length, "song")}>
+    <Part title={t("The final")} note={isNew ? plural(players.length, "new song", "new songs") : plural(players.length, "song")}>
       <View style={styles.card}>
         <View accessible={false} style={[styles.covers, one && { height: wide * 0.62 }]}>
           {shown.map(({ track }) => (
@@ -36,10 +37,14 @@ export function FinalDoor({ final }: { final: Final }) {
         </View>
         <View style={styles.low}>
           <Words kind="heading" style={styles.question}>
-            {one ? `${one.track.title} wants a place in your five` : isNew ? `${players.length} songs want a place in your five` : "Which song is your number one?"}
+            {one
+              ? t("{title} wants a place in your five", { title: one.track.title })
+              : isNew
+                ? tn(players.length, "{n} song wants a place in your five", "{n} songs want a place in your five")
+                : t("Which song is your number one?")}
           </Words>
           {isHalfway && <Bar record={undefined} done={final.progress} />}
-          <Button title={isNew ? (one ? "Let it play" : "Let them play") : isHalfway ? "Keep going" : "Play the final"} kind="white" onPress={() => router.push("/final")} />
+          <Button title={isNew ? (one ? t("Let it play") : t("Let them play")) : isHalfway ? t("Keep going") : t("Play the final")} kind="white" isDuel={!isNew} onPress={() => router.push("/final")} />
         </View>
       </View>
     </Part>

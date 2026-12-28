@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
+import { phrase } from "./i18n";
 import type { Gaze, Mood } from "./mascot";
 
 export type SignUpStep = "email" | "password" | "name";
@@ -6,10 +7,16 @@ export const SIGN_UP_STEPS: SignUpStep[] = ["email", "password", "name"];
 
 /** Asked once, right after the account is made. */
 export const NUMBERS = {
-  question: "One last thing: do you like figures? Every duel moves a song’s rating.",
-  yes: "Show me the numbers",
-  no: "Just the music",
-  later: "You can change your mind in the settings.",
+  question: phrase("Do you want to see the rating of each song in your rankings?"),
+  /** What it looks like: titles, best first, with their ratings. */
+  example: [
+    ["Billie Jean", 1124], // not shown
+    ["Beat It", 1087], // not shown
+    ["Thriller", 1012], // not shown
+  ] as const,
+  yes: phrase("Show the ratings"),
+  no: phrase("Just the order"),
+  later: phrase("You can change this in the settings."),
 };
 
 /** What directs the eyes, on the site and in the app. */

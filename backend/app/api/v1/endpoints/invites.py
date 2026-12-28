@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Depends, Path, Query, Response, status
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_current_user, get_registered_user, limit_by_user, limit_by_visitor
+from app.core.dependencies import get_current_user, get_registered_user, limited
+from app.core.language import Language
+from app.core.limits import ASK, INVITE_CARD, NEW_ACCOUNT, OPEN_INVITE
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.invites import (
@@ -24,8 +26,6 @@ from app.services.push_service import Tell, get_tell
 router = APIRouter()
 
 Token = Path(..., max_length=64)
-# Each one may ring on the phone of a friend.
-limit_asks = limit_by_user("ask", 60, seconds=60 * 60)
 
 
 @router.post("/playlists/{playlist_id}/invites", response_model=InviteLink)
@@ -52,7 +52,7 @@ def list_asks(db: Session = Depends(get_db), current_user: AppUser = Depends(get
     return AskService().list_asks(db, user=current_user)
 
 
-@router.post("/playlists/{playlist_id}/asks", response_model=InviteAsks, dependencies=[Depends(limit_asks)])
+@router.post("/playlists/{playlist_id}/asks", response_model=InviteAsks, dependencies=[Depends(limited(ASK))])
 def ask_friend(
     payload: AskRequest,
     playlist_id: int = Path(..., gt=0),
@@ -91,14 +91,19 @@ def get_invite(token: str = Token, db: Session = Depends(get_db)) -> InvitePubli
     return InviteService().show(db, token=token)
 
 
-@router.get("/invites/{token}/card.jpg", response_class=Response, responses={200: {"content": {"image/jpeg": {}}}})
-def get_card(token: str = Token, db: Session = Depends(get_db)) -> Response:
-    """The image that messages show with the link."""
+@router.get(
+    "/invites/{token}/card.jpg",
+    response_class=Response,
+    responses={200: {"content": {"image/jpeg": {}}}},
+    dependencies=[Depends(limited(INVITE_CARD))],
+)
+def get_card(token: str = Token, language: Language = "en", db: Session = Depends(get_db)) -> Response:
+    """The image that messages show with the link. The language is in its address, since caches keep it."""
     picture = InviteService().read(db, token=token).playlist.picture_big
     return Response(
-        InviteCard().draw(db, picture=picture),
+        InviteCard().draw(db, picture=picture, language=language),
         media_type="image/jpeg",
-        headers={"Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff"},
+        headers={"Cache-Control": "public, max-age=86400, s-maxage=86400", "X-Content-Type-Options": "nosniff"},
     )
 
 
@@ -106,14 +111,14 @@ def get_card(token: str = Token, db: Session = Depends(get_db)) -> Response:
     "/invites/{token}/guest",
     response_model=InviteStarted,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(limit_by_visitor("new-account", 20))],
+    dependencies=[Depends(limited(NEW_ACCOUNT))],
 )
 def start_as_guest(token: str = Token, db: Session = Depends(get_db)) -> InviteStarted:
     """A guest account with this music to rank, for someone signed out."""
     return InviteService().start_as_guest(db, token=token)
 
 
-@router.post("/invites/{token}/start", response_model=InviteStarted)
+@router.post("/invites/{token}/start", response_model=InviteStarted, dependencies=[Depends(limited(OPEN_INVITE))])
 def start(
     token: str = Token, db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)
 ) -> InviteStarted:

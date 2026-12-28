@@ -27,6 +27,9 @@ export const cornerOf = (size: number) => size * 0.085;
 
 interface PictureProps {
   size: number;
+  height: number;
+  /** At the top of a larger card, which has its corners. */
+  isInside: boolean;
   covers: [SkImage | null, SkImage | null];
   /** One card out of two leans the other way. */
   isFlipped: boolean;
@@ -34,20 +37,21 @@ interface PictureProps {
 }
 
 /** One picture made of two, cut by a seam that leans. */
-export function CardPicture({ size, covers, isFlipped, look }: PictureProps) {
+export function CardPicture({ size, height, isInside, covers, isFlipped, look }: PictureProps) {
+  const corner = isInside ? 0 : cornerOf(height);
   return (
     <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Group clip={rrect(rect(0, 0, size, size), cornerOf(size), cornerOf(size))}>
+      <Group clip={rrect(rect(0, 0, size, height), corner, corner)} layer={isInside ? <Paint /> : undefined}>
         <Fill color={colors.page} />
-        <Half side={0} size={size} cover={covers[0]} isFlipped={isFlipped} look={look} />
-        <Half side={1} size={size} cover={covers[1]} isFlipped={isFlipped} look={look} />
-        <Rings size={size} look={look} />
+        <Half side={0} size={size} height={height} isInside={isInside} cover={covers[0]} isFlipped={isFlipped} look={look} />
+        <Half side={1} size={size} height={height} isInside={isInside} cover={covers[1]} isFlipped={isFlipped} look={look} />
+        <Rings size={size} height={height} look={look} />
       </Group>
     </Canvas>
   );
 }
 
-function Half({ side, size, cover, isFlipped, look }: { side: 0 | 1; size: number; cover: SkImage | null; isFlipped: boolean; look: CardLook }) {
+function Half({ side, size, height, isInside, cover, isFlipped, look }: { side: 0 | 1; size: number; height: number; isInside: boolean; cover: SkImage | null; isFlipped: boolean; look: CardLook }) {
   const lean = ((isFlipped ? -LEAN : LEAN) * size) / 100;
   const { seam, slip } = look;
   const light = look.light[side];
@@ -59,8 +63,8 @@ function Half({ side, size, cover, isFlipped, look }: { side: 0 | 1; size: numbe
     const path = Skia.PathBuilder.Make();
     path.moveTo(at + lean, -1);
     path.lineTo(edge, -1);
-    path.lineTo(edge, size + 1);
-    path.lineTo(at - lean, size + 1);
+    path.lineTo(edge, height + 1);
+    path.lineTo(at - lean, height + 1);
     path.close();
     return path.build();
   });
@@ -71,12 +75,14 @@ function Half({ side, size, cover, isFlipped, look }: { side: 0 | 1; size: numbe
   });
   const place = useDerivedValue(() => [{ translateY: slip.value * (side ? 1 : -1) }, { scale: zoom.value }]);
   // The title is in the corner that the seam leaves free.
-  const corner = vec(side ? size : 0, (side === 0) === isFlipped ? size : 0);
+  const corner = vec(side ? size : 0, (side === 0) === isFlipped ? height : 0);
+  // Until it comes, what is behind the card shows on each side of the seam.
+  if (!cover && isInside) return <Group clip={shape}><Fill blendMode="clear" /></Group>;
   return (
     <Group clip={shape} layer={<Paint><ColorMatrix matrix={matrix} /></Paint>}>
       <Fill color={colors.raised} />
-      <Group transform={place} origin={vec(size / 2, size / 2)}>
-        {cover && <Image image={cover} x={0} y={-OUT} width={size} height={size + 2 * OUT} fit="cover" />}
+      <Group transform={place} origin={vec(size / 2, height / 2)}>
+        {cover && <Image image={cover} x={0} y={-OUT} width={size} height={height + 2 * OUT} fit="cover" />}
       </Group>
       <Group transform={[{ scaleY: 0.62 }]} origin={corner}>
         <Circle c={corner} r={size}>
@@ -91,12 +97,12 @@ function Half({ side, size, cover, isFlipped, look }: { side: 0 | 1; size: numbe
 const RINGS = Array.from({ length: 13 }, (_, i) => ({ far: 0.36 + 0.028 * i, light: Math.sin(((i + 1) / 14) * Math.PI) }));
 
 /** The cover rings like a record that is struck, from where the finger is. */
-function Rings({ size, look: { ring, spot } }: { size: number; look: CardLook }) {
+function Rings({ size, height, look: { ring, spot } }: { size: number; height: number; look: CardLook }) {
   const reach = 2 * size;
-  const wave = useDerivedValue(() => [{ translateX: spot.value.x * size }, { translateY: spot.value.y * size }, { scale: 0.02 + 1.13 * out(ring.value) }]);
+  const wave = useDerivedValue(() => [{ translateX: spot.value.x * size }, { translateY: spot.value.y * height }, { scale: 0.02 + 1.13 * out(ring.value) }]);
   const fades = useDerivedValue(() => (ring.value <= 0 || ring.value >= 1 ? 0 : ring.value < 0.6 ? 1 - ring.value / 6 : 0.9 * (1 - (ring.value - 0.6) / 0.4)));
   // The first one goes faster.
-  const first = useDerivedValue(() => [{ translateX: spot.value.x * size }, { translateY: spot.value.y * size }, { scale: 0.02 + 1.13 * out(Math.min(1, ring.value / 0.75)) }]);
+  const first = useDerivedValue(() => [{ translateX: spot.value.x * size }, { translateY: spot.value.y * height }, { scale: 0.02 + 1.13 * out(Math.min(1, ring.value / 0.75)) }]);
   const firstFades = useDerivedValue(() => 0.75 * Math.max(0, ring.value <= 0 ? 0 : 1 - ring.value / 0.75));
   return (
     <>

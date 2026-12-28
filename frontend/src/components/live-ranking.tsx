@@ -5,6 +5,8 @@ import type { Pair, RankingMove } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { usePreference } from "@/lib/preferences";
 import { thumbnail } from "@choosy/shared/cover-size";
+import { plural } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { stepsOf, type Step } from "@choosy/shared/ranking-move";
 import { useLargeScreen } from "@/lib/wide-screen";
 
@@ -23,14 +25,14 @@ export function LiveRanking({ last, title }: LiveRankingProps) {
   // Five tracks in a row, or three.
   const reach = useLargeScreen() ? 2 : 1;
   return (
-    <section aria-label="Your ranking" className="relative mb-3 overflow-x-clip mask-x-from-90%">
+    <section aria-label={t("Your ranking")} className="relative mb-3 overflow-x-clip mask-x-from-90%">
       {title !== undefined && <p className="h-5 truncate px-6 text-center text-xs text-muted-foreground">{last && title}</p>}
       <div className="relative h-27 sm:h-20">
         {last ? (
           <Row key={`${last.duel.track_a.track.track_id}-${last.duel.track_b.track.track_id}`} {...last} reach={reach} />
         ) : (
           <p className="absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-muted-foreground">
-            Your ranking moves here as you choose
+            {t("Your ranking moves here as you choose")}
           </p>
         )}
       </div>
@@ -47,7 +49,7 @@ function Row({ duel, move, reach }: { duel: Pair; move: RankingMove; reach: numb
   return (
     <>
       <p className="sr-only" role="status">
-        {`${chosen.track.title}: number ${chosen.place}${showRatings ? `, ${Math.round(chosen.elo_rating)} points` : ""}`}
+        {t("{title}: number {place}", { title: chosen.track.title, place: chosen.place }) + (showRatings ? `, ${plural(Math.round(chosen.elo_rating), "point", "points", String)}` : "")}
       </p>
       <ol>
         {steps.map((step) => (
@@ -99,7 +101,7 @@ function Place({ step, isChosen, isPlaying }: { step: Step; isChosen: boolean; i
               "absolute -top-2 right-1.5 animate-in rounded-full px-2 text-xs leading-5 font-bold text-page tabular-nums delay-200 duration-200 fill-mode-backwards zoom-in-50",
               climbed > 0 ? "bg-success" : "bg-destructive",
             )}
-            aria-label={climbed > 0 ? `up ${climbed}` : `down ${-climbed}`}
+            aria-label={climbed > 0 ? t("up {n}", { n: climbed }) : t("down {n}", { n: -climbed })}
           >
             {climbed > 0 ? `▲ ${climbed}` : `▼ ${-climbed}`}
           </span>

@@ -12,8 +12,10 @@ import type { Playlist, RecordName } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@choosy/shared/cover-size";
 import { plural } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { playlistsQuery, skinsQuery, useMe } from "@choosy/shared/queries";
 import { duelsLeft, recordOf } from "@choosy/shared/ranking";
+import { goalOf } from "@choosy/shared/record-names";
 
 /** One's own records on the wall, and the next one to hang. */
 export function RecordWall() {
@@ -26,7 +28,7 @@ export function RecordWall() {
   if (error && !playlists) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!playlists || (!skins && !skinsFailed))
     return (
-      <div className={WALL_GRID} aria-label="Loading">
+      <div className={WALL_GRID} aria-label={t("Loading")}>
         {Array.from({ length: 5 }, (_, i) => (
           <Skeleton key={i} className="aspect-4/5 rounded-2xl" />
         ))}
@@ -41,13 +43,13 @@ export function RecordWall() {
 
   if (!next && !playlists.some((p) => recordOf(p).record))
     return (
-      <EmptyState icon={<Disc3Icon />} title="Your wall is waiting" action={<Link to="/" className={buttonVariants({ variant: "secondary" })}>Pick albums</Link>}>
-        Rank an album, and its gold record hangs here.
+      <EmptyState icon={<Disc3Icon />} title={t("Your wall is waiting")} action={<Link to="/" className={buttonVariants({ variant: "secondary" })}>{t("Pick albums")}</Link>}>
+        {t("Rank an album, and its gold record hangs here.")}
       </EmptyState>
     );
   return (
     <RecordFrames
-      label="Your records"
+      label={t("Your records")}
       playlists={latest}
       worn={me?.record_skin}
       found={(skins ?? []).filter((skin) => skin.is_earned).map((skin) => skin.name)}
@@ -77,7 +79,7 @@ function NextRecord({ playlist, record }: { playlist: Playlist; record: RecordNa
               {playlist.title}
             </Link>
             <p className="text-xs text-muted-foreground">
-              {plural(duelsLeft(playlist), "duel")} to <span className={cn("font-semibold", METALS[record])}>{record}</span>
+              {t("{duels} to {record}", { duels: plural(duelsLeft(playlist), "duel"), record: <span className={cn("font-semibold", METALS[record])}>{goalOf(record)}</span> })}
             </p>
           </div>
         </div>

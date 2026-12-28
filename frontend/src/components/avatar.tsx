@@ -26,8 +26,23 @@ export function Avatar({ person, className }: { person: Pick<Person, "user_id" |
   );
 }
 
+/** A group: up to four faces, in one circle that they share. Two share it by the middle; of three, the first one has a whole side. */
+export function AvatarCircle({ people, className }: { people: Person[]; className?: string }) {
+  const shown = people.slice(0, 4);
+  return (
+    <span className={cn("grid shrink-0 grid-flow-col grid-rows-2 gap-0.5 overflow-hidden rounded-full", shown.length > 1 && "grid-cols-2", className)} aria-hidden>
+      {shown.map((person, i) => (
+        <span key={person.user_id} className={cn("relative overflow-hidden", (shown.length < 3 || (shown.length === 3 && i === 0)) && "row-span-2")}>
+          <Avatar person={person} className="absolute top-1/2 left-1/2 size-auto h-full min-h-full min-w-full -translate-1/2 rounded-none" />
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** A few people side by side, and how many more. */
-export function AvatarStack({ people }: { people: Person[] }) {
+/** `nb`: how many they are in all, when `people` are only some of them. */
+export function AvatarStack({ people, nb = people.length }: { people: Person[]; nb?: number }) {
   return (
     <span className="flex -space-x-2">
       {people.slice(0, SHOWN).map((p) => (
@@ -35,9 +50,9 @@ export function AvatarStack({ people }: { people: Person[] }) {
           <Avatar person={p} className="size-8" />
         </span>
       ))}
-      {people.length > SHOWN && (
+      {nb > Math.min(people.length, SHOWN) && (
         <span className="grid size-8 place-items-center rounded-full bg-elevated text-xs font-semibold ring-2 ring-page">
-          +{people.length - SHOWN}
+          +{nb - Math.min(people.length, SHOWN)}
         </span>
       )}
     </span>

@@ -31,7 +31,6 @@ def settings(monkeypatch):
         for module in (
             "app.core.dependencies",
             "app.models.app_user",
-            "app.services.moderation_service",
             "app.services.visits_service",
         ):
             monkeypatch.setattr(f"{module}.get_settings", lambda: changed)
@@ -42,7 +41,7 @@ def settings(monkeypatch):
 @pytest.fixture
 def admin(client, settings) -> dict[str, str]:
     headers = sign_up(client, "admin")
-    settings(admin_codes=frozenset({code_of("admin")}))
+    settings(admin_emails=frozenset({"admin@example.com"}))
     return headers
 
 
@@ -75,18 +74,26 @@ def live(session_factory, name, *days_ago, joined=None) -> None:
         ("GET", "evolution?figure=visits"),
         ("GET", "deezer"),
         ("GET", "system"),
+        ("GET", "featured/album"),
+        ("GET", "featured/track/search?q=air"),
+        ("PUT", "featured/track/{today}"),
+        ("DELETE", "featured/track/{today}"),
+        ("POST", "featured/track/{today}/draw"),
         ("GET", "reports"),
         ("DELETE", "reports/{code}"),
+        ("GET", "feedback"),
+        ("DELETE", "feedback/1"),
         ("PUT", "suspended/{code}"),
         ("DELETE", "suspended/{code}"),
     ],
 )
 def test_to_the_others_these_pages_do_not_exist(client, auth, admin, deezer, method, path):
-    path = f"{API}/admin/{path.format(code=code_of('lea'))}"
+    path = f"{API}/admin/{path.format(code=code_of('lea'), today=TODAY)}"
+    body = {"deezer_id": 101} if "featured" in path and method == "PUT" else None
     for who in (auth, guest(client)):
-        assert client.request(method, path, headers=who).status_code == 404
+        assert client.request(method, path, headers=who, json=body).status_code == 404
     assert client.request(method, path).status_code in (401, 403)
-    assert client.request(method, path, headers=admin).status_code in (200, 204)
+    assert client.request(method, path, headers=admin, json=body).status_code in (200, 204)
 
 
 def test_the_interface_knows_who_runs_choosy(client, auth, admin, settings):
@@ -95,7 +102,7 @@ def test_the_interface_knows_who_runs_choosy(client, auth, admin, settings):
 
     assert (is_admin(auth), is_admin(admin)) == (False, True)
     settings(test_mode=True)
-    assert is_admin(auth) and not is_admin(guest(client)), "in development, every account"
+    assert not is_admin(auth), "the test mode opens nothing more"
 
 
 def test_a_visit_and_its_duels_are_counted_once(client, auth, playlist_id, session_factory):
@@ -264,16 +271,9 @@ def test_a_report_is_handled(client, auth, admin):
     assert client.put(f"{API}/admin/suspended/nobody", headers=admin).status_code == 404
 
 
-def test_in_development_everyone_but_oneself_can_be_suspended(client, auth, settings):
-    sign_up(client, "max")
-    settings(test_mode=True)
-    codes = [client.put(f"{API}/admin/suspended/{code_of(name)}", headers=auth).status_code for name in ("max", "lea")]
-    assert codes == [204, 409]
-
-
 def test_visits_come_from_vercel(client, admin, settings, monkeypatch):
     assert read(client, admin, "visits")["is_connected"] is False
-    settings(admin_codes=frozenset({code_of("admin")}), vercel_token="secret", vercel_team="us")
+    settings(admin_emails=frozenset({"admin@example.com"}), vercel_token="secret", vercel_team="us")
     asked = []
 
     def vercel(request: httpx.Request) -> httpx.Response:

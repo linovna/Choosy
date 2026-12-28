@@ -14,6 +14,7 @@ import { cn } from "@/lib/cn";
 import { thumbnail } from "@choosy/shared/cover-size";
 import { TOP_THREE } from "@/lib/top-three";
 import { compact, exact, formatTrackDuration, normalize } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { usePreviewStatus } from "@/lib/player";
 import { usePreference } from "@/lib/preferences";
 import { keep, usePlaylistMutation } from "@choosy/shared/queries";
@@ -75,7 +76,7 @@ export function TrackList({ subject, tracks, search, hasPodium, isMine = false, 
     remove.mutate(track.track_id, {
       onSuccess: () => {
         setToRemove(null);
-        toast.success(`${track.title} removed`);
+        toast.success(t("{title} removed", { title: track.title }));
       },
       onSettled: () => {
         sent.current = false;
@@ -95,9 +96,14 @@ export function TrackList({ subject, tracks, search, hasPodium, isMine = false, 
     [reset, setToRemove],
   );
 
-  const moves = rival?.tracks && movesFrom(rival.tracks, tracks);
-  const ties = tiesOf(tracks);
-  const rows = tracks
+  const ranked = tracks.filter((row) => row.matches_played > 0);
+  const waiting = tracks.filter((row) => row.matches_played === 0);
+  // Before the first duel, none has a place: nothing to tell apart.
+  const hasRanked = ranked.length > 0;
+  const moves = rival?.tracks && movesFrom(rival.tracks.filter((row) => row.matches_played > 0), ranked);
+  const inOrder = [...ranked, ...waiting];
+  const ties = tiesOf(inOrder);
+  const rows = inOrder
     .map((row, i) => ({
       row,
       rank: row.matches_played > 0 ? i + 1 : null,
@@ -115,19 +121,19 @@ export function TrackList({ subject, tracks, search, hasPodium, isMine = false, 
   const drawn = useDeferredValue(rows.length, FIRST_ROWS);
 
   return (
-    <section aria-label="Tracks" className={MOVE_WIDTH} style={columns}>
+    <section aria-label={t("Tracks")} className={MOVE_WIDTH} style={columns}>
       <div className={cn(ROW[kind], "border-b py-2 text-xs font-medium text-muted-foreground max-sm:hidden")} aria-hidden>
         <span className={cn("text-center", rival && WITH_MOVE)}>
           <span>#</span>
-          {rival && <span data-tip={`Places above or below ${rival.whose} ranking`}>Moved</span>}
+          {rival && <span data-tip={t("Places above or below {ranking}", { ranking: rival.ranking })}>{t("Moved")}</span>}
         </span>
-        <span>Track</span>
-        {kind === "playlist" && <span className="max-xl:hidden">Album</span>}
-        <span className="text-right max-xl:hidden" data-tip="Wins, draws, losses">
-          W / D / L
+        <span>{t("Track")}</span>
+        {kind === "playlist" && <span className="max-xl:hidden">{t("Album")}</span>}
+        <span className="text-right max-xl:hidden" data-tip={t("Wins, draws, losses")}>
+          {t("W / D / L")}
         </span>
-        <span className="text-right">Length</span>
-        {showRatings ? <span className="text-right">Rating</span> : <span />}
+        <span className="text-right">{t("Length")}</span>
+        {showRatings ? <span className="text-right">{t("Rating")}</span> : <span />}
       </div>
       {/* As tall as the whole list from the start: Back returns to where one was in it. */}
       <ol className="pt-1" style={drawn < rows.length ? { minHeight: `${rows.length * ROW_REM}rem` } : undefined}>
@@ -137,29 +143,31 @@ export function TrackList({ subject, tracks, search, hasPodium, isMine = false, 
             kind={kind}
             row={row}
             {...place}
+            isWaiting={hasRanked && place.rank === null}
+            isApart={hasRanked && row === waiting[0]}
             onPodium={hasPodium && place.rank !== null && place.rank <= 3}
             onOpen={setOpened}
             onRemove={isMine ? askRemoval : undefined}
-            whose={moves && rival?.whose}
+            ranking={moves && rival?.ranking}
             move={moves?.get(row.track.track_id)}
           />
         ))}
       </ol>
-      <TieLegend rows={tracks}>Tied for now: more duels will tell them apart.</TieLegend>
+      <TieLegend rows={tracks}>{t("Tied for now: more duels will tell them apart.")}</TieLegend>
       {rows.some(({ row }) => row.matches_played > 0) && rows.length > 0 && (
         <HowLink section="ratings" className="mt-6 ml-3 inline-block">
-          How is this calculated?
+          {t("How is this calculated?")}
         </HowLink>
       )}
-      {rows.length === 0 && <p className="py-12 text-center text-muted-foreground">No track matches “{search}”.</p>}
+      {rows.length === 0 && <p className="py-12 text-center text-muted-foreground">{t("No track matches “{search}”.", { search })}</p>}
 
       <SongDialog subject={subject} row={opened} told={isMine && opened ? duelsOf(opened, tracks) : undefined} onClose={() => setOpened(null)} />
       <ConfirmDialog
         open={toRemove !== null}
         onOpenChange={(open) => !open && setToRemove(null)}
-        title={`Remove ${toRemove?.track.title ?? "this track"}?`}
-        description={`It comes back at the next update if it is still in the Deezer ${kind}.`}
-        confirmLabel="Remove"
+        title={toRemove ? t("Remove {name}?", { name: toRemove.track.title }) : t("Remove this track?")}
+        description={t(kind === "album" ? "It comes back at the next update if it is still in the Deezer album." : "It comes back at the next update if it is still in the Deezer playlist.")}
+        confirmLabel={t("Remove")}
         busy={remove.isPending}
         error={remove.error?.message}
         onConfirm={() => toRemove && confirmRemoval(toRemove)}
@@ -176,28 +184,32 @@ interface TrackRowProps {
   tiedAbove: boolean;
   tiedBelow: boolean;
   onPodium: boolean;
+  /** Without a duel yet, among others that have a place. */
+  isWaiting: boolean;
+  /** The first of those: a little space tells them from the others. */
+  isApart: boolean;
   onOpen: (row: RankedTrack) => void;
   onRemove?: (row: RankedTrack) => void;
-  /** Whose ranking it is compared with, and how far the track is from its place there. */
-  whose?: string;
+  /** The ranking it is compared with, as `Moved` says it, and how far the track is from its place there. */
+  ranking?: string;
   move?: Move;
 }
 
 /** There may be hundreds: a search or a dialog does not draw them again. */
-const TrackRow = memo(function TrackRow({ kind, row, rank, tiedAbove, tiedBelow, onPodium, onOpen, onRemove, whose, move }: TrackRowProps) {
+const TrackRow = memo(function TrackRow({ kind, row, rank, tiedAbove, tiedBelow, onPodium, isWaiting, isApart, onOpen, onRemove, ranking, move }: TrackRowProps) {
   const { track } = row;
   const status = usePreviewStatus(track.track_id);
   const playing = status === "playing";
   return (
     // Not drawn out of sight. On its own element: it cuts what it holds to its shape, and the rounded corners would cut the brackets of the ties.
-    <li className="[contain-intrinsic-size:auto_3.75rem] [content-visibility:auto]">
+    <li className={cn("[contain-intrinsic-size:auto_3.75rem] [content-visibility:auto]", isApart && "mt-3")}>
       <div className={cn(ROW[kind], !onRemove && ROW_TO_READ, "group relative rounded-xl py-1.5 transition-colors hover:bg-foreground/5", status !== "idle" && "bg-foreground/5")}>
         <TieBracket tiedAbove={tiedAbove} tiedBelow={tiedBelow} />
-        <span className={cn("text-sm tabular-nums", whose ? WITH_MOVE : "flex items-center justify-center")}>
+        <span className={cn("text-sm tabular-nums", ranking ? WITH_MOVE : "flex items-center justify-center")}>
           <span className={cn("flex justify-center text-muted-foreground", onPodium && TOP_THREE)}>
-            {playing ? <Equalizer className="text-primary-text" /> : (rank ?? <span role="img" aria-label="Not ranked yet" data-tip="Not ranked yet">–</span>)}
+            {playing ? <Equalizer className="text-primary-text" /> : (rank ?? <span role="img" aria-label={t("Not in a duel yet")} data-tip={t("Not in a duel yet")}>–</span>)}
           </span>
-          {whose && rank && <Moved move={move} whose={whose} />}
+          {ranking && rank && <Moved move={move} ranking={ranking} />}
         </span>
         <div className="flex min-w-0 items-center gap-3">
           <div className="relative shrink-0">
@@ -212,7 +224,7 @@ const TrackRow = memo(function TrackRow({ kind, row, rank, tiedAbove, tiedBelow,
             />
           </div>
           <button type="button" aria-haspopup="dialog" onClick={() => onOpen(row)} className="min-w-0 flex-1 cursor-pointer rounded-lg text-left">
-            <span className={cn("block truncate font-medium", playing && "text-primary-text")} data-tip={track.title}>
+            <span className={cn("block truncate font-medium", isWaiting && "text-muted-foreground", playing && "text-primary-text")} data-tip={track.title}>
               {track.title}
             </span>
             <span className="block truncate text-sm text-muted-foreground">{track.artist}</span>
@@ -236,7 +248,7 @@ const TrackRow = memo(function TrackRow({ kind, row, rank, tiedAbove, tiedBelow,
             variant="ghost"
             size="icon-sm"
             onClick={() => onRemove(row)}
-            aria-label={`Remove ${track.title}`}
+            aria-label={t("Remove {name}", { name: track.title })}
             className="pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
           >
             <XIcon />
@@ -256,7 +268,7 @@ function Rating({ row }: { row: RankedTrack }) {
   return (
     <span
       className={cn("text-right font-semibold tabular-nums", placing && "font-normal text-muted-foreground")}
-      data-tip={placing ? `${row.matches_played} of ${PLACEMENT_MATCHES} placement duels` : undefined}
+      data-tip={placing ? t("{n} of {total} placement duels", { n: row.matches_played, total: PLACEMENT_MATCHES }) : undefined}
     >
       {row.matches_played > 0 ? Math.round(row.elo_rating) : "–"}
       {showMargins && row.matches_played > 0 && (

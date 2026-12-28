@@ -1,4 +1,6 @@
 import type { ClearestFavourite } from "@choosy/shared/api";
+import { tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
@@ -16,13 +18,13 @@ export function Clearest({ track, playlist_id, playlist_title, ratings }: Cleare
   const [first = 0, ...others] = ratings;
   const last = Math.min(...others);
   return (
-    <Part title="Your clearest favourite">
+    <Part title={t("Your clearest favourite")}>
       <Tile url={track.cover_url} onPressIn={() => ahead.ranking(playlist_id)} onPress={() => router.push({ pathname: "/ranking/[id]", params: { id: playlist_id } })} style={styles.tile}>
         <Words kind="heading" style={styles.title}>
           {track.title}
         </Words>
         <Words style={styles.how}>
-          Far ahead of the {others.length} other songs of {playlist_title}
+          {tn(others.length, "Far ahead of the other song of {title}", "Far ahead of the {n} other songs of {title}", { title: playlist_title })}
         </Words>
         <View style={styles.line} accessible={false} importantForAccessibility="no-hide-descendants">
           <View style={styles.track}>

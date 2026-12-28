@@ -29,7 +29,8 @@ test("an album shows its artist, and no update date", async () => {
   const calls = fakeApi({ ...base, "GET /playlists": () => [album()], "GET /playlists/2": () => album(), "PATCH /playlists/2": () => album() });
   renderApp("/playlists/2");
   expect(await screen.findByText("Daft Punk, 2001")).toBeInTheDocument();
-  expect(await screen.findByPlaceholderText("Search in this album")).toBeInTheDocument();
+  // Its songs are few: one finds them by looking.
+  expect(screen.queryByRole("searchbox")).toBeNull();
   // Its title and its cover are the same for everyone.
   await userEvent.click(screen.getByRole("button", { name: "Options for Discovery" }));
   const hide = await screen.findByRole("menuitem", { name: "Hide from profile" });
@@ -43,7 +44,7 @@ test("the ranking of everyone opens next to one's own", async () => {
   fakeApi({
     ...base,
     "GET /playlists": () => [album()],
-    "GET /playlists/2": () => album(),
+    "GET /playlists/2": () => album({ nb_people: 12 }),
     "GET /albums/302127": () => ({
       album_id: 302127, title: "Discovery", artist: "Daft Punk", picture_med: null, picture_big: null, release_date: null,
       nb_people: 12, nb_friends: 0, people_needed: 5, nb_favourites: 0, tracks: [{ track: track(1), score: 0.9, tie_group: null }],
@@ -52,7 +53,7 @@ test("the ranking of everyone opens next to one's own", async () => {
   renderApp("/playlists/2");
   await userEvent.click(await screen.findByRole("link", { name: "Everyone" }));
   expect(await screen.findByText("9.3")).toBeInTheDocument();
-  expect(screen.getByText("Ranked by 12 people")).toBeInTheDocument();
+  expect(screen.getByText("12 people rank this album")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Rank" })).toBeInTheDocument();
 });
 

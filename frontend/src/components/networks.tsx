@@ -7,6 +7,7 @@ import { ErrorText } from "@/components/ui/dialog";
 import { FIELD_BOX } from "@/components/ui/field";
 import { api, type Socials, type User } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
+import { t } from "@choosy/shared/i18n";
 import { NETWORKS, type Network } from "@choosy/shared/networks";
 import { meQuery } from "@choosy/shared/queries";
 
@@ -23,7 +24,7 @@ export function NetworkLinks({ socials, name, className }: { socials: Socials; n
   const known = NETWORKS.filter(({ key }) => socials[key]);
   if (known.length === 0) return null;
   return (
-    <ul aria-label={`${name} elsewhere`} className={cn("flex flex-wrap gap-2", className)}>
+    <ul aria-label={t("{name} elsewhere", { name })} className={cn("flex flex-wrap gap-2", className)}>
       {known.map((network) => (
         <li key={network.key} className="max-w-full">
           <a
@@ -59,7 +60,7 @@ export function NetworksField({ user }: { user: User }) {
     save.mutate(
       { key, handle: "" },
       {
-        onSuccess: () => toast.success(`${label} removed`, { action: { label: "Undo", onClick: () => save.mutate({ key, handle }) } }),
+        onSuccess: () => toast.success(t("{network} removed", { network: label }), { action: { label: t("Undo"), onClick: () => save.mutate({ key, handle }) } }),
         onError: (error) => toast.error(error.message),
       },
     );
@@ -84,7 +85,7 @@ export function NetworksField({ user }: { user: User }) {
                 <div className="flex items-center gap-1 pr-3">
                   <button
                     type="button"
-                    aria-label={`Edit ${network.label}`}
+                    aria-label={t("Edit {network}", { network: network.label })}
                     onClick={() => edit(network.key)}
                     className="flex min-w-0 flex-1 items-center gap-3.5 rounded-2xl py-2.5 pl-4 text-left"
                   >
@@ -99,13 +100,13 @@ export function NetworksField({ user }: { user: User }) {
                     href={network.url(user[network.key]!)}
                     target="_blank"
                     rel="noreferrer"
-                    aria-label={`Open ${network.label}`}
-                    data-tip="Open the page"
+                    aria-label={t("Open {network}", { network: network.label })}
+                    data-tip={t("Open the page")}
                     className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
                   >
                     <ArrowUpRightIcon aria-hidden />
                   </a>
-                  <Button variant="ghost" size="icon-sm" aria-label={`Remove ${network.label}`} data-tip="Remove" disabled={save.isPending} onClick={() => remove(network)}>
+                  <Button variant="ghost" size="icon-sm" aria-label={t("Remove {name}", { name: network.label })} data-tip={t("Remove")} disabled={save.isPending} onClick={() => remove(network)}>
                     <XIcon aria-hidden />
                   </Button>
                 </div>
@@ -117,7 +118,7 @@ export function NetworksField({ user }: { user: User }) {
       {others.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {others.map((network) => (
-            <Button key={network.key} variant="secondary" className="px-4" aria-label={`Add ${network.label}`} onClick={() => edit(network.key)}>
+            <Button key={network.key} variant="secondary" className="px-4" aria-label={t("Add {name}", { name: network.label })} onClick={() => edit(network.key)}>
               <NetworkLogo network={network} />
               {network.label}
               <PlusIcon className="text-muted-foreground" aria-hidden />
@@ -158,7 +159,7 @@ function HandleForm({ network, handle, busy, error, onSave, onCancel }: HandleFo
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="username, or the address of your page"
+          placeholder={t("username, or the address of your page")}
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
           required={!handle}
@@ -166,10 +167,10 @@ function HandleForm({ network, handle, busy, error, onSave, onCancel }: HandleFo
           className={cn(FIELD_BOX, "w-auto min-w-52 flex-1 placeholder:text-muted-foreground focus:border-primary-text focus:outline-none")}
         />
         <Button variant="ghost" size="sm" onClick={onCancel} disabled={busy}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button type="submit" size="sm" busy={busy}>
-          {handle ? "Save" : "Add"}
+          {t(handle ? "Save" : "Add")}
         </Button>
       </div>
       {error && <ErrorText>{error}</ErrorText>}

@@ -1,9 +1,10 @@
 import type { Person } from "@choosy/shared/api";
 import { designOf, PALETTES } from "@choosy/shared/pixel-avatar";
 import { Skia } from "@shopify/react-native-skia";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { colors } from "@/design/theme";
 import { pictureAt } from "@/device/site";
+import { between, lightsOf } from "@/people/lights";
 
 const NONE = colors.raised;
 
@@ -22,10 +23,24 @@ async function colourOf(url: string): Promise<string> {
   return `rgb(${vivid(red)}, ${vivid(green)}, ${vivid(blue)})`;
 }
 
+const ofPhoto = (url: string | null | undefined) => ({ queryKey: ["tint", url], queryFn: () => colourOf(url!), enabled: !!url, staleTime: Infinity, retry: false });
+
 /** The colour of someone: that of their drawing, or of their photo. */
 export function useTint(person: Pick<Person, "user_id" | "avatar_url" | "avatar_design"> | undefined): string {
   const photo = person?.avatar_url;
-  const { data } = useQuery({ queryKey: ["tint", photo], queryFn: () => colourOf(photo!), enabled: !!photo, staleTime: Infinity, retry: false });
+  const { data } = useQuery(ofPhoto(photo));
   if (!person) return NONE;
   return photo ? (data ?? NONE) : PALETTES[designOf(person).palette][0];
+}
+
+/** The colours of several people, under a white sign: always enough of them for a gradient. */
+export function useColours(people: Pick<Person, "user_id" | "avatar_url" | "avatar_design">[]): string[] {
+  const photos = useQueries({ queries: people.map((person) => ofPhoto(person.avatar_url)) });
+  return lightsOf(
+    people.map((person, i) => {
+      if (person.avatar_url) return photos[i]!.data ?? NONE;
+      const palette = PALETTES[designOf(person).palette];
+      return between(palette[0], palette.at(-1)!);
+    }),
+  );
 }

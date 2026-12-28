@@ -1,6 +1,8 @@
 import { keepPreviousData, QueryClient, queryOptions, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
-import { useSyncExternalStore } from "react";
-import { api, ApiError, session, type DeezerKind, type GroupPage, type AdminDays, type AdminFigureName, type Comparison, type Friends, type HiddenProfile, type InviteAsks, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack, type User } from "./api";
+import { useMemo, useSyncExternalStore } from "react";
+import { api, ApiError, session, type DeezerKind, type GroupPage, type AdminDays, type AdminFigureName, type Comparison, type Friends, type HiddenProfile, type InviteAsks, type Playlist, type Profile, type ProfilePlaylist, type PutAway, type RankedTrack, type User } from "./api";
+import { idsOf, isTired, useHomeMemory } from "./home-memory";
+import type { IsAway } from "./friends";
 
 /**
  * `gcTime`: how long what no page shows is kept. By default, longer than a long run of duels, which no list outlives on
@@ -18,6 +20,8 @@ export function createQueryClient(gcTime = 60 * 60_000) {
     },
   });
 }
+
+export const HOME_TODAY = ["home-today"] as const;
 
 export const meQuery = queryOptions({ queryKey: ["me"], queryFn: () => api.me(), staleTime: Infinity });
 export const playlistsQuery = queryOptions({ queryKey: ["playlists"], queryFn: () => api.playlists() });
@@ -42,6 +46,9 @@ export const deezerProfileQuery = queryOptions({ queryKey: ["deezer-profile"], q
 /** Under the playlists, which any duel and any import put out of date: both change what to rank next. */
 export const toRankQuery = queryOptions({ queryKey: ["playlists", "to-rank"], queryFn: () => api.toRank() });
 /** Another artist each day: no need to ask again before. */
+/** Under its day, that of the server: what was chosen the day before never shows first. */
+export const homeTodayQuery = (day = new Date().toISOString().slice(0, 10)) => queryOptions({ queryKey: [...HOME_TODAY, day], queryFn: () => api.homeToday() });
+export const weeksQuery = queryOptions({ queryKey: ["weeks"], queryFn: () => api.weeks(), staleTime: 60 * 60_000 });
 export const moreFromArtistQuery = queryOptions({ queryKey: ["more-from-artist"], queryFn: () => api.moreFromArtist(), staleTime: 60 * 60_000, retry: false });
 export const albumQuery = (id: number) => queryOptions({ queryKey: ["albums", id], queryFn: () => api.album(id) });
 /** Of my friends and me. My next duel changes it, and so may one of theirs at any time. */
@@ -50,17 +57,21 @@ export const togetherQuery = (kind: Playlist["kind"], deezerId: number) =>
 export const togetherHistoryQuery = (kind: Playlist["kind"], deezerId: number) =>
   queryOptions({ queryKey: ["together", kind, deezerId, "history"], queryFn: () => api.togetherHistory(kind, deezerId), staleTime: 0 });
 export const groupsQuery = queryOptions({ queryKey: ["groups"], queryFn: () => api.groups() });
-export const groupQuery = (code: string) => queryOptions({ queryKey: ["groups", "page", code], queryFn: () => api.group(code) });
+export const groupInvitesQuery = queryOptions({ queryKey: ["groups", "invites"], queryFn: () => api.groupInvites() });
+export const groupsProposedQuery = (kind: Playlist["kind"], deezerId: number) =>
+  queryOptions({ queryKey: ["groups", "proposed", kind, deezerId], queryFn: () => api.groupsProposed(kind, deezerId) });
+/** Any of its members changes it, and so do my duels. */
+export const groupQuery = (code: string) => queryOptions({ queryKey: ["groups", "page", code], queryFn: () => api.group(code), staleTime: 0 });
 export const groupSearchQuery = (q: string) => queryOptions({ queryKey: ["groups", "search", q], queryFn: () => api.searchGroups(q) });
 export const groupPreviewQuery = (code: string) => queryOptions({ queryKey: ["groups", "preview", code], queryFn: () => api.groupPreview(code) });
 export const groupsAboutQuery = (kind: Playlist["kind"], deezerId: number) =>
   queryOptions({ queryKey: ["groups", "about", kind, deezerId], queryFn: () => api.groupsAbout(kind, deezerId) });
 /** The next duel of any member changes it. */
+export const groupPodiumsQuery = (code: string) => queryOptions({ queryKey: ["groups", "podiums", code], queryFn: () => api.groupPodiums(code), staleTime: 0 });
 export const groupRankingQuery = (code: string, kind: Playlist["kind"], deezerId: number) =>
   queryOptions({ queryKey: ["groups", "ranking", code, kind, deezerId], queryFn: () => api.groupRanking(code, kind, deezerId), staleTime: 0 });
 export const groupHistoryQuery = (code: string, kind: Playlist["kind"], deezerId: number) =>
   queryOptions({ queryKey: ["groups", "ranking", code, kind, deezerId, "history"], queryFn: () => api.groupHistory(code, kind, deezerId), staleTime: 0 });
-export const albumPeopleQuery = (id: number) => queryOptions({ queryKey: ["albums", id, "people"], queryFn: () => api.albumPeople(id) });
 export const friendsQuery = queryOptions({ queryKey: ["friends"], queryFn: () => api.friends() });
 export const blockedQuery = queryOptions({ queryKey: ["blocked"], queryFn: () => api.blocked() });
 export const adminOverviewQuery = (days: AdminDays) => queryOptions({ queryKey: ["admin", "overview", days], queryFn: () => api.adminOverview(days) });
@@ -71,7 +82,9 @@ export const adminVisitsQuery = (days: AdminDays) => queryOptions({ queryKey: ["
 export const adminOriginsQuery = (days: AdminDays) => queryOptions({ queryKey: ["admin", "origins", days], queryFn: () => api.adminOrigins(days) });
 export const adminEvolutionQuery = (figure: AdminFigureName, days: AdminDays) => queryOptions({ queryKey: ["admin", "evolution", figure, days], queryFn: () => api.adminEvolution(figure, days) });
 export const adminSystemQuery = queryOptions({ queryKey: ["admin", "system"], queryFn: () => api.adminSystem() });
+export const adminFeedbackQuery = queryOptions({ queryKey: ["admin", "feedback"], queryFn: () => api.adminFeedback() });
 export const adminReportsQuery = queryOptions({ queryKey: ["admin", "reports"], queryFn: () => api.adminReports() });
+export const adminFeaturedQuery = (kind: "album" | "track") => queryOptions({ queryKey: ["admin", "featured", kind], queryFn: () => api.adminFeatured(kind) });
 /** Any duel may change it. */
 export const friendTastesQuery = queryOptions({ queryKey: ["friend-tastes"], queryFn: () => api.friendTastes(), staleTime: 0 });
 export const inviteLinkQuery = (playlistId: number, befriends: boolean) =>
@@ -87,7 +100,7 @@ export const asksQuery = queryOptions({ queryKey: ["asks"], queryFn: () => api.a
 export const friendRankingsQuery = (kind: Playlist["kind"], deezerId: number) =>
   queryOptions({ queryKey: ["friend-rankings", kind, deezerId], queryFn: () => api.friendRankings(kind, deezerId) });
 export const friendActivityQuery = queryOptions({ queryKey: ["friend-activity"], queryFn: () => api.friendActivity() });
-export const friendActivityInMineQuery = queryOptions({ queryKey: ["friend-activity", "mine"], queryFn: () => api.friendActivityInMine() });
+export const putAwayQuery = queryOptions({ queryKey: ["put-away"], queryFn: () => api.putAway() });
 export const peopleSearchQuery = (q: string) => queryOptions({ queryKey: ["people", q], queryFn: () => api.searchPeople(q) });
 export const similarPeopleQuery = queryOptions({ queryKey: ["similar-people"], queryFn: () => api.similarPeople() });
 /** Any duel may move me on it. */
@@ -133,16 +146,24 @@ export function useAsks() {
   return useQuery({ ...asksQuery, enabled: me !== undefined && !me.is_guest }).data;
 }
 
-/** How much waits for me: the people who answered my links, then friend requests and albums that friends ask me to rank. Undefined until it is known. */
+/** The groups that friends invite me to; undefined until they are known. Guests have no friends. */
+export function useGroupInvites() {
+  const { data: me } = useMe();
+  return useQuery({ ...groupInvitesQuery, enabled: me !== undefined && !me.is_guest }).data;
+}
+
+/** How much waits for me: the people who answered my links, until the home page no longer says it, then friend requests, groups, and albums that friends ask me to rank. Undefined until it is known. */
 export function useWaiting(): { answers: number; people: number } | undefined {
   const { data: me } = useMe();
   const isKnown = me !== undefined && !me.is_guest;
   const { data: news } = useQuery({ ...inviteNewsQuery, enabled: isKnown });
   const { data: friends } = useQuery({ ...friendsQuery, enabled: isKnown });
   const asks = useAsks();
+  const invites = useGroupInvites();
+  const { looks } = useHomeMemory(me?.user_id ?? 0);
   if (me?.is_guest) return { answers: 0, people: 0 };
-  if (!me || !news || !friends || !asks) return undefined;
-  return { answers: news.reduce((sum, { people }) => sum + people.length, 0), people: friends.received.length + asks.received.length };
+  if (!me || !news || !friends || !asks || !invites) return undefined;
+  return { answers: isTired(looks.answer, idsOf(news)) ? 0 : news.reduce((sum, { people }) => sum + people.length, 0), people: friends.received.length + asks.received.length + invites.length };
 }
 
 /** Each change answers with the new lists. */
@@ -161,6 +182,51 @@ export function useFriendActivity() {
   const { data: me } = useMe();
   const { data, isError } = useQuery({ ...friendActivityQuery, enabled: me !== undefined && !me.is_guest });
   return me?.is_guest || isError ? [] : data;
+}
+
+const keyOfAway = ({ kind, target_id, friend_id }: PutAway) => `${kind} ${target_id} ${friend_id}`;
+
+/**
+ * What I no longer want to be suggested: gone at once wherever it shows, and back as fast. `isKnown`: before, something put away could show
+ * for an instant. Once it failed, everything shows.
+ */
+export function usePutAway(onError?: (error: Error) => void) {
+  const client = useQueryClient();
+  const { queryKey } = putAwayQuery;
+  const { data, isFetched } = useQuery({ ...putAwayQuery, enabled: useIsSignedIn() });
+  const isAway = useMemo((): IsAway => {
+    const away = new Set(data?.map(keyOfAway));
+    return (kind, target_id, friend_id = 0) => away.has(keyOfAway({ kind, target_id, friend_id }));
+  }, [data]);
+  const change = (what: PutAway, isBack: boolean) =>
+    put<PutAway[]>(client, queryKey, (old = []) => [...old.filter((one) => keyOfAway(one) !== keyOfAway(what)), ...(isBack ? [] : [what])]);
+  // The answer to one of several quick touches knows nothing of the next ones.
+  const isLast = () => client.isMutating({ mutationKey: queryKey }) === 1;
+  const { mutate } = useMutation({
+    mutationKey: queryKey,
+    scope: { id: "put-away" },
+    mutationFn: ({ what, isBack }: { what: PutAway; isBack: boolean }) => (isBack ? api.removePutAway(what) : api.addPutAway(what)),
+    onMutate: ({ what, isBack }) => change(what, isBack),
+    onSuccess: async (list) => {
+      if (isLast()) await put(client, queryKey, () => list);
+    },
+    onError: async (error, { what, isBack }) => {
+      await change(what, !isBack);
+      onError?.(error);
+    },
+    onSettled: (_list, error) => {
+      if (!isLast()) return;
+      if (error) void client.invalidateQueries({ queryKey });
+      // What the server suggests in its place.
+      for (const { queryKey } of [suggestionsQuery, similarPeopleQuery, friendActivityQuery, toRankQuery, { queryKey: HOME_TODAY }]) void client.invalidateQueries({ queryKey });
+    },
+  });
+  return {
+    isAway,
+    isKnown: data !== undefined || isFetched,
+    putAway: (what: PutAway) => mutate({ what, isBack: false }),
+    bringBack: (what: PutAway) => mutate({ what, isBack: true }),
+  };
 }
 
 /** Friend requests waiting for an answer. */
@@ -287,7 +353,13 @@ export function useProfileMutation<TVariables = void>(mutationFn: (variables: TV
   });
 }
 
-/** A change of a group: who is in it, its name, or the group itself. Null: I am no longer in it, or it ended. */
+/** Not joining: what is left of the invitations. */
+export function usePutGroupInviteAway() {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: (code: string) => api.putGroupInviteAway(code), onSuccess: (left) => put(client, groupInvitesQuery.queryKey, () => left) });
+}
+
+/** A change of a group: who is in it, its name, what it ranks, or the group itself. Null: I am no longer in it, or it ended. */
 export function useGroupMutation<TVariables = void>(mutationFn: (variables: TVariables) => Promise<GroupPage | null>) {
   const client = useQueryClient();
   return useMutation({
@@ -319,9 +391,11 @@ export function useFriendsMutation<TVariables>(mutationFn: (variables: TVariable
       void client.invalidateQueries({ queryKey: ["suggestions"] });
       void client.invalidateQueries({ queryKey: toRankQuery.queryKey });
       void client.invalidateQueries({ queryKey: ["similar-people"] });
+      void client.invalidateQueries({ queryKey: HOME_TODAY });
       void client.invalidateQueries({ queryKey: ["friend-rankings"] });
       void client.invalidateQueries({ queryKey: ["together"] });
       void client.invalidateQueries({ queryKey: asksQuery.queryKey });
+      void client.invalidateQueries({ queryKey: groupInvitesQuery.queryKey });
       void client.invalidateQueries({ queryKey: friendActivityQuery.queryKey });
       void client.invalidateQueries({ queryKey: friendTastesQuery.queryKey });
       void client.invalidateQueries({ queryKey: ["albums"], predicate: ({ queryKey }) => queryKey[1] !== "deezer" });

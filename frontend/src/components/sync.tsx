@@ -4,6 +4,7 @@ import { TrackRow } from "@/components/media";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { api, type SyncedTrack, type SyncReport } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { keep, usePlaylistMutation } from "@choosy/shared/queries";
 
 /** Takes the latest tracks from Deezer, then shows what changed in `report`. The ranking is kept. */
@@ -17,11 +18,11 @@ export function useSync(playlistId: number) {
 
   const run = () => {
     // The menu that asked for it is closed: this says that it is running.
-    const id = toast.loading("Updating from Deezer…");
+    const id = toast.loading(t("Updating from Deezer…"));
     sync.mutate(undefined, {
       onSuccess: (result) => {
         if (result.added.length + result.returned.length + result.gone.length === 0) {
-          toast.success("Already up to date", { id });
+          toast.success(t("Already up to date"), { id });
           return;
         }
         toast.dismiss(id);
@@ -36,16 +37,16 @@ export function useSync(playlistId: number) {
     run,
     isRunning: sync.isPending,
     report: (
-      <Dialog open={open} onOpenChange={setOpen} title="Updated from Deezer">
+      <Dialog open={open} onOpenChange={setOpen} title={t("Updated from Deezer")}>
         {report && (
           <>
-            <TrackGroup title="New" tracks={report.added} />
-            <TrackGroup title="Back, with their rating" tracks={report.returned} />
-            <TrackGroup title="No longer on Deezer" tracks={report.gone} />
+            <TrackGroup title={t("New // songs")} tracks={report.added} />
+            <TrackGroup title={t("Back, with their rating")} tracks={report.returned} />
+            <TrackGroup title={t("No longer on Deezer")} tracks={report.gone} />
           </>
         )}
         <DialogFooter>
-          <Button onClick={() => setOpen(false)}>Done</Button>
+          <Button onClick={() => setOpen(false)}>{t("Done")}</Button>
         </DialogFooter>
       </Dialog>
     ),

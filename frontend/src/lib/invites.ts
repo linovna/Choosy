@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 import type { Playlist } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { authorOf } from "@choosy/shared/kinds";
 
 export const invitePath = (token: string) => `/i/${encodeURIComponent(token)}`;
@@ -8,7 +9,9 @@ export const groupPath = (token: string) => `${invitePath(token)}/everyone`;
 /** Goes with the link. */
 export const inviteText = (playlist: Playlist) => {
   const by = authorOf(playlist);
-  return `I ranked ${playlist.title}${playlist.kind === "album" && by ? ` by ${by}` : ""}. Would you agree?`;
+  return playlist.kind === "album" && by
+    ? t("I ranked {title} by {artist}. Would you agree?", { title: playlist.title, artist: by })
+    : t("I ranked {title}. Would you agree?", { title: playlist.title });
 };
 export const inviteUrl = (token: string) => window.location.origin + invitePath(token);
 
@@ -50,7 +53,7 @@ export async function sendLink(text: string, url: string): Promise<"sent" | "cop
     await navigator.clipboard.writeText(`${text} ${url}`);
     return "copied";
   } catch {
-    toast.error(`The link could not be copied: ${url}`, { duration: 20_000 });
+    toast.error(t("The link could not be copied: {url}", { url }), { duration: 20_000 });
     return null;
   }
 }

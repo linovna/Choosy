@@ -7,14 +7,16 @@ import { Words } from "@/design/words";
 
 interface PartProps {
   title: string;
+  /** At the left of the title: who it is about. */
+  before?: ReactNode;
   note?: string;
-  /** At the right of the title: the way to the rest. The whole line opens it. */
-  more?: { title: string; onPress: () => void };
+  /** At the right of the title: the way to the rest, or to one more. The whole line opens it. `label`: when the title is shortened. */
+  more?: { title: string; label?: string; icon?: "next" | "plus"; onPress: () => void };
   children: ReactNode;
 }
 
 /** A part of a page, under its heading. */
-export function Part({ title, note, more, children }: PartProps) {
+export function Part({ title, before, note, more, children }: PartProps) {
   const heading = (
     <Words kind="heading" style={styles.title}>
       {title}
@@ -23,20 +25,22 @@ export function Part({ title, note, more, children }: PartProps) {
   return (
     <View style={styles.part}>
       {more ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${more.title}`} onPress={more.onPress} style={({ pressed }) => [styles.head, pressed && styles.dim]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${more.label ?? more.title}`} onPress={more.onPress} style={({ pressed }) => [styles.head, pressed && styles.dim]}>
           {heading}
           <View style={styles.more}>
+            {more.icon === "plus" && <Icon name="plus" size={16} color={colors.quiet} />}
             <Words quiet style={styles.moreWords}>
               {more.title}
             </Words>
-            <Icon name="next" size={18} color={colors.quiet} />
+            {more.icon !== "plus" && <Icon name="next" size={18} color={colors.quiet} />}
           </View>
         </Pressable>
       ) : (
-        <View style={styles.head}>
+        <View style={[styles.head, before !== undefined && styles.level]}>
+          {before}
           {heading}
           {note && (
-            <Words kind="small" quiet>
+            <Words kind="small" quiet numberOfLines={1} style={styles.note}>
               {note}
             </Words>
           )}
@@ -50,7 +54,7 @@ export function Part({ title, note, more, children }: PartProps) {
 /** Things that go on to the side: always more than the screen holds. */
 export function Shelf({ gap = 14, children }: { gap?: number; children: ReactNode }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.shelf, { gap }]}>
+    <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.shelf, { gap }]}>
       {children}
     </ScrollView>
   );
@@ -88,6 +92,8 @@ export function Pill({ title }: { title: string }) {
 const styles = StyleSheet.create({
   part: { paddingTop: 34 },
   head: { flexDirection: "row", alignItems: "baseline", gap: 12, paddingHorizontal: SIDE, paddingBottom: 12 },
+  level: { alignItems: "center" },
+  note: { maxWidth: "45%" },
   title: { flex: 1 },
   more: { flexDirection: "row", alignItems: "center", gap: 3 },
   moreWords: { fontSize: 15.5, fontWeight: "600" },

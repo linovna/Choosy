@@ -1,5 +1,6 @@
 import type { ProfilePlaylist } from "@choosy/shared/api";
 import { recordOf } from "@choosy/shared/ranking";
+import { metalOf, nameOf } from "@choosy/shared/record-names";
 import { dressOf } from "@choosy/shared/trophies/skins";
 import { memo, type ReactElement } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -10,7 +11,6 @@ import { Cover } from "@/design/cover";
 import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { Over, OVER_HEAD } from "@/pages/over";
-import { nameOf } from "@/records/names";
 import { Record } from "@/records/record";
 
 const GAP = 10;
@@ -77,7 +77,7 @@ const Hung = memo(function Hung({ ranked, skin, onOpen }: Omit<WallProps, "all">
   const { playlist_id: id, title, picture_med, picture_big } = ranked;
   if (!record) return null;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${record}`} onPress={() => onOpen(ranked)} style={({ pressed }) => [{ width: size }, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${metalOf(record)}`} onPress={() => onOpen(ranked)} style={({ pressed }) => [{ width: size }, pressed && styles.pressed]}>
       <Cover url={picture_big ?? picture_med} size={size} corner={6} />
       <View style={[styles.record, { marginTop: 24 - size * 0.62 }]}>
         <Record record={record} skin={dressOf(ranked, skin)} ranking={id} size={size * 0.62} />

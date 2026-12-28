@@ -11,7 +11,9 @@ import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import { api, type Person, type SimilarPerson, type Suggestion } from "@choosy/shared/api";
 import { percent, plural } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { friendsQuery, peopleSearchQuery, relationIn, similarPeopleQuery, suggestionsQuery, useAsks, useFriendsMutation } from "@choosy/shared/queries";
+import { useDismiss } from "@/lib/put-away";
 import { useWideScreen } from "@/lib/wide-screen";
 
 const TYPING_PAUSE = 250;
@@ -30,8 +32,8 @@ export function AddFriends() {
         className="mb-8 xl:w-80"
       >
         <SearchField
-          label="Find someone"
-          placeholder="Find someone by name"
+          label={t("Find someone")}
+          placeholder={t("Find someone by name")}
           value={typed}
           onChange={type}
           maxLength={50}
@@ -56,17 +58,17 @@ function useFriendButtons() {
   const busy = ask.isPending || accept.isPending || decline.isPending;
   return {
     askButton: (p: Person) => (
-      <Button variant="secondary" size="sm" disabled={busy} onClick={() => ask.mutate(p.code, { onError })} aria-label={`Add ${p.username}`}>
-        <UserPlusIcon /> Add
+      <Button variant="secondary" size="sm" disabled={busy} onClick={() => ask.mutate(p.code, { onError })} aria-label={t("Add {name}", { name: p.username })}>
+        <UserPlusIcon /> {t("Add")}
       </Button>
     ),
     acceptButton: (p: Person) => (
-      <Button size="sm" disabled={busy} onClick={() => accept.mutate(p.user_id, { onError })} aria-label={`Accept ${p.username}`}>
-        <CheckIcon /> Accept
+      <Button size="sm" disabled={busy} onClick={() => accept.mutate(p.user_id, { onError })} aria-label={t("Accept {name}", { name: p.username })}>
+        <CheckIcon /> {t("Accept")}
       </Button>
     ),
     declineButton: (p: Person) => (
-      <Button variant="ghost" size="icon-sm" disabled={busy} onClick={() => decline.mutate(p.user_id, { onError })} aria-label={`Decline ${p.username}`}>
+      <Button variant="ghost" size="icon-sm" disabled={busy} onClick={() => decline.mutate(p.user_id, { onError })} aria-label={t("Decline {name}", { name: p.username })}>
         <XIcon />
       </Button>
     ),
@@ -84,20 +86,20 @@ function FoundPeople({ q, chosen, choose }: { q: string; chosen: string | null; 
   const shown = data.find((p) => p.code === chosen) ?? data[0];
   if (!shown) return (
       <div className="flex flex-col items-start gap-5">
-        <p className="text-muted-foreground">Nobody has a name close to “{q}”.</p>
+        <p className="text-muted-foreground">{t("Nobody has a name close to “{name}”.", { name: q })}</p>
         <Challenge variant="secondary" />
       </div>
     );
   return (
     <div className={PEOPLE_AND_PREVIEW}>
-      <PersonCards label="People found">
+      <PersonCards label={t("People found")}>
         {data.map((p) => {
           const relation = lists && relationIn(lists, p.user_id);
           return (
             <PersonCard
               key={p.user_id}
               person={p}
-              detail={relation === "friends" ? "Friend" : relation === "sent" ? "Request sent" : relation === "received" && "Wants to be friends"}
+              detail={relation === "friends" ? t("Friend") : relation === "sent" ? t("Request sent") : relation === "received" && t("Wants to be friends")}
               onPreview={() => choose(p.code)}
               current={wide && p === shown}
             >
@@ -116,21 +118,24 @@ function PeopleToMeet() {
   const { data: mutual = [], isPending: suggesting } = useQuery(suggestionsQuery);
   const { data: similar = [], isPending: comparing } = useQuery(similarPeopleQuery);
   const { askButton, acceptButton, declineButton } = useFriendButtons();
+  const { isAway, isKnown, dismiss } = useDismiss();
   const asks = useAsks();
   if (error && !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
-  if (!data || suggesting || comparing) return <PeopleLoading />;
-  if ((asks?.received.length ?? 0) + data.received.length + data.sent.length + mutual.length + similar.length === 0)
+  if (!data || suggesting || comparing || !isKnown) return <PeopleLoading />;
+  // Each one says why they are here: no need of a part for each reason.
+  const suggested = [...mutual, ...similar].filter((p) => !isAway("person", p.user_id));
+  if ((asks?.received.length ?? 0) + data.received.length + data.sent.length + suggested.length === 0)
     return (
-      <NoOne title="Nobody to suggest yet">
-        <p>Rank a few albums to meet people with the same taste, or find someone by name.</p>
+      <NoOne title={t("Nobody to suggest yet")}>
+        <p>{t("Rank a few albums to meet people with the same taste, or find someone by name.")}</p>
         <Challenge size="lg" className="mt-6" />
       </NoOne>
     );
   return (
     <div className="flex flex-col gap-8">
       {asks && asks.received.length > 0 && (
-        <section aria-label="They ask you to rank">
-          <h2 className="mb-4 text-2xl">They ask you to rank</h2>
+        <section aria-label={t("They ask you to rank")}>
+          <h2 className="mb-4 text-2xl">{t("They ask you to rank")}</h2>
           <ul className="grid gap-3 lg:grid-cols-2">
             {asks.received.map((ask) => (
               <li key={ask.token} className="min-w-0">
@@ -140,7 +145,7 @@ function PeopleToMeet() {
           </ul>
         </section>
       )}
-      <Cards title="Requests" people={data.received} detail={() => "Wants to be friends"}>
+      <Cards title={t("Requests")} people={data.received} detail={() => t("Wants to be friends")}>
         {(p) => (
           <>
             {acceptButton(p)}
@@ -148,22 +153,28 @@ function PeopleToMeet() {
           </>
         )}
       </Cards>
-      {/* Each one says why they are here: no need of a part for each reason. */}
-      <Cards title="Suggestions" people={[...mutual, ...similar]} detail={reasonOf}>
-        {askButton}
+      <Cards title={t("Suggestions")} people={suggested} detail={reasonOf}>
+        {(p) => (
+          <>
+            {askButton(p)}
+            <Button variant="ghost" size="icon-sm" onClick={() => dismiss("person", p.user_id)} aria-label={t("Don’t suggest {name}", { name: p.username })}>
+              <XIcon />
+            </Button>
+          </>
+        )}
       </Cards>
       {/* Taking a request back is rare: their profile does it. */}
-      <Cards title="Waiting for an answer" people={data.sent} detail={() => "Request sent"} />
+      <Cards title={t("Waiting for an answer")} people={data.sent} detail={() => t("Request sent")} />
     </div>
   );
 }
 
 const reasonOf = (p: Suggestion | SimilarPerson) =>
   "nb_mutual_friends" in p
-    ? `${plural(p.nb_mutual_friends, "friend")} in common`
+    ? t("{friends} in common", { friends: plural(p.nb_mutual_friends, "friend") })
     : p.compatibility === null
-      ? "Loves the same kind of music"
-      : `${percent(p.compatibility)} compatible`;
+      ? t("Loves the same kind of music")
+      : t("{share} compatible", { share: percent(p.compatibility) });
 
 interface CardsProps<T extends Person> {
   title: string;

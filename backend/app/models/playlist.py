@@ -21,6 +21,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.models.album import Album
+from app.models.deezer_playlist import DeezerPlaylist
 
 if TYPE_CHECKING:
     from app.models.app_user import AppUser
@@ -38,6 +39,11 @@ class Playlist(Base):
         Index("idx_playlist_album_id", "album_id"),
         # Who counts on an album, read without opening the rankings.
         Index("idx_playlist_counted", "album_id", "user_id", postgresql_where=text("is_counted")),
+        Index(
+            "idx_playlist_counted_deezer",
+            "deezer_playlist_id",
+            postgresql_where=text("is_counted AND deezer_playlist_id IS NOT NULL"),
+        ),
         # It ranks either an album or a Deezer playlist. An album has its own title.
         CheckConstraint("(album_id IS NULL) = (deezer_playlist_id IS NOT NULL)", name="chk_playlist_source"),
         CheckConstraint("(album_id IS NULL) = (title IS NOT NULL)", name="chk_playlist_title"),
@@ -84,7 +90,7 @@ class Playlist(Base):
     nb_rounds: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     # How far it is from its last record to the next: `core.ranking.record_progress`.
     record_progress: Mapped[float] = mapped_column(DOUBLE_PRECISION, nullable=False, server_default="0")
-    # Whether it makes the common ratings of its album: `figures_service.should_count`.
+    # Whether it counts for everyone, in the number of people and the common ratings: `figures_service.should_count`.
     is_counted: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
 
     # Duels since all the ratings were last computed.
@@ -98,6 +104,12 @@ class Playlist(Base):
 
     user: Mapped["AppUser"] = relationship("AppUser", back_populates="playlists", lazy="joined", innerjoin=True)
     album: Mapped[Album | None] = relationship(lazy="joined")
+    # Without a foreign key: it only has a row once someone counts.
+    on_deezer: Mapped[DeezerPlaylist | None] = relationship(
+        lazy="joined",
+        viewonly=True,
+        primaryjoin="foreign(Playlist.deezer_playlist_id) == DeezerPlaylist.deezer_playlist_id",
+    )
     playlist_tracks: Mapped[list["PlaylistTrack"]] = relationship(
         "PlaylistTrack", back_populates="playlist", cascade="all, delete-orphan", passive_deletes=True
     )
@@ -121,6 +133,12 @@ class Playlist(Base):
     @property
     def title(self) -> str:
         return self.album.title if self.album else self.own_title
+
+    @property
+    def nb_people(self) -> int:
+        """Whose ranking of this music counts for everyone."""
+        shared = self.album or self.on_deezer
+        return shared.nb_people if shared else 0
 
     @property
     def artist(self) -> str | None:

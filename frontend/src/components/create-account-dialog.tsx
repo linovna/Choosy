@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { DialogBackdrop } from "@/components/ui/dialog";
 import { api, session } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
+import { phrase, t, type Phrase } from "@choosy/shared/i18n";
 import { meQuery } from "@choosy/shared/queries";
 
 interface CreateAccountDialogProps {
@@ -40,12 +41,12 @@ export function CreateAccountDialog({ open, onOpenChange, onCreated, onSignedIn 
   );
 }
 
-const WORDS: Record<Step, { title: string; text: string; leave?: string }> = {
-  email: { title: "Stay with us?", text: "With an account, your rankings stay too." },
-  password: { title: "Now, a password", text: "Go ahead, nobody's looking.", leave: "Back" },
-  name: { title: "And you are?", text: "Your friends will find you by this name.", leave: "Later" },
+const WORDS: Record<Step, { title: Phrase; text: Phrase; leave?: Phrase }> = {
+  email: { title: phrase("Stay with us?"), text: phrase("With an account, your rankings stay too.") },
+  password: { title: phrase("Now, a password"), text: phrase("Go ahead, nobody's looking."), leave: phrase("Back") },
+  name: { title: phrase("And you are?"), text: phrase("Your friends will find you by this name."), leave: phrase("Later") },
 };
-const WELCOME_BACK = { title: "Welcome back", text: COMES_ALONG };
+const WELCOME_BACK = { title: phrase("Welcome back"), text: COMES_ALONG };
 
 interface ConversationProps {
   draft: Credentials;
@@ -63,7 +64,7 @@ function Conversation({ draft, onDraftChange, onClose, onCreated, onSignedIn }: 
   const [isKnown, setKnown] = useState(false);
   const { onPoint, onStep, onType, onRefused, onDone } = useCompany(eyes);
 
-  const words = isKnown ? WELCOME_BACK : name === null ? WORDS[step] : { title: "Nice to meet you,", text: NUMBERS.question };
+  const words = isKnown ? WELCOME_BACK : WORDS[step];
 
   return (
     <>
@@ -72,9 +73,9 @@ function Conversation({ draft, onDraftChange, onClose, onCreated, onSignedIn }: 
         {name === null && !isKnown && <Progress step={step} />}
         <div key={isKnown ? "known" : (name ?? step)} className="animate-in duration-300 ease-out-soft fade-in slide-in-from-bottom-2">
           <DialogPrimitive.Title className="line-clamp-3 text-3xl leading-tight wrap-break-word">
-            {words.title} {name !== null && <span className="block text-primary-text">{name}</span>}
+            {name === null ? t(words.title) : t("Nice to meet you, <b>{name}</b>", { name, b: (name) => <span className="block text-primary-text">{name}</span> })}
           </DialogPrimitive.Title>
-          <DialogPrimitive.Description className="mt-2 text-muted-foreground">{words.text}</DialogPrimitive.Description>
+          <DialogPrimitive.Description className="mt-2 text-muted-foreground">{t(name === null ? words.text : NUMBERS.question)}</DialogPrimitive.Description>
         </div>
         {isKnown ? (
           <div className="mt-6 text-left">
@@ -96,7 +97,7 @@ function Conversation({ draft, onDraftChange, onClose, onCreated, onSignedIn }: 
                     {label}
                   </Button>
                   <Button variant="ghost" onClick={back ?? undefined} disabled={busy}>
-                    Back
+                    {t("Back")}
                   </Button>
                 </div>
               )}
@@ -134,11 +135,11 @@ function Conversation({ draft, onDraftChange, onClose, onCreated, onSignedIn }: 
               buttons={({ label, busy, back }) => (
                 <div className="mt-5 flex flex-col gap-2">
                   <Button type="submit" size="lg" busy={busy}>
-                    {step === "name" ? "That's me" : label}
+                    {step === "name" ? t("That's me") : label}
                   </Button>
                   {WORDS[step].leave && (
                     <Button variant="ghost" onClick={back ?? onClose} disabled={busy}>
-                      {WORDS[step].leave}
+                      {t(WORDS[step].leave)}
                     </Button>
                   )}
                 </div>
@@ -148,7 +149,7 @@ function Conversation({ draft, onDraftChange, onClose, onCreated, onSignedIn }: 
         ) : (
           <NumbersQuestion onAnswer={onClose} className="mt-6" />
         )}
-        <DialogPrimitive.Close render={<Button variant="ghost" size="icon-sm" className="absolute top-4 right-4" />} aria-label="Close">
+        <DialogPrimitive.Close render={<Button variant="ghost" size="icon-sm" className="absolute top-4 right-4" />} aria-label={t("Close")}>
           <XIcon />
         </DialogPrimitive.Close>
       </div>
@@ -159,7 +160,7 @@ function Conversation({ draft, onDraftChange, onClose, onCreated, onSignedIn }: 
 function Progress({ step }: { step: Step }) {
   const current = STEPS.indexOf(step);
   return (
-    <div className="mb-5 flex justify-center gap-1.5" role="img" aria-label={`Step ${current + 1} of ${STEPS.length}`}>
+    <div className="mb-5 flex justify-center gap-1.5" role="img" aria-label={t("Step {step} of {all}", { step: current + 1, all: STEPS.length })}>
       {STEPS.map((s, i) => (
         <span key={s} className={cn("h-1.5 rounded-full transition-all duration-300 ease-out-soft", i === current ? "w-6" : "w-1.5", i <= current ? "bg-primary" : "bg-foreground/15")} />
       ))}

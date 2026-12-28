@@ -1,4 +1,5 @@
 import { api, type Playlist } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { keep, useMe, usePlaylist, usePlaylistMutation } from "@choosy/shared/queries";
 import { launchImageLibraryAsync } from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -9,6 +10,7 @@ import { Cover } from "@/design/cover";
 import { Field } from "@/design/field";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
+import { goBack } from "@/pages/go-home";
 
 export default function Edit() {
   const { data: playlist } = usePlaylist(Number(useLocalSearchParams<"/ranking/[id]/edit">().id));
@@ -33,30 +35,30 @@ function NameAndCover({ playlist }: { playlist: Playlist }) {
   };
   return (
     <View style={styles.sheet}>
-      <Words kind="heading">Name and cover</Words>
+      <Words kind="heading">{t("Name and cover")}</Words>
       <View style={styles.cover}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Choose a cover among my photos" disabled={me?.is_guest !== false} onPress={() => void choose()}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Choose a cover among my photos")} disabled={me?.is_guest !== false} onPress={() => void choose()}>
           <Cover url={shown} size={96} corner={6} />
         </Pressable>
         <View style={styles.choices}>
           {me?.is_guest === false && (
             <Pressable accessibilityRole="button" onPress={() => void choose()} style={styles.choice}>
-              <Words style={styles.does}>Choose a photo</Words>
+              <Words style={styles.does}>{t("Choose a photo")}</Words>
             </Pressable>
           )}
           {shown !== playlist.own_picture_big && (
             <Pressable accessibilityRole="button" onPress={() => setPicture(null)} style={styles.choice}>
-              <Words style={styles.does}>Use the cover on Deezer</Words>
+              <Words style={styles.does}>{t("Use the cover on Deezer")}</Words>
             </Pressable>
           )}
           <Words kind="small" quiet>
-            Only here: nothing changes on Deezer.
+            {t("Only here: nothing changes on Deezer.")}
           </Words>
         </View>
       </View>
-      <Field label="Name" value={title} onChangeText={setTitle} maxLength={200} returnKeyType="done" clearButtonMode="while-editing" />
+      <Field label={t("Name")} value={title} onChangeText={setTitle} maxLength={200} returnKeyType="done" clearButtonMode="while-editing" />
       {save.error && <Words style={styles.error}>{save.error.message}</Words>}
-      <Button title="Save" isBusy={save.isPending} isOff={!title.trim()} onPress={() => save.mutate(undefined, { onSuccess: () => router.back() })} />
+      <Button title={t("Save")} isBusy={save.isPending} isOff={!title.trim()} onPress={() => save.mutate(undefined, { onSuccess: () => goBack(router) })} />
     </View>
   );
 }

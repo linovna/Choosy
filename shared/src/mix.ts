@@ -1,33 +1,39 @@
-import { useSyncExternalStore } from "react";
-import { api, type Change, type MixKind, type MixMatchup, type Pair, type Playlist, type RecordName, type Track } from "./api";
-import { playlistQuery } from "./queries";
-import { duelsLeft, RECORD_NAMES, recordOf } from "./ranking";
+import { useQuery } from "@tanstack/react-query";
+import { useMemo, useSyncExternalStore } from "react";
+import { api, type Change, type MixKind, type MixMatchup, type MixSummary, type Pair, type Playlist, type RecordName, type Track } from "./api";
+import { phrase, type Phrase } from "./i18n";
+import { playlistQuery, playlistsQuery, toRankQuery } from "./queries";
+import { RECORD_NAMES, recordOf } from "./ranking";
 import { prepareCovers, showProgress, undoInPlaylist, type DuelSource, type DuelTools } from "./use-duel";
 
 /** Duels before the recap. */
 export const MIX_DUELS = 30;
 
-export const MIXES: Record<MixKind, { name: string; about: string }> = {
-  classic: { name: "Your mix", about: "A bit of everything you rank" },
-  records: { name: "Almost a record", about: "Those closest to their next record" },
-  forgotten: { name: "Forgotten", about: "Left alone for two weeks or more" },
-  new: { name: "Something new", about: "Music you never ranked" },
+export const MIXES: Record<MixKind, { name: Phrase; about: Phrase }> = {
+  classic: { name: phrase("Your mix"), about: phrase("Mostly what you rank these days") },
+  records: { name: phrase("Almost a record"), about: phrase("Those closest to their next record") },
+  forgotten: { name: phrase("Forgotten"), about: phrase("Left alone for a while") },
+  new: { name: phrase("Something new"), about: phrase("Music you have hardly ranked yet") },
 };
 export const MIX_KINDS = Object.keys(MIXES) as MixKind[];
 
-const FORGOTTEN_MS = 14 * 24 * 3600_000;
+/** A mix to offer, with the few rankings whose covers show it. */
+export interface MixOffer {
+  kind: MixKind;
+  music: Playlist[];
+}
 
-/** What a mix draws from, the closest first for the one of records: nothing when there is not enough to mix. The server decides in the end (`backend/app/services/mix_service.py`). */
-export function musicOf(kind: MixKind, playlists: Playlist[], now = Date.now()): Playlist[] {
-  const belongs: Record<MixKind, (p: Playlist) => boolean> = {
-    classic: () => true,
-    records: (p) => p.nb_comparisons > 0 && recordOf(p).next !== undefined,
-    forgotten: (p) => p.last_duel_at !== null && now - Date.parse(p.last_duel_at) >= FORGOTTEN_MS,
-    new: (p) => p.nb_comparisons === 0,
-  };
-  const music = playlists.filter((p) => p.nb_tracks >= 2 && belongs[kind](p));
-  if (music.length < 2) return [];
-  return kind === "records" ? music.sort((a, b) => duelsLeft(a) - duelsLeft(b)) : music;
+/** The mixes there is enough music for: the server chooses (`backend/app/services/mix_service.py`). None until it has answered. */
+export function useMixes(): MixOffer[] {
+  const mixes = useQuery(toRankQuery).data?.mixes;
+  const { data: playlists } = useQuery(playlistsQuery);
+  return useMemo(() => offersOf(mixes ?? [], playlists ?? []), [mixes, playlists]);
+}
+
+/** A ranking just deleted may still be in a mix, and one just added not be in the list yet. */
+export function offersOf(mixes: MixSummary[], playlists: Playlist[]): MixOffer[] {
+  const known = new Map(playlists.map((p) => [p.playlist_id, p]));
+  return mixes.map(({ kind, playlist_ids }) => ({ kind, music: playlist_ids.flatMap((id) => known.get(id) ?? []) })).filter(({ music }) => music.length > 1);
 }
 
 /** One answer of the session. `before` and `after`: its ranking around this duel. */

@@ -1,6 +1,7 @@
-import type { Contender } from "@choosy/shared/api";
 import type { LineAnswer, LineDuel } from "@choosy/shared/duel-line";
-import { useEffect } from "react";
+import { drawTitles, LINE, PARTS_GAP, TITLE_ROOM, type TitleDrawn } from "@choosy/shared/duel-title";
+import { t } from "@choosy/shared/i18n";
+import { useEffect, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
   cancelAnimation, Easing, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, type SharedValue,
@@ -10,7 +11,6 @@ import { soft, TITLE_FONT } from "@/design/theme";
 import { Words } from "@/design/words";
 import { usePreviewStatus } from "@/device/player";
 import { useCoverImage } from "@/duel/covers";
-import { lettersOf } from "@/duel/letters";
 import { CardPicture, cornerOf } from "@/duel/picture";
 
 export type Side = 0 | 1;
@@ -26,12 +26,26 @@ const WHOLE = 190;
 const PUSHED = 34;
 const SLIP = 12;
 
+/** Around the titles, in points: their place in the corner, the sign of the song that is heard, the artist under them. */
+const HIGH = 26;
+const GAP = 8;
+const NOTE = 20;
+const ARTIST = { line: 19, grows: 1.2 };
+/** On a page, next to the same title on the whole screen: the picture keeps its room. */
+const ON_PAGE = 0.66;
+/** What is left empty between two titles that meet in the middle. */
+const APART = 8;
+
 /** How the next card comes forward. */
 const FORWARD = { stiffness: 210, damping: 19, mass: 0.9 } as const;
 
 interface CardProps {
   duel: LineDuel;
   size: number;
+  /** When it is not square. */
+  height?: number;
+  /** At the top of a larger card, which has its corners: only its seam moves. */
+  isInside?: boolean;
   place: Place;
   /** The answer given to it, while it shows its result. */
   outcome: LineAnswer | null;
@@ -47,10 +61,16 @@ interface CardProps {
   onChoose: (side: Side, isStrong: boolean) => void;
 }
 
-export function DuelCard({ duel, size, place, outcome, drag, spot, hasArtists, isHint = false, onListen, onChoose }: CardProps) {
+export function DuelCard({ duel, size, height = size, isInside = false, place, outcome, drag, spot, hasArtists, isHint = false, onListen, onChoose }: CardProps) {
   const sides = [duel.track_a, duel.track_b] as const;
   const covers: [ReturnType<typeof useCoverImage>, ReturnType<typeof useCoverImage>] = [useCoverImage(sides[0].track.cover_url), useCoverImage(sides[1].track.cover_url)];
   const heard = [usePreviewStatus(sides[0].track.track_id), usePreviewStatus(sides[1].track.track_id)].map((status) => status === "playing" || status === "loading");
+  const [titleA, titleB] = [sides[0].track.title, sides[1].track.title];
+  // Only one song is heard at a time.
+  const taken = size - height + 2 * HIGH + NOTE + GAP + APART + (hasArtists ? 2 * (GAP + ARTIST.line * ARTIST.grows) : 0);
+  const largest = isInside ? ON_PAGE : 1;
+  const titles = useMemo(() => drawTitles([titleA, titleB], size, taken, largest), [titleA, titleB, size, taken, largest]);
+  const corner = isInside ? 0 : cornerOf(height);
   const isFlipped = duel.id % 2 === 1;
   const isStill = useReducedMotion();
   const { verdict } = outcome ?? {};
@@ -107,7 +127,7 @@ export function DuelCard({ duel, size, place, outcome, drag, spot, hasArtists, i
     }
     if (isLeaving) {
       isLoose.set(true);
-      thrown.set(withTiming(1, { duration: place === "away" || isStill ? 260 : 420, easing: place === "away" ? Easing.out(Easing.quad) : Easing.bezier(0.5, 0, 0.8, 0.6) }));
+      thrown.set(withTiming(1, { duration: place === "away" || isStill ? 220 : 320, easing: place === "away" ? Easing.out(Easing.quad) : Easing.bezier(0.5, 0, 0.8, 0.6) }));
     }
   }, [place, isLeaving, isStill, front, slip, isLoose, thrown]);
 
@@ -121,13 +141,13 @@ export function DuelCard({ duel, size, place, outcome, drag, spot, hasArtists, i
     drag.set(0);
     own.set(withSpring(0, FORWARD));
     slip.set(withTiming(0, { duration: 500, easing: soft }));
-    seamWon.set(withTiming(won ? -20 : 120, { duration: 500, easing: soft }));
+    seamWon.set(withTiming(won ? -20 : 120, { duration: 320, easing: soft }));
   }, [won, drag, own, seamWon, isLoose, isWon, slip]);
 
   useEffect(() => {
     if (!isStrong) return;
-    struck.set(isStill ? 0 : withSequence(withTiming(0.0001, { duration: 0 }), withTiming(1, { duration: 900, easing: soft })));
-    ring.set(isStill ? 0 : withSequence(withTiming(0, { duration: 0 }), withTiming(1, { duration: 1000, easing: Easing.linear })));
+    struck.set(isStill ? 0 : withSequence(withTiming(0.0001, { duration: 0 }), withTiming(1, { duration: 700, easing: soft })));
+    ring.set(isStill ? 0 : withSequence(withTiming(0, { duration: 0 }), withTiming(1, { duration: 800, easing: Easing.linear })));
   }, [isStrong, isStill, struck, ring]);
 
   // One that is heard beats, and the other one steps back.
@@ -154,12 +174,12 @@ export function DuelCard({ duel, size, place, outcome, drag, spot, hasArtists, i
     return () => cancelAnimation(drag);
   }, [isHint, isStill, drag]);
 
-  const side = place === "to-1" ? 1 : place === "to-0" ? -1 : 0;
+  const side = isInside ? 0 : place === "to-1" ? 1 : place === "to-0" ? -1 : 0;
   const moved = useAnimatedStyle(() => {
     const strike = struck.value === 0 ? 1 : struck.value < 0.12 ? 1 - 0.045 * (struck.value / 0.12) : struck.value < 0.34 ? 0.955 + 0.065 * ((struck.value - 0.12) / 0.22) : 1.02 - 0.02 * ((struck.value - 0.34) / 0.66);
     return {
       opacity: isStill || (isLeaving && side === 0) ? 1 - thrown.value : 1,
-      transform: [
+      transform: isInside ? [] : [
         { translateX: (isStill ? 0 : x.value * 0.3) + (isStill ? 0 : thrown.value * side * 1.35 * size) },
         { translateY: -26 * (1 - front.value) - (side === 0 && !isStill ? 30 * thrown.value : 0) },
         { rotate: isStill ? "0deg" : `${x.value * 0.03 + thrown.value * side * 20}deg` },
@@ -172,20 +192,19 @@ export function DuelCard({ duel, size, place, outcome, drag, spot, hasArtists, i
 
   return (
     <Animated.View
-      style={[styles.card, { width: size, height: size, borderRadius: cornerOf(size) }, moved]}
+      style={[styles.card, { width: size, height, borderRadius: corner }, !isInside && styles.lifted, moved]}
       pointerEvents="none"
       accessibilityElementsHidden={place !== "now" || outcome !== null}
       importantForAccessibility={place === "now" && !outcome ? "auto" : "no-hide-descendants"}
     >
-      <CardPicture size={size} covers={covers} isFlipped={isFlipped} look={{ seam, slip, light, colour, zoom, ring, spot }} />
+      <CardPicture size={size} height={height} isInside={isInside} covers={covers} isFlipped={isFlipped} look={{ seam, slip, light, colour, zoom, ring, spot }} />
       <Animated.View style={[StyleSheet.absoluteFill, words]}>
-        {sides.map((contender, i) => (
+        {sides.map(({ track }, i) => (
           <Title
             key={i}
             side={i as Side}
-            size={size}
-            contender={contender}
-            hasArtist={hasArtists}
+            title={titles[i]!}
+            artist={hasArtists ? track.artist : undefined}
             isLow={(i === 0) === isFlipped}
             isHeard={heard[i]!}
             grows={won === i ? (isStrong ? 1.3 : 1.12) : 1}
@@ -199,28 +218,27 @@ export function DuelCard({ duel, size, place, outcome, drag, spot, hasArtists, i
             accessible
             accessibilityRole="button"
             accessibilityLabel={hasArtists ? `${track.title}, ${track.artist}` : track.title}
-            accessibilityHint={heard[i] ? "Stops the preview" : "Plays a preview"}
+            accessibilityHint={heard[i] ? t("Stops the preview") : t("Plays a preview")}
             accessibilityState={{ selected: heard[i] }}
             accessibilityActions={[
-              { name: "activate", label: heard[i] ? "Stop" : "Listen" },
-              { name: "choose", label: "Choose this one" },
-              { name: "strong", label: "Much better" },
+              { name: "activate", label: heard[i] ? t("Stop") : t("Listen") },
+              { name: "choose", label: t("Choose this one") },
+              { name: "strong", label: t("Much better") },
             ]}
             onAccessibilityAction={({ nativeEvent: { actionName } }) => (actionName === "activate" ? onListen(i as Side) : onChoose(i as Side, actionName === "strong"))}
             style={[styles.half, { left: i ? "50%" : 0 }]}
           />
         ))}
       </Animated.View>
-      <Animated.View style={[StyleSheet.absoluteFill, styles.shade, { borderRadius: cornerOf(size) }, shade]} />
+      <Animated.View style={[StyleSheet.absoluteFill, styles.shade, { borderRadius: corner }, shade]} />
     </Animated.View>
   );
 }
 
 interface TitleProps {
   side: Side;
-  size: number;
-  contender: Contender;
-  hasArtist: boolean;
+  title: TitleDrawn;
+  artist: string | undefined;
   /** At the bottom of its side. */
   isLow: boolean;
   isHeard: boolean;
@@ -228,12 +246,11 @@ interface TitleProps {
   isLost: boolean;
 }
 
-function Title({ side, size, contender: { track }, hasArtist, isLow, isHeard, grows, isLost }: TitleProps) {
+function Title({ side, title: { name, more, size, moreSize, lines, moreLines }, artist, isLow, isHeard, grows, isLost }: TitleProps) {
   const isStill = useReducedMotion();
   const scale = useSharedValue(1);
   useEffect(() => scale.set(isStill ? 1 : withSpring(grows, grows > 1.2 ? { stiffness: 260, damping: 11 } : FORWARD)), [grows, isStill, scale]);
   const grown = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-  const letters = lettersOf(track.title) * size;
   const align = side ? "right" : "left";
   const note = <View style={styles.note}>{isHeard && <Bars />}</View>;
   return (
@@ -250,12 +267,19 @@ function Title({ side, size, contender: { track }, hasArtist, isLow, isHeard, gr
       ]}
     >
       {isLow && note}
-      <Words maxFontSizeMultiplier={1} numberOfLines={4} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.name, { fontSize: letters, lineHeight: letters * 1.04, letterSpacing: -0.025 * letters, textAlign: align }]}>
-        {track.title}
-      </Words>
-      {hasArtist && (
-        <Words maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.artist, { textAlign: align }]}>
-          {track.artist}
+      <View style={styles.parts}>
+        <Words maxFontSizeMultiplier={1} numberOfLines={lines} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.name, { fontSize: size, lineHeight: size * LINE.name, letterSpacing: -0.025 * size, textAlign: align }]}>
+          {name}
+        </Words>
+        {more && (
+          <Words maxFontSizeMultiplier={1} numberOfLines={moreLines} style={[styles.name, { fontSize: moreSize, lineHeight: moreSize * LINE.more, textAlign: align }]}>
+            {more}
+          </Words>
+        )}
+      </View>
+      {artist && (
+        <Words maxFontSizeMultiplier={ARTIST.grows} numberOfLines={1} style={[styles.artist, { textAlign: align }]}>
+          {artist}
         </Words>
       )}
       {!isLow && note}
@@ -264,15 +288,17 @@ function Title({ side, size, contender: { track }, hasArtist, isLow, isHeard, gr
 }
 
 const styles = StyleSheet.create({
-  card: { position: "absolute", transformOrigin: "50% 110%", boxShadow: "0 18px 50px rgba(0, 0, 0, 0.5)" },
+  card: { position: "absolute", transformOrigin: "50% 110%" },
+  lifted: { boxShadow: "0 18px 50px rgba(0, 0, 0, 0.5)" },
   shade: { backgroundColor: "black" },
   half: { position: "absolute", top: 0, bottom: 0, width: "50%" },
-  title: { position: "absolute", width: "55%", gap: 8 },
+  title: { position: "absolute", width: `${TITLE_ROOM * 100}%`, gap: GAP },
   left: { left: 22, alignItems: "flex-start" },
   right: { right: 22, alignItems: "flex-end" },
-  high: { top: 26 },
-  low: { bottom: 26 },
+  high: { top: HIGH },
+  low: { bottom: HIGH },
+  parts: { maxWidth: "100%", gap: PARTS_GAP },
   name: { fontFamily: TITLE_FONT, textShadowColor: "rgba(0, 0, 0, 0.45)", textShadowRadius: 18, textShadowOffset: { width: 0, height: 2 } },
-  artist: { fontSize: 15, fontWeight: "600", textShadowColor: "rgba(0, 0, 0, 0.6)", textShadowRadius: 8, textShadowOffset: { width: 0, height: 1 } },
-  note: { height: 20, justifyContent: "center" },
+  artist: { fontSize: 15, lineHeight: ARTIST.line, fontWeight: "600", textShadowColor: "rgba(0, 0, 0, 0.6)", textShadowRadius: 8, textShadowOffset: { width: 0, height: 1 } },
+  note: { height: NOTE, justifyContent: "center" },
 });

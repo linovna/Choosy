@@ -1,4 +1,5 @@
 import type { Track } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { playlistsQuery, useAsks, usePlaylist } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -9,6 +10,7 @@ import { Missing } from "@/design/missing";
 import { ahead } from "@/device/ahead";
 import { AskedLine, useAnswer } from "@/invite/asked";
 import { useAdd } from "@/music/bring";
+import { goBack } from "@/pages/go-home";
 import { Over } from "@/pages/over";
 import { useRankingChoices } from "@/ranking/choices";
 import { RankingHeader } from "@/ranking/header";
@@ -29,7 +31,7 @@ export default function Ranking() {
   const mine = isMine ? opened : playlists?.find((p) => p.kind === opened?.kind && p.deezer_id === opened.deezer_id && p.role === "owner");
   const theirs = isMine ? undefined : opened;
   const versions = useVersions(opened, mine, theirs);
-  const choices = useRankingChoices(mine ?? opened, router.back);
+  const choices = useRankingChoices(mine ?? opened, () => goBack(router));
   const rank = (id: number) => router.push({ pathname: "/duel/[id]", params: { id } });
   const add = useAdd(({ playlist_id }) => rank(playlist_id));
   const ask = useAsks()?.received.find((a) => a.kind === opened?.kind && a.deezer_id === opened.deezer_id);
@@ -55,6 +57,7 @@ export default function Ranking() {
     <RankingPage
       title={title}
       kind={kind}
+      id={deezer_id}
       picture={opened.picture_med}
       header={
         <>
@@ -75,12 +78,12 @@ export default function Ranking() {
         ) : mine ? (
           mine.nb_tracks > 1 && (
             <Foot>
-              <Button title={mine.nb_comparisons > 0 ? "Keep ranking" : "Rank it"} onPress={() => rank(mine.playlist_id)} />
+              <Button title={t(mine.nb_comparisons > 0 ? "Keep ranking" : "Rank it")} isDuel onPress={() => rank(mine.playlist_id)} />
             </Foot>
           )
         ) : (
           <Foot>
-            <Button title="Rank it too" isBusy={add.isPending} onPress={() => add.mutate({ kind, id: deezer_id, title })} />
+            <Button title={t("Rank it too")} isDuel isBusy={add.isPending} onPress={() => add.mutate({ kind, id: deezer_id, title })} />
           </Foot>
         )
       }

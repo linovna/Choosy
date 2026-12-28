@@ -7,6 +7,8 @@ import { ErrorText } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
 import { api, type User } from "@choosy/shared/api";
 import { cutPhoto, dragged, drawFrame, inside, MAX_ZOOM, openPhoto, WHOLE, type Frame } from "@/lib/photo";
+import { COLOURINGS, MOTIFS } from "@choosy/shared/account-picture";
+import { t } from "@choosy/shared/i18n";
 import { designOf, MOTIF_NAMES, PALETTE_NAMES, PALETTES, randomDesign, writeDesign, type Design } from "@choosy/shared/pixel-avatar";
 
 type Picture = { kind: "current" } | { kind: "drawing" } | { kind: "photo"; photo: HTMLCanvasElement };
@@ -66,25 +68,25 @@ export function PictureEditor({ user, draft }: { user: User; draft: ReturnType<t
         )}
         <div className="flex flex-wrap justify-center gap-2">
           <Button variant="secondary" size="sm" onClick={() => draw(randomDesign())}>
-            <DicesIcon /> Surprise me
+            <DicesIcon /> {t("Surprise me")}
           </Button>
           <Button variant="secondary" size="sm" onClick={() => file.current?.click()} busy={draft.opening}>
-            <ImageUpIcon /> {picture.kind === "photo" ? "Another photo" : "Upload a photo"}
+            <ImageUpIcon /> {t(picture.kind === "photo" ? "Another photo" : "Upload a photo")}
           </Button>
-          <input ref={file} type="file" accept="image/*" aria-label="Photo" onChange={onFile} className="hidden" />
+          <input ref={file} type="file" accept="image/*" aria-label={t("Photo")} onChange={onFile} className="hidden" />
         </div>
       </div>
 
-      <Choices legend="Pattern" className="grid-cols-8">
+      <Choices legend={t("Pattern")} className="grid-cols-8">
         {MOTIF_NAMES.map((motif) => (
-          <Choice key={motif} name="motif" label={motif} checked={drawn && design.motif === motif} onChange={() => draw({ motif })}>
+          <Choice key={motif} name="motif" label={t(MOTIFS[motif])} checked={drawn && design.motif === motif} onChange={() => draw({ motif })}>
             <PixelAvatar design={{ ...design, motif }} className="size-full" />
           </Choice>
         ))}
       </Choices>
-      <Choices legend="Colours" className="grid-cols-6 sm:grid-cols-12">
+      <Choices legend={t("Colours")} className="grid-cols-6 sm:grid-cols-12">
         {PALETTE_NAMES.map((palette) => (
-          <Choice key={palette} name="palette" label={palette} checked={drawn && design.palette === palette} onChange={() => draw({ palette })}>
+          <Choice key={palette} name="palette" label={t(COLOURINGS[palette])} checked={drawn && design.palette === palette} onChange={() => draw({ palette })}>
             <span className="block size-full rounded-full" style={{ background: `linear-gradient(135deg, ${stripes(PALETTES[palette])})` }} />
           </Choice>
         ))}
@@ -136,7 +138,7 @@ function PhotoFrame({ photo, frame, onChange }: { photo: HTMLCanvasElement; fram
         height={352}
         tabIndex={0}
         role="img"
-        aria-label="Your photo. Drag it, or use the arrow keys, to choose what is seen."
+        aria-label={t("Your photo. Drag it, or use the arrow keys, to choose what is seen.")}
         className="size-44 cursor-grab touch-none rounded-full active:cursor-grabbing"
         onPointerDown={(event) => {
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -160,7 +162,7 @@ function PhotoFrame({ photo, frame, onChange }: { photo: HTMLCanvasElement; fram
       <div className="flex items-center gap-3 text-muted-foreground">
         <ZoomInIcon className="size-4" aria-hidden />
         <Slider
-          label="Zoom"
+          label={t("Zoom")}
           value={Math.round(frame.zoom * 100)}
           min={100}
           max={MAX_ZOOM * 100}

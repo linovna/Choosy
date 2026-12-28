@@ -20,8 +20,8 @@ class Settings(BaseModel):
     demo_account_ttl_hours: int = 24
     # Anyone can sign in to the test accounts, without a password: only to develop.
     test_mode: bool = False
-    # Who sees the admin pages: the codes at the end of the address of their profiles. In test mode, every account does.
-    admin_codes: frozenset[str] = frozenset()
+    # Who sees the admin pages: the addresses of their accounts, in lower case.
+    admin_emails: frozenset[str] = Field(default=frozenset(), repr=False)
     # To read the visits counted by Vercel. Without a token, the admin pages do without them.
     vercel_token: str = Field(default="", repr=False)
     vercel_project: str = "choosy"
@@ -62,7 +62,7 @@ def get_settings() -> Settings:
         demo_playlist_ids=_parse_ids(os.getenv("DEMO_PLAYLIST_IDS")),
         demo_account_ttl_hours=int(os.getenv("DEMO_ACCOUNT_TTL_HOURS", "24")),
         test_mode=(os.getenv("TEST_MODE") or "").strip().lower() in ("1", "true", "yes", "on"),
-        admin_codes=frozenset(code.strip() for code in (os.getenv("ADMIN_CODES") or "").split(",") if code.strip()),
+        admin_emails=frozenset(e.strip().lower() for e in (os.getenv("ADMIN_EMAILS") or "").split(",") if e.strip()),
         vercel_token=os.getenv("ANALYTICS_TOKEN") or "",
         vercel_project=os.getenv("VERCEL_PROJECT_ID") or "choosy",
         vercel_team=os.getenv("ANALYTICS_TEAM") or "",

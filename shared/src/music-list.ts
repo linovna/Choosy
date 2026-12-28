@@ -1,16 +1,17 @@
 import type { Playlist, SongFound } from "./api";
 import { compareNames, normalize } from "./format";
+import { phrase } from "./i18n";
 import { authorOf } from "./kinds";
 import { RECORD_NAMES, recordOf } from "./ranking";
 
 /** How far the rankings are, to keep only some of them. */
 export const STATUSES = {
-  new: { label: "Not started", has: (p: Playlist) => p.nb_comparisons === 0 },
-  started: { label: "In progress", has: (p: Playlist) => p.nb_comparisons > 0 && !recordOf(p).record },
-  ranked: { label: "Ranked", has: (p: Playlist) => recordOf(p).record !== undefined },
-  gold: { label: "Gold", has: (p: Playlist) => recordOf(p).record === "gold" },
-  platinum: { label: "Platinum", has: (p: Playlist) => recordOf(p).record === "platinum" },
-  diamond: { label: "Diamond", has: (p: Playlist) => recordOf(p).record === "diamond" },
+  new: { label: phrase("Not started"), has: (p: Playlist) => p.nb_comparisons === 0 },
+  started: { label: phrase("In progress"), has: (p: Playlist) => p.nb_comparisons > 0 && !recordOf(p).record },
+  ranked: { label: phrase("Ranked"), has: (p: Playlist) => recordOf(p).record !== undefined },
+  gold: { label: phrase("Gold"), has: (p: Playlist) => recordOf(p).record === "gold" },
+  platinum: { label: phrase("Platinum"), has: (p: Playlist) => recordOf(p).record === "platinum" },
+  diamond: { label: phrase("Diamond"), has: (p: Playlist) => recordOf(p).record === "diamond" },
 } as const;
 export type Status = keyof typeof STATUSES;
 
@@ -22,14 +23,14 @@ export const completionOf = (p: Playlist) => {
 
 /** `order`: the way one expects first; `down` tells which way that is. */
 export const SORTS = {
-  played: { label: "Last played", down: true, order: (a: Playlist, b: Playlist) => (b.last_duel_at ?? "").localeCompare(a.last_duel_at ?? "") },
-  progress: { label: "Progress", down: true, order: (a: Playlist, b: Playlist) => completionOf(b) - completionOf(a) },
-  duels: { label: "Duels", down: true, order: (a: Playlist, b: Playlist) => b.nb_comparisons - a.nb_comparisons },
-  tracks: { label: "Tracks", down: true, order: (a: Playlist, b: Playlist) => b.nb_tracks - a.nb_tracks },
+  played: { label: phrase("Last played"), down: true, order: (a: Playlist, b: Playlist) => (b.last_duel_at ?? "").localeCompare(a.last_duel_at ?? "") },
+  progress: { label: phrase("Progress"), down: true, order: (a: Playlist, b: Playlist) => completionOf(b) - completionOf(a) },
+  duels: { label: phrase("Duels"), down: true, order: (a: Playlist, b: Playlist) => b.nb_comparisons - a.nb_comparisons },
+  tracks: { label: phrase("Tracks"), down: true, order: (a: Playlist, b: Playlist) => b.nb_tracks - a.nb_tracks },
   // Equal for all: the latest import first, as below.
-  added: { label: "Date added", down: true, order: (a: Playlist, b: Playlist) => b.playlist_id - a.playlist_id },
-  title: { label: "Title", down: false, order: (a: Playlist, b: Playlist) => compareNames(a.title, b.title) },
-  artist: { label: "Artist", down: false, order: (a: Playlist, b: Playlist) => compareNames(authorOf(a) ?? "", authorOf(b) ?? "") || compareNames(a.title, b.title) },
+  added: { label: phrase("Date added"), down: true, order: (a: Playlist, b: Playlist) => b.playlist_id - a.playlist_id },
+  title: { label: phrase("Title"), down: false, order: (a: Playlist, b: Playlist) => compareNames(a.title, b.title) },
+  artist: { label: phrase("Artist"), down: false, order: (a: Playlist, b: Playlist) => compareNames(authorOf(a) ?? "", authorOf(b) ?? "") || compareNames(a.title, b.title) },
 } as const;
 export type Sort = keyof typeof SORTS;
 

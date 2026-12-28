@@ -1,4 +1,5 @@
 import type { Playlist } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { recordOf } from "@choosy/shared/ranking";
 import { useRouter } from "expo-router";
 import { memo } from "react";
@@ -21,28 +22,28 @@ const COVER = 60;
 
 interface RingsProps {
   begun: Playlist[];
-  /** For someone new, what was picked and has no duel yet. */
+  /** To start: no duel yet. */
   waiting: Playlist[];
   /** The same, still being added. */
   coming: Pick[];
   mixed: Playlist[];
 }
 
-/** What is left to finish, around its cover: a touch goes to its duels. First, a bit of everything. */
+/** A bit of everything, what is left to finish, then what waits for its first duel, around its cover: a touch goes to its duels. At the end, more music. */
 export function Rings({ begun, waiting, coming, mixed }: RingsProps) {
   const router = useRouter();
   return (
     <Shelf>
       {mixed.length > 0 && (
-        <Pressable accessibilityRole="button" accessibilityLabel="Your mix: duels from all your music" onPress={() => router.push("/mix")} style={({ pressed }) => [styles.ring, pressed && styles.pressed]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Your mix: duels from all your music")} onPress={() => router.push("/mix")} style={({ pressed }) => [styles.ring, pressed && styles.pressed]}>
           <Ring record={undefined} done={1} size={RING}>
-            <Four music={mixed} size={COVER} corner={COVER / 2} isSpread />
+            <Four music={mixed} size={COVER} corner={COVER / 2} />
             <View style={styles.sign}>
               <Icon name="shuffle" size={17} />
             </View>
           </Ring>
           <Words maxFontSizeMultiplier={1.2} style={[styles.name, styles.strong]}>
-            Mix
+            {t("Mix")}
           </Words>
         </Pressable>
       )}
@@ -55,13 +56,21 @@ export function Rings({ begun, waiting, coming, mixed }: RingsProps) {
           {"pick" in of ? <Coming pick={of.pick} /> : <Begun playlist={of.playlist} />}
         </Animated.View>
       ))}
+      <Pressable accessibilityRole="button" accessibilityLabel={t("Add music")} onPress={() => router.push("/by-heart")} style={({ pressed }) => [styles.ring, pressed && styles.pressed]}>
+        <View style={[styles.whole, styles.add]}>
+          <Icon name="plus" size={28} />
+        </View>
+        <Words quiet maxFontSizeMultiplier={1.2} style={styles.name}>
+          {t("Add")}
+        </Words>
+      </Pressable>
     </Shelf>
   );
 }
 
 function Coming({ pick: { title, cover } }: { pick: Pick }) {
   return (
-    <View accessible accessibilityLabel={`${title}, being added`} accessibilityState={{ busy: true }} style={styles.ring}>
+    <View accessible accessibilityLabel={t("{title}, being added", { title })} accessibilityState={{ busy: true }} style={styles.ring}>
       <Ring record={undefined} done={0} size={RING}>
         <Cover url={cover ?? null} size={COVER} corner={COVER / 2} style={styles.pale} />
         <ActivityIndicator color={colors.text} style={styles.wait} />
@@ -92,6 +101,8 @@ const Begun = memo(function Begun({ playlist }: { playlist: Playlist }) {
 
 const styles = StyleSheet.create({
   ring: { width: RING },
+  whole: { width: RING, height: RING, borderRadius: RING / 2, alignItems: "center", justifyContent: "center" },
+  add: { borderWidth: 2, borderStyle: "dashed", borderColor: colors.empty },
   pale: { opacity: 0.35 },
   wait: { position: "absolute" },
   pressed: { transform: [{ scale: 0.94 }] },

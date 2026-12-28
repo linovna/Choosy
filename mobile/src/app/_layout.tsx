@@ -1,8 +1,10 @@
+import "@/device/language";
 import "@/device/connect";
 import "@/device/outbox";
 import "@/device/reloads";
 import "@/device/sign-out";
 import "@/widget/keep";
+import { useLanguage } from "@choosy/shared/i18n";
 import { useIsSignedIn } from "@choosy/shared/queries";
 import { BricolageGrotesque_700Bold } from "@expo-google-fonts/bricolage-grotesque/700Bold";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -15,9 +17,11 @@ import { useEffect, type ComponentProps, type ReactElement } from "react";
 import { Appearance, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
+import { Broken } from "@/design/broken";
 import { Messages } from "@/design/message";
 import { SHEET } from "@/design/sheet";
 import { colors, IS_FONT_BUILT_IN } from "@/design/theme";
+import { Undoing } from "@/design/undone";
 import { Update } from "@/design/update";
 import { Notices } from "@/device/notices";
 import { queries } from "@/device/queries";
@@ -61,15 +65,19 @@ const Arriving = ({ children, ...screen }: ComponentProps<typeof Card>) => (
   </>
 );
 
+export { Broken as ErrorBoundary };
+
 export default function Layout() {
   const [isReady, error] = useFonts(IS_FONT_BUILT_IN ? {} : { BricolageGrotesque_700Bold });
   const isSignedIn = useIsSignedIn();
+  const language = useLanguage();
   // Without its font, the app still works.
   if (!isReady && !error) return null;
   return (
     <GestureHandlerRootView style={styles.all}>
       <QueryClientProvider client={queries}>
-        <ThemeProvider value={theme}>
+        {/* In another language, every screen is drawn again, and the same ones are open. */}
+        <ThemeProvider key={language} value={theme}>
           <StatusBar style="light" />
           <Stack screenLayout={(screen) => <Arriving {...screen} />} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page }, fullScreenGestureEnabled: true }}>
             <Stack.Protected guard={isSignedIn}>
@@ -77,19 +85,26 @@ export default function Layout() {
               <Stack.Screen name="duel/[id]" options={OVER} />
               <Stack.Screen name="mix" options={OVER} />
               <Stack.Screen name="ranking/[id]/index" />
+              <Stack.Screen name="ranking/whose" options={SHEET} />
               <Stack.Screen name="ranking/[id]/song" options={SHEET} />
               <Stack.Screen name="ranking/[id]/edit" options={SHEET} />
               <Stack.Screen name="ranking/[id]/invite" options={SHEET} />
               <Stack.Screen name="reveal/[token]" options={{ presentation: "fullScreenModal", animation: "fade" }} />
               <Stack.Screen name="answers/[token]" />
               <Stack.Screen name="album/[id]/index" />
-              <Stack.Screen name="album/[id]/people" />
+              <Stack.Screen name="groups" />
               <Stack.Screen name="group/new" options={SHEET} />
               <Stack.Screen name="group/[code]/index" />
               <Stack.Screen name="group/[code]/edit" options={SHEET} />
+              <Stack.Screen name="group/[code]/invite" options={SHEET} />
+              <Stack.Screen name="group/[code]/propose" options={SHEET} />
+              <Stack.Screen name="group/[code]/rankings" />
+              <Stack.Screen name="group-invites" />
               <Stack.Screen name="group/[code]/[kind]/[id]" />
               <Stack.Screen name="deezer" />
               <Stack.Screen name="friends" />
+              <Stack.Screen name="requests" />
+              <Stack.Screen name="asks" />
               <Stack.Screen name="find" options={CARD} />
               {/* A finger moves the map: only the edge of the screen goes back. */}
               <Stack.Screen name="map" options={{ fullScreenGestureEnabled: false }} />
@@ -103,10 +118,14 @@ export default function Layout() {
               <Stack.Screen name="skins" />
               <Stack.Screen name="how-it-works" />
               <Stack.Screen name="settings/index" />
+              <Stack.Screen name="settings/notifications" />
               <Stack.Screen name="settings/picture" options={SHEET} />
-              <Stack.Screen name="settings/account" options={SHEET} />
+              <Stack.Screen name="settings/account" />
+              <Stack.Screen name="settings/name" options={SHEET} />
+              <Stack.Screen name="settings/email" options={SHEET} />
               <Stack.Screen name="settings/password" options={SHEET} />
               <Stack.Screen name="settings/network" options={SHEET} />
+              <Stack.Screen name="settings/feedback" options={SHEET} />
               <Stack.Screen name="settings/delete" options={SHEET} />
               <Stack.Screen name="record/[id]" options={{ presentation: "fullScreenModal", animation: "fade" }} />
             </Stack.Protected>
@@ -126,6 +145,7 @@ export default function Layout() {
           </Stack>
           <Notices />
           <Messages />
+          <Undoing />
           <Update />
         </ThemeProvider>
       </QueryClientProvider>

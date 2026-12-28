@@ -14,7 +14,9 @@ from app.models.activity import Origin
 from app.models.album import Album
 from app.models.app_user import AppUser
 from app.models.comparison import Comparison
+from app.models.featured import Featured
 from app.models.final_comparison import FinalComparison
+from app.models.group import GroupMember, GroupProposal
 from app.models.invite_answer import InviteAnswer
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
@@ -49,7 +51,14 @@ def _unused_track() -> ColumnElement[bool]:
 
 
 def _unused_album() -> ColumnElement[bool]:
-    return ~select(Playlist.playlist_id).where(Playlist.album_id == Album.album_id).exists()
+    ranked = select(Playlist.playlist_id).where(Playlist.album_id == Album.album_id).exists()
+    # Someone may rank it any time.
+    proposed = select(GroupProposal.group_id).where(
+        GroupProposal.kind == "album", GroupProposal.deezer_id == Album.album_id
+    )
+    # Those of Home, until a week after. The next ones, just imported, are too recent to go.
+    featured = select(Featured.day).where(Featured.album_id == Album.album_id, Featured.day >= today() - ALBUM_KEPT)
+    return ~ranked & ~proposed.exists() & ~featured.exists()
 
 
 class CleanupService:
@@ -89,7 +98,12 @@ class CleanupService:
                 or_(AppUser.last_login_at.is_(None), AppUser.last_login_at < seen_before),
                 or_(
                     AppUser.created_at < invited_before,
-                    ~select(InviteAnswer.token).where(InviteAnswer.user_id == AppUser.user_id).exists(),
+                    and_(
+                        ~select(InviteAnswer.token).where(InviteAnswer.user_id == AppUser.user_id).exists(),
+                        ~select(GroupMember.group_id)
+                        .where(GroupMember.user_id == AppUser.user_id, GroupMember.removed_at.is_(None))
+                        .exists(),
+                    ),
                 ),
             )
             .limit(GUESTS_AT_ONCE)

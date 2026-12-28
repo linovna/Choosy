@@ -1,4 +1,6 @@
 import type { Final } from "./api";
+import { tn } from "./format";
+import { t } from "./i18n";
 
 /** How many favourites a profile shows. */
 export const FAVOURITES = 5;
@@ -11,18 +13,17 @@ export const challengersOf = (final: Final) => (final.is_decided ? final.finalis
 
 /** The words of the button that leads to it. */
 export function invitationTo(final: Final): string {
-  if (final.is_decided) return "Meet the challengers";
-  return final.progress > 0 ? "Finish your final" : "Play your final";
+  if (final.is_decided) return t("Meet the challengers");
+  return final.progress > 0 ? t("Finish your final") : t("Play your final");
 }
 
-export const titleOf = (final: Final) => (challengersOf(final).length > 0 ? "New challengers" : "The final");
+export const titleOf = (final: Final) => (challengersOf(final).length > 0 ? t("New challengers") : t("The final"));
 
 /** What is at stake, in one sentence. */
 export function describe(final: Final): string {
   const newcomers = challengersOf(final).length;
-  if (newcomers === 1) return "A song wants a place among your favourites.";
-  if (newcomers > 1) return `${newcomers} songs want a place among your favourites.`;
-  return `${final.finalists.length} songs stand out in your rankings. Which ones are your favourites?`;
+  if (newcomers > 0) return tn(newcomers, "A song wants a place among your favourites.", "{n} songs want a place among your favourites.");
+  return t("{n} songs stand out in your rankings. Which ones are your favourites?", { n: final.finalists.length });
 }
 
 /** Those who play in it: only the newcomers, when there are some. */
@@ -31,5 +32,5 @@ export function playersOf(final: Final) {
   return newcomers.length > 0 ? newcomers : final.finalists;
 }
 
-/** What opens it. */
-export const toOpen = ({ rankings_needed: needed }: Final) => (needed === 1 ? "one more album" : `${needed} more albums`);
+/** What opens it, after "Rank". */
+export const toOpen = ({ rankings_needed: needed }: Final) => tn(needed, "one more album", "{n} more albums");

@@ -3,6 +3,8 @@ import { Link } from "react-router";
 import { Cover } from "@/components/cover";
 import { Halo } from "@/components/halo";
 import { thumbnail } from "@choosy/shared/cover-size";
+import { tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { clearestQuery } from "@choosy/shared/queries";
 
 /** One song far above the others of its ranking: each of them is a point on a line, and the favourite is alone at its end. */
@@ -13,8 +15,8 @@ export function Clearest() {
   const [first = 0, ...others] = ratings;
   const last = Math.min(...others);
   return (
-    <section aria-label="Your clearest favourite" className="mb-9">
-      <h2 className="mb-4 text-xl sm:text-2xl">Your clearest favourite</h2>
+    <section aria-label={t("Your clearest favourite")} className="mb-9">
+      <h2 className="mb-4 text-xl sm:text-2xl">{t("Your clearest favourite")}</h2>
       <div className="relative isolate overflow-hidden rounded-3xl bg-card p-5 transition-colors hover:bg-elevated sm:p-7">
         <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden>
           <Halo src={thumbnail(track.cover_url)} opacity={0.45} className="saturate-150" />
@@ -23,7 +25,7 @@ export function Clearest() {
           {track.title}
         </Link>
         <p className="mt-1.5 text-sm text-foreground/75 sm:text-base">
-          Far ahead of the {others.length} other songs of {playlist_title}
+          {tn(others.length, "Far ahead of the other song of {title}", "Far ahead of the {n} other songs of {title}", { title: playlist_title })}
         </p>
         <div className="mt-5 flex items-center" aria-hidden>
           {/* Up to the middle of the cover, where its own point would be. */}

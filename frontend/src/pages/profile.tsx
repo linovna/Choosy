@@ -12,6 +12,7 @@ import { Tab, Tabs } from "@/components/ui/tabs";
 import type { Profile, ProfilePlaylist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { compact, compareNames, normalize } from "@choosy/shared/format";
+import { phrase, t, type Phrase } from "@choosy/shared/i18n";
 import { codeIn, profilePath } from "@choosy/shared/profile-path";
 import { comparisonQuery, profilePlaylistsQuery, profileQuery, skinsQuery } from "@choosy/shared/queries";
 import { areEyes } from "@choosy/shared/eyes/names";
@@ -22,8 +23,8 @@ export function ProfilePage() {
   const code = codeIn(useParams().profile ?? "");
   return (
     <div className="@container/profile relative">
-      {/* In the corner of the page, over the round picture: it takes no line, except on a phone. */}
-      <div className="sm:absolute sm:top-1 sm:left-0 lg:-top-5">
+      {/* In the corner of the page, over the round picture: it takes no line, except on a phone. Above the header, which would take its clicks. */}
+      <div className="z-10 sm:absolute sm:top-1 sm:left-0 lg:-top-5">
         <BackButton key={code} labelled />
       </div>
       <ProfileContent code={code} />
@@ -38,7 +39,7 @@ function ProfileContent({ code }: { code: string }) {
 
   return (
     <WornSkin value={profile.user.record_skin}>
-      <title>{`${profile.user.username} · Choosy`}</title>
+      <title>{t("{page} · Choosy", { page: profile.user.username })}</title>
       <ProfileHeader profile={profile} />
       {profile.hidden ? (
         <ClosedProfile person={profile.user} />
@@ -63,11 +64,11 @@ function ProfileTabs({ profile }: { profile: Profile }) {
   const compared = profile.compatibility !== null;
   if (kinds.length === 0 && !hasCollection(profile)) return null;
   return (
-    <Tabs label="Profile">
-      <Tab to={home} active={current === ""}>Overview</Tab>
+    <Tabs label={t("Profile")}>
+      <Tab to={home} active={current === ""}>{t("Overview")}</Tab>
       {compared && (
         <Tab to={`${home}/compatibility`} active={current === "compatibility"} load={() => void client.prefetchQuery(comparisonQuery(profile.user.code))}>
-          Compatibility
+          {t("Compatibility")}
         </Tab>
       )}
       {hasCollection(profile) && (
@@ -76,7 +77,7 @@ function ProfileTabs({ profile }: { profile: Profile }) {
           active={current === "collection"}
           load={() => kinds.forEach(({ kind }) => void client.prefetchQuery(profilePlaylistsQuery(profile.user.code, kind)))}
         >
-          Collection
+          {t("Collection")}
         </Tab>
       )}
       {kinds.map(({ path, kind, title, count }) => (
@@ -86,7 +87,7 @@ function ProfileTabs({ profile }: { profile: Profile }) {
           active={current === path}
           load={() => void client.prefetchQuery(profilePlaylistsQuery(profile.user.code, kind))}
         >
-          {title} <span className="ml-1 tabular-nums opacity-60">{compact(count)}</span>
+          {t(title)} <span className="ml-1 tabular-nums opacity-60">{compact(count)}</span>
         </Tab>
       ))}
     </Tabs>
@@ -103,7 +104,7 @@ export function ProfileComparison() {
   const { data, error, refetch } = useQuery(comparisonQuery(user.code));
   if (error && !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (data === undefined) return <Skeleton className="h-72 rounded-3xl" />;
-  if (!data) return <p className="py-12 text-center text-muted-foreground">Rank the same album or playlist, each on your side, to compare your tastes.</p>;
+  if (!data) return <p className="py-12 text-center text-muted-foreground">{t("Rank the same album or playlist, each on your side, to compare your tastes.")}</p>;
   return <ComparisonView comparison={data} person={user} />;
 }
 
@@ -125,12 +126,12 @@ export function ProfileCollection() {
   const hasRecords = Object.values(records).some((n) => n > 0);
   return (
     <div className="flex flex-col gap-12">
-      <section aria-label="Skins">
+      <section aria-label={t("Skins")}>
         <div className="mb-5 flex items-baseline justify-between gap-4">
-          <h2 className="text-2xl">Skins</h2>
+          <h2 className="text-2xl">{t("Skins")}</h2>
           {relation === "self" && (
             <Link to="/collection" className={SECTION_LINK}>
-              Change skin
+              {t("Change skin")}
             </Link>
           )}
         </div>
@@ -143,8 +144,8 @@ export function ProfileCollection() {
         </ul>
       </section>
       {eyes.length > 0 && (
-        <section aria-label="Eyes">
-          <h2 className="mb-5 text-2xl">Eyes</h2>
+        <section aria-label={t("Eyes")}>
+          <h2 className="mb-5 text-2xl">{t("Eyes")}</h2>
           <ul className={EYES_GRID}>
             {eyes.map((name) => (
               <li key={name} className="group flex flex-col items-center gap-3 rounded-2xl bg-card px-3 py-4">
@@ -155,14 +156,14 @@ export function ProfileCollection() {
         </section>
       )}
       {hasRecords && (
-        <section aria-label="Records">
-          <h2 className="mb-5 text-2xl">Records</h2>
+        <section aria-label={t("Records")}>
+          <h2 className="mb-5 text-2xl">{t("Records")}</h2>
           {failed ? (
             <ErrorState error={failed.error!} onRetry={() => void failed.refetch()} />
           ) : albums.data && playlists.data ? (
-            <RecordFrames label={`Records of ${user.username}`} playlists={[...albums.data, ...playlists.data]} worn={worn} found={found} />
+            <RecordFrames label={t("Records of {name}", { name: user.username })} playlists={[...albums.data, ...playlists.data]} worn={worn} found={found} />
           ) : (
-            <div className={WALL_GRID} aria-label="Loading">
+            <div className={WALL_GRID} aria-label={t("Loading")}>
               {Array.from({ length: 5 }, (_, i) => (
                 <Skeleton key={i} className="aspect-4/5 rounded-2xl" />
               ))}
@@ -175,11 +176,11 @@ export function ProfileCollection() {
 }
 
 type Sort = "duels" | "recent" | "title" | "artist";
-const SORTS: Record<Sort, { label: string; order: (a: ProfilePlaylist, b: ProfilePlaylist) => number }> = {
-  duels: { label: "Most ranked", order: (a, b) => b.nb_comparisons - a.nb_comparisons },
-  recent: { label: "Newest", order: (a, b) => b.created_at.localeCompare(a.created_at) },
-  title: { label: "Title", order: (a, b) => compareNames(a.title, b.title) },
-  artist: { label: "Artist", order: (a, b) => compareNames(a.artist ?? "", b.artist ?? "") || compareNames(a.title, b.title) },
+const SORTS: Record<Sort, { label: Phrase; order: (a: ProfilePlaylist, b: ProfilePlaylist) => number }> = {
+  duels: { label: phrase("Most ranked // by duels"), order: (a, b) => b.nb_comparisons - a.nb_comparisons },
+  recent: { label: phrase("Newest"), order: (a, b) => b.created_at.localeCompare(a.created_at) },
+  title: { label: phrase("Title"), order: (a, b) => compareNames(a.title, b.title) },
+  artist: { label: phrase("Artist"), order: (a, b) => compareNames(a.artist ?? "", b.artist ?? "") || compareNames(a.title, b.title) },
 };
 
 /** Every album or every playlist. The search and the order are in the address, so that Back finds them again. */
@@ -204,13 +205,13 @@ export function ProfileList({ kind }: { kind: ProfilePlaylist["kind"] }) {
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <SearchField
-          label="Search"
-          placeholder={kind === "album" ? "Search an album or an artist" : "Search a playlist"}
+          label={t("Search")}
+          placeholder={kind === "album" ? t("Search an album or an artist") : t("Search a playlist")}
           value={search}
           onChange={(q) => show(q, sort)}
           className="w-full sm:w-80"
         />
-        <div role="group" aria-label="Order" className="flex gap-1">
+        <div role="group" aria-label={t("Order")} className="flex gap-1">
           {sorts.map((s) => (
             <button
               key={s}
@@ -219,12 +220,12 @@ export function ProfileList({ kind }: { kind: ProfilePlaylist["kind"] }) {
               onClick={() => show(search, s)}
               className="rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-pressed:bg-elevated aria-pressed:text-foreground"
             >
-              {SORTS[s].label}
+              {t(SORTS[s].label)}
             </button>
           ))}
         </div>
       </div>
-      {shown.length === 0 && <p className="py-12 text-center text-muted-foreground">{search ? `Nothing matches “${search}”.` : "Nothing here."}</p>}
+      {shown.length === 0 && <p className="py-12 text-center text-muted-foreground">{search ? t("Nothing matches “{search}”.", { search }) : t("Nothing here.")}</p>}
       <ul className={LIST}>
         {shown.map((playlist) => (
           <ProfileCard key={playlist.playlist_id} playlist={playlist} isMine={relation === "self"} />
@@ -237,7 +238,7 @@ export function ProfileList({ kind }: { kind: ProfilePlaylist["kind"] }) {
 const LIST = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 md:grid-cols-4 xl:grid-cols-6";
 function ListSkeleton() {
   return (
-    <div className={LIST} aria-label="Loading">
+    <div className={LIST} aria-label={t("Loading")}>
       {Array.from({ length: 6 }, (_, i) => (
         <Skeleton key={i} className="aspect-square" />
       ))}

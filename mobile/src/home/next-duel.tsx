@@ -1,33 +1,50 @@
 import type { Playlist } from "@choosy/shared/api";
 import { rankingLine, useLine } from "@choosy/shared/duel-line";
-import { plural } from "@choosy/shared/format";
-import { duelsLeft, recordOf } from "@choosy/shared/ranking";
+import { t } from "@choosy/shared/i18n";
+import { duelsToNext } from "@choosy/shared/next-up";
+import { recordOf } from "@choosy/shared/ranking";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Cover } from "@/design/cover";
+import { Icon } from "@/design/icon";
 import { Part, Tile } from "@/design/part";
-import { Bar } from "@/design/progress";
-import { Words } from "@/design/words";
+import { Ring } from "@/design/progress";
+import { Row } from "@/design/row";
+import { colors } from "@/design/theme";
 import { useSound } from "@/device/player";
 import { useAnswers } from "@/duel/answers";
 import { Deck } from "@/duel/deck";
 import { lineOf } from "@/duel/lines";
-import { cornerOf } from "@/duel/picture";
+import { waitingDuel } from "@/home/waiting-duel";
 import { useIsShown } from "@/pages/pager";
 
-const SIZE = 212;
+const AROUND = 16;
+/** Wider than it is high: its music is under it, in the same card. */
+const SHAPE = 0.76;
 
-/** The same card, in small. The first answer counts, and the rest goes on over the whole screen, with the duels that are ready here. */
+function lineOfHome(playlistId: number) {
+  const line = lineOf(rankingLine(playlistId));
+  const waiting = line.get().duel ? undefined : waitingDuel.of(playlistId);
+  if (waiting) line.first({ ...waiting, to: { playlist_id: playlistId } });
+  return line;
+}
+
+/** The same duel in a card, which says at its bottom what it is about. The first answer counts, and the rest goes on over the whole screen, with the duels that are ready here. */
 export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /** Nothing is begun yet. */ isFirst?: boolean }) {
   const router = useRouter();
   const id = playlist.playlist_id;
-  const [line] = useState(() => lineOf(rankingLine(id)));
-  const { duel, outcome, answers, error, isPaused } = useLine(line);
-  const { knows, choose, insist } = useAnswers(line);
+  const [line] = useState(() => lineOfHome(id));
+  const { duel, behind, outcome, answers, error } = useLine(line);
+  const { knows, choose } = useAnswers(line);
   const isShown = useIsShown();
+  const width = Math.min(useWindowDimensions().width, 480) - 2 * AROUND;
+  const height = Math.round(width * SHAPE);
   useSound(isShown);
-  useEffect(() => (isShown ? line.open() : undefined), [isShown, line]);
+  // One duel is no session: no pause before it.
+  useEffect(() => (isShown ? line.open(true) : undefined), [isShown, line]);
+  const waiting = outcome ? behind : duel;
+  useEffect(() => waitingDuel.keep(id, waiting), [id, waiting]);
 
   // Once the result of an answer given here has been seen.
   const [count, setCount] = useState(answers.length);
@@ -39,35 +56,36 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
 
   const { record, next, progress } = recordOf(playlist);
   if (error && !duel) return null;
-  return (
-    <Part title={playlist.nb_comparisons === 0 && isFirst ? "Your first duel" : "Your next duel"}>
-      <Tile url={playlist.picture_med} style={styles.tile}>
-        <View style={styles.deck}>
-          {duel && !isPaused ? (
-            <Deck size={SIZE} line={line} hasArtists={playlist.kind !== "album"} isHint={!knows} onChoose={choose} onInsist={insist} />
-          ) : (
-            <Cover url={playlist.picture_big} size={SIZE} corner={cornerOf(SIZE)} />
-          )}
-        </View>
-        <Pressable accessibilityRole="button" accessibilityHint="Opens its duels" onPress={() => router.push({ pathname: "/duel/[id]", params: { id } })} style={styles.beside}>
-          <Words kind="strong" numberOfLines={4} maxFontSizeMultiplier={1.2}>
-            {playlist.title}
-          </Words>
-          {next && (
-            <Words kind="small" quiet maxFontSizeMultiplier={1.2} style={styles.left}>
-              {plural(duelsLeft(playlist), "duel")} to {next.name}
-            </Words>
-          )}
-          <Bar record={record} done={Math.max(0.03, progress)} />
-        </Pressable>
-      </Tile>
-    </Part>
+  const inside = (
+    // Its colours are there until the covers are.
+    <Tile url={playlist.picture_med} style={[styles.card, { width }]}>
+      <View style={{ height }}>
+        {duel && <Deck isAlone isInside size={width} height={height} line={line} hasArtists={playlist.kind !== "album"} isHint={!knows} onChoose={choose} />}
+      </View>
+      <View accessibilityHint={t("Opens its duels")} style={styles.low}>
+        <Row
+          isOver
+          before={
+            <Ring record={record} done={Math.max(0.03, progress)} size={46} thickness={3.5}>
+              <Cover url={playlist.picture_med} size={34} corner={17} />
+            </Ring>
+          }
+          title={playlist.title}
+          detail={next && duelsToNext(playlist)}
+          after={<Icon name="next" size={20} color={colors.text} />}
+          onPress={() => router.push({ pathname: "/duel/[id]", params: { id } })}
+        />
+      </View>
+    </Tile>
   );
+  // Two songs and a seam say what it is, except the first time.
+  return playlist.nb_comparisons === 0 && isFirst ? <Part title={t("Your first duel")}>{inside}</Part> : <View style={styles.bare}>{inside}</View>;
 }
 
 const styles = StyleSheet.create({
-  tile: { flexDirection: "row", alignItems: "center", gap: 16, padding: 12 },
-  deck: { width: SIZE, height: SIZE },
-  beside: { flex: 1, minWidth: 0, minHeight: SIZE, justifyContent: "center", paddingRight: 4 },
-  left: { marginTop: 5, marginBottom: 12 },
+  card: { alignSelf: "center" },
+  // Lighter than the page, whatever the cover: a dark one would have no end.
+  low: { backgroundColor: "rgba(255, 255, 255, 0.11)" },
+  // As far from what comes before as a part with a heading.
+  bare: { paddingTop: 34 },
 });

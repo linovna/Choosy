@@ -1,8 +1,9 @@
 import type { Playlist, RecordName } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { inviteIn as tokenIn } from "@choosy/shared/kinds";
+import { goalOf } from "@choosy/shared/record-names";
 import { Share } from "react-native";
 import { SITE } from "@/device/site";
-import { nameOf } from "@/records/names";
 
 export const linkTo = (token: string) => `${SITE}/i/${encodeURIComponent(token)}`;
 
@@ -11,7 +12,12 @@ export const linkTo = (token: string) => `${SITE}/i/${encodeURIComponent(token)}
  * shows it.
  */
 export async function sendInvite(token: string, { title, kind, artist }: Pick<Playlist, "title" | "kind" | "artist">, record?: RecordName, picture?: string): Promise<boolean> {
-  const what = record ? `${nameOf(record)} on ${title}. Would you agree with my ranking?` : `I ranked ${title}${kind === "album" && artist ? ` by ${artist}` : ""}. Would you agree?`;
+  const won = record && t("{record} on {title}. Would you agree with my ranking?", { record: goalOf(record), title });
+  const what = won
+    ? won[0]!.toUpperCase() + won.slice(1)
+    : kind === "album" && artist
+      ? t("I ranked {title} by {artist}. Would you agree?", { title, artist })
+      : t("I ranked {title}. Would you agree?", { title });
   return Share.share({ message: `${what} ${linkTo(token)}`, url: picture }).then(({ action }) => action === Share.sharedAction, () => false);
 }
 

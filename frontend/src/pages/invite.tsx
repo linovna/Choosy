@@ -20,9 +20,10 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { api, ApiError, MAX_NAME_LENGTH, session, type Compatibility, type Invite, type InviteComparison } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { prediction, verdict } from "@choosy/shared/compatibility";
-import { percent, plural } from "@choosy/shared/format";
+import { percent, tn } from "@choosy/shared/format";
 import { groupPath, inviteUrl, pendingInvite } from "@/lib/invites";
 import { loadApp, preloadDuel } from "@/lib/load-app";
+import { t } from "@choosy/shared/i18n";
 import { asksQuery, inviteComparisonQuery, inviteGroupQuery, inviteQuery, useIsSignedIn, useMe, usePlaylist } from "@choosy/shared/queries";
 import { compatibilityStory } from "@choosy/shared/story";
 
@@ -51,7 +52,7 @@ export function InvitePage() {
   const { sender, title } = invite.data;
   return (
     <InviteFrame cover={invite.data.picture_med}>
-      <title>{mine?.compatibility ? `You and ${mine.person.username} · Choosy` : `${sender.username} ranked ${title} · Choosy`}</title>
+      <title>{t("{page} · Choosy", { page: mine?.compatibility ? t("You and {name}", { name: mine.person.username }) : t("{name} ranked {title}", { name: sender.username, title }) })}</title>
       {mine?.compatibility && mine.playlist_id ? (
         <Result token={token} invite={invite.data} comparison={mine} compatibility={mine.compatibility} playlistId={mine.playlist_id} />
       ) : (
@@ -114,19 +115,19 @@ function Invitation({ token, invite, comparison }: { token: string; invite: Invi
         <span className="truncate">{sender.username}</span>
       </p>
       <h1 className="mt-3 text-3xl leading-[1.1] wrap-break-word sm:text-5xl">
-        {waits ? `${sender.username} is ranking it again` : pending ? "A few more duels" : `I ranked ${title}. Would you agree?`}
+        {waits ? t("{name} is ranking it again", { name: sender.username }) : pending ? t("A few more duels") : t("I ranked {title}. Would you agree?", { title })}
       </h1>
       <p className="mt-4 text-balance text-muted-foreground">
         {waits
-          ? "Come back to this link once they are done, to see how much you agree."
+          ? t("Come back to this link once they are done, to see how much you agree.")
           : pending
-            ? `Then you see how much you agree with ${sender.username}.`
+            ? t("Then you see how much you agree with {name}.", { name: sender.username })
             : isReady
-              ? `You ranked ${title} too.`
-              : "Pick your favourites two songs at a time, then see how much you agree."}
+              ? t("You ranked {title} too.", { title })
+              : t("Pick your favourites two songs at a time, then see how much you agree.")}
       </p>
       {signingIn && !signedIn ? (
-        <section aria-label="Sign in" className="mt-8 w-full text-left">
+        <section aria-label={t("Sign in")} className="mt-8 w-full text-left">
           <SignInForm
             draft={draft}
             onDraftChange={setDraft}
@@ -134,7 +135,7 @@ function Invitation({ token, invite, comparison }: { token: string; invite: Invi
             buttons={({ label, busy, back }) => (
               <div className="mt-5 flex flex-col gap-2">
                 <Button type="submit" size="lg" busy={busy}>{label}</Button>
-                <Button variant="ghost" onClick={back ?? undefined} disabled={busy}>Back</Button>
+                <Button variant="ghost" onClick={back ?? undefined} disabled={busy}>{t("Back")}</Button>
               </div>
             )}
           />
@@ -143,16 +144,16 @@ function Invitation({ token, invite, comparison }: { token: string; invite: Invi
         <div className="mt-8 flex w-full flex-col gap-2">
           {isReady ? (
             <Button size="lg" busy={see.isPending} onClick={() => see.mutate(null)}>
-              See how much you agree
+              {t("See how much you agree")}
             </Button>
           ) : (
             <Button size="lg" busy={start.isPending} onClick={() => start.mutate()}>
-              {!start.isPending && <DuelIcon className="size-7" />} {pending || waits ? "Keep ranking" : "Start"}
+              {!start.isPending && <DuelIcon className="size-7" />} {pending || waits ? t("Keep ranking") : t("Start")}
             </Button>
           )}
           {!signedIn && (
             <Button variant="ghost" onClick={() => setSigningIn(true)} disabled={start.isPending}>
-              I have an account
+              {t("I have an account")}
             </Button>
           )}
         </div>
@@ -174,10 +175,10 @@ function WhoAreYou({ sender, busy, onAnswer }: { sender: Invite["sender"]; busy:
       }}
     >
       <Avatar person={sender} className="size-14" />
-      <h1 className="mt-4 text-3xl leading-[1.1] wrap-break-word sm:text-5xl">Your result is ready</h1>
-      <Field label={`What does ${sender.username} call you?`} name="name" value={name} onChange={(event) => setName(event.target.value)} maxLength={MAX_NAME_LENGTH} autoComplete="given-name" autoFocus required className="mt-8 w-full text-left" />
+      <h1 className="mt-4 text-3xl leading-[1.1] wrap-break-word sm:text-5xl">{t("Your result is ready")}</h1>
+      <Field label={t("What does {name} call you?", { name: sender.username })} name="name" value={name} onChange={(event) => setName(event.target.value)} maxLength={MAX_NAME_LENGTH} autoComplete="given-name" autoFocus required className="mt-8 w-full text-left" />
       <Button type="submit" size="lg" className="mt-3 w-full" busy={busy} disabled={!name.trim()}>
-        See how much you agree
+        {t("See how much you agree")}
       </Button>
     </form>
   );
@@ -226,7 +227,7 @@ function Result({ token, invite: { befriends, title, picture_med, picture_big },
   const befriend = useMutation({
     mutationFn: () => api.acceptInviteFriend(token),
     onSuccess: () => {
-      toast.success(`You and ${name} are friends`);
+      toast.success(t("You and {name} are friends", { name }));
       for (const key of ["invites", "friends", "profile", "suggestions", "similar-people", "friend-rankings"]) void client.invalidateQueries({ queryKey: [key] });
     },
     onError: (error) => toast.error(error.message),
@@ -243,7 +244,7 @@ function Result({ token, invite: { befriends, title, picture_med, picture_big },
       <p className="mt-4 font-display text-8xl leading-none font-extrabold text-primary-text tabular-nums sm:text-9xl">{share}</p>
       <h1 className="mt-4 text-3xl leading-[1.1] wrap-break-word sm:text-4xl">{verdict(compatibility.score)}</h1>
       <p className="mt-2 text-balance text-muted-foreground">
-        With {name}, on {title}. {prediction(compatibility.score)}
+        {t("With {name}, on {title}.", { name, title })} {prediction(compatibility.score)}
       </p>
 
       {/* Before the details: nobody has to scroll to stay. */}
@@ -251,28 +252,28 @@ function Result({ token, invite: { befriends, title, picture_med, picture_big },
         {me?.is_guest ? (
           <>
             <Button size="lg" className="max-sm:w-full" onClick={() => setSigningUp(true)}>
-              See everything
+              {t("See everything")}
             </Button>
-            <p className="text-sm text-balance text-muted-foreground">With a free account, which keeps your ranking.</p>
+            <p className="text-sm text-balance text-muted-foreground">{t("With a free account, which keeps your ranking.")}</p>
           </>
         ) : canBefriend ? (
           <Button size="lg" className="max-sm:w-full" busy={befriend.isPending} onClick={() => befriend.mutate()}>
-            <UserPlusIcon /> <span className="max-w-[60vw] truncate">Be friends with {name}</span>
+            <UserPlusIcon /> <span className="max-w-[60vw] truncate">{t("Be friends with {name}", { name })}</span>
           </Button>
         ) : (
           playlist?.role === "owner" && (
             <Button size="lg" className="max-sm:w-full" onClick={() => setSharing(true)}>
-              <ShareIcon /> Ask another friend
+              <ShareIcon /> {t("Ask another friend")}
             </Button>
           )
         )}
       </div>
 
       <div className="mt-8 grid w-full gap-8 rounded-3xl bg-card p-6 text-left sm:grid-cols-2 sm:p-8">
-        <Top title="Your top 3" tracks={my_top} />
-        <Top title={`${name}'s top 3`} tracks={their_top} />
-        {compatibility.both_love.length > 0 && <Songs title="You both love" songs={compatibility.both_love} name={name} />}
-        {compatibility.disagreements.length > 0 && <Songs title="You disagree on" songs={compatibility.disagreements} name={name} />}
+        <Top title={t("Your top 3")} tracks={my_top} />
+        <Top title={t("{name}'s top 3", { name })} tracks={their_top} />
+        {compatibility.both_love.length > 0 && <Songs title={t("You both love")} songs={compatibility.both_love} name={name} />}
+        {compatibility.disagreements.length > 0 && <Songs title={t("You disagree on")} songs={compatibility.disagreements} name={name} />}
       </div>
       {is_brief && <Locked people={nb_people} onOpen={() => setSigningUp(true)} />}
 
@@ -282,19 +283,19 @@ function Result({ token, invite: { befriends, title, picture_med, picture_big },
             to={groupPath(token)}
             icon={<UsersIcon />}
             people={others}
-            title="See everyone"
-            detail={`${plural(others.length + 1, "person", "people")} ranked it`}
+            title={t("See everyone")}
+            detail={tn(others.length + 1, "{n} person ranked it", "{n} people ranked it")}
           />
         )}
-        <QuietRow onClick={() => setMaking(true)} icon={<ImageIcon />} title="Make a story" detail="Your result as an image" />
+        <QuietRow onClick={() => setMaking(true)} icon={<ImageIcon />} title={t("Make a story")} detail={t("Your result as an image")} />
       </div>
 
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         <Link to={`/playlists/${playlistId}/duel`} viewTransition state={{ from: `/playlists/${playlistId}`, goOn: true }} className={buttonVariants({ variant: "secondary" })}>
-          Keep ranking
+          {t("Keep ranking")}
         </Link>
         <Link to={`/playlists/${playlistId}`} className={buttonVariants({ variant: "ghost" })}>
-          Your ranking
+          {t("Your ranking")}
         </Link>
       </div>
       {me && (
@@ -338,9 +339,9 @@ function Locked({ people, onOpen }: { people: number; onOpen: () => void }) {
         <span className="grid size-11 place-items-center rounded-full bg-elevated">
           <LockIcon className="size-5" />
         </span>
-        <span className="font-semibold">{others ? `${people} people ranked it` : "Every song, side by side"}</span>
+        <span className="font-semibold">{others ? tn(people, "{n} person ranked it", "{n} people ranked it") : t("Every song, side by side")}</span>
         <span className="text-sm text-balance text-muted-foreground">
-          {others ? "How much each one agrees with you, and the songs you all love" : "The songs you both love, and every place you disagree"}
+          {others ? t("How much each one agrees with you, and the songs you all love") : t("The songs you both love, and every place you disagree")}
         </span>
       </span>
     </button>

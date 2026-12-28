@@ -1,5 +1,7 @@
 /** Preparing a photo in the browser: whatever its weight, only a small square leaves the device. */
 
+import { t } from "@choosy/shared/i18n";
+
 /** Twice what the server keeps: it draws the image again, smaller. */
 const SENT_SIDE = 640;
 /** Enough to zoom in. A photo of 50 million pixels would fill the memory of a phone. */
@@ -16,9 +18,7 @@ export const WHOLE: Frame = { x: 0.5, y: 0.5, zoom: 1 };
 export const MAX_ZOOM = 4;
 
 export async function openPhoto(file: Blob): Promise<HTMLCanvasElement> {
-  const bitmap = await createImageBitmap(file).catch(() => {
-    throw new Error("This file can't be opened as an image. Try a JPEG or a PNG.");
-  });
+  const bitmap = await createImageBitmap(file).catch(() => Promise.reject(new Error(t("This file can't be opened as an image. Try a JPEG or a PNG."))));
   const scale = Math.min(1, WORKING_SIDE / Math.min(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
@@ -60,6 +60,6 @@ export function cutPhoto(photo: HTMLCanvasElement, frame: Frame): Promise<Blob> 
   canvas.width = canvas.height = Math.min(SENT_SIDE, Math.ceil(sideOf(photo, frame)));
   drawFrame(canvas, photo, frame);
   return new Promise((resolve, reject) =>
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("This photo can't be prepared. Try another one."))), "image/jpeg", 0.92),
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error(t("This photo can't be prepared. Try another one.")))), "image/jpeg", 0.92),
   );
 }

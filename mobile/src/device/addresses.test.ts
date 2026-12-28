@@ -12,7 +12,7 @@ test.each([
   ["/playlists/7/chart", "/ranking/7"],
   ["/playlists/7/duel", "/duel/7"],
   ["/friends/map", "/map"],
-  ["/friends/groups", "/?page=People"],
+  ["/friends/groups", "/groups"],
   ["https://choosy.test/g/abc-DEF_1234", "/g/abc-DEF_1234"],
   ["/groups/abc-DEF_1234", "/group/abc-DEF_1234"],
   ["/groups/abc-DEF_1234/album/302127", "/group/abc-DEF_1234/album/302127"],

@@ -14,6 +14,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.language import Language, Said, say
 from app.core.notices import RANKED, REMEMBERED, Told, Way, is_night, way_to_tell
 from app.db.session import get_db
 from app.models.activity import Activity
@@ -36,8 +37,9 @@ _signed: tuple[float, str] | None = None
 
 @dataclass(frozen=True)
 class Notice:
-    title: str
-    text: str
+    # Kept with their values: each phone has its language.
+    title: Said
+    text: Said
     # On the site: the app opens the screen that shows the same thing, whatever its version.
     path: str
     # The news, told once.
@@ -53,16 +55,16 @@ def tell_nobody(_user_id: int, _notice: Notice) -> None:
     pass
 
 
-def _with_others(name: str, nb: int) -> str:
+def _and_others(nb: int, one: str, two: str, many: str, *, name: str) -> Said:
     """``nb``: how many people, this one included."""
-    return name if nb < 2 else f"{name} and 1 other" if nb == 2 else f"{name} and {nb - 1} others"
+    return Said(one if nb < 2 else two if nb == 2 else many, name=name, n=nb - 1)
 
 
 def asked(name: str, *, by: int, nb: int) -> Notice:
     """``nb``: how many requests wait, this one included."""
     return Notice(
-        title=_with_others(name, nb),
-        text="wants to be your friend" if nb < 2 else "want to be your friends",
+        title=_and_others(nb, "{name}", "{name} and 1 other", "{name} and {n} others", name=name),
+        text=Said("wants to be your friend") if nb < 2 else Said("want to be your friends"),
         path="/friends",
         key=f"friend-{by}",
         thread="friends",
@@ -72,19 +74,31 @@ def asked(name: str, *, by: int, nb: int) -> Notice:
 def asked_to_rank(name: str, *, title: str, token: str, by: int, nb: int) -> Notice:
     """``nb``: how many albums they wait for, this one included."""
     return Notice(
-        title=name,
-        text=f"asks you to rank {title}" if nb < 2 else f"asks you for {nb} rankings",
+        title=Said("{name}", name=name),
+        text=Said("asks you to rank {title}", title=title) if nb < 2 else Said("asks you for {n} rankings", n=nb),
         path=f"/i/{token}" if nb < 2 else "/friends",
         key=f"ask-{token}",
         thread=f"asks-{by}",
     )
 
 
+def invited_to_join(name: str, *, group: str, code: str, by: int) -> Notice:
+    return Notice(
+        title=Said("{name}", name=name),
+        text=Said("invites you to {group}", group=group),
+        path=f"/g/{code}",
+        key=f"group-{code}-{by}",
+        thread=f"group-{code}",
+    )
+
+
 def answered(name: str, *, title: str, token: str, by: int, nb: int) -> Notice:
     """Without the figure: the app keeps it for the moment it is revealed. ``nb``: how many answers are still to see."""
     return Notice(
-        title=f"{_with_others(name, nb)} answered",
-        text=f"See how much you agree on {title}",
+        title=_and_others(
+            nb, "{name} answered", "{name} and 1 other answered", "{name} and {n} others answered", name=name
+        ),
+        text=Said("See how much you agree on {title}", title=title),
         path=f"/i/{token}/everyone" + (f"?person={by}" if nb < 2 else ""),
         key=f"answer-{token}-{by}",
         thread=f"answers-{token}",
@@ -92,13 +106,13 @@ def answered(name: str, *, title: str, token: str, by: int, nb: int) -> Notice:
 
 
 # One of them for each ranking.
-_CURIOUS = ("Do you agree?", "How close are you?", "Same favourite as yours?")
+_CURIOUS = (Said("Do you agree?"), Said("How close are you?"), Said("Same favourite as yours?"))
 
 
 def ranked_too(name: str, *, title: str, by: int, theirs: int, mine: int) -> Notice:
     """A friend finished an album that this person ranks. ``theirs`` and ``mine``: the two rankings."""
     return Notice(
-        title=f"{name} ranked {title} too",
+        title=Said("{name} ranked {title} too", name=name, title=title),
         text=_CURIOUS[theirs % len(_CURIOUS)],
         path=f"/playlists/{mine}?with={by}",
         key=f"ranked-{theirs}",
@@ -112,12 +126,22 @@ def get_tell(background: BackgroundTasks, db: Session = Depends(get_db)) -> Tell
 
 
 class PushService:
-    def remember(self, db: Session, *, user_id: int, token: str, is_test: bool, utc_offset: int | None = None) -> None:
+    def remember(
+        self,
+        db: Session,
+        *,
+        user_id: int,
+        token: str,
+        is_test: bool,
+        utc_offset: int | None = None,
+        language: Language | None = None,
+    ) -> None:
         device = db.get(Device, token)
-        if device and (device.user_id, device.is_test, device.utc_offset) == (user_id, is_test, utc_offset):
+        said = (user_id, is_test, utc_offset, language)
+        if device and (device.user_id, device.is_test, device.utc_offset, device.language) == said:
             return
-        # New, on another clock, or someone else signed in there.
-        db.merge(Device(token=token, user_id=user_id, is_test=is_test, utc_offset=utc_offset))
+        # New, on another clock, in another language, or someone else signed in there.
+        db.merge(Device(token=token, user_id=user_id, is_test=is_test, utc_offset=utc_offset, language=language))
         db.flush()
         newest = select(Device.token).where(Device.user_id == user_id).order_by(Device.created_at.desc(), Device.token)
         db.execute(delete(Device).where(Device.user_id == user_id, Device.token.not_in(newest.limit(MOST_DEVICES))))
@@ -186,7 +210,10 @@ class PushService:
                     {
                         "aps": {
                             "badge": badge,
-                            "alert": {"title": notice.title, "body": notice.text},
+                            "alert": {
+                                "title": say(notice.title, device.language),
+                                "body": say(notice.text, device.language),
+                            },
                             **({"sound": "default"} if way == "aloud" else {"interruption-level": "passive"}),
                         },
                         # Where the library of the app looks for what comes with a notice.

@@ -4,6 +4,7 @@ import { DuelIcon } from "@/components/brand";
 import { Cover } from "@/components/cover";
 import type { Playlist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
+import { t } from "@choosy/shared/i18n";
 
 /** Around `CoverFace`: a link or a button. */
 export const COVER_HIT = "group/cover relative block shrink-0 rounded-cover";
@@ -71,7 +72,7 @@ export function RankCover({ playlist, canRank = true, isSmall, isRepeated, state
       to={`${page}/duel`}
       viewTransition
       state={state ?? { from: pathname + search }}
-      {...(isRepeated ? silent : { "aria-label": `Rank ${playlist.title}` })}
+      {...(isRepeated ? silent : { "aria-label": t("Rank {title}", { title: playlist.title }) })}
       className={cn(COVER_HIT, className)}
     >
       <CoverFace src={src} className={coverClassName} />

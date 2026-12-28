@@ -4,8 +4,10 @@ import { Glint, shine, Sparks } from "@/components/brilliance";
 import { cn } from "@/lib/cn";
 import type { Playlist, RecordName } from "@choosy/shared/api";
 import { useCoverTint } from "@/lib/cover-tint";
-import { compact, percent, plural } from "@choosy/shared/format";
+import { compact, percent, tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { RECORD_NAMES, recordOf } from "@choosy/shared/ranking";
+import { metalOf } from "@choosy/shared/record-names";
 import { dressOf, nextAct, ONE_OF_EACH, skinNamed, skinOf, someOf, trophyFacets, trophyScene, trophyUrl, type Dressed } from "@choosy/shared/trophies/skins";
 import { fitted } from "@choosy/shared/trophies/fits";
 import { isMoving, play, stop } from "@/lib/play-motion";
@@ -141,35 +143,27 @@ const WITHOUT_RING = 18.6;
 
 /**
  * How far a ranking is: an empty ring that fills up, then a gold record in it once every track is placed. The ring then starts
- * again, up to the next record. The figure shows when the mouse is over the card, which must be a `group`. On a cover, it goes
- * in the corner cut out by `COVER_NOTCH`.
+ * again, up to the next record. On a cover, it goes in the corner cut out by `COVER_NOTCH`.
  */
 export function RankingBadge({ playlist, skin: given, isMain = false, className, ref }: RankingBadgeProps) {
   const worn = use(WornSkin);
   const skin = dressOf(playlist, given === undefined ? worn : given);
   const { record, next, progress } = recordOf(playlist);
-  const label = record ? `${record} record` : progress > 0 ? `${percent(progress)} ranked` : "Not ranked yet";
+  const label = record ? t("{record} record", { record: metalOf(record) }) : progress > 0 ? t("{share} ranked", { share: percent(progress) }) : t("Not ranked yet");
   const width = isMain ? MAIN_RING_WIDTH : RING_WIDTH;
   const ring = RING_EDGE - width / 2;
   return (
-    <div ref={ref} role="img" aria-label={label} className={cn("@container pointer-events-none grid place-items-center", className)}>
+    <div ref={ref} role="img" aria-label={label} className={cn("pointer-events-none grid place-items-center", className)}>
       {next && (
         <svg viewBox="-20 -20 40 40" className="absolute inset-0 size-full -rotate-90" fill="none" strokeWidth={width}>
           <circle r={ring} className="stroke-primary/40" />
           {progress > 0 && <circle r={ring} pathLength={1} strokeLinecap="round" strokeDasharray={`${progress} 1`} className="stroke-primary" />}
         </svg>
       )}
-      {record ? (
+      {record && (
         <span className="absolute inset-0" style={fitted(skin, record, (next ? RING_EDGE - width - LINE : WITHOUT_RING) / 40, next !== undefined)}>
           <RecordDisc record={record} skin={skin} ranking={playlist.playlist_id} cover={playlist.picture_med} className="size-full" />
         </span>
-      ) : (
-        progress > 0 && (
-          // Its size follows the one of the badge.
-          <span aria-hidden className="relative text-[37.5cqw] leading-none font-semibold tabular-nums opacity-0 transition-opacity group-hover:opacity-100">
-            {Math.floor(progress * 100)}
-          </span>
-        )
       )}
     </div>
   );
@@ -199,10 +193,10 @@ export function RecordShelf({ records, found, toCollection = false, className }:
   // Disc after disc, whatever their metal.
   const mixed = worn === ONE_OF_EACH ? someOf(found, owned.length * MOST_DISCS) : null;
   const shelf = (
-    <ul aria-label="Records" className={cn("flex flex-wrap items-center gap-x-4 gap-y-2", !toCollection && className)}>
+    <ul aria-label={t("Records")} className={cn("flex flex-wrap items-center gap-x-4 gap-y-2", !toCollection && className)}>
       {owned.map((name, row) => {
         const n = records[name];
-        const label = plural(n, `${name} record`);
+        const label = tn(n, "{n} {record} record", "{n} {record} records", { record: metalOf(name) });
         return (
           <li key={name} data-tip={label} className="group flex items-center">
             <span className="sr-only">{label}</span>
@@ -234,7 +228,7 @@ export function RecordShelf({ records, found, toCollection = false, className }:
   );
   if (!toCollection) return shelf;
   return (
-    <Link to="/collection/records" data-tip="Your collection" className={cn("-m-1.5 block w-fit rounded-full p-1.5 transition-colors hover:bg-foreground/10", className)}>
+    <Link to="/collection/records" data-tip={t("Your collection")} className={cn("-m-1.5 block w-fit rounded-full p-1.5 transition-colors hover:bg-foreground/10", className)}>
       {shelf}
     </Link>
   );

@@ -9,11 +9,11 @@ import { pictureAt } from "@/device/site";
 
 type Someone = Pick<Person, "user_id" | "avatar_url" | "avatar_design">;
 
-/** The photo of someone, or their drawing. Their name is written next to it. */
-export function Face({ person, size }: { person: Someone; size: number }) {
+/** The photo of someone, or their drawing. Their name is written next to it. `corner`: that of a circle, unless told otherwise. */
+export function Face({ person, size, corner = size / 2 }: { person: Someone; size: number; corner?: number }) {
   const [broken, setBroken] = useState<string | null>(null);
   const { user_id, avatar_design, avatar_url: photo } = person;
-  const round = { width: size, height: size, borderRadius: size / 2 };
+  const round = { width: size, height: size, borderRadius: corner };
   if (photo && photo !== broken) return <Image source={pictureAt(photo)} onError={() => setBroken(photo)} style={[styles.face, round]} accessible={false} />;
   return (
     <View style={[styles.face, round]}>
@@ -49,7 +49,32 @@ export function Faces({ people, size, around = colors.page }: { people: Someone[
   );
 }
 
+/** Between two of the faces of a group. */
+const SEAM = 2;
+
+/** A group: up to four faces, in one circle that they share. */
+export function Circle({ people, size }: { people: Someone[]; size: number }) {
+  const half = (size - SEAM) / 2;
+  const shown = people.slice(0, 4);
+  return (
+    <View style={[styles.circle, { width: size, height: size, borderRadius: size / 2 }]}>
+      {shown.map((person, i) => {
+        // Two share it by the middle; of three, the first one has a whole side.
+        const isTall = shown.length < 3 || (shown.length === 3 && i === 0);
+        const [width, height] = [shown.length === 1 ? size : half, isTall ? size : half];
+        return (
+          <View key={person.user_id} style={[styles.part, { width, height }]}>
+            <Face person={person} size={Math.max(width, height)} corner={0} />
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  circle: { flexDirection: "column", flexWrap: "wrap", gap: SEAM, overflow: "hidden" },
+  part: { alignItems: "center", justifyContent: "center", overflow: "hidden" },
   face: { overflow: "hidden", backgroundColor: colors.raised },
   several: { flexDirection: "row" },
 });

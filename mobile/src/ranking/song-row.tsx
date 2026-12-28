@@ -1,5 +1,6 @@
 import type { Track } from "@choosy/shared/api";
-import { plural } from "@choosy/shared/format";
+import { tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { memo, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Bars } from "@/design/bars";
@@ -14,6 +15,10 @@ interface SongRowProps {
   row: { track: Track };
   /** Null: it has none yet. Undefined: nothing is ranked here. */
   place?: number | null;
+  /** Said in place of the place, when there is none. */
+  whyNone?: string;
+  /** The first of those without a place: a little space tells them from the others. */
+  isApart?: boolean;
   /** How many places higher than in the other ranking; below zero, lower. Null: not ranked there. Undefined: nothing to compare. */
   up?: number | null;
   /** Of its curve, on the chart above. */
@@ -33,18 +38,19 @@ interface SongRowProps {
 export const SONG = { alone: 54, mixed: 62 };
 
 /** A song of a ranking. A touch plays it, or stops it. */
-export const SongRow = memo(function SongRow({ row, place, up, color, isMixed, isAhead = false, figure, isLit = false, onMore }: SongRowProps) {
+export const SongRow = memo(function SongRow({ row, place, whyNone = t("Not in a duel yet"), isApart = false, up, color, isMixed, isAhead = false, figure, isLit = false, onMore }: SongRowProps) {
   const { track } = row;
   const status = usePreviewStatus(track.track_id);
   const isHeard = status === "playing" || status === "loading";
   const isFirst = place !== undefined && place !== null && place <= 3;
-  const under = isMixed ? track.artist : isAhead ? "Far ahead of the others" : status === "error" ? "Cannot be heard for now" : undefined;
+  const isWaiting = place === null;
+  const under = isMixed ? track.artist : isAhead ? t("Far ahead of the others") : status === "error" ? t("Cannot be heard for now") : undefined;
   return (
-    <View style={[styles.row, { minHeight: isMixed ? SONG.mixed : SONG.alone }, isLit && styles.lit, !onMore && styles.alone]}>
+    <View style={[styles.row, { minHeight: isMixed ? SONG.mixed : SONG.alone }, isLit && styles.lit, isApart && styles.apart, !onMore && styles.alone]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={[place && `${place}.`, track.title, under, up !== undefined && comparedWith(up), figure && `Rating: ${figure}`].filter(Boolean).join(" ")}
-        accessibilityHint={isHeard ? "Stops it" : "Plays it"}
+        accessibilityLabel={[place && `${place}.`, track.title, under, isWaiting && whyNone, up !== undefined && comparedWith(up), figure && t("Rating: {rating}", { rating: figure })].filter(Boolean).join(" ")}
+        accessibilityHint={t(isHeard ? "Stops it" : "Plays it")}
         accessibilityState={{ selected: isHeard }}
         onPress={() => {
           feel.touch();
@@ -55,14 +61,14 @@ export const SongRow = memo(function SongRow({ row, place, up, color, isMixed, i
         {place !== undefined && (
           <View style={up === undefined ? styles.place : styles.places}>
             <Words maxFontSizeMultiplier={1.2} style={[styles.number, isFirst && styles.first, color !== undefined && { color, fontWeight: "700" }]}>
-              {place}
+              {place ?? "–"}
             </Words>
             {up !== undefined && place !== null && <Moved up={up} />}
           </View>
         )}
         {isMixed && <Cover url={track.cover_url} size={48} corner={4} />}
         <View style={styles.name}>
-          <Words numberOfLines={1} style={[styles.title, isHeard && styles.heard]}>
+          <Words numberOfLines={1} style={[styles.title, isWaiting && styles.quiet, isHeard && styles.heard]}>
             {track.title}
           </Words>
           {under !== undefined && (
@@ -79,7 +85,7 @@ export const SongRow = memo(function SongRow({ row, place, up, color, isMixed, i
         )}
       </Pressable>
       {onMore && (
-        <Pressable accessibilityRole="button" accessibilityLabel={`More on ${track.title}`} onPress={() => onMore(row)} style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("More on {title}", { title: track.title })} onPress={() => onMore(row)} style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
           <Icon name="more" size={22} color={colors.quiet} />
         </Pressable>
       )}
@@ -87,7 +93,11 @@ export const SongRow = memo(function SongRow({ row, place, up, color, isMixed, i
   );
 });
 
-const comparedWith = (up: number | null) => (up === null ? "Not ranked there yet" : up === 0 ? "Same place" : `${plural(Math.abs(up), "place")} ${up > 0 ? "higher" : "lower"}`);
+function comparedWith(up: number | null) {
+  if (up === null) return t("Not ranked there yet");
+  if (up === 0) return t("Same place");
+  return up > 0 ? tn(up, "{n} place higher", "{n} places higher") : tn(-up, "{n} place lower", "{n} places lower");
+}
 
 /** How many places higher or lower than in the other ranking. */
 function Moved({ up }: { up: number | null }): ReactNode {
@@ -114,6 +124,7 @@ const styles = StyleSheet.create({
   /** Without the three dots, which have their own margin. */
   alone: { paddingRight: SIDE - 6 },
   lit: { backgroundColor: "rgba(255, 255, 255, 0.1)" },
+  apart: { marginTop: 14 },
   tune: { flex: 1, minWidth: 0, alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 5, paddingLeft: SIDE, paddingRight: 6 },
   compared: { gap: 10, paddingLeft: 13 },
   pressed: { opacity: 0.6 },

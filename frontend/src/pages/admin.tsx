@@ -5,6 +5,8 @@ import { Link, Navigate, Outlet, useLocation } from "react-router";
 import { Answer } from "@/components/admin-answer";
 import { Bars, DayColumns, DeezerColumns, Panel, Tile, tileOf, Tiles } from "@/components/admin-charts";
 import { Evolution, Figures, FigureTile, OneFigure, useFigure } from "@/components/admin-evolution";
+import { AdminFeatured } from "@/components/admin-featured";
+import { AdminFeedback } from "@/components/admin-feedback";
 import { AdminReports } from "@/components/admin-reports";
 import { Cover } from "@/components/cover";
 import { EmptyState } from "@/components/feedback";
@@ -15,12 +17,12 @@ import { Tab, Tabs } from "@/components/ui/tabs";
 import { PERIODS, periodName, usePeriod } from "@/lib/admin";
 import type { AdminCohort, AdminFigureName, AdminGrowth as Growth, AdminPeopleShare, AdminVisitShare } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { exact, formatDaysAgo, formatShortDay, percent, plural } from "@choosy/shared/format";
-import { adminDeezerQuery, adminGrowthQuery, adminMusicQuery, adminOriginsQuery, adminOverviewQuery, adminReportsQuery, adminSystemQuery, adminVisitsQuery, useMe } from "@choosy/shared/queries";
+import { compact, exact, formatDaysAgo, formatShortDay, percent, plural } from "@choosy/shared/format";
+import { adminDeezerQuery, adminFeedbackQuery, adminGrowthQuery, adminMusicQuery, adminOriginsQuery, adminOverviewQuery, adminReportsQuery, adminSystemQuery, adminVisitsQuery, useMe } from "@choosy/shared/queries";
 
-const TABS = { "": "Overview", growth: "Growth", music: "Music", visits: "Visits", reports: "Reports", system: "System" };
+const TABS = { "": "Overview", growth: "Growth", music: "Music", featured: "Featured", visits: "Visits", reports: "Reports", feedback: "Feedback", system: "System" };
 /** These say how things are now. */
-const WITHOUT_PERIOD = ["reports", "system"];
+const WITHOUT_PERIOD = ["featured", "reports", "feedback", "system"];
 
 /** For the people who run Choosy: the API answers nobody else. */
 export function AdminPage() {
@@ -28,10 +30,11 @@ export function AdminPage() {
   const { pathname, search } = useLocation();
   const [days, setDays] = usePeriod();
   const { data: reported } = useQuery({ ...adminReportsQuery, enabled: me?.is_admin === true });
+  const { data: written } = useQuery({ ...adminFeedbackQuery, enabled: me?.is_admin === true });
   if (!me) return null;
   if (!me.is_admin) return <Navigate to="/" replace />;
   const current = pathname.split("/")[2] ?? "";
-  const waiting = reported?.filter((p) => p.is_active).length ?? 0;
+  const toRead: Partial<Record<string, number>> = { reports: reported?.filter((p) => p.is_active).length, feedback: written?.length };
   return (
     <>
       <title>Admin · Choosy</title>
@@ -55,9 +58,9 @@ export function AdminPage() {
         {Object.entries(TABS).map(([path, name]) => (
           <Tab key={path} to={{ pathname: path ? `/admin/${path}` : "/admin", search }} active={path === current}>
             {name}{" "}
-            {path === "reports" && waiting > 0 && (
+            {!!toRead[path] && (
               <span className="ml-1 rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground tabular-nums">
-                {waiting} <span className="sr-only">to read</span>
+                {toRead[path]} <span className="sr-only">to read</span>
               </span>
             )}
           </Tab>
@@ -177,7 +180,7 @@ function Cohorts({ cohorts }: { cohorts: AdminCohort[] }) {
           {cohorts.map(({ week, people, active }) => (
             <tr key={week}>
               <th scope="row" className="h-9 pr-3 text-left font-normal whitespace-nowrap">{formatShortDay(week)}</th>
-              <td className="pr-3 text-right text-muted-foreground">{exact(people)}</td>
+              <td className="pr-3 text-right text-muted-foreground">{compact(people)}</td>
               {Array.from({ length: weeks }, (_, i) => {
                 const came = active[i];
                 if (came === undefined) return <td key={i} />;
@@ -223,7 +226,7 @@ export function AdminMusic() {
                     <span className="block truncate text-sm text-muted-foreground">{album.artist}</span>
                   </Link>
                   <span className="text-right text-sm tabular-nums">
-                    <span className="block font-semibold">+{exact(album.nb_new)}</span>
+                    <span className="block font-semibold">+{compact(album.nb_new)}</span>
                     <span className="block text-muted-foreground">{plural(album.nb_people, "person", "people")}</span>
                   </span>
                 </li>
@@ -400,4 +403,4 @@ export function AdminSystem() {
   );
 }
 
-export { AdminReports };
+export { AdminFeatured, AdminFeedback, AdminReports };

@@ -33,7 +33,7 @@ The work is done step by step on the branch `mobile-app`. A step ends with somet
 | Base | Expo SDK 58, TypeScript, in `mobile/`, a third npm workspace | [ADR-015](adr/015-mobile-app.md); one version of React for all, the one that React Native is made with |
 | On the phone while we build | Expo Go | it has every native library below: no Apple account, no build, a change shows in a second |
 | Navigation | Expo Router: a stack over the five pages | gestures and transitions of iOS, and each screen has an address, for the links |
-| The five pages | a native pager (`react-native-pager-view`) and our own bar, in the glass of the system (`expo-glass-effect`) | the tab bar of iOS has no swipe from one page to the next, which Lino chose. Plain dark below iOS 26 or with "reduce transparency" |
+| The five pages | a list of iOS that stops on each page and our own bar, in the glass of the system (`expo-glass-effect`) | the tab bar of iOS has no swipe from one page to the next, which Lino chose. Plain dark below iOS 26 or with "reduce transparency" |
 | Gestures, movements | Gesture Handler and Reanimated | they run beside the code of the app: a slow request never holds the finger |
 | Records, eyes, map, light of the covers | Skia | the drawings of the site are SVG and formulas, already written apart from the page |
 | Data | TanStack Query and the queries of `shared/`, kept on the phone in SQLite, one line for each answer | the app opens on what it showed last time |
@@ -94,7 +94,7 @@ The heart, and what decides whether the app is worth it.
 
 ## Step 5: Home
 
-- [x] The rings, the album of the week, the next duel, the mixes, "New from your friends", "You might like", the clearest favourite, in the [retained order](mobile-design.md#what-changes-the-most).
+- [x] The rings, the album of the week, the next duel, the mixes, "From your friends", "You might like", the clearest favourite, in the [retained order](mobile-design.md#what-changes-the-most).
 - [x] A part whose screen comes later, such as the final or an answer to reveal, joins Home with it.
 - [x] Server: what my friends ranked lately among my music, and my favourite that stands out most, with its album.
 - [x] Each part alone, then with nothing to say: a new person, someone without friends, someone back after a month.

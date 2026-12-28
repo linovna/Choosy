@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Article, Aside, H3, P, References, Section, Table } from "@/components/how-it-works-article";
 import {
   AngleFigure,
@@ -11,10 +12,17 @@ import {
   TableFigure,
   TrustFigure,
 } from "@/components/how-it-works-tastes-figures";
+import { TASTE, tex } from "@/components/how-it-works-formulas";
+import { TASTES_REFERENCES } from "@/components/how-it-works-references";
 import { Formula, M } from "@/components/tex";
+import { language } from "@choosy/shared/i18n";
 import { TASTES } from "@choosy/shared/rules";
+import { orReload } from "@/lib/load-app";
 
-const tex = String.raw;
+/** Written whole in each language, so that whoever does not read these formulas never loads their text with the French of the site. */
+const InFrench = lazy(() => orReload(import("@/pages/how-it-works-tastes-french")));
+
+export const HowItWorksTastesPage = () => (language() === "fr" ? <Suspense><InFrench /></Suspense> : <InEnglish />);
 
 const SECTIONS = [
   ["question", "Comparing with everyone"],
@@ -32,7 +40,7 @@ const SECTIONS = [
  * The science of the taste map and of the people suggested, as `taste_model.py` and `taste_map.py` calculate. The measures are in
  * docs/ranking/vectors.md: a change there changes this page too.
  */
-export function HowItWorksTastesPage() {
+function InEnglish() {
   return (
     <Article
       title="Tastes"
@@ -67,7 +75,7 @@ export function HowItWorksTastesPage() {
           Each person <M t="u" /> becomes a vector <M t="p_u" /> of {TASTES.DIMENSIONS} numbers, and each song <M t="i" /> a vector{" "}
           <M t="q_i" />. Their product gives the opinion back:
         </P>
-        <Formula t={tex`1 + z_{ui} \;\approx\; p_u \cdot q_i = \sum_{k=1}^{${TASTES.DIMENSIONS}} p_{uk}\, q_{ik}`} />
+        <Formula t={TASTE.product} />
         <P>
           The 1 is there because ranking a song at all says something: one mostly ranks music one rather likes. Anything from 16 to 48
           numbers does as well. With 64, the calculation starts to learn the noise of the duels by heart.
@@ -79,9 +87,7 @@ export function HowItWorksTastesPage() {
           The best vectors are those that give the table back with the smallest error. Let <M t="y_{ui}" /> be <M t="1 + z_{ui}" /> for a song that
           was ranked, and 0 for the others:
         </P>
-        <Formula
-          t={tex`\min_{p,\,q} \; \sum_{u,i} c_{ui}\,(y_{ui} - p_u \cdot q_i)^2 + \lambda \Big(\sum_u \lVert p_u \rVert^2 + \sum_i \lVert q_i \rVert^2\Big)`}
-        />
+        <Formula t={TASTE.error} />
         <P>
           An empty cell is not a “no”. It mostly means that the person does not know the song. So it counts {1 / TASTES.UNKNOWN_WEIGHT} times less:{" "}
           <M t="c_{ui} = 1" /> for an opinion, <M t={tex`c_{ui} = ${TASTES.UNKNOWN_WEIGHT}`} /> for a hole. The second part, with{" "}
@@ -92,7 +98,7 @@ export function HowItWorksTastesPage() {
           Looking for both sides at once is hard. But if the songs were known, the best vector of each person would be the solution of a small system
           of {TASTES.DIMENSIONS} equations, which takes an instant:
         </P>
-        <Formula t={tex`p_u = \Big(\sum_i c_{ui}\, q_i q_i^{\top} + \lambda I\Big)^{-1} \sum_i c_{ui}\, y_{ui}\, q_i`} />
+        <Formula t={TASTE.solution} />
         <P>
           And the other way round. So the app starts from songs placed by luck, solves the people, then the songs, then the people again. Each half
           turn can only lower the error. {TASTES.SWEEPS} turns are enough: these are the turns of the figure above. The method is called alternating
@@ -115,18 +121,18 @@ export function HowItWorksTastesPage() {
           As they are, two vectors can be close because two people <em>know</em> the same music, without agreeing on it. A last change of axes{" "}
           <M t="S" /> keeps only what sets apart the songs of a same ranking. With <M t="\bar{q}_R" /> the mean of the songs of ranking <M t="R" />:
         </P>
-        <Formula t={tex`S S^{\top} = \operatorname{mean}_{R,\, i \in R}\, (q_i - \bar{q}_R)(q_i - \bar{q}_R)^{\top} \qquad v_u = \frac{S^{\top} p_u}{\lVert S^{\top} p_u \rVert}`} />
+        <Formula t={TASTE.direction} />
         <P>
           The vector is then brought to length 1. How long it was said how much this person ranks; where it points is what they love. The closeness
           of two people is the cosine of their angle:
         </P>
-        <Formula t={tex`v_u \cdot v_w = \cos \theta`} />
+        <Formula t={TASTE.cosine} />
         <AngleFigure />
         <P>
           This angle meets the compatibility again. Two people disagree on the songs between their two directions, hence on a share{" "}
           <M t="\theta / \pi" /> of them. They agree on the rest:
         </P>
-        <Formula t={tex`1 - \frac{\theta}{\pi} = \frac12 + \frac{\arcsin(\cos \theta)}{\pi}`} />
+        <Formula t={TASTE.agreement} />
         <P>
           It is the formula of Sheppard, the one that turns a correlation into a percentage. The cosine plays the part of the correlation, for songs
           that neither of them may have heard.
@@ -183,7 +189,7 @@ export function HowItWorksTastesPage() {
           but only at the music you share, which is often an album or two. The map uses both: it starts from what the vectors expect, <M t="e_{uw}" />, then
           the music in common corrects it.
         </P>
-        <Formula t={tex`c_{uw} = \frac{\text{likeness}_{uw} + ${TASTES.VECTOR_TRACKS}\, e_{uw}}{\text{weight}_{uw} + ${TASTES.VECTOR_TRACKS}} \qquad e_{uw} = a + b \; v_u \cdot v_w`} />
+        <Formula t={TASTE.closeness} />
         <P>
           The likeness and the weight are those of the compatibility. <M t="a" /> and <M t="b" /> are measured each day on the people who do share music. The number{" "}
           {TASTES.VECTOR_TRACKS} was chosen on simulated crowds, where the true tastes are known: there, both together are closer to the truth than either alone.
@@ -194,13 +200,9 @@ export function HowItWorksTastesPage() {
           In the real space, <M t="P_{uw}" /> says how much two people are neighbours: a normal law of their distance, <M t={tex`d_{uw} = \sqrt{1 - c_{uw}}`} />, whose width is chosen for each person so
           that about {TASTES.NEIGHBOURS} people count. On the map, <M t="Q_{uw}" /> says the same of the places <M t="x" />, with another law:
         </P>
-        <Formula
-          t={tex`P_{w|u} \propto e^{-d_{uw}^2 / 2\sigma_u^2} \qquad Q_{uw} \propto \frac{1}{1 + \lVert x_u - x_w \rVert^2}`}
-        />
+        <Formula t={TASTE.neighbours} />
         <P>The places are moved, step after step, to make the second look like the first. The measure of what separates them is the divergence of Kullback and Leibler:</P>
-        <Formula
-          t={tex`D = \sum_{u \ne w} P_{uw} \ln \frac{P_{uw}}{Q_{uw}} \qquad \frac{\partial D}{\partial x_u} = 4 \sum_w \frac{(P_{uw} - Q_{uw})\,(x_u - x_w)}{1 + \lVert x_u - x_w \rVert^2}`}
-        />
+        <Formula t={TASTE.divergence} />
         <P>
           Two people who are closer in truth than on the map attract each other, the others push. The price is uneven: separating two neighbours costs
           a lot, bringing two strangers close costs little.
@@ -230,7 +232,7 @@ export function HowItWorksTastesPage() {
           A rare taste is one that few people share. “Share” needs a limit: two people share a taste when they are among the{" "}
           {TASTES.CLOSEST_PAIRS * 100}% closest pairs of the crowd. Your company is the share of people within that limit <M t="c" />:
         </P>
-        <Formula t={tex`\text{company}(u) = \operatorname{mean}_{w \ne u}\, \big[\, v_u \cdot v_w > c \,\big]`} />
+        <Formula t={TASTE.company} />
         <NicheFigure />
         <P>
           Your place on the line is the share of people whose company is larger than yours. In the middle of a large family, you are mainstream. In a small family,
@@ -273,17 +275,8 @@ export function HowItWorksTastesPage() {
       </Section>
 
       <Section id="references">
-        <References list={REFERENCES} />
+        <References list={TASTES_REFERENCES} />
       </Section>
     </Article>
   );
 }
-
-const REFERENCES = [
-  ["Hu, Koren, Volinsky (2008)", "Collaborative filtering for implicit feedback datasets", "IEEE International Conference on Data Mining"],
-  ["Koren, Bell, Volinsky (2009)", "Matrix factorization techniques for recommender systems", "Computer 42"],
-  ["Malkov, Yashunin (2020)", "Efficient and robust approximate nearest neighbor search using hierarchical navigable small world graphs", "IEEE Transactions on Pattern Analysis and Machine Intelligence 42"],
-  ["van der Maaten, Hinton (2008)", "Visualizing data using t-SNE", "Journal of Machine Learning Research 9"],
-  ["Kullback, Leibler (1951)", "On information and sufficiency", "Annals of Mathematical Statistics 22"],
-  ["Sheppard (1899)", "On the application of the theory of error to cases of normal distribution and normal correlation", "Philosophical Transactions of the Royal Society A 192"],
-] as const;

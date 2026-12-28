@@ -18,12 +18,14 @@ from app.core.ranking import COMPARABLE_FROM
 from app.models.album import Album
 from app.models.album_ranking import AlbumRanking as SavedRanking
 from app.models.app_user import AppUser
+from app.models.featured import Featured
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
 from app.schemas.albums import AlbumPublic, AlbumRanking, AlbumTrackPublic
 from app.schemas.tracks import TrackPublic
 from app.services.access import accessible_to, counted_for_everyone, ranked_by_friends
+from app.services.activity_service import today
 from app.services.common_ranking import CommonTrack, common_ranking_of_rows
 from app.services.deezer_service import DeezerService
 from app.services.rating_service import TrackRating, count_favourites, tie_groups
@@ -92,10 +94,12 @@ class AlbumService:
             or_(counted_for_everyone(), accessible_to(viewer.user_id), ranked_by_friends(viewer)),
         )
         album = db.get(Album, album_id)
-        if not album or db.scalar(known.limit(1)) is None:
+        # Shown to everyone on Home: that it is here tells nothing of anyone.
+        featured = select(Featured.day).where(Featured.album_id == album_id, Featured.day <= today())
+        if not album or (db.scalar(known.limit(1)) is None and db.scalar(featured.limit(1)) is None):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nobody has ranked this album yet")
 
-        common = self._common(db, album)
+        common = self.common(db, album)
         # The sort keeps the order of the album between equal scores.
         tracks = sorted(album.tracks, key=lambda t: -common[t.track_id].score if t.track_id in common else 1)
         places = {t.track_id: i for i, t in enumerate(album.tracks, start=1)}
@@ -119,7 +123,8 @@ class AlbumService:
             ],
         )
 
-    def _common(self, db: Session, album: Album) -> dict[int, CommonTrack]:
+    def common(self, db: Session, album: Album) -> dict[int, CommonTrack]:
+        """What everyone thinks of its tracks, those that too few people ranked left out."""
         if album.nb_people <= COMPUTED_FOR_EACH_VISIT:
             return self._compute(db, album.album_id)
         saved = db.get(SavedRanking, album.album_id)

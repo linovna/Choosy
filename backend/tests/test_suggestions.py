@@ -127,6 +127,27 @@ def test_more_from_an_artist_asks_deezer_once(client, auth, deezer, add_album):
     assert deezer.calls == ["search SZA"]
 
 
+def test_more_from_an_artist_says_which_friends_rank_it(client, people, deezer, add_album):  # noqa: F811
+    suggestion_service._albums_of.clear()
+    add_album(people["lea"], 1, "SZA")
+    theirs = add_album(people["max"], 5, "SZA")
+    add_album(people["tom"], 5, "SZA")
+    deezer.found = [
+        {"id": i, "title": f"Album {i}", "nb_tracks": 10, "record_type": "album", "artist": {"name": "SZA"}}
+        for i in (5, 6)
+    ]
+
+    def reasons():
+        body = client.get(f"{API}/suggestions/artist", headers=people["lea"]).json()
+        return [
+            (a["nb_friends"], a["reason"] and [f["username"] for f in a["reason"]["friends"]]) for a in body["albums"]
+        ]
+
+    assert reasons() == [(1, ["max"]), (0, None)]
+    hide(client, people["max"], theirs)
+    assert reasons() == [(0, None), (0, None)]
+
+
 def test_a_guest_gets_suggestions_too(client, deezer, people, add_album):  # noqa: F811
     add_album(people["tom"], 1)
     albums = suggestions(client, guest(client))["albums"]

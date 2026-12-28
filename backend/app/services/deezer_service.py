@@ -11,8 +11,12 @@ from urllib.parse import urlencode
 
 import httpx
 from fastapi import HTTPException, status
+from sqlalchemy.orm import Session
 
+from app.core.language import Said
+from app.core.limits import HOUR, IMPORT_REQUESTS_AN_HOUR
 from app.schemas.playlists import Kind, LinkKind
+from app.services.rate_limit_service import RateLimitService
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +41,9 @@ MAX_PAGES = 10
 MAX_WAIT_SECONDS = 5.0
 MAX_AT_ONCE = 15
 SLOT_WAIT_SECONDS = 2.0
+# Of both, what imports may take: they come in number, and must leave room for the searches and the previews.
+MAX_REQUESTS_FOR_IMPORTS = 25
+MAX_IMPORTS_AT_ONCE = 9
 
 # The apps that draw a link do not wait long for its picture.
 IMAGE_TIMEOUT_SECONDS = 3.0
@@ -57,8 +64,9 @@ class DeezerGate:
         self._paused_until = 0.0
         self._lock = threading.Lock()
 
-    def enter(self) -> None:
-        """Waits for a free slot; raises while the gate is closed, or when the wait is too long."""
+    def enter(self, *, room: int = MAX_REQUESTS) -> None:
+        """Waits for a free slot; raises while the gate is closed, or when the wait is too long. ``room``: how many
+        requests there may be in the window, those of everyone, for this one to go."""
         deadline = self._clock() + MAX_WAIT_SECONDS
         while True:
             with self._lock:
@@ -67,10 +75,10 @@ class DeezerGate:
                     raise _busy(self._paused_until - now)
                 while self._sent and now - self._sent[0] >= WINDOW_SECONDS:
                     self._sent.popleft()
-                if len(self._sent) < MAX_REQUESTS:
+                if len(self._sent) < room:
                     self._sent.append(now)
                     return
-                wait = WINDOW_SECONDS - (now - self._sent[0])
+                wait = WINDOW_SECONDS - (now - self._sent[len(self._sent) - room])
                 if now + wait > deadline:
                     raise _busy(wait)
             self._sleep(wait)
@@ -103,10 +111,14 @@ def _read_link(link: str) -> tuple[LinkKind, int] | None:
 
 _gate = DeezerGate()
 _slots = threading.BoundedSemaphore(MAX_AT_ONCE)
+_import_slots = threading.BoundedSemaphore(MAX_IMPORTS_AT_ONCE)
 _http = httpx.Client(timeout=httpx.Timeout(10.0, connect=5.0))
 
 
 class DeezerService:
+    # Of the window of the gate.
+    _room = MAX_REQUESTS
+
     def __init__(self, *, timeout: float | None = None) -> None:
         """`timeout`, in seconds, for a page that can do without the answer."""
         self._timeout = httpx.USE_CLIENT_DEFAULT if timeout is None else timeout
@@ -120,7 +132,7 @@ class DeezerService:
             _slots.release()
 
     def _ask(self, url: str) -> dict[str, Any]:
-        _gate.enter()
+        _gate.enter(room=self._room)
         try:
             resp = _http.get(url, timeout=self._timeout)
             if resp.status_code in (403, 429):
@@ -210,6 +222,14 @@ class DeezerService:
         found = self._get_json(f"{DEEZER_API_BASE}/search/album?{urlencode({'q': text, 'limit': limit})}").get("data")
         return [a for a in found if isinstance(a, dict)] if isinstance(found, list) else []
 
+    def search_tracks(self, text: str, *, limit: int) -> list[dict[str, Any]]:
+        """Best matches first, each with its album."""
+        found = self._get_json(f"{DEEZER_API_BASE}/search/track?{urlencode({'q': text, 'limit': limit})}").get("data")
+        return [t for t in found if isinstance(t, dict)] if isinstance(found, list) else []
+
+    def get_artist(self, artist_id: int) -> dict[str, Any]:
+        return self._get_json(f"{DEEZER_API_BASE}/artist/{artist_id}")
+
     def get_album_with_tracks(self, album_id: int) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         """The album, and every track with its album, like those of a playlist."""
         album = self.get_album(album_id)
@@ -243,7 +263,8 @@ class DeezerService:
             if not isinstance(url, str) or not url.startswith(f"{DEEZER_API_BASE}/"):
                 raise _incomplete()
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=f"More than {MAX_PAGES * PAGE_SIZE} tracks is too many"
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=Said("More than {n} tracks is too many", n=MAX_PAGES * PAGE_SIZE),
         )
 
     @staticmethod
@@ -260,3 +281,29 @@ class DeezerService:
 
     def get_track(self, track_id: int) -> dict[str, Any]:
         return self._get_json(f"{DEEZER_API_BASE}/track/{track_id}")
+
+
+class ImportDeezer(DeezerService):
+    """For an import, which may be one of many: it takes only its share of what Deezer allows, and of the hour, counted
+    for all the copies of the API. The session is committed before each request."""
+
+    _room = MAX_REQUESTS_FOR_IMPORTS
+
+    def __init__(self, db: Session) -> None:
+        super().__init__()
+        self._db = db
+
+    def _get_json(self, url: str) -> dict[str, Any]:
+        RateLimitService().hit(
+            self._db,
+            key="import-requests",
+            limit=IMPORT_REQUESTS_AN_HOUR,
+            seconds=HOUR,
+            refusal="Many people are importing music right now. Try again in an hour",
+        )
+        if not _import_slots.acquire(timeout=SLOT_WAIT_SECONDS):
+            raise _busy(WINDOW_SECONDS)
+        try:
+            return super()._get_json(url)
+        finally:
+            _import_slots.release()

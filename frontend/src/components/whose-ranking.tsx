@@ -7,6 +7,7 @@ import { ComparedWith } from "@/components/compare";
 import { buttonVariants } from "@/components/ui/button";
 import type { Person, Playlist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
+import { t } from "@choosy/shared/i18n";
 import { profilePath } from "@choosy/shared/profile-path";
 import { keyOf } from "@choosy/shared/versions";
 import { useSameSection } from "@/lib/use-section";
@@ -39,8 +40,8 @@ export function RankingBanner({ person, title, detail, children }: { person: Per
         >
           <Link
             to={profilePath(person)}
-            aria-label={`Profile of ${person.username}`}
-            data-tip="See profile"
+            aria-label={t("Profile of {name}", { name: person.username })}
+            data-tip={t("See profile")}
             className="block rounded-full ring-2 ring-foreground transition-transform hover:scale-105"
           >
             <Avatar person={person} className="size-11" />
@@ -64,16 +65,12 @@ export function WhoseRanking({ playlist, playlist: { owner }, mine }: { playlist
   return (
     <RankingBanner
       person={owner}
-      title={
-        <>
-          <Link to={profilePath(owner)} className="hover:underline">{owner.username}</Link>’s ranking
-        </>
-      }
+      title={t("<b>{name}</b>’s ranking", { name: owner.username, b: (words) => <Link to={profilePath(owner)} className="hover:underline">{words}</Link> })}
       detail={!pathname.split("/")[3] && playlist.nb_comparisons > 0 && <ComparedWith subject={{ music: playlist, mine, theirs: playlist }} shown={keyOf(owner.user_id)} />}
     >
       {mine && (
-        <Link to={to(mine.playlist_id)} state={BACK} aria-label="Back to mine" className={cn(buttonVariants({ variant: "light" }), "max-sm:px-4")}>
-          <ArrowLeftIcon /> <span className="max-sm:hidden">Back to mine</span><span className="sm:hidden">Mine</span>
+        <Link to={to(mine.playlist_id)} state={BACK} aria-label={t("Back to mine")} className={cn(buttonVariants({ variant: "light" }), "max-sm:px-4")}>
+          <ArrowLeftIcon /> <span className="max-sm:hidden">{t("Back to mine")}</span><span className="sm:hidden">{t("Mine")}</span>
         </Link>
       )}
     </RankingBanner>

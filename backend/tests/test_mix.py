@@ -2,24 +2,30 @@
 
 import random
 from collections import Counter
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pytest
 from conftest import deezer_track, sign_up
 from test_api import API, guest, import_playlist
+from test_api import answer as play
 
 from app.models import Comparison
-from app.services.mix_service import Source, available_kinds, choose_source
+from app.services.mix_service import Source, available_kinds, choose_source, music_of, patience_of
 
 DUELS = 30
 
 
 def started(playlist_id, progress=0.5, idle_days=5.0, **over) -> Source:
-    return Source(playlist_id, over.pop("nb_tracks", 12), record_progress=progress, idle_days=idle_days, **over)
+    source = {"nb_tracks": 12, "nb_duels": 20, "record_progress": progress, "idle_days": idle_days, **over}
+    return Source(playlist_id, **source)
 
 
 def new(playlist_id, **over) -> Source:
-    return Source(playlist_id, 12, is_new=True, **over)
+    return Source(playlist_id, 12, **over)
+
+
+def ids(sources, kind) -> list[int]:
+    return [s.playlist_id for s in music_of(sources, kind)]
 
 
 def run(sources, kind="classic", seed=0, duels=DUELS) -> list[int]:
@@ -55,11 +61,20 @@ def test_what_is_close_to_a_record_comes_more_often():
     assert played[1] > 1.3 * max(played[i] for i in range(2, 9))
 
 
-def test_what_was_left_alone_comes_back():
+def test_the_classic_mix_prefers_what_was_played_lately():
     played = Counter(
-        p for r in many([started(1, idle_days=90), *(started(i, idle_days=1) for i in range(2, 9))]) for p in r
+        p for r in many([started(1, idle_days=1), *(started(i, idle_days=60) for i in range(2, 9))]) for p in r
     )
-    assert played[1] > 1.15 * max(played[i] for i in range(2, 9))
+    assert played[1] > 1.3 * max(played[i] for i in range(2, 9))
+
+
+def test_the_others_keep_the_accent_on_the_first_of_their_kind():
+    near = [started(1, 0.99), *(started(i, 0.5) for i in range(2, 9))]
+    left = [started(1, idle_days=200), *(started(i, idle_days=16) for i in range(2, 9))]
+    for kind, sources in (("records", near), ("forgotten", left)):
+        assert len(music_of(sources, kind)) == 8
+        played = Counter(p for r in many(sources, kind) for p in r)
+        assert played[1] > 1.3 * max(played[i] for i in range(2, 9))
 
 
 def test_an_artist_seldom_follows_itself():
@@ -84,14 +99,62 @@ def test_with_little_under_way_the_new_ones_complete_the_mix():
 def test_each_kind_keeps_to_its_rankings():
     sources = [
         *(started(i, nb_rounds=20, progress=1.0) for i in (1, 2)),
-        *(started(i, idle_days=20.0) for i in (3, 4)),
-        *(new(i) for i in (5, 6)),
+        *(started(i, 0.9) for i in (3, 4)),
+        *(started(i, 0.1, nb_tracks=40, idle_days=40.0) for i in (5, 6)),
+        *(new(i) for i in (7, 8)),
     ]
     assert available_kinds(sources) == ["classic", "records", "forgotten", "new"]
-    for kind, expected in (("records", {3, 4}), ("forgotten", {3, 4}), ("new", {5, 6})):
+    for kind, expected in (("records", {3, 4}), ("forgotten", {5, 6}), ("new", {7, 8})):
         assert set(run(sources, kind)) == expected
     assert available_kinds(sources[:2]) == ["classic"]
     assert set(run(sources[:2], "new")) == {1, 2}, "a kind without anything falls back on everything"
+    assert available_kinds(sources[-2:]) == ["classic"], "nothing but new music is not two mixes"
+
+
+def test_a_mix_of_records_goes_on_with_the_next_ones_once_they_are_won():
+    far = [started(i, i / 10, nb_tracks=40) for i in range(2, 5)]
+    sources = [started(1, 0.95), *far, started(5, 1.0, nb_rounds=20)]
+    assert "records" not in available_kinds(sources)
+    assert set(run(sources, "records")) == {1, 2, 3, 4}
+
+
+def test_a_record_that_one_mix_may_win_is_close():
+    assert ids([started(i, 0.5) for i in (1, 2)], "records") == [1, 2]
+    assert ids([started(i, 0.5, nb_tracks=100) for i in (1, 2)], "records") == []
+
+
+def test_what_is_new_depends_on_the_size_of_the_ranking():
+    """Ten duels are little for a long playlist, and enough to know a short album."""
+    long, short = started(1, 0.05, nb_tracks=200, nb_duels=10), started(2, nb_tracks=8, nb_duels=10)
+    assert ids([long, short, new(3)], "new") == [3, 1]
+    assert ids([long, short, new(3, added_days=100), new(4, added_days=0)], "new")[0] == 4, "the last one added first"
+
+
+def test_what_is_forgotten_depends_on_how_often_one_comes():
+    def every(days, idle_days):
+        patience = patience_of([date(2026, 1, 1) + timedelta(days=days * i) for i in range(10)])
+        return ids([started(i, idle_days=idle_days, patience=patience) for i in (1, 2)], "forgotten")
+
+    assert every(1, idle_days=8) == [1, 2]
+    assert every(15, idle_days=8) == every(15, idle_days=30) == []
+    assert every(15, idle_days=60) == [1, 2]
+    barely = started(3, idle_days=300, nb_duels=1)
+    assert ids([barely, *(started(i, idle_days=40) for i in (1, 2))], "forgotten") == [1, 2]
+    assert ids([started(i, idle_days=1, patience=patience_of([date(2026, 1, 1)])) for i in (1, 2)], "forgotten") == []
+
+
+def test_a_long_break_does_not_change_the_rhythm():
+    days = [date(2026, 1, 1) + timedelta(days=2 * i) for i in range(6)]
+    assert patience_of([*days, date(2026, 6, 1)]) == patience_of(days) == 6
+
+
+def test_nothing_is_the_star_of_two_opposite_mixes():
+    sources = [
+        started(i, nb_duels=duels, idle_days=idle)
+        for i, (duels, idle) in enumerate((duels, idle) for duels in range(1, 13) for idle in (1, 5, 15, 40, 200))
+    ]
+    assert not set(ids(sources, "forgotten")) & set(ids(sources, "new"))
+    assert not set(ids(sources, "forgotten")[:10]) & set(ids(sources, "classic")[:10])
 
 
 @pytest.mark.parametrize(
@@ -140,7 +203,7 @@ def answer(client, auth, duel, result="A") -> dict:
 def test_a_mix_goes_from_one_ranking_to_another(client, auth, library):
     """Each answer moves the ranking of its two tracks. The next duel, asked for meanwhile, is of another one."""
     duel = next_in_mix(client, auth).json()
-    assert duel["kinds"] == ["classic", "new"]
+    assert duel["kinds"] == ["classic"]
     seen = Counter()
     for _ in range(12):
         ids = {duel[side]["track"]["track_id"] // 100 for side in ("track_a", "track_b")}
@@ -165,19 +228,34 @@ def test_a_mix_ready_ahead_never_plays_a_ranking_twice_in_a_row(client, auth, li
 
 
 def test_a_new_ranking_stays_new_for_the_session(client, auth, library, session_factory):
+    def mixes() -> dict[str, list[int]]:
+        return {m["kind"]: m["playlist_ids"] for m in client.get(f"{API}/suggestions", headers=auth).json()["mixes"]}
+
+    def later(**time) -> None:
+        with session_factory() as db:
+            for played in db.query(Comparison):
+                played.created_at -= timedelta(**time)
+            db.commit()
+
+    first, *others = library
+    for a, b in ((100, 101), (102, 103), (104, 105)):
+        play(client, auth, first, a, b)
+    assert set(mixes()) == {"classic"}, "all are new, until the session is over"
+    later(hours=2)
+    assert mixes()["classic"][0] == first
+    assert set(mixes()["new"]) == set(others)
     for _ in range(6):
         answer(client, auth, next_in_mix(client, auth, "new").json())
-    assert next_in_mix(client, auth).json()["kinds"] == ["classic", "new"]
-    with session_factory() as db:
-        for played in db.query(Comparison):
-            played.created_at -= timedelta(days=20)
-        db.commit()
-    assert next_in_mix(client, auth).json()["kinds"] == ["classic", "records", "forgotten"]
+    assert set(mixes()["new"]) == set(others), "what is played does not change the mix it comes from"
+    later(days=40)
+    assert set(mixes()) == {"classic", "records", "forgotten"}
+    assert set(next_in_mix(client, auth).json()["kinds"]) == {"classic", "records", "forgotten"}
 
 
 def test_only_what_one_ranks(client, auth, library):
     other = sign_up(client, "max")
     assert next_in_mix(client, other).status_code == 409
+    assert client.get(f"{API}/suggestions", headers=other).json()["mixes"] == []
     assert next_in_mix(client, auth, "unknown").status_code == 422
 
 

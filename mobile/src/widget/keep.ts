@@ -1,6 +1,6 @@
 import { api, session, type Pair } from "@choosy/shared/api";
 import { doses } from "@choosy/shared/doses";
-import { playlistsQuery, toRankQuery } from "@choosy/shared/queries";
+import { playlistsQuery, toRankQuery, weeksQuery } from "@choosy/shared/queries";
 import { hashKey } from "@tanstack/react-query";
 import { requireOptionalNativeModule } from "expo";
 import { Image } from "expo-image";
@@ -62,10 +62,11 @@ async function refresh() {
   const mine = who;
   const ranking = rankingFor(playlists, queries.getQueryData(toRankQuery.queryKey)?.to_start ?? [], doses.isResting);
   const pairs = ranking ? await pairsOf(ranking.playlist_id) : [];
-  // Nothing came: what the widget has is better than another subject.
-  if (mine !== who || (ranking && pairs.length === 0)) return;
+  const weeks = ranking ? [] : await queries.fetchQuery(weeksQuery).catch(() => []);
+  // Nothing came: what the widget has is better than another subject, or than nothing.
+  if (mine !== who || (ranking ? pairs : weeks).length === 0) return;
   if (ranking) ready.keep(ranking.playlist_id, pairs);
-  const { shown, covers } = shownOf(ranking, pairs, playlists);
+  const { shown, covers } = shownOf(ranking, pairs, playlists, weeks);
   const now = JSON.stringify({ ...shown, at: 0 });
   if (now === last) return;
   const files = await Promise.all([...covers].map(async ([name, url]) => [name, await onPhone(url)] as const));

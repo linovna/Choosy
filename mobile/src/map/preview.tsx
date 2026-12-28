@@ -1,5 +1,6 @@
 import { verdict } from "@choosy/shared/compatibility";
 import { percent, plural } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { profileQuery } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
@@ -38,8 +39,8 @@ export function Preview({ code, username, onClose, onTall }: { code: string; use
   const shared = data?.hidden === false ? data.mutual_friends.length : 0;
   // What says the most of us two: what we share when we are alike, what divides us when we are not.
   const song = compatibility && (compatibility.score < 0.5 ? (compatibility.disagreements[0] ?? compatibility.both_love[0]) : (compatibility.both_love[0] ?? compatibility.disagreements[0]));
-  const why = song && (song === compatibility?.both_love[0] ? "You both love" : "You disagree on");
-  const about = error ? error.message : data?.hidden ? "Private profile" : compatibility ? verdict(compatibility.score) : data?.relation !== "friends" && shared > 0 ? `${plural(shared, "friend")} in common` : "Nothing in common yet";
+  const why = song && (song === compatibility?.both_love[0] ? t("You both love") : t("You disagree on"));
+  const about = error ? error.message : data?.hidden ? t("Private profile") : compatibility ? verdict(compatibility.score) : data?.relation !== "friends" && shared > 0 ? t("{friends} in common", { friends: plural(shared, "friend") }) : t("Nothing in common yet");
   return (
     <GestureDetector gesture={pull}>
       <Animated.View entering={SlideInDown.duration(280)} exiting={SlideOutDown.duration(200)} style={[styles.all, inRoom]} onLayout={({ nativeEvent }) => onTall(nativeEvent.layout.height)} accessibilityViewIsModal={false}>
@@ -70,7 +71,7 @@ export function Preview({ code, username, onClose, onTall }: { code: string; use
               <ComparedSong song={song} name={username} />
             </View>
           )}
-          {data && !data.hidden && <Button kind="white" title="See their page" label={`See the page of ${username}`} onPress={() => router.push({ pathname: "/person/[code]", params: { code } })} />}
+          {data && !data.hidden && <Button kind="white" title={t("See their page")} label={t("See the page of {name}", { name: username })} onPress={() => router.push({ pathname: "/person/[code]", params: { code } })} />}
         </Animated.View>
       </Animated.View>
     </GestureDetector>

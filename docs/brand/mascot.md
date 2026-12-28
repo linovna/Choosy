@@ -76,7 +76,7 @@ Not done:
 - nothing drawn on or around the eyes: mouth, eyebrows, lashes, outline, gradient, nor any shadow but the reflection at the bottom;
 - one eye alone, except in a wink;
 - the eyes turned, slanted or stretched out of a mood;
-- the eyes as a loading spinner or as a progress indicator.
+- the eyes as a progress indicator, or as a loading spinner: they only [look for what is new](#refreshing-a-page) when a person asks for it.
 
 [Skins](#skins) are the one exception to the colours and to the gradients.
 
@@ -178,6 +178,21 @@ the edge of what asks and want the person to stay. `shared/src/sign-up.ts` direc
 | The name is given | `delight`, then a `wink` |
 
 They react to each answer but do not measure the progress: the dots do. With "reduce motion" they stand at rest.
+
+### Refreshing a page
+
+On the phone, a page pulled down shows the eyes one wears, which come out from under its top. `mobile/src/mascot/looking.tsx` directs them.
+
+| Moment | The eyes |
+|---|---|
+| The finger pulls | Come out shut, then open little by little with it, heavy lids, looking down at it |
+| It has pulled enough | Open wide at once, as the phone gives a light touch: letting go refreshes |
+| It lets go too early | Shut and go back |
+| What is new is on its way | Look for it: one side, the other, then all the way round with a blink, and again |
+| It is there | A blink, a glad look down at the page, and they go up with it |
+
+The whole lasts just over a second at least, so that they never only twitch. They are not there on a page that only bounces, and cost nothing at rest.
+With "reduce motion" they are open and still.
 
 ### Visits
 

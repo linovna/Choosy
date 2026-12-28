@@ -5,7 +5,7 @@ import { DuelLine, rankingLine, type LineTools } from "./duel-line";
 import { Outbox } from "./outbox";
 import { playlistQuery, tracksQuery } from "./queries";
 
-connect({ site: "", token: { read: () => "me", write: () => undefined, erase: () => undefined } });
+connect({ site: "", kept: { read: () => null, write: () => undefined }, token: { read: () => "me", write: () => undefined, erase: () => undefined } });
 
 const song = (track_id: number) => ({ track: { track_id, title: `Song ${track_id}`, artist: "", cover_url: null, preview_url: "https://sound" }, elo_rating: 800, matches_played: 3 }) as unknown as Matchup["track_a"];
 const matchup = (a: number, b: number, dose_done = false): Matchup => ({ playlist_id: 7, track_a: song(a), track_b: song(b), dose_done });
@@ -124,28 +124,6 @@ test("without the network, the answers wait on the device, then leave in order, 
   new Outbox(store).wake();
   await settle();
   expect(final).toHaveBeenCalledWith(expect.objectContaining({ key: "from-before", result: "A" }));
-});
-
-test("an answer that has not left becomes much better on its own; one that has is replaced", async () => {
-  const { it, submit, saved } = setUp();
-  it.open();
-  await settle();
-  submit.mockRejectedValueOnce(new ApiError("No network", 0));
-  it.decide("A");
-  await settle();
-  expect(it.insist()).toBe(true);
-  expect(it.get().outcome?.verdict).toBe("A+");
-  expect(it.insist()).toBe(false);
-  await vi.advanceTimersByTimeAsync(1000);
-  expect(saved.map(({ result, replaces }) => [result, replaces])).toEqual([["A+", undefined]]);
-
-  it.goOn();
-  it.decide("B");
-  await settle();
-  it.insist();
-  await settle();
-  expect(saved.map(({ result, replaces }) => [result, replaces])).toEqual([["A+", undefined], ["B", undefined], ["B+", 101]]);
-  expect(it.get().answers).toHaveLength(2);
 });
 
 test("undo brings the duel back at once, whether its answer has left or not", async () => {
@@ -267,7 +245,7 @@ test("one can wait for the last answers to be saved, but not for ever", async ()
   vi.useRealTimers();
 });
 
-test("the side heard first is told, and stays so when the answer is replaced or taken back", async () => {
+test("the side heard first is told, and stays so when the answer is taken back", async () => {
   const { it, hear, saved } = setUp();
   it.open();
   await settle();
@@ -275,9 +253,7 @@ test("the side heard first is told, and stays so when the answer is replaced or 
   hear(1);
   it.decide("A");
   await settle();
-  it.insist();
-  await settle();
-  expect(saved.map((body) => [body.result, body.first_heard])).toEqual([["A", "B"], ["A+", "B"]]);
+  expect(saved.map((body) => [body.result, body.first_heard])).toEqual([["A", "B"]]);
   it.undo();
   hear(1);
   it.decide("B");
@@ -323,19 +299,6 @@ test("a duel says when its songs can be heard, even when nothing was found for t
   answer(null);
   await settle();
   expect(it.get().duel!.isAudible).toBe(true);
-});
-
-test("much better tells what changed since before both answers", async () => {
-  const { it, submit, result } = setUp();
-  submit.mockImplementationOnce(async () => ({ ...result(1, "A"), rating_a_before: 800, rating_a_after: 820 }));
-  submit.mockImplementationOnce(async () => ({ ...result(2, "A+"), rating_a_before: 810, rating_a_after: 840 }));
-  it.open();
-  await settle();
-  it.decide("A");
-  await settle();
-  it.insist();
-  await settle();
-  expect(it.get().answers[0]!.change).toMatchObject({ rating_a_before: 800, rating_a_after: 840 });
 });
 
 test("the first duel may be asked before its screen, which then does not ask for it again", async () => {

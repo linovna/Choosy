@@ -10,8 +10,9 @@ import { SendButton } from "@/components/send-button";
 import { StoryDialog } from "@/components/story-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ApiError, type Invite, type InviteGroup } from "@choosy/shared/api";
-import { percent, plural } from "@choosy/shared/format";
+import { namesOf, percent, tn } from "@choosy/shared/format";
 import { hasShareMenu, invitePath, inviteUrl } from "@/lib/invites";
+import { t } from "@choosy/shared/i18n";
 import { inviteComparisonQuery, inviteGroupQuery, inviteNewsQuery, inviteQuery, useIsSignedIn, useMe } from "@choosy/shared/queries";
 import { groupStory } from "@choosy/shared/story";
 
@@ -40,7 +41,7 @@ export function InviteGroupPage() {
   if (group.data.people.length === 0) return <Navigate to={playlistId ? `/playlists/${playlistId}` : invitePath(token)} replace />;
   return (
     <InviteFrame cover={invite.data.picture_med}>
-      <title>{`Who agrees on ${invite.data.title} · Choosy`}</title>
+      <title>{t("{page} · Choosy", { page: t("Who agrees on {title}", { title: invite.data.title }) })}</title>
       <Group token={token} invite={invite.data} group={group.data} isSender={isSender} playlistId={playlistId} />
     </InviteFrame>
   );
@@ -65,30 +66,30 @@ function Group({ token, invite: { title, picture_big, picture_med }, group, isSe
     <div className="flex w-full max-w-xl animate-in flex-col items-center text-center duration-500 ease-out-soft fade-in slide-in-from-bottom-4">
       <AvatarStack people={[...(me ? [me] : []), ...people]} />
       <h1 className="mt-5 text-3xl leading-[1.1] wrap-break-word sm:text-5xl">
-        {people.length === 1 ? `You and ${first!.username}` : `${first!.username} agrees with you most`}
+        {people.length === 1 ? t("You and {name}", { name: first!.username }) : t("{name} agrees with you most", { name: first!.username })}
       </h1>
       <p className="mt-3 text-balance text-muted-foreground">
-        {plural(people.length + 1, "person", "people")} ranked {title}.
+        {tn(people.length + 1, "{n} person ranked {title}.", "{n} people ranked {title}.", { title })}
       </p>
 
       <div className="mt-7 flex w-full flex-wrap justify-center gap-3">
         <SendButton
           size="lg"
           className="max-sm:w-full"
-          copied="Link copied"
+          copied={t("Link copied")}
           icon={hasShareMenu() ? <ShareIcon /> : <LinkIcon />}
-          message={{ text: `${isSender ? "I" : "We"} ranked ${title}. Would you agree?`, url: inviteUrl(group.token) }}
+          message={{ text: isSender ? t("I ranked {title}. Would you agree?", { title }) : t("We ranked {title}. Would you agree?", { title }), url: inviteUrl(group.token) }}
         >
-          Ask more friends
+          {t("Ask more friends")}
         </SendButton>
         <Button variant="secondary" size="lg" className="max-sm:w-full" onClick={() => setMaking(true)}>
-          <ImageIcon /> Make a story
+          <ImageIcon /> {t("Make a story")}
         </Button>
       </div>
 
-      <ul aria-label="From the closest to you" className="mt-8 w-full rounded-3xl bg-card px-6 py-3 text-left">
+      <ul aria-label={t("From the closest to you")} className="mt-8 w-full rounded-3xl bg-card px-6 py-3 text-left">
         {people.map((person) => (
-          <PersonRow key={person.user_id} person={person} to={`${invitePath(token)}?with=${person.user_id}`} detail={person.is_sender ? "Sent the link" : undefined}>
+          <PersonRow key={person.user_id} person={person} to={`${invitePath(token)}?with=${person.user_id}`} detail={person.is_sender ? t("Sent the link") : undefined}>
             <span className="pointer-events-none font-display text-2xl font-extrabold text-primary-text tabular-nums">{percent(person.compatibility)}</span>
           </PersonRow>
         ))}
@@ -97,18 +98,18 @@ function Group({ token, invite: { title, picture_big, picture_med }, group, isSe
       {(closest || favourite || divides) && (
         <dl className="mt-4 grid w-full gap-x-8 gap-y-5 rounded-3xl bg-card p-6 text-left sm:grid-cols-2">
           {closest && (
-            <Fact label="The closest two" className="sm:col-span-2">
-              {closest.people.map((p) => p.username).join(" and ")}, {percent(closest.compatibility)}
+            <Fact label={t("The closest two")} className="sm:col-span-2">
+              {namesOf(closest.people.map((p) => p.username))}, {percent(closest.compatibility)}
             </Fact>
           )}
-          {favourite && <Fact label="Your favourite together">{favourite.title}</Fact>}
-          {divides && <Fact label="What divides you">{divides.title}</Fact>}
+          {favourite && <Fact label={t("Your favourite together")}>{favourite.title}</Fact>}
+          {divides && <Fact label={t("What divides you")}>{divides.title}</Fact>}
         </dl>
       )}
 
       {playlistId && (
         <Link to={`/playlists/${playlistId}`} className={buttonVariants({ variant: "ghost", className: "mt-6" })}>
-          Your ranking
+          {t("Your ranking")}
         </Link>
       )}
       <StoryDialog

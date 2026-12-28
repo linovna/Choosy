@@ -1,4 +1,5 @@
-import { percent, plural } from "@choosy/shared/format";
+import { namesOf, percent, tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { inviteGroupQuery, inviteNewsQuery, inviteQuery, useMe } from "@choosy/shared/queries";
 import { groupStory } from "@choosy/shared/story";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -38,30 +39,30 @@ export default function Answers() {
   // With me, the first of the list says it already.
   const closest = group.closest?.people.some((p) => p.user_id === me?.user_id) ? null : group.closest;
   const facts = [
-    closest && ["The closest two", `${closest.people.map((p) => p.username).join(" and ")}, ${percent(closest.compatibility)}`],
-    favourite && ["Your favourite together", favourite.title],
-    divides && ["What divides you", divides.title],
+    closest && [t("The closest two"), `${namesOf(closest.people.map((p) => p.username))}, ${percent(closest.compatibility)}`],
+    favourite && [t("Your favourite together"), favourite.title],
+    divides && [t("What divides you"), divides.title],
   ].filter((fact) => fact !== null);
   const { title, picture_big, picture_med } = invite;
   const tell = () => show([groupStory({ title, cover: picture_big ?? picture_med, people, divides: divides?.title ?? null })], linkTo(group.token));
   return (
-    <Over title={title} buttons={people.length > 0 ? [{ icon: "send", label: "Make a story", onPress: tell }] : []}>
+    <Over title={title} buttons={people.length > 0 ? [{ icon: "send", label: t("Make a story"), onPress: tell }] : []}>
       <View style={styles.about}>
         <Cover url={picture_med} size={72} corner={5} />
         <Words quiet style={styles.grows}>
-          {people.length > 0 ? `${plural(people.length + 1, "person", "people")} ranked it, you included` : "Nobody answered yet"}
+          {people.length > 0 ? tn(people.length + 1, "{n} person ranked it, you included", "{n} people ranked it, you included") : t("Nobody answered yet")}
         </Words>
       </View>
       {people.length > 0 && (
-        <Part title="The closest to you first">
+        <Part title={t("The closest to you first")}>
           {people.map((person) => (
             <Row
               key={person.user_id}
               before={<Face person={person} size={48} />}
               title={person.username}
-              detail={person.is_sender ? "Sent the link" : undefined}
+              detail={person.is_sender ? t("Sent the link") : undefined}
               after={<Words kind="heading">{percent(person.compatibility)}</Words>}
-              state={`${percent(person.compatibility)} the same`}
+              state={t("{share} the same", { share: percent(person.compatibility) })}
               onPress={() => router.push({ pathname: "/reveal/[token]", params: { token, person: person.user_id } })}
             />
           ))}
@@ -80,7 +81,7 @@ export default function Answers() {
         </View>
       )}
       <View style={styles.more}>
-        <Button title="Ask more friends" onPress={() => sendInvite(group.token, invite)} />
+        <Button title={t("Ask more friends")} onPress={() => sendInvite(group.token, invite)} />
       </View>
     </Over>
   );

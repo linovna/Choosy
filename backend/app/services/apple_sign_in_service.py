@@ -6,6 +6,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.language import Said
 from app.core.security import no_password, verify_password
 from app.models.app_user import AppUser
 from app.models.apple_account import AppleAccount
@@ -44,7 +45,7 @@ class AppleSignInService:
                     detail="Another Apple account opens the one with this address",
                 )
             if password is None:
-                detail = f"{user.email} already has an account"
+                detail = Said("{email} already has an account", email=user.email)
                 raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
             if not verify_password(password, user.password_hash):
                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Wrong password")

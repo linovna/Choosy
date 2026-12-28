@@ -7,9 +7,11 @@ import type { Playlist, ProfilePlaylist, RecordName } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@choosy/shared/cover-size";
 import { plural } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { onIntent } from "@/lib/intent";
 import { prefetchPlaylist } from "@choosy/shared/queries";
 import { RECORD_NAMES, recordOf } from "@choosy/shared/ranking";
+import { metalOf } from "@choosy/shared/record-names";
 import { dressOf, isKnown, ONE_OF_EACH, skinOf, wallSkins, type SkinName } from "@choosy/shared/trophies/skins";
 
 const FRAMES: Record<RecordName, string> = { gold: "frame-gold", platinum: "frame-platinum", diamond: "frame-ice" };
@@ -99,7 +101,7 @@ function FramedRecord({ playlist, record, skin, place, onDress }: FramedRecordPr
           <button
             type="button"
             onClick={onDress}
-            aria-label={`Skin of the record of ${playlist.title}`}
+            aria-label={t("Skin of the record of {title}", { title: playlist.title })}
             className={cn(centred, "z-10 cursor-pointer rounded-full outline-none")}
           >
             {disc("size-full")}
@@ -120,7 +122,7 @@ function FramedRecord({ playlist, record, skin, place, onDress }: FramedRecordPr
             <p className="truncate text-xs text-muted-foreground">
               {/* The frame says it too, and a phone has no room for both. */}
               <span className="max-sm:sr-only">
-                <span className={cn("font-semibold capitalize", METALS[record])}>{record}</span> ·{" "}
+                <span className={cn("font-semibold capitalize", METALS[record])}>{metalOf(record)}</span> ·{" "}
               </span>
               {plural(playlist.nb_comparisons, "duel")}
             </p>

@@ -9,6 +9,7 @@ from test_profiles import befriend
 
 from app.models import Album, AppUser, Playlist, PlaylistTrack, TastePerson, TasteSpace, Track
 from app.services import taste_space_service
+from app.services.figures_service import delete_rankings
 from app.services.taste_space_service import MIN_PEOPLE, TasteSpaceService
 
 pytestmark = pytest.mark.skipif(not POSTGRES_URL, reason="needs PostgreSQL")
@@ -208,8 +209,9 @@ def test_learning_again_replaces_everything(client, crowd, session_factory):
 def test_a_small_crowd_has_no_map(client, crowd, deezer, session_factory):
     people, ids = crowd
     with session_factory() as db:
+        extras = select(AppUser.user_id).where(AppUser.username.like("p%"))
+        delete_rankings(db, Playlist.user_id.in_(extras))
         db.execute(text("DELETE FROM app_user WHERE username LIKE 'p%'"))
-        refresh_figures(db)
         db.commit()
     body = taste_map(client, people["lea"])
     assert (body["nb_people"], body["crowd"], body["me"]) == (3, [], None)

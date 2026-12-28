@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_current_user, limit_by_user
+from app.core.dependencies import get_current_user, limited
+from app.core.limits import ARTIST
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.suggestions import ArtistSuggestion, SuggestionsResponse
@@ -9,9 +10,6 @@ from app.services.deezer_service import DeezerService
 from app.services.suggestion_service import SuggestionService
 
 router = APIRouter()
-
-# Asked when the home page opens, and Deezer limits the whole server.
-limit_artists = limit_by_user("artist", 10)
 
 
 @router.get("", response_model=SuggestionsResponse)
@@ -22,7 +20,7 @@ def get_suggestions(
     return SuggestionService().suggest(db, viewer=current_user)
 
 
-@router.get("/artist", response_model=ArtistSuggestion | None, dependencies=[Depends(limit_artists)])
+@router.get("/artist", response_model=ArtistSuggestion | None, dependencies=[Depends(limited(ARTIST))])
 def get_artist_suggestion(
     db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)
 ) -> ArtistSuggestion | None:

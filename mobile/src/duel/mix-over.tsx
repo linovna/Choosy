@@ -1,8 +1,10 @@
 import type { MixAnswer } from "@choosy/shared/mix";
 import { recapOf } from "@choosy/shared/mix";
 import { plural } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { useMe } from "@choosy/shared/queries";
 import { duelsLeft, recordOf } from "@choosy/shared/ranking";
+import { goalOf } from "@choosy/shared/record-names";
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { Button } from "@/design/button";
@@ -12,7 +14,9 @@ import { Row } from "@/design/row";
 import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { Stage } from "@/duel/stage";
+import { IdeaInvitation } from "@/feedback/idea-invitation";
 import { Eyes } from "@/mascot/eyes";
+import { goBack } from "@/pages/go-home";
 
 const SHOWN = 4;
 
@@ -25,17 +29,17 @@ export function MixOver({ answers, onAnother }: { answers: MixAnswer[]; onAnothe
     <Stage
       actions={
         <>
-          <Button title="Another mix" onPress={onAnother} />
-          <Button title="Done" kind="plain" onPress={router.back} />
+          <Button title={t("Another mix")} isDuel onPress={onAnother} />
+          <Button title={t("Done")} kind="plain" onPress={() => goBack(router)} />
         </>
       }
     >
       <Eyes height={68} skin={me?.eyes_skin} style={styles.eyes} />
       <Words kind="title" style={styles.words}>
-        That was your mix
+        {t("That was your mix")}
       </Words>
       <Words quiet style={styles.words}>
-        {plural(answers.length, "duel")}, from {plural(rankings.length, "ranking")}
+        {t("{duels}, from {rankings}", { duels: plural(answers.length, "duel"), rankings: plural(rankings.length, "ranking") })}
       </Words>
       <View style={styles.rankings}>
         {rankings.slice(0, SHOWN).map(({ after, duels }) => {
@@ -45,13 +49,14 @@ export function MixOver({ answers, onAnother }: { answers: MixAnswer[]; onAnothe
               key={after.playlist_id}
               before={<Cover url={after.picture_med} size={50} corner={4} />}
               title={after.title}
-              detail={next ? `${plural(duels, "duel")}, ${duelsLeft(after)} left to ${next.name}` : plural(duels, "duel")}
+              detail={next ? t("{duels}, {left} left to {record}", { duels: plural(duels, "duel"), left: duelsLeft(after), record: goalOf(next.name) }) : plural(duels, "duel")}
               under={<Bar record={record} done={progress} width={128} />}
               onPress={() => router.replace({ pathname: "/ranking/[id]", params: { id: after.playlist_id } })}
             />
           );
         })}
       </View>
+      <IdeaInvitation />
     </Stage>
   );
 }

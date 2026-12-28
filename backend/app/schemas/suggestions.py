@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 
 from app.schemas.albums import AlbumPublic
 from app.schemas.social import UserSummary
+from app.services.mix_service import MixKind
 
 
 class Reason(BaseModel):
@@ -21,14 +22,20 @@ class StartSuggestion(BaseModel):
 
 
 class AlbumSuggestion(AlbumPublic):
-    reason: Reason | None = Field(description="Null when it is only popular here")
+    reason: Reason | None = Field(description="Null when there is none to say")
+
+
+class MixSummary(BaseModel):
+    kind: MixKind
+    playlist_ids: list[int] = Field(..., description="A few of its rankings, those that say best what it is first")
 
 
 class SuggestionsResponse(BaseModel):
     to_start: list[StartSuggestion] = Field(description="Their albums without any duel, the most promising first")
     albums: list[AlbumSuggestion] = Field(description="Albums they do not have, ranked here")
+    mixes: list[MixSummary] = Field(description="The mixes they have enough music for now. None with a single ranking")
 
 
 class ArtistSuggestion(BaseModel):
     artist: str
-    albums: list[AlbumPublic]
+    albums: list[AlbumSuggestion] = Field(description="With a reason when friends rank it")

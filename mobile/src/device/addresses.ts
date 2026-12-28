@@ -10,7 +10,7 @@ const SCREENS: [RegExp, (part: string) => string][] = [
   [/^\/albums$/, () => "/?page=Search"],
   [/^\/playlists\/(\d+)\/duel$/, (id) => `/duel/${id}`],
   [/^\/groups\/([\w-]+)(?:\/\w+)?$/, (code) => `/group/${code}`],
-  [/^\/friends\/groups$/, () => "/?page=People"],
+  [/^\/friends\/groups$/, () => "/groups"],
   [/^\/playlists\/(\d+)(?:\/[\w-]+)*$/, (id) => `/ranking/${id}`],
   [/^\/music$/, () => "/?page=Music"],
   [/^\/import$/, () => "/deezer"],

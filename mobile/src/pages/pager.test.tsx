@@ -1,4 +1,5 @@
 import { api, session } from "@choosy/shared/api";
+import { phrase } from "@choosy/shared/i18n";
 import { screen, userEvent, waitFor } from "@testing-library/react-native";
 import { use, useImperativeHandle } from "react";
 import { Words } from "@/design/words";
@@ -12,8 +13,8 @@ function Second() {
   return <Words>The second page</Words>;
 }
 const PAGES: PageOf[] = [
-  { name: "First", icon: "home", Page: () => <Words>The first page</Words> },
-  { name: "Second", icon: "music", Page: Second },
+  { id: "First", title: phrase("First"), icon: "home", Page: () => <Words>The first page</Words> },
+  { id: "Second", title: phrase("Second"), icon: "music", Page: Second },
 ];
 
 test("the bar opens a page; a second touch on its name goes back to its top", async () => {
@@ -40,6 +41,7 @@ test("a red number says where someone waits for me", async () => {
   jest.spyOn(api, "inviteNews").mockResolvedValue([{ people: [person, { user_id: 3 }] }] as never);
   jest.spyOn(api, "friends").mockResolvedValue({ friends: [], received: [person], sent: [] } as never);
   jest.spyOn(api, "asks").mockResolvedValue({ received: [], sent: [person] } as never);
+  jest.spyOn(api, "groupInvites").mockResolvedValue([]);
   await inApp(<Pager pages={[{ ...PAGES[0]!, waits: "answers" }, { ...PAGES[1]!, waits: "people" }]} />);
   await waitFor(() => expect(screen.getByRole("tab", { name: "First" })).toHaveAccessibilityValue({ text: "2 new" }));
   expect(screen.getByRole("tab", { name: "Second" })).toHaveAccessibilityValue({ text: "1 new" });

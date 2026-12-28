@@ -60,7 +60,7 @@ async function draw(height: number, paint: (pen: Pen) => Promise<void>) {
   // A font is only there once something uses it.
   await Promise.all((["display", "plain"] as const).map((letters) => document.fonts.load(tools.font(letters, 48))));
   await paint(pen as Pen);
-  const file = await new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("No image"))), "image/png"));
+  const file = await new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("No image"))), "image/png")); // not shown
   return { canvas, file };
 }
 

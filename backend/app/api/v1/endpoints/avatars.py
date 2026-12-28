@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends, Path, Response
 from sqlalchemy.orm import Session
 
 from app.api.images import IMAGE_BODY, image_body, image_response
-from app.core.dependencies import get_registered_user, limit_by_user
+from app.core.dependencies import get_registered_user, limited
+from app.core.limits import PHOTO
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.users import AvatarChoice, UserPublic
@@ -14,7 +15,7 @@ router = APIRouter()
 @router.put(
     "/users/me/photo",
     response_model=UserPublic,
-    dependencies=[Depends(limit_by_user("photo", 20))],
+    dependencies=[Depends(limited(PHOTO))],
     openapi_extra=IMAGE_BODY,
 )
 def upload_photo(

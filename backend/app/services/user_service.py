@@ -9,6 +9,7 @@ from sqlalchemy.orm.exc import ObjectDeletedError
 from app.core.moderation import why_not_named
 from app.core.security import verify_password
 from app.models.app_user import AppUser
+from app.models.feedback import Feedback
 from app.models.group import Group, GroupMember
 from app.models.playlist import Playlist
 from app.schemas.auth import AppleProof
@@ -20,8 +21,7 @@ def delete_users(db: Session, user_ids: Sequence[int]) -> None:
     """With all that is theirs: the database deletes the rest along. The caller commits."""
     activity_service.leaving(db, user_ids)
     # Before the accounts: otherwise each duel is first rewritten without its author, then deleted.
-    albums = db.scalars(delete(Playlist).where(Playlist.user_id.in_(user_ids)).returning(Playlist.album_id)).all()
-    figures_service.recount_albums(db, albums)
+    figures_service.delete_rankings(db, Playlist.user_id.in_(user_ids))
     groups = db.scalars(select(GroupMember.group_id).where(GroupMember.user_id.in_(user_ids))).all()
     db.execute(delete(AppUser).where(AppUser.user_id.in_(user_ids)))
     end_empty_groups(db, groups)
@@ -117,6 +117,7 @@ class UserService:
         """Once the person is `confirmed`. Gives what Apple must be told to forget: see `AppleService.forget`."""
         user_id = user.user_id
         tokens = AppleService.tokens_of(db, user_id)
+        db.execute(delete(Feedback).where(Feedback.user_id == user_id))
         delete_users(db, [user_id])
         db.commit()
         return tokens

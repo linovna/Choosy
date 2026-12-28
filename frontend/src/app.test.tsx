@@ -6,7 +6,7 @@ import { preferences } from "@/lib/preferences";
 import { SONGS } from "@/lib/sample-duels";
 import { contender, fakeApi, move, playlist, renderApp, track } from "@/test/render";
 
-const me = { user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false };
+const me = { user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, visibility: "public", is_suggested: true };
 const base = { "GET /users/me": () => me, "GET /auth/demo": () => ({ enabled: true }), "POST /auth/email-check": () => null };
 
 beforeEach(() => {
@@ -778,8 +778,8 @@ describe("playlist", () => {
     const rows = [row(1, { track: track(1, { title: "Été indien" }) }), row(2)];
     const calls = fakeApi({
       ...base,
-      "GET /playlists": () => [playlist({ nb_comparisons: 6 })],
-      "GET /playlists/1": () => playlist({ nb_comparisons: 6 }),
+      "GET /playlists": () => [playlist({ nb_comparisons: 6, nb_tracks: 40 })],
+      "GET /playlists/1": () => playlist({ nb_comparisons: 6, nb_tracks: 40 }),
       "GET /playlists/1/tracks": () => rows,
       "DELETE /playlists/1/tracks/2": () => {
         rows.pop();
@@ -948,7 +948,7 @@ describe("session", () => {
     await userEvent.keyboard("lea{Enter}");
     // One last question, and the answer opens the app.
     expect(await screen.findByRole("heading", { name: /^Nice to meet you/ })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Show me the numbers" }));
+    await userEvent.click(screen.getByRole("button", { name: "Show the ratings" }));
     expect(preferences.get().showRatings).toBe(true);
     expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
     expect(calls.filter((c) => c.key === "PATCH /users/me").at(-1)?.body).toEqual({ username: "lea" });
@@ -979,7 +979,7 @@ describe("session", () => {
     expect(await screen.findByLabelText("Your name")).toHaveFocus();
     await userEvent.keyboard("lea{Enter}");
     expect(await screen.findByRole("dialog", { name: "Nice to meet you, lea" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Just the music" }));
+    await userEvent.click(screen.getByRole("button", { name: "Just the order" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(preferences.get().showRatings).toBe(false);
     preferences.set({ showRatings: true });

@@ -7,7 +7,7 @@ export { CollectionPage } from "@/pages/collection";
 export { AddFriends } from "@/pages/add-friends";
 export { DeezerProfilePage } from "@/pages/deezer-profile";
 export { FriendList, FriendsPage } from "@/pages/friends";
-export { GroupMusicPage, GroupPage, GroupsTab } from "@/pages/groups";
+export { GroupMusicPage, GroupPage, GroupRankingsPage, GroupsTab } from "@/pages/groups";
 export { HomePage } from "@/pages/home";
 export { MusicPage } from "@/pages/music";
 export { PlaylistPage } from "@/pages/playlist";

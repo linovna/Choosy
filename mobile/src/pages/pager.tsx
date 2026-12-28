@@ -1,10 +1,12 @@
+import { tn } from "@choosy/shared/format";
+import { t, type Phrase } from "@choosy/shared/i18n";
 import { useMe, useWaiting } from "@choosy/shared/queries";
 import { useIsFocused } from "expo-router";
-import { createContext, startTransition, use, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type NamedExoticComponent } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import PagerView, { type PagerViewOnPageScrollEventData } from "react-native-pager-view";
-import Animated, { useAnimatedStyle, useEvent, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { createContext, startTransition, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type NamedExoticComponent } from "react";
+import { Pressable, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import Animated, { useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { scheduleOnRN } from "react-native-worklets";
 import { useInRoom, useRoom } from "@/design/room";
 import { Badge } from "@/design/badge";
 import { Face } from "@/design/face";
@@ -16,7 +18,8 @@ import { feel } from "@/device/feel";
 import { PageScroll, type ScrollToTop } from "@/pages/page-scroll";
 
 export interface PageOf {
-  name: string;
+  id: string;
+  title: Phrase;
   /** Null: my face. */
   icon: IconName | null;
   /** Where one finds those who wait for me: its icon has their number. */
@@ -24,34 +27,38 @@ export interface PageOf {
   Page: ComponentType | NamedExoticComponent;
 }
 
-/** Goes to one of the pages from another one, by its name. */
-export const OpenPage = createContext<(name: string) => void>(() => undefined);
+/** Goes to one of the pages from another one. */
+export const OpenPage = createContext<(id: string) => void>(() => undefined);
 
 /** Whether the page this is in is the one on screen. */
 const IsCurrent = createContext(true);
+export const useIsCurrent = () => use(IsCurrent);
 /** The page is on screen, and no other screen is over it. */
 export function useIsShown() {
   const isFocused = useIsFocused();
-  return use(IsCurrent) && isFocused;
+  return useIsCurrent() && isFocused;
 }
 
-const Sliding = Animated.createAnimatedComponent(PagerView);
-
 /** The pages side by side. A swipe goes from one to the next, each keeps its place, and the bar follows the finger. */
-export function Pager({ pages, first }: { pages: PageOf[]; /** The one to open on, by its name: the first one without it. */ first?: string }) {
-  const pager = useRef<PagerView>(null);
-  const [opening] = useState(() => Math.max(0, pages.findIndex(({ name }) => name === first)));
+export function Pager({ pages, first }: { pages: PageOf[]; /** The `id` of the one to open on: the first one without it. */ first?: string }) {
+  const { width } = useWindowDimensions();
+  const pager = useAnimatedRef<Animated.ScrollView>();
+  const [opening] = useState(() => Math.max(0, pages.findIndex(({ id }) => id === first)));
   const [current, setCurrent] = useState(opening);
   const [drawn, draw] = useDrawn(pages.length, opening);
   // Between two pages while the finger moves: 1.5 is halfway from the second to the third.
   const place = useSharedValue(opening);
-  const follow = useEvent<PagerViewOnPageScrollEventData>(
-    ({ position, offset }) => {
-      "worklet";
-      place.value = position + offset;
+  const follow = useAnimatedScrollHandler(({ contentOffset: { x } }) => {
+    place.value = x / width;
+  });
+  useAnimatedReaction(
+    () => Math.round(place.value),
+    (now, before) => {
+      if (before !== null && now !== before) scheduleOnRN(setCurrent, now);
     },
-    ["onPageScroll"],
   );
+  /** A page touched in the bar, then held back by a finger on its way, is not the one it stops on. */
+  const stop = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => setCurrent(Math.round(nativeEvent.contentOffset.x / width));
   const toTop = useMemo(() => pages.map(() => ({ current: null as ScrollToTop | null })), [pages]);
 
   const open = useCallback(
@@ -60,30 +67,48 @@ export function Pager({ pages, first }: { pages: PageOf[]; /** The one to open o
       draw(index);
       if (index === current) toTop[index]!.current?.();
       // Next to this one, it slides; further, the pages between would only pass by.
-      else if (Math.abs(index - current) === 1) pager.current?.setPage(index);
-      else pager.current?.setPageWithoutAnimation(index);
+      else pager.current?.scrollTo({ x: index * width, animated: Math.abs(index - current) === 1 });
+      setCurrent(index);
     },
-    [current, toTop, draw],
+    [current, toTop, draw, pager, width],
   );
 
-  const openNamed = useCallback((name: string) => open(pages.findIndex((page) => page.name === name)), [open, pages]);
+  // A phone that unfolds: the same page stays in front.
+  const before = useRef(width);
+  useLayoutEffect(() => {
+    if (before.current !== width) pager.current?.scrollTo({ x: current * width, animated: false });
+    before.current = width;
+  }, [width, current, pager]);
+
+  const openNamed = useCallback((id: string) => open(pages.findIndex((page) => page.id === id)), [open, pages]);
 
   return (
     <OpenPage value={openNamed}>
     <View style={styles.all}>
-      <Sliding ref={pager} style={styles.all} initialPage={opening} offscreenPageLimit={pages.length} // Reanimated gives the event unwrapped: the types of the pager do not know it.
-        onPageScroll={follow as never} onPageSelected={({ nativeEvent }) => setCurrent(nativeEvent.position)}
-        onPageScrollStateChanged={({ nativeEvent }) => {
-          if (nativeEvent.pageScrollState === "dragging") [current - 1, current + 1].forEach(draw);
-        }}>
-        {pages.map(({ name, Page }, i) => (
-          <View key={name} collapsable={false} accessibilityElementsHidden={i !== current} importantForAccessibility={i === current ? "auto" : "no-hide-descendants"}>
+      {/* All of them stay in it. A pager made of native pages (`react-native-pager-view` 9) sometimes lost one, which stayed black. */}
+      <Animated.ScrollView
+        ref={pager}
+        horizontal
+        pagingEnabled
+        bounces={false}
+        showsHorizontalScrollIndicator={false}
+        scrollsToTop={false}
+        keyboardShouldPersistTaps="handled"
+        contentOffset={{ x: opening * width, y: 0 }}
+        scrollEventThrottle={16}
+        onScroll={follow}
+        onScrollBeginDrag={() => [current - 1, current + 1].forEach(draw)}
+        onMomentumScrollEnd={stop}
+        style={styles.all}
+      >
+        {pages.map(({ id, Page }, i) => (
+          <View key={id} style={{ width }} accessibilityElementsHidden={i !== current} importantForAccessibility={i === current ? "auto" : "no-hide-descendants"}>
             <PageScroll value={toTop[i]!}>
               <IsCurrent value={i === current}>{drawn.includes(i) && <Page />}</IsCurrent>
             </PageScroll>
           </View>
         ))}
-      </Sliding>
+      </Animated.ScrollView>
       <PagesBar pages={pages} current={current} place={place} onOpen={open} />
     </View>
     </OpenPage>
@@ -128,16 +153,16 @@ function PagesBar({ pages, current, place, onOpen }: PagesBarProps) {
   return (
     <Glass style={[styles.bar, { width: width - 2 * BAR.side, marginLeft: marginLeft + BAR.side, bottom: Math.max(BAR.bottom, bottom - 12) }]}>
       <Animated.View style={[styles.light, { width: each }, light]} />
-      {pages.map(({ name, icon, waits }, i) => {
+      {pages.map(({ id, title, icon, waits }, i) => {
         const count = (waits && waiting?.[waits]) ?? 0;
         return (
-          <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: i === current }} accessibilityValue={count > 0 ? { text: `${count} new` } : undefined} onPress={() => onOpen(i)} style={styles.tab}>
+          <Pressable key={id} accessibilityRole="tab" accessibilityLabel={t(title)} accessibilityState={{ selected: i === current }} accessibilityValue={count > 0 ? { text: tn(count, "{n} new", "{n} new") } : undefined} onPress={() => onOpen(i)} style={styles.tab}>
             <View>
               {icon ? <Icon name={icon} /> : <MyFace />}
               <Badge count={count} />
             </View>
             <Words maxFontSizeMultiplier={1} style={styles.name}>
-              {name}
+              {t(title)}
             </Words>
           </Pressable>
         );

@@ -23,12 +23,16 @@ struct Shown: Decodable {
 struct Goal: Decodable {
   let title: String
   let left: Int
+  let unit: String
   let words: String
   let done: Double
   let colour: String
 }
 
 struct Duel: Decodable {
+  let question: String
+  /// Read aloud, in place of the card.
+  let label: String
   let songs: [Song]
   let opens: String
 }
@@ -43,8 +47,24 @@ struct Song: Decodable {
 
 struct Week: Decodable {
   let from: Double
+  let heading: String
+  let action: String
   let title: String
   let artist: String
   let cover: String?
   let opens: String
+}
+
+/// What the widget says when the app has left nothing, in the language of the phone. All the rest comes from the app.
+enum Alone {
+  private static func said(_ english: String, _ french: String) -> String {
+    let known = Locale.preferredLanguages.first { $0.hasPrefix("fr") || $0.hasPrefix("en") }
+    return known?.hasPrefix("fr") == true ? french : english
+  }
+
+  static let question = said("Which one do you prefer?", "Lequel préfères-tu\u{202F}?")
+  static let start = said("Start", "Commencer")
+  /// Where one chooses a widget.
+  static let name = said("Next duel", "Prochain duel")
+  static let about = said("Two songs of your music. Which one do you prefer?", "Deux titres de ta musique. Lequel préfères-tu\u{202F}?")
 }

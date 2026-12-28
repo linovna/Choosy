@@ -3,10 +3,10 @@
 from collections.abc import Collection
 
 from sqlalchemy import ColumnElement, and_, false, or_, select
-from sqlalchemy.orm import InstrumentedAttribute
+from sqlalchemy.orm import InstrumentedAttribute, aliased
 
 from app.models.app_user import AppUser
-from app.models.group import Group, GroupMember
+from app.models.group import Group, GroupInvite, GroupMember
 from app.models.invite import Invite
 from app.models.invite_ask import InviteAsk
 from app.models.playlist import Playlist
@@ -74,7 +74,7 @@ def counted_for_everyone() -> ColumnElement[bool]:
     The rankings of albums that make the common ratings, the same whoever looks. Kept on each ranking, for a page to
     find them without reading those of everyone: the rule is `figures_service.should_count`.
     """
-    return Playlist.is_counted
+    return and_(Playlist.is_counted, Playlist.album_id.is_not(None))
 
 
 def shown_to_everyone() -> ColumnElement[bool]:
@@ -113,18 +113,44 @@ def member_of(user_id: int) -> ColumnElement[bool]:
     )
 
 
+def invited_to_group(user_id: int) -> ColumnElement[bool]:
+    """
+    `GroupInvite`, for those that wait for the answer of this person: from a friend who is still a member.
+    """
+    sender = aliased(GroupMember)
+    return and_(
+        GroupInvite.user_id == user_id,
+        GroupInvite.taken_back_at.is_(None),
+        GroupInvite.put_away_at.is_(None),
+        GroupInvite.group_id.not_in(
+            select(GroupMember.group_id).where(GroupMember.user_id == user_id, GroupMember.removed_at.is_(None))
+        ),
+        GroupInvite.invited_by_id.in_(friends_of(user_id)),
+        select(sender.user_id)
+        .join(AppUser, AppUser.user_id == sender.user_id)
+        .where(
+            sender.group_id == GroupInvite.group_id,
+            sender.user_id == GroupInvite.invited_by_id,
+            sender.removed_at.is_(None),
+            AppUser.is_active,
+        )
+        .correlate(GroupInvite)
+        .exists(),
+    )
+
+
 def group_listed_to(viewer: AppUser) -> ColumnElement[bool]:
     """The groups someone may come across: the open ones, and theirs. Having the link of another one opens it too."""
     return or_(Group.is_open, member_of(viewer.user_id))
 
 
 def played_in_groups_of(viewer: AppUser) -> ColumnElement[bool]:
-    """The rankings behind those of the groups someone is in, to listen to their songs."""
-    mine = select(GroupMember.group_id).where(GroupMember.user_id == viewer.user_id, GroupMember.removed_at.is_(None))
+    """The rankings behind those of the groups someone is in or may come across, to listen to their songs."""
+    listed = select(Group.group_id).where(group_listed_to(viewer))
     return and_(
         Playlist.is_hidden.is_(False),
         Playlist.user_id.in_(
-            select(GroupMember.user_id).where(GroupMember.group_id.in_(mine), GroupMember.removed_at.is_(None))
+            select(GroupMember.user_id).where(GroupMember.group_id.in_(listed), GroupMember.removed_at.is_(None))
         ),
     )
 

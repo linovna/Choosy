@@ -1,4 +1,5 @@
 import { useLine } from "@choosy/shared/duel-line";
+import { t } from "@choosy/shared/i18n";
 import { useIsFocused, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -20,7 +21,7 @@ export default function First() {
   const { size, top } = useCardSize();
   const [line, setLine] = useState(() => new FirstLine());
   const { duel } = useLine(line);
-  const { choose, insist } = useAnswers(line);
+  const { choose } = useAnswers(line);
   const [hasChosen, setHasChosen] = useState(false);
 
   const isFocused = useIsFocused();
@@ -40,7 +41,7 @@ export default function First() {
       <View pointerEvents="box-none" style={[styles.free, { left, right }]}>
       <View style={[styles.question, { height: top - 20 }]}>
         <Words kind="title" numberOfLines={1} adjustsFontSizeToFit style={styles.title}>
-          Which one do you prefer?
+          {t("Which one do you prefer?")}
         </Words>
       </View>
       <View style={[styles.deck, { top, width: size, height: size, marginLeft: -size / 2 }]}>
@@ -53,16 +54,13 @@ export default function First() {
             setHasChosen(true);
             choose(side, isStrong);
           }}
-          onInsist={insist}
         />
       </View>
       <Words quiet style={[styles.how, { top: top + size + 26 }]}>
-        Tap to listen, swipe to choose
+        {t("Tap to listen, swipe to choose")}
       </Words>
       <Pressable accessibilityRole="button" onPress={() => router.push("/sign-in")} style={({ pressed }) => [styles.known, { bottom: Math.max(bottom, 12) }, pressed && styles.pressed]}>
-        <Words quiet>
-          Already on Choosy? <Words kind="strong">Sign in</Words>
-        </Words>
+        <Words quiet>{t("Already on Choosy? <b>Sign in</b>", { b: (words) => <Words kind="strong">{words}</Words> })}</Words>
       </Pressable>
       </View>
     </View>

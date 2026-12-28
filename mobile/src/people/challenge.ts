@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import { profilePath } from "@choosy/shared/profile-path";
 import { inviteLinkQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { further } from "@choosy/shared/ranking";
@@ -20,7 +21,7 @@ export function useChallenge() {
     if (me.is_guest) return router.push("/account");
     try {
       if (best) sendInvite((await client.fetchQuery(inviteLinkQuery(best.playlist_id, true))).token, best);
-      else await Share.share({ message: `I rank music on Choosy. Do we hear the same thing? ${SITE}${profilePath(me)}` });
+      else await Share.share({ message: `${t("I rank music on Choosy. Do we hear the same thing?")} ${SITE}${profilePath(me)}` });
     } catch (error) {
       say((error as Error).message);
     }

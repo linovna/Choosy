@@ -1,4 +1,5 @@
 import type { TasteMap, User } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { tasteMapQuery } from "@choosy/shared/queries";
 import { rarityVerdict } from "@choosy/shared/rarity";
 import { useQuery } from "@tanstack/react-query";
@@ -28,9 +29,9 @@ export function MapCard({ me }: { me: User }) {
   const width = useRoom();
   const { data: map } = useQuery(tasteMapQuery);
   if (!map || map.crowd.length === 0) return null;
-  const says = map.me ? rarityVerdict(map.me.rarity) : "Where everyone’s taste is, and soon yours";
+  const says = map.me ? rarityVerdict(map.me.rarity) : t("Where everyone’s taste is, and soon yours");
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Taste map. ${says}`} onPress={() => router.push("/map")} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${t("Taste map")}. ${says}`} onPress={() => router.push("/map")} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
       <Svg style={StyleSheet.absoluteFill}>
         <Defs>
           {LIGHTS.map(({ colour, x, y, r }) => (
@@ -62,7 +63,7 @@ export function MapCard({ me }: { me: User }) {
       )}
       <View style={styles.words}>
         <Words kind="heading" style={styles.title}>
-          Taste map
+          {t("Taste map")}
         </Words>
         <Words kind="small" maxFontSizeMultiplier={1.2}>
           {says}

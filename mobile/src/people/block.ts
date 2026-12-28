@@ -1,4 +1,5 @@
 import { api, type Person } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { ask } from "@/design/ask";
@@ -12,7 +13,7 @@ export function useBlock() {
   const { mutate, mutateAsync, isPending } = useMutation({
     mutationFn: (person: Person) => api.block(person.code),
     onSuccess: (_, person) => {
-      say(`${person.username} is blocked`);
+      say(t("{name} is blocked", { name: person.username }));
       router.dismissTo("/");
       client.removeQueries({ queryKey: ["profile", person.code] });
       forgetAnswer(["profile", person.code]);
@@ -27,9 +28,11 @@ export function useBlock() {
     ask: (person: Person, isFriend: boolean) =>
       ask(
         {
-          title: `Block ${person.username}?`,
-          detail: `You will no longer find each other on Choosy${isFriend ? ", and will no longer be friends" : ""}. They are not told. You can undo it in your settings.`,
-          yes: "Block",
+          title: t("Block {name}?", { name: person.username }),
+          detail: isFriend
+            ? t("You will no longer find each other on Choosy, and will no longer be friends. They are not told. You can undo it in your settings.")
+            : t("You will no longer find each other on Choosy. They are not told. You can undo it in your settings."),
+          yes: t("Block"),
         },
         () => mutate(person),
       ),

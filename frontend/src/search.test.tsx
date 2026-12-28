@@ -142,8 +142,9 @@ test("too few people: the tracks, without any score", async () => {
     "GET /albums/302127": () => ranking({ nb_people: 1, tracks: [{ track: track(1), score: null, tie_group: null }] }),
   });
   renderApp("/albums/302127");
-  expect(await screen.findByText("Ranked by 1 person")).toBeInTheDocument();
-  expect(screen.getByText(/appears once 5 people/)).toBeInTheDocument();
+  expect(await screen.findByText(/appears once 5 people/)).toBeInTheDocument();
+  // How many they are shows from two on.
+  expect(screen.queryByText(/ranks? this album/)).not.toBeInTheDocument();
   expect(await screen.findByRole("link", { name: "Your ranking" })).toHaveAttribute("href", "/playlists/2");
 });
 
@@ -172,13 +173,4 @@ test("the search shows one kind of result only, kept in the address", async () =
   await userEvent.click(chip("Your music"));
   expect(screen.getByText("Nothing in your music matches “max”.")).toBeInTheDocument();
   expect(calls.length).toBeGreaterThan(0);
-});
-
-test("everyone's ranking says who ranks it, each with a way to theirs", async () => {
-  const max = { user_id: 2, code: "maxcode", username: "max", avatar_url: null, avatar_design: null, record_skin: null, playlist_id: 8, nb_comparisons: 30, placement_progress: 1, compatibility: null };
-  fakeApi({ ...base, "GET /albums/302127": () => ranking(), "GET /albums/302127/people": () => [max] });
-  renderApp("/albums/302127");
-  await userEvent.click(await screen.findByRole("button", { name: "Ranked by 12 people" }));
-  const dialog = within(await screen.findByRole("dialog", { name: "Who ranks it" }));
-  expect(await dialog.findByRole("link", { name: /max/ })).toHaveAttribute("href", "/playlists/8");
 });

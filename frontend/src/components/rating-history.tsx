@@ -7,7 +7,8 @@ import { Equalizer } from "@/components/media";
 import { Button } from "@/components/ui/button";
 import type { RankedTrack, RatingHistory } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { exact, formatDay } from "@choosy/shared/format";
+import { exact, formatDay, plural } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { player, usePlayingTrackId } from "@/lib/player";
 import { usePreference } from "@/lib/preferences";
 import { closestMoment, closestTrack, curvePath, duelTicks, leaderAt, orderAt, spread, toggleDrawn, type Drawn } from "@choosy/shared/rating-history";
@@ -82,7 +83,7 @@ export function RatingHistoryChart({ title, history, tracks, corner }: RatingHis
       {corner &&
         createPortal(
           <Button variant="secondary" onClick={open} className="max-sm:w-full">
-            <Maximize2Icon /> Full screen
+            <Maximize2Icon /> {t("Full screen")}
           </Button>,
           corner,
         )}
@@ -93,7 +94,7 @@ export function RatingHistoryChart({ title, history, tracks, corner }: RatingHis
             <div className="mb-4 flex items-center justify-between gap-4">
               <Dialog.Title className="truncate text-xl sm:text-2xl">{title}</Dialog.Title>
               <Dialog.Close render={<Button variant="secondary" />}>
-                <Minimize2Icon /> Exit full screen
+                <Minimize2Icon /> {t("Exit full screen")}
               </Dialog.Close>
             </div>
             <Chart {...shared} full />
@@ -189,12 +190,12 @@ function Chart({ history: { duels, dates, ratings }, rows, drawn, setDrawn, full
 
   return (
     <section
-      aria-label="History"
+      aria-label={t("History")}
       className={full ? "flex min-h-0 flex-1 flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:grid-rows-[minmax(0,1fr)] lg:gap-8" : "mb-10"}
     >
       <div className={cn(full && "flex min-h-0 flex-1 flex-col")}>
         <p className="mb-3 text-xs text-muted-foreground" aria-hidden>
-          {showRatings ? "Rating" : "The higher, the better loved"}
+          {t(showRatings ? "Rating" : "The higher, the better loved")}
         </p>
         <div className={cn("pr-2 pl-11 sm:pr-44", full && "flex min-h-0 flex-1 flex-col")}>
           <div
@@ -240,7 +241,7 @@ function Chart({ history: { duels, dates, ratings }, rows, drawn, setDrawn, full
             {moment !== null && (
               <Readout
                 x={duels[moment]! / total}
-                title={`${exact(duels[moment]!)} ${duels[moment] === 1 ? "duel" : "duels"}${dates ? `, ${formatDay(dates[moment]!)}` : ""}`}
+                title={[plural(duels[moment]!, "duel"), dates && formatDay(dates[moment]!)].filter(Boolean).join(", ")}
                 curves={curves}
                 moment={moment}
                 pointedId={pointedId}
@@ -258,7 +259,7 @@ function Chart({ history: { duels, dates, ratings }, rows, drawn, setDrawn, full
             </div>
           </div>
           <p className="mt-9 text-center text-xs text-muted-foreground" aria-hidden>
-            Duels played
+            {t("Duels played")}
           </p>
         </div>
       </div>
@@ -286,7 +287,7 @@ const Tracks = memo(function Tracks({ rows, moment, ratings, drawn, toggle, poin
   const moves = !useReducedMotion() && rows.length <= MOST_MOVING;
   return (
     <ul
-      aria-label="Tracks to draw"
+      aria-label={t("Tracks to draw")}
       className={
         full
           ? "min-h-0 overflow-y-auto max-lg:h-2/5 max-lg:shrink-0 short:max-lg:hidden"
@@ -311,7 +312,7 @@ const Tracks = memo(function Tracks({ rows, moment, ratings, drawn, toggle, poin
           >
             <button
               type="button"
-              aria-label={`Draw ${track.title}`}
+              aria-label={t("Draw {title}", { title: track.title })}
               aria-pressed={colour !== undefined}
               onClick={() => toggle(id)}
               className="group/line grid h-11 w-10 shrink-0 place-items-center rounded-xl sm:h-9"
@@ -325,7 +326,7 @@ const Tracks = memo(function Tracks({ rows, moment, ratings, drawn, toggle, poin
             </button>
             <button
               type="button"
-              aria-label={`${playing ? "Pause" : "Play"} ${track.title}`}
+              aria-label={t(playing ? "Pause {title}" : "Play {title}", { title: track.title })}
               onClick={() => {
                 player.toggle(id, track.preview_url);
                 if (colour === undefined) toggle(id);

@@ -19,8 +19,8 @@ from sqlalchemy.pool import StaticPool
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.models import Album, AppUser, Playlist
-from app.services import demo_service, figures_service, preview_service
+from app.models import Album, AppUser, DeezerPlaylist, Playlist
+from app.services import demo_service, featured_service, figures_service, preview_service
 from app.services.deezer_service import DeezerService
 
 # An empty database, whose tables are deleted: the same tests then run on PostgreSQL.
@@ -54,7 +54,7 @@ def deezer_track(track_id: int, **overrides) -> dict:
         "id": track_id,
         "title": f"Track {track_id}",
         "artist": {"name": f"Artist {track_id}"},
-        "album": {"title": "Album", "cover_big": f"https://covers.test/{track_id}.jpg"},
+        "album": {"id": track_id // 100, "title": "Album", "cover_big": f"https://covers.test/{track_id}.jpg"},
         "duration": 200,
         "preview": preview_url(track_id),
         "readable": True,
@@ -104,6 +104,10 @@ class FakeDeezer:
         self._count(f"search {text}")
         return self.found[:limit]
 
+    def search_tracks(self, text: str, *, limit: int) -> list[dict]:
+        self._count(f"search {text}")
+        return self.tracks[:limit]
+
     def get_user(self, user_id: int) -> dict:
         self._count("user")
         return {"id": user_id, "name": "dadbond"}
@@ -124,6 +128,15 @@ class FakeDeezer:
         self.calls.append(kind)
 
 
+@pytest.fixture(autouse=True)
+def prepares(monkeypatch):
+    """The music of Home is not taken from Deezer in the background, except by the tests that call what this gives."""
+    prepare = featured_service._prepare
+    monkeypatch.setattr(featured_service, "_looked_on", None)
+    monkeypatch.setattr(featured_service, "_prepare", lambda db: None)
+    return lambda: monkeypatch.setattr(featured_service, "_prepare", prepare)
+
+
 @pytest.fixture
 def deezer(monkeypatch) -> FakeDeezer:
     fake = FakeDeezer()
@@ -136,6 +149,9 @@ def deezer(monkeypatch) -> FakeDeezer:
     monkeypatch.setattr(DeezerService, "get_album", lambda _self, i: fake.get_album(i))
     monkeypatch.setattr(
         DeezerService, "search_albums", lambda _self, text, limit: fake.search_albums(text, limit=limit)
+    )
+    monkeypatch.setattr(
+        DeezerService, "search_tracks", lambda _self, text, limit: fake.search_tracks(text, limit=limit)
     )
     monkeypatch.setattr(DeezerService, "get_user", lambda _self, i: fake.get_user(i))
     monkeypatch.setattr(DeezerService, "get_user_albums", lambda _self, _i: fake.get_library("albums"))
@@ -194,12 +210,16 @@ def assert_figures_are_right(db) -> None:
     people = select(func.count()).where(Playlist.album_id == Album.album_id, Playlist.is_counted).correlate(Album)
     for album_id, saved, counted in db.execute(select(Album.album_id, Album.nb_people, people.scalar_subquery())):
         assert saved == counted, f"album {album_id}"
+    of_deezer = Playlist.deezer_playlist_id
+    counted = select(of_deezer, func.count()).where(Playlist.is_counted, of_deezer.is_not(None)).group_by(of_deezer)
+    people = {i: n for i, n in db.execute(counted)}
+    saved = db.execute(select(DeezerPlaylist.deezer_playlist_id, DeezerPlaylist.nb_people))
+    assert {i: n for i, n in saved if n > 0} == people
 
 
 def refresh_figures(db) -> None:
     """For a test that writes duels in the database by itself."""
     figures_service.tracks_changed(db, Playlist.playlist_id > 0)
-    figures_service.recount_albums(db, db.scalars(select(Album.album_id)).all())
 
 
 @pytest.fixture

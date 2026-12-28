@@ -31,18 +31,6 @@ jest.mock("expo-sqlite", () => {
     },
   };
 });
-jest.mock("react-native-pager-view", () => {
-  const React = require("react");
-  const { View } = require("react-native");
-  return {
-    __esModule: true,
-    default: class Pager extends React.Component<{ onPageSelected: (event: { nativeEvent: { position: number } }) => void }> {
-      setPage = (position: number) => this.props.onPageSelected({ nativeEvent: { position } });
-      setPageWithoutAnimation = this.setPage;
-      render = () => React.createElement(View, this.props);
-    },
-  };
-});
 jest.mock("expo-notifications", () => ({
   setNotificationHandler: jest.fn(),
   getPermissionsAsync: jest.fn(async () => ({ granted: false, canAskAgain: true })),
@@ -58,6 +46,8 @@ jest.mock("expo-notifications", () => ({
   setBadgeCountAsync: jest.fn(async () => true),
   dismissNotificationAsync: jest.fn(async () => undefined),
 }));
+// A phone in English.
+jest.mock("react-native/Libraries/Settings/Settings", () => ({ __esModule: true, default: { get: () => ["en-GB"], set: () => undefined } }));
 // A phone without Apple, unless a test says otherwise.
 jest.mock("expo-apple-authentication", () => ({
   isAvailableAsync: jest.fn(async () => false),

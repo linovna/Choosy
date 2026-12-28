@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, Path, status
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_registered_user, limit_by_user
+from app.core.dependencies import get_registered_user, limited
+from app.core.limits import REPORT
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.safety import BlockRequest, ReportRequest
@@ -9,8 +10,6 @@ from app.schemas.social import UserSummary
 from app.services.safety_service import SafetyService
 
 router = APIRouter()
-
-limit_reports = limit_by_user("report", 10)
 
 
 @router.get("/blocks", response_model=list[UserSummary])
@@ -37,7 +36,7 @@ def unblock(
     SafetyService().unblock(db, user_id=current_user.user_id, other_id=user_id)
 
 
-@router.post("/reports", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(limit_reports)])
+@router.post("/reports", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(limited(REPORT))])
 def report(
     payload: ReportRequest, db: Session = Depends(get_db), current_user: AppUser = Depends(get_registered_user)
 ) -> None:

@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Button } from "@/design/button";
 import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
+import { goBack } from "@/pages/go-home";
 
 export default function Sheet() {
   const router = useRouter();
@@ -10,7 +11,7 @@ export default function Sheet() {
     <View style={styles.sheet}>
       <Words kind="heading">A sheet</Words>
       <Words>As high as what it holds. It goes with a swipe down.</Words>
-      <Button title="Close" onPress={router.back} />
+      <Button title="Close" onPress={() => goBack(router)} />
     </View>
   );
 }

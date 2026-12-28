@@ -1,5 +1,6 @@
 import type { Playlist } from "@choosy/shared/api";
 import { doses } from "@choosy/shared/doses";
+import { t } from "@choosy/shared/i18n";
 import { playlistsQuery, tracksQuery, useMe } from "@choosy/shared/queries";
 import { PODIUM_FROM, recordOf } from "@choosy/shared/ranking";
 import { drawSuggestions } from "@choosy/shared/suggestions";
@@ -27,6 +28,7 @@ export function Rest({ playlist, onKeepGoing }: { playlist: Playlist; onKeepGoin
   const { data: playlists } = useQuery(playlistsQuery);
   const eyes = useRef<EyesHandle>(null);
   const { playlist_id: id } = playlist;
+  const toSearch = () => goHome(router, "Search"); // not shown
   useEffect(() => {
     doses.done(id);
     eyes.current?.play("suggest");
@@ -42,25 +44,26 @@ export function Rest({ playlist, onKeepGoing }: { playlist: Playlist; onKeepGoin
     <Stage
       actions={
         <>
-          <Button title="See my ranking" onPress={() => router.replace({ pathname: "/ranking/[id]", params: { id } })} />
-          <Button title="Keep going" kind="plain" onPress={onKeepGoing} />
+          <Button title={t("See my ranking")} onPress={() => router.replace({ pathname: "/ranking/[id]", params: { id } })} />
+          <Button title={t("Keep going")} kind="plain" onPress={onKeepGoing} />
         </>
       }
     >
       <Eyes ref={eyes} height={74} skin={me?.eyes_skin} style={styles.eyes} />
       <Words kind="title" style={styles.words}>
-        Let {playlist.title} rest
+        {t("Let {title} rest", { title: playlist.title })}
       </Words>
       <Words quiet style={styles.words}>
-        Fresh ears choose better.{first ? ` Your number one so far: ${first}.` : ""}
+        {t("Fresh ears choose better.")}
+        {first && ` ${t("Your number one so far: {title}.", { title: first })}`}
       </Words>
       <View style={styles.others}>
-        {others?.length === 0 && <Button title="Rank another album" kind="calm" onPress={() => goHome(router, "Search")} />}
+        {others?.length === 0 && <Button title={t("Rank another album")} kind="calm" onPress={toSearch} />}
         {others?.map((other) => (
           <Pressable
             key={other.playlist_id}
             accessibilityRole="button"
-            accessibilityLabel={`Rank ${other.title}`}
+            accessibilityLabel={t("Rank {title}", { title: other.title })}
             onPress={() => router.replace({ pathname: "/duel/[id]", params: { id: other.playlist_id } })}
             style={({ pressed }) => [{ width: size }, pressed && styles.pressed]}
           >

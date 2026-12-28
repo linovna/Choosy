@@ -2,6 +2,8 @@
 
 from fastapi import HTTPException, Request, Response, status
 
+from app.core.language import Said
+
 # Vercel refuses a request above 4.5 MB.
 MAX_UPLOAD_BYTES = 4 * 1024 * 1024
 # For the documentation of a route that takes `image_body`.
@@ -16,7 +18,7 @@ async def image_body(request: Request) -> bytes:
         if len(content) > MAX_UPLOAD_BYTES:
             raise HTTPException(
                 status_code=status.HTTP_413_CONTENT_TOO_LARGE,
-                detail=f"This image is too heavy: {MAX_UPLOAD_BYTES // 1024**2} MB at most",
+                detail=Said("This image is too heavy: {n} MB at most", n=MAX_UPLOAD_BYTES // 1024**2),
             )
     return bytes(content)
 

@@ -1,7 +1,8 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, Path, status
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import coming, get_current_user, get_registered_user, limit_by_user
+from app.core.dependencies import coming, get_current_user, get_registered_user, limited
+from app.core.limits import DEEZER_PROFILE, PASSWORD
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.auth import TokenResponse
@@ -12,16 +13,15 @@ from app.services import activity_service
 from app.services.apple_service import AppleService
 from app.services.auth_service import AuthService
 from app.services.deezer_profile_service import DeezerProfileService
-from app.services.deezer_service import DeezerService
+from app.services.deezer_service import ImportDeezer
 from app.services.push_service import PushService
+from app.services.rate_limit_service import RateLimitService
 from app.services.user_service import UserService
 
 router = APIRouter()
 
-# What tells whether a password is right.
-limit_passwords = limit_by_user("password", 20)
-# Three requests to Deezer, or more, each time.
-limit_deezer_profile = limit_by_user("deezer-profile", 10)
+limit_passwords = limited(PASSWORD)
+limit_deezer_profile = limited(DEEZER_PROFILE)
 
 
 @router.get("/me", response_model=UserPublic)
@@ -44,7 +44,7 @@ def update_me(
     current_user: AppUser = Depends(get_current_user),
 ) -> AppUser:
     if payload.current_password is not None:
-        limit_passwords(db, current_user)
+        RateLimitService().count(db, PASSWORD, user=current_user)
     return UserService().update_me(
         db,
         user=current_user,
@@ -104,7 +104,7 @@ def get_deezer_profile(
     db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)
 ) -> DeezerProfilePublic:
     """What can be imported from it, as it is now on Deezer."""
-    return DeezerProfileService().get(db, user=current_user, deezer=DeezerService())
+    return DeezerProfileService().get(db, user=current_user, deezer=ImportDeezer(db))
 
 
 @router.put("/me/deezer-profile", response_model=DeezerProfilePublic, dependencies=[Depends(limit_deezer_profile)])
@@ -112,7 +112,7 @@ def choose_deezer_profile(
     payload: DeezerProfileChoice, db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)
 ) -> DeezerProfilePublic:
     """Remembers it for the next imports. Any public one will do: nothing says whose it is."""
-    return DeezerProfileService().choose(db, user=current_user, deezer_id=payload.deezer_id, deezer=DeezerService())
+    return DeezerProfileService().choose(db, user=current_user, deezer_id=payload.deezer_id, deezer=ImportDeezer(db))
 
 
 @router.delete("/me/deezer-profile", status_code=status.HTTP_204_NO_CONTENT)

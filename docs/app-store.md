@@ -1,19 +1,49 @@
 # The page of the App Store
 
-What is typed in App Store Connect. English first, as the app is; a page in French can come with the app in French.
+What is typed in App Store Connect, in three languages: French (France), English (U.K.) and English (U.S.). The two English pages are the same.
+The App Store of France looks in the French page and in the English (U.K.) one
+([Apple](https://developer.apple.com/help/app-store-connect/reference/app-information/app-store-localizations/)): without that one, its keywords are lost there.
+Words of two pages are not put together: each keyword only meets those of its own page.
 
-| Field | Text |
-|---|---|
-| Name (30) | Choosy: rank your music |
-| Subtitle (30) | Two songs, one choice |
-| Category | Music, then Entertainment |
-| Keywords (100) | `album,song,playlist,rank,rating,duel,versus,taste,friends,compare,favourite,top,tier,list,battle` |
-| Age | 13 and over: people see the names and pictures of others |
-| Support, privacy | the address of the site, then `/privacy` |
+| Field, and its limit | French | English |
+|---|---|---|
+| Name (30) | Choosy : classement de musique (30) | Choosy: rank your music (23) |
+| Subtitle (30) | Tes albums en duel entre amis (29) | Two songs, one choice (21) |
+| Keywords (100 bytes) | `classer,playlist,chanson,titre,comparer,gout,musical,noter,top,favori,prefere,artiste,rap,vote,carte` (100) | `album,playlist,ranking,rating,tier,list,versus,battle,duel,taste,friends,compare,favourite,top,swipe` (100) |
+| Category | Music, then Entertainment | the same |
+| Age | 13 and over: people see the names and pictures of others | the same |
+| Support, privacy | the address of the site, then `/privacy` | the same |
 
-**Promotional text (170).** Which song of the album is really the best? Swipe between two songs, again and again, and find out. Then see if your friends hear the same thing.
+Keywords: commas without spaces, more than two letters each, and none that is already in the name, the subtitle or the category, which are searched too. An accent
+counts for two bytes, so they have none. Never the name of another app or company, Deezer included: Apple refuses it. The description may name it, and is not searched.
 
-**Description.**
+## In French
+
+**Promotional text (170, here 159).** Quel est vraiment le meilleur titre de l’album ? Choisis entre deux titres, encore et encore, et découvre-le. Puis regarde si tes amis entendent la même chose.
+
+**Description (4000, here 855).**
+
+> Tu connais ton album préféré par cœur. Mais quel titre passe en premier ? Et lequel en dernier ?
+>
+> Choosy te fait écouter deux titres. Glisse vers celui que tu préfères. Quelques minutes plus tard, ton classement est là, et c’est vraiment le tien : ici, personne ne met de note.
+>
+> - N’importe quel album, n’importe quelle playlist publique de Deezer. Touche une pochette pour écouter un extrait.
+> - Or, platine, diamant : un disque pour chaque album que tu connais bien.
+> - Envoie un lien : le même album à classer, sans voir ton classement. Puis vous découvrez à quel point vous êtes d’accord.
+> - Des groupes, pour faire un classement à plusieurs.
+> - Une carte des goûts, pour voir qui écoute la musique comme toi.
+> - Une finale où le meilleur de toute ta musique se rencontre, jusqu’à tes cinq titres préférés.
+>
+> Pas besoin de compte pour commencer. Pas de pub.
+
+**Pictures (6.9 inches).** The same as in English, of the app in French, with these sentences: "Deux titres. Un choix." "Ton vrai classement." "Entendez-vous la même chose ?"
+"Trouve qui écoute comme toi." "Tes cinq préférés." "Un disque pour chaque album."
+
+## In English
+
+**Promotional text (170, here 145).** Which song of the album is really the best? Swipe between two songs, again and again, and find out. Then see if your friends hear the same thing.
+
+**Description (4000, here 651).**
 
 > You know your favourite album by heart. But which song comes first? And which comes last?
 >
@@ -32,11 +62,16 @@ What is typed in App Store Connect. English first, as the app is; a page in Fren
 
 ## What Apple asks about data
 
-Used for the app to work only, linked to the person, never to follow them elsewhere: email address, name, photo (if chosen), what they rank and play,
-friends, an identifier for the account and one for notifications, with the time difference of the phone. No advertising, no contacts, and the phone is never asked where it is.
+Used for the app to work only, linked to the person, never to follow them elsewhere: email address, name, photo (if chosen), what they rank and play, the days when they come,
+the albums, playlists and people they no longer want suggested, friends, an identifier for the account and one for notifications, with the time difference of the phone. No advertising, no contacts, and the phone is never asked where it is.
 
-For analytics, not linked to the person: "Coarse Location", which is only the country of the connection, and "Other Data", the model of the phone.
-Both are added to the totals of a day.
+"Customer Support", linked to the person, for the app to work: the ideas and problems that people write to us from the settings. They are kept with the
+version of the app and the model of the phone, until they are handled or the account is deleted.
+
+"Other Data", the model of the phone, is linked to the person because of those messages, for the app to work. It is also added to the totals of a day, for analytics.
+Apple takes one answer for each type of data: linked.
+
+For analytics, not linked to the person: "Coarse Location", which is only the country of the connection, added to the totals of a day.
 
 The source is the page [Privacy](../frontend/src/pages/privacy.tsx): both change together.
 
@@ -48,7 +83,7 @@ Encryption: only that of the system (HTTPS), hence `ITSAppUsesNonExemptEncryptio
 >
 > Covers and 30-second previews come from the public API of Deezer.
 >
-> What people write is only a name and the titles of their playlists. A filter refuses slurs; anyone can be reported or blocked from the three dots of their page; we
+> What people write for others is only a name and the titles of their playlists. The ideas and problems they send from the settings are only read by us. A filter refuses slurs; anyone can be reported or blocked from the three dots of their page; we
 > read the reports and suspend accounts. Accounts are deleted from Settings, "Delete my account".
 >
 > Signing in with Apple both opens an account and creates it. The name asked just after is the one that friends see: it is filled with the first name that Apple gives, and can be any other.

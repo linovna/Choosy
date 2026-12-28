@@ -1,4 +1,5 @@
-import { exact } from "@choosy/shared/format";
+import { compact } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { tasteMapQuery, useMe } from "@choosy/shared/queries";
 import { tasteStory } from "@choosy/shared/story";
 import { useQuery } from "@tanstack/react-query";
@@ -23,16 +24,16 @@ export default function Map() {
   const show = useShowStory();
   const share = () => map?.me && user && show([tasteStory({ me: user, rarity: map.me.rarity })], SITE);
   return (
-    <Over scrolled={scrolled} buttons={isOpen && map.me ? [{ icon: "send", label: "Make a story of my taste", onPress: share }] : []}>
+    <Over scrolled={scrolled} buttons={isOpen && map.me ? [{ icon: "send", label: t("Make a story of my taste"), onPress: share }] : []}>
       {isOpen ? (
         <MapView map={map} user={user} />
       ) : (
         <View style={styles.message}>
           {map ? (
             <>
-              <Words kind="title">The map needs a crowd</Words>
+              <Words kind="title">{t("The map needs a crowd")}</Words>
               <Words quiet>
-                It opens once {exact(map.people_needed)} people have ranked something. There are {exact(map.nb_people)} so far.
+                {t("It opens once {needed} people have ranked something. There are {people} so far.", { needed: compact(map.people_needed), people: compact(map.nb_people) })}
               </Words>
             </>
           ) : (

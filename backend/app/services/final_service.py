@@ -5,9 +5,10 @@ from collections import Counter
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from functools import cached_property
+from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import ColumnElement, Row, Subquery, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.ranking import (
@@ -50,6 +51,41 @@ class Duel:
     @property
     def pair(self) -> tuple[int, int]:
         return self.track_a_id, self.track_b_id
+
+
+def placed_among(*rankings: ColumnElement[bool]) -> Subquery:
+    """The tracks of the ``rankings`` far enough to have a podium: the place of each, and what `chance_of` needs."""
+    of_ranking = {"partition_by": PlaylistTrack.playlist_id}
+    rating, doubt = PlaylistTrack.elo_rating, PlaylistTrack.doubt
+    return (
+        select(
+            PlaylistTrack.playlist_id,
+            PlaylistTrack.track_id,
+            PlaylistTrack.matches_played,
+            rating.label("rating"),
+            doubt.label("doubt"),
+            func.row_number().over(**of_ranking, order_by=RANKING_ORDER).label("place"),
+            func.count().over(**of_ranking).label("size"),
+            func.sum(rating).over(**of_ranking).label("total"),
+            func.sum(rating * rating).over(**of_ranking).label("total_squares"),
+            func.sum(doubt * doubt).over(**of_ranking).label("total_doubt2"),
+        )
+        .join(Playlist, Playlist.playlist_id == PlaylistTrack.playlist_id)
+        .where(*rankings, Playlist.placement_progress >= PODIUM_FROM, PlaylistTrack.hidden.is_(None))
+        .subquery()
+    )
+
+
+def chance_of(row: Row[Any]) -> float:
+    """How much a row of `placed_among` stands out: `standout_chance`."""
+    return standout_chance(
+        row.rating,
+        row.doubt,
+        size=row.size,
+        total=row.total,
+        total_squares=row.total_squares,
+        total_doubt2=row.total_doubt2,
+    )
 
 
 class Final:
@@ -198,30 +234,7 @@ class FinalService:
 
         Only the rankings that the profile shows: the favourites are shown to everyone who sees it.
         """
-        of_ranking = {"partition_by": PlaylistTrack.playlist_id}
-        rating, doubt = PlaylistTrack.elo_rating, PlaylistTrack.doubt
-        ranked = (
-            select(
-                PlaylistTrack.playlist_id,
-                PlaylistTrack.track_id,
-                PlaylistTrack.matches_played,
-                rating.label("rating"),
-                doubt.label("doubt"),
-                func.row_number().over(**of_ranking, order_by=RANKING_ORDER).label("place"),
-                func.count().over(**of_ranking).label("size"),
-                func.sum(rating).over(**of_ranking).label("total"),
-                func.sum(rating * rating).over(**of_ranking).label("total_squares"),
-                func.sum(doubt * doubt).over(**of_ranking).label("total_doubt2"),
-            )
-            .join(Playlist, Playlist.playlist_id == PlaylistTrack.playlist_id)
-            .where(
-                Playlist.user_id == user_id,
-                Playlist.is_hidden.is_(False),
-                Playlist.placement_progress >= PODIUM_FROM,
-                PlaylistTrack.hidden.is_(None),
-            )
-            .subquery()
-        )
+        ranked = placed_among(Playlist.user_id == user_id, Playlist.is_hidden.is_(False))
         rows = db.execute(
             select(ranked, Track.title, Track.artist)
             .join(Track, Track.track_id == ranked.c.track_id)
@@ -236,14 +249,7 @@ class FinalService:
                 row.track_id,
                 row.playlist_id,
                 (row.title.casefold(), row.artist.casefold()),
-                standout_chance(
-                    row.rating,
-                    row.doubt,
-                    size=row.size,
-                    total=row.total,
-                    total_squares=row.total_squares,
-                    total_doubt2=row.total_doubt2,
-                ),
+                chance_of(row),
             )
             for row in rows
         ]
@@ -342,7 +348,7 @@ class FinalService:
         )
         db.add(saved)
         counted = (result != SKIPPED) - (erased is not None and erased.result != SKIPPED)
-        activity_service.played(db, user_id=user_id, duels=counted)
+        activity_service.answered(db, user_id=user_id, duels=counted)
         db.flush()
         comparison_id = saved.comparison_id
         db.commit()

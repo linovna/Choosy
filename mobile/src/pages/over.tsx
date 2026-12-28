@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { t } from "@choosy/shared/i18n";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
@@ -8,6 +8,7 @@ import { Fade } from "@/design/fade";
 import { GlassButtons, type GlassButton } from "@/design/glass";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
+import { useGoBack } from "@/pages/go-home";
 
 interface OverProps {
   title?: string;
@@ -25,10 +26,12 @@ interface OverProps {
 
 /** The height of the buttons, under the clock. */
 export const OVER_HEAD = 56;
+/** Between the buttons and the edge. */
+export const OVER_SIDE = 12;
 
 /** A screen over the five pages: its way back at the top left, and a swipe from anywhere does the same. */
 export function Over({ title, buttons = [], scrolled, titleLeaves = 44, onBack, isCard = false, children }: OverProps) {
-  const router = useRouter();
+  const goBack = useGoBack();
   const { top, bottom } = useSafeAreaInsets();
   const inRoom = useInRoom();
   const own = useSharedValue(0);
@@ -54,7 +57,7 @@ export function Over({ title, buttons = [], scrolled, titleLeaves = 44, onBack, 
         <Fade from={0.82} to={1} />
       </Animated.View>
       <View pointerEvents="box-none" style={[styles.head, inRoom, { top }]}>
-        <GlassButtons buttons={[{ icon: isCard ? "cross" : "back", label: isCard ? "Close" : "Back", onPress: onBack ?? router.back }]} />
+        <GlassButtons buttons={[{ icon: isCard ? "cross" : "back", label: isCard ? t("Close") : t("Back"), onPress: onBack ?? goBack }]} />
         <Animated.View style={[styles.name, name]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Words kind="strong" numberOfLines={1} maxFontSizeMultiplier={1.2}>
             {title}
@@ -69,7 +72,7 @@ export function Over({ title, buttons = [], scrolled, titleLeaves = 44, onBack, 
 const styles = StyleSheet.create({
   all: { flex: 1, backgroundColor: colors.page },
   ground: { position: "absolute", top: 0, left: 0, right: 0 },
-  head: { position: "absolute", paddingHorizontal: 12, height: OVER_HEAD, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  head: { position: "absolute", paddingHorizontal: OVER_SIDE, height: OVER_HEAD, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   name: { flex: 1, alignItems: "center" },
   nothing: { width: 44 },
   title: { paddingHorizontal: SIDE, paddingTop: 8, paddingBottom: 12 },

@@ -1,4 +1,5 @@
 import { api, session } from "@choosy/shared/api";
+import { language, useLanguage } from "@choosy/shared/i18n";
 import { useIsSignedIn, useMe } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import * as Application from "expo-application";
@@ -39,7 +40,7 @@ async function register() {
     const is_test = (await Application.getIosPushNotificationServiceEnvironmentAsync()) === "development";
     if (typeof data !== "string" || session.get() === null || !noticeSwitches.get().friends) return;
     mine = data;
-    await api.rememberDevice({ token: data, is_test, utc_offset: -new Date().getTimezoneOffset() });
+    await api.rememberDevice({ token: data, is_test, utc_offset: -new Date().getTimezoneOffset(), language: language() });
   } catch {
     // Sent again at the next opening.
   }
@@ -81,6 +82,7 @@ export function Notices() {
   const { data: me } = useMe();
   const { data: permission } = useQuery({ ...permissionQuery, enabled: isSignedIn });
   const { friends } = useNoticeSwitches();
+  const spoken = useLanguage();
   useOwnNotices();
   useIconBadge(isSignedIn);
   // A guest has no friend and sends no link.
@@ -89,7 +91,8 @@ export function Notices() {
     if (id === undefined) return;
     if (friends) void register();
     else unregister();
-  }, [id, friends]);
+    // Said again in another language: what is told here follows it.
+  }, [id, friends, spoken]);
 
   const pressed = Notifications.useLastNotificationResponse();
   useEffect(() => {

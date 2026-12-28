@@ -1,11 +1,11 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 import { api, ApiError, type Change, type FinalResult, type MatchupResult, type MixKind, type Pair, type Playlist, type RankedTrack, type RecordName, type Verdict } from "./api";
+import { t } from "./i18n";
 import type { Destination, Outbox } from "./outbox";
 import { withPreviews } from "./previews";
-import { finalQuery, playlistQuery, playlistsQuery, tracksQuery } from "./queries";
+import { finalQuery, HOME_TODAY, playlistQuery, playlistsQuery, tracksQuery } from "./queries";
 import { duelsLeft, RECORD_NAMES, recordOf } from "./ranking";
-import { sinceBefore } from "./ranking-move";
 import { prepareCovers, type DuelTools } from "./use-duel";
 
 /** How many duels wait behind the one on screen. */
@@ -222,7 +222,7 @@ export class DuelLine {
       if (this.isOpen) this.add(duel);
     } catch (error) {
       const isFinal = error instanceof ApiError && error.status >= 400 && error.status < 500;
-      if (this.duels.length === 0) this.set({ error: error instanceof Error ? error : new Error("No duel") });
+      if (this.duels.length === 0) this.set({ error: error instanceof Error ? error : new Error(t("No duel")) });
       if (!isFinal && this.isOpen) this.retry = setTimeout(() => void this.fill(), 3000);
       return;
     } finally {
@@ -270,18 +270,6 @@ export class DuelLine {
     given.key = outbox.add(answer);
     this.set({ outcome: given, answers: [...this.state.answers, given] });
     if (verdict === "S") this.goOn();
-  };
-
-  /** The answer on screen becomes "much better". False when it cannot. */
-  insist = () => {
-    const { outcome } = this.state;
-    const strong = outcome?.verdict === "A" ? "A+" : outcome?.verdict === "B" ? "B+" : null;
-    if (!outcome || !strong) return false;
-    const { duel } = outcome;
-    const answer = { to: duel.to, track_a_id: duel.track_a.track.track_id, track_b_id: duel.track_b.track.track_id, result: strong, first_heard: this.firstHeard.get(duel.id) } as const;
-    const key = this.tools.outbox.change(outcome.key, strong, answer);
-    this.replace(outcome.key, { key, verdict: strong });
-    return true;
   };
 
   /** The result has been seen: the next duel comes on screen. */
@@ -340,16 +328,15 @@ export class DuelLine {
 
   private saved: NonNullable<Parameters<Outbox["subscribe"]>[0]["saved"]> = (key, result, { to }) => {
     const { client } = this.tools;
-    const { next, ...changed } = result;
+    const { next, ...change } = result;
     const answer = this.state.answers.find((a) => a.key === key);
-    const change = answer?.change ? sinceFirst(answer.change, changed) : changed;
     if (to !== "final") {
       const { nb_comparisons, placement_progress, nb_rounds, record_progress } = result as MatchupResult;
       const before = answer?.before ?? client.getQueryData(playlistQuery(to.playlist_id).queryKey) ?? null;
       const figures = nb_comparisons != null && placement_progress != null && nb_rounds != null && record_progress != null ? { nb_comparisons, placement_progress, nb_rounds, record_progress } : {};
       const after = before && { ...before, ...figures };
       if (after) showFigures(client, after);
-      if (answer) showRatings(client, answer.duel, change, "after", answer.change ? 0 : 1);
+      if (answer) showRatings(client, answer.duel, change, "after", 1);
       if (answer) this.replace(key, { change, before, after });
       const { record } = after ? recordOf(after) : {};
       if (answer && before && after && record && rankOf(after) > rankOf(before)) this.set({ won: { playlist: after, record } });
@@ -358,8 +345,8 @@ export class DuelLine {
       client.setQueryData(finalQuery.queryKey, (final) => final && { ...final, progress });
       if (answer) this.replace(key, { change });
     }
-    // Another answer waits: what comes with it is chosen later, so better.
-    const following = next && this.tools.outbox.isEmpty && !this.isAsking && this.source.following?.(result);
+    // Another answer waits: what comes with it is chosen later, so better. Of another screen, it says nothing of this line.
+    const following = next && answer && this.tools.outbox.isEmpty && !this.isAsking && this.source.following?.(result);
     const isKnown = following && this.duels.some((duel) => asText(duel) === asText(following));
     if (following && !isKnown && this.duels.length <= READY + (this.state.outcome ? 1 : 0)) this.add(following);
     void this.fill();
@@ -377,12 +364,6 @@ export class DuelLine {
 /** The song chosen goes on while its result shows; the other one stops at once. */
 export const isChosenHeard = (player: Pick<LineTools["player"], "getPlayingTrackId">, { track_a, track_b }: Pair, verdict: Verdict) =>
   player.getPlayingTrackId() === (verdict.startsWith("A") ? track_a : verdict.startsWith("B") ? track_b : undefined)?.track.track_id;
-
-/** What an answer changed when it took the place of the `first` one, since before both. */
-function sinceFirst(first: Change, change: Change): Change {
-  const { rating_a_before, rating_b_before, move } = first;
-  return { ...change, rating_a_before, rating_b_before, move: change.move && move ? sinceBefore(move, change.move) : change.move };
-}
 
 /** On every page that shows them, without asking for them again. */
 function showFigures(client: QueryClient, { playlist_id, nb_comparisons, placement_progress, nb_rounds, record_progress }: Playlist) {
@@ -406,9 +387,9 @@ function showRatings(client: QueryClient, duel: LineDuel, change: Change, when: 
 }
 
 /** What any duel puts out of date. The pages behind stay on screen: they ask again once, when the last answer has arrived. */
-const CHANGED: QueryKey[] = [["playlists"], ["profile"], finalQuery.queryKey, ["friend-tastes"], ["taste-map"], ["skins"], ["suggestions"]];
+const CHANGED: QueryKey[] = [["playlists"], ["profile"], finalQuery.queryKey, ["friend-tastes"], ["taste-map"], ["skins"], ["suggestions"], HOME_TODAY];
 
-function refreshOnceSaved({ client, outbox }: LineTools) {
+export function refreshOnceSaved({ client, outbox }: Pick<LineTools, "client" | "outbox">) {
   const refresh = () => {
     if (!outbox.isEmpty) return;
     end();
@@ -419,7 +400,7 @@ function refreshOnceSaved({ client, outbox }: LineTools) {
 }
 
 /** What the cards need of a line: the duels may also come from elsewhere than a ranking. */
-export type Answerable = Pick<DuelLine, "get" | "subscribe" | "goOn" | "decide" | "insist">;
+export type Answerable = Pick<DuelLine, "get" | "subscribe" | "goOn" | "decide">;
 
 export const useLine = (line: Pick<DuelLine, "get" | "subscribe">) => useSyncExternalStore(line.subscribe, line.get);
 

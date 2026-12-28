@@ -4,6 +4,7 @@ import { createBrowserRouter } from "react-router";
 import { App } from "@/app";
 import { createRoutes } from "@/app-routes";
 import "@/index.css";
+import { firstLanguage, speakHere } from "@/lib/language";
 import { rememberPages } from "@/lib/pages-behind";
 
 declare global {
@@ -27,7 +28,12 @@ const app = (
   </StrictMode>
 );
 
-// The landing page is already there for a new visitor: `prerender.ts`.
-if (root.firstChild) hydrateRoot(root, app);
-else createRoot(root).render(app);
-rememberPages();
+function start() {
+  // The landing page is already there for a new visitor: `prerender.ts`.
+  if (root.firstChild) hydrateRoot(root, app);
+  else createRoot(root).render(app);
+  rememberPages();
+}
+
+// Without the French, the site still works.
+void speakHere(firstLanguage()).then(start, start);

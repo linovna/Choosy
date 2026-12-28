@@ -55,9 +55,9 @@ The public site is on Vercel, with its database on Neon. Each push to `main` bui
 both jobs of the CI pass. Its migrations run before that, during the build. A version sent with `vercel deploy --prod`
 waits for the same jobs, so its commit must be on GitHub; otherwise, promote it by hand in Vercel.
 
-A second site, <https://choosy-git-dev-lean-8040.vercel.app>, shows `dev`, open to everyone, so nothing private goes
-there. It has its own database on Neon, the test mode, and 1500 made-up people from `backend/scripts/populate.py`.
-A push does not update it, to spare the deployments that Vercel allows each week. When wanted, this puts the latest
+A second site, <https://choosy-git-dev-lean-8040.vercel.app>, shows `dev`, to try
+it before everyone, though its address is open to all. It has its own database on Neon, with made-up people, and the test mode
+(`APP_ENV=development`, `TEST_MODE=true`), which opens test accounts without a password. A push does not update it, to spare the deployments that Vercel allows each week. When wanted, this puts the latest
 commit of `dev` on GitHub there, with its migrations:
 
 ```bash
@@ -65,7 +65,7 @@ echo '{"name":"choosy","project":"choosy","gitSource":{"type":"github","repoId":
   vercel api /v13/deployments --scope lean-8040 --input -
 ```
 
-The [admin pages](docs/pages.md#admin) open to the accounts named in `ADMIN_CODES`, on each site apart. That setting and those of
+The [admin pages](docs/pages.md#admin) open to the accounts whose addresses are in `ADMIN_EMAILS`, on each site apart. That setting and those of
 the visits are described in [`.env.example`](.env.example); on Vercel, they are environment variables of the project.
 
 On a server of your own instead, one container serves the app and the API on

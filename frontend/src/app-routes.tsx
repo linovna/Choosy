@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import { CompassIcon } from "lucide-react";
 import { usePrefetchQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useState, type ReactNode } from "react";
@@ -7,6 +8,7 @@ import { HOW_PATH, OPEN_PATHS, PRIVACY_PATH } from "@/components/how-link";
 import { buttonVariants } from "@/components/ui/button";
 import { finalQuery, meQuery, playlistsQuery, toRankQuery, useIsSignedIn, useMe } from "@choosy/shared/queries";
 import { loadApp, orReload } from "@/lib/load-app";
+import { KeepPlaces } from "@/components/places";
 import { WornEyes, WornSkin } from "@/lib/worn-skin";
 import { LandingPage } from "@/pages/landing";
 
@@ -24,6 +26,7 @@ const DeezerProfilePage = lazy(async () => ({ default: (await orReload(loadApp()
 const FriendsPage = lazy(async () => ({ default: (await orReload(loadApp())).FriendsPage }));
 const GroupsTab = lazy(async () => ({ default: (await orReload(loadApp())).GroupsTab }));
 const GroupPage = lazy(async () => ({ default: (await orReload(loadApp())).GroupPage }));
+const GroupRankingsPage = lazy(async () => ({ default: (await orReload(loadApp())).GroupRankingsPage }));
 const GroupMusicPage = lazy(async () => ({ default: (await orReload(loadApp())).GroupMusicPage }));
 const FriendList = lazy(async () => ({ default: (await orReload(loadApp())).FriendList }));
 const AddFriends = lazy(async () => ({ default: (await orReload(loadApp())).AddFriends }));
@@ -70,6 +73,16 @@ function PrefetchHome() {
   return null;
 }
 
+/** Around all the pages. */
+function Root() {
+  return (
+    <>
+      <Outlet />
+      <KeepPlaces />
+    </>
+  );
+}
+
 /** Every eye under it wears the skin this person chose. */
 function OwnEyes({ children }: { children: ReactNode }) {
   const { data: me } = useMe();
@@ -104,10 +117,10 @@ function NotFound() {
   return (
     <EmptyState
       icon={<CompassIcon />}
-      title="This page doesn't exist"
+      title={t("This page doesn't exist")}
       action={
         <Link to="/" className={buttonVariants()}>
-          Go to your playlists
+          {t("Go to your playlists")}
         </Link>
       }
     />
@@ -116,125 +129,133 @@ function NotFound() {
 
 /** Crash while drawing a page, or its code failed to load even after `orReload`. */
 function Crash() {
-  return <ErrorState error={new Error("This page stopped working. Reloading usually fixes it.")} onRetry={() => window.location.reload()} />;
+  return <ErrorState error={new Error(t("This page stopped working. Reloading usually fixes it."))} onRetry={() => window.location.reload()} />;
 }
 
 /** A function: the router keeps its own state in the route objects. */
 export const createRoutes = (): RouteObject[] => [
   {
-    // Signed in or not.
-    path: "/i/:token",
-    errorElement: <Crash />,
-    element: (
-      <Suspense>
-        <OwnEyes>
-          <InvitePage />
-        </OwnEyes>
-      </Suspense>
-    ),
-    // Where the page for messaging apps sends a person: that address never gives the page again (backend/app/api/link_preview.py).
-    children: [{ path: "open" }],
-  },
-  {
-    path: "/g/:code",
-    errorElement: <Crash />,
-    element: (
-      <Suspense>
-        <OwnEyes>
-          <JoinPage />
-        </OwnEyes>
-      </Suspense>
-    ),
-    children: [{ path: "open" }],
-  },
-  {
-    path: "/i/:token/everyone",
-    errorElement: <Crash />,
-    element: (
-      <Suspense>
-        <InviteGroupPage />
-      </Suspense>
-    ),
-  },
-  {
-    errorElement: <Crash />,
-    element: <SignedIn />,
+    element: <Root />,
     children: [
       {
-        element: <Shell />,
-        children: [
-          { path: "/", element: <HomePage /> },
-          { path: "/music", element: <MusicPage /> },
-          { path: "/playlists/:playlistId", element: <PlaylistPage />, children: [{ path: "chart" }, { path: "history" }, { path: "friends/:as?" }, { path: "groups/:code/:as?" }, { path: "everyone/chart?" }] },
-          { path: "/import", element: <DeezerProfilePage /> },
-          { path: "/albums", element: <SearchPage /> },
-          { path: "/albums/:albumId", element: <AlbumPage />, children: [{ path: "chart" }, { path: "friends/:as?" }, { path: "groups/:code/:as?" }] },
-          { path: "/groups/:code/:as?", element: <GroupPage /> },
-          { path: "/groups/:code/:kind/:deezerId/:as?", element: <GroupMusicPage /> },
-          {
-            path: "/friends",
-            element: <FriendsPage />,
-            children: [
-              { index: true, element: <FriendList /> },
-              { path: "add", element: <AddFriends /> },
-              { path: "map", element: <TasteMapPage /> },
-              { path: "groups", element: <GroupsTab /> },
-            ],
-          },
-          {
-            path: "/u/:profile",
-            element: <ProfilePage />,
-            children: [
-              { index: true, element: <ProfileOverview /> },
-              { path: "compatibility", element: <ProfileComparison /> },
-              { path: "collection", element: <ProfileCollection /> },
-              { path: "albums", element: <ProfileList key="album" kind="album" /> },
-              { path: "playlists", element: <ProfileList key="playlist" kind="playlist" /> },
-            ],
-          },
-          {
-            path: "/collection",
-            element: <CollectionPage />,
-            children: [
-              { index: true, element: <SkinList /> },
-              { path: "eyes", element: <EyesList /> },
-              { path: "records", element: <RecordWall /> },
-            ],
-          },
-          { path: "/settings", element: <SettingsPage /> },
-          // On demand: few people read it.
-          {
-            path: HOW_PATH,
-            lazy: { Component: async () => (await orReload(import("@/pages/how-it-works-layout"))).HowItWorksLayout },
-            children: [
-              { index: true, lazy: { Component: async () => (await orReload(import("@/pages/how-it-works"))).HowItWorksPage } },
-              { path: "maths", lazy: { Component: async () => (await orReload(import("@/pages/how-it-works-maths"))).HowItWorksMathsPage } },
-              { path: "tastes", lazy: { Component: async () => (await orReload(import("@/pages/how-it-works-tastes"))).HowItWorksTastesPage } },
-            ],
-          },
-          { path: PRIVACY_PATH, lazy: { Component: async () => (await orReload(import("@/pages/privacy"))).PrivacyPage } },
-          {
-            path: "/admin",
-            lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminPage },
-            children: [
-              { index: true, lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminOverview } },
-              { path: "growth", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminGrowth } },
-              { path: "music", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminMusic } },
-              { path: "visits", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminVisits } },
-              { path: "reports", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminReports } },
-              { path: "system", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminSystem } },
-            ],
-          },
-          { path: "*", element: <NotFound /> },
-        ],
+        // Signed in or not.
+        path: "/i/:token",
+        errorElement: <Crash />,
+        element: (
+          <Suspense>
+            <OwnEyes>
+              <InvitePage />
+            </OwnEyes>
+          </Suspense>
+        ),
+        // Where the page for messaging apps sends a person: that address never gives the page again (backend/app/api/link_preview.py).
+        children: [{ path: "open" }],
       },
       {
-        path: "/playlists/:playlistId/duel",
-        // Loaded on demand: it carries the animation library.
-        lazy: { Component: async () => (await orReload(import("@/pages/duel"))).DuelPage },
+        path: "/g/:code",
+        errorElement: <Crash />,
+        element: (
+          <Suspense>
+            <OwnEyes>
+              <JoinPage />
+            </OwnEyes>
+          </Suspense>
+        ),
+        children: [{ path: "open" }],
       },
-      { path: "/final", lazy: { Component: async () => (await orReload(import("@/pages/final"))).FinalPage } },
-      { path: "/mix", lazy: { Component: async () => (await orReload(import("@/pages/mix"))).MixPage } },
+      {
+        path: "/i/:token/everyone",
+        errorElement: <Crash />,
+        element: (
+          <Suspense>
+            <InviteGroupPage />
+          </Suspense>
+        ),
+      },
+      {
+        errorElement: <Crash />,
+        element: <SignedIn />,
+        children: [
+          {
+            element: <Shell />,
+            children: [
+              { path: "/", element: <HomePage /> },
+              { path: "/music", element: <MusicPage /> },
+              { path: "/playlists/:playlistId", element: <PlaylistPage />, children: [{ path: "chart" }, { path: "history" }, { path: "friends/:as?" }, { path: "groups/:code/:as?" }, { path: "everyone/chart?" }] },
+              { path: "/import", element: <DeezerProfilePage /> },
+              { path: "/albums", element: <SearchPage /> },
+              { path: "/albums/:albumId", element: <AlbumPage />, children: [{ path: "chart" }, { path: "friends/:as?" }, { path: "groups/:code/:as?" }] },
+              { path: "/groups/:code/rankings", element: <GroupRankingsPage /> },
+              { path: "/groups/:code", element: <GroupPage /> },
+              { path: "/groups/:code/:kind/:deezerId/:as?", element: <GroupMusicPage /> },
+              {
+                path: "/friends",
+                element: <FriendsPage />,
+                children: [
+                  { index: true, element: <FriendList /> },
+                  { path: "add", element: <AddFriends /> },
+                  { path: "map", element: <TasteMapPage /> },
+                  { path: "groups", element: <GroupsTab /> },
+                ],
+              },
+              {
+                path: "/u/:profile",
+                element: <ProfilePage />,
+                children: [
+                  { index: true, element: <ProfileOverview /> },
+                  { path: "compatibility", element: <ProfileComparison /> },
+                  { path: "collection", element: <ProfileCollection /> },
+                  { path: "albums", element: <ProfileList key="album" kind="album" /> },
+                  { path: "playlists", element: <ProfileList key="playlist" kind="playlist" /> },
+                ],
+              },
+              {
+                path: "/collection",
+                element: <CollectionPage />,
+                children: [
+                  { index: true, element: <SkinList /> },
+                  { path: "eyes", element: <EyesList /> },
+                  { path: "records", element: <RecordWall /> },
+                ],
+              },
+              { path: "/settings", element: <SettingsPage /> },
+              // On demand: few people read it.
+              {
+                path: HOW_PATH,
+                lazy: { Component: async () => (await orReload(import("@/pages/how-it-works-layout"))).HowItWorksLayout },
+                children: [
+                  { index: true, lazy: { Component: async () => (await orReload(import("@/pages/how-it-works"))).HowItWorksPage } },
+                  { path: "maths", lazy: { Component: async () => (await orReload(import("@/pages/how-it-works-maths"))).HowItWorksMathsPage } },
+                  { path: "tastes", lazy: { Component: async () => (await orReload(import("@/pages/how-it-works-tastes"))).HowItWorksTastesPage } },
+                ],
+              },
+              { path: PRIVACY_PATH, lazy: { Component: async () => (await orReload(import("@/pages/privacy"))).PrivacyPage } },
+              {
+                path: "/admin",
+                lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminPage },
+                children: [
+                  { index: true, lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminOverview } },
+                  { path: "growth", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminGrowth } },
+                  { path: "music", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminMusic } },
+                  { path: "featured", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminFeatured } },
+                  { path: "visits", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminVisits } },
+                  { path: "reports", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminReports } },
+                  { path: "feedback", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminFeedback } },
+                  { path: "system", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminSystem } },
+                ],
+              },
+              { path: "*", element: <NotFound /> },
+            ],
+          },
+          {
+            path: "/playlists/:playlistId/duel",
+            // Loaded on demand: it carries the animation library.
+            lazy: { Component: async () => (await orReload(import("@/pages/duel"))).DuelPage },
+          },
+          { path: "/final", lazy: { Component: async () => (await orReload(import("@/pages/final"))).FinalPage } },
+          { path: "/mix", lazy: { Component: async () => (await orReload(import("@/pages/mix"))).MixPage } },
+        ],
+      },
     ],
   },
 ];

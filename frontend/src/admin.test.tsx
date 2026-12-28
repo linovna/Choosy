@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { AdminGrowth, AdminOrigins, AdminOverview, AdminVisits, Person, ReportedPerson } from "@choosy/shared/api";
+import type { AdminGrowth, AdminOrigins, AdminOverview, AdminVisits, Feedback, Person, ReportedPerson } from "@choosy/shared/api";
 import { session } from "@choosy/shared/api";
 import { fakeApi, renderApp } from "@/test/render";
 
@@ -36,6 +36,7 @@ const growth: AdminGrowth = {
 const nobody: AdminOrigins = { people: { now: 0, before: 0 }, by_app: 0, by_site: 0, countries: [], devices: [] };
 
 let people: ReportedPerson[];
+let written: Feedback[];
 function setup(over: Record<string, () => unknown> = {}) {
   session.set("t");
   people = [
@@ -49,6 +50,10 @@ function setup(over: Record<string, () => unknown> = {}) {
     },
     { person: person(5, "bob"), is_active: false, reports: [] },
   ];
+  written = [
+    { feedback_id: 1, kind: "idea", words: "A dark blue theme", app: null, author: person(2, "max"), created_at: new Date().toISOString() },
+    { feedback_id: 2, kind: "problem", words: "The sound stops", app: "2.1.0, iPhone19,4", author: null, created_at: new Date().toISOString() },
+  ];
   return fakeApi({
     "GET /users/me": () => lea,
     "GET /playlists": () => [],
@@ -57,6 +62,8 @@ function setup(over: Record<string, () => unknown> = {}) {
     "GET /admin/growth": () => growth,
     "GET /admin/origins": () => nobody,
     "GET /admin/reports": () => people,
+    "GET /admin/feedback": () => written,
+    "DELETE /admin/feedback/2": () => ((written = written.slice(0, 1)), null),
     "PUT /admin/suspended/maxcode": () => ((people = people.map((p) => ({ ...p, is_active: false }))), null),
     "DELETE /admin/suspended/bobcode": () => ((people = people.slice(0, 1)), null),
     "DELETE /admin/reports/maxcode": () => ((people = people.slice(1)), null),
@@ -160,6 +167,22 @@ test("reports without a reason to act are closed; a failure says so", async () =
   expect(await screen.findByText("No report to read")).toBeInTheDocument();
 });
 
+test("ideas and problems are read apart, and closed once handled", async () => {
+  setup();
+  renderApp("/admin/feedback");
+  const items = () => within(screen.getByRole("list", { name: "Feedback" })).getAllByRole("listitem");
+  await screen.findByText("A dark blue theme");
+  expect(screen.getByRole("link", { name: /Feedback 2 to read/ })).toBeInTheDocument();
+  expect(items()[0]).toHaveTextContent(/max.*Site.*Idea/);
+  await userEvent.click(screen.getByRole("button", { name: "Problems" }));
+  expect(items()).toHaveLength(1);
+  expect(items()[0]).toHaveTextContent(/A guest.*App 2\.1\.0, iPhone19,4.*The sound stops/);
+  await userEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(await screen.findByText("Nothing to read")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "All" }));
+  expect(items()).toHaveLength(1);
+});
+
 test("the visits need a token, then name countries and sources", async () => {
   let visits: AdminVisits = { is_connected: false, days: [], sources: [], countries: [], devices: [], pages: [] };
   setup({ "GET /admin/visits": () => visits });
@@ -202,4 +225,30 @@ test("countries and devices show without Vercel, each with its share", async () 
   expect(countries[10]).toHaveTextContent("2 others2 · 2%");
   const devices = screen.getByRole("region", { name: "Devices" });
   expect(devices).toHaveTextContent("iPhone80 · 80%iPhone Duo75 · 75%Model not told5 · 5%Unknown20 · 20%");
+});
+
+test("what Home shows next: an administrator replaces it, then lets Choosy choose again", async () => {
+  const music = (day: string | null, deezer_id: number, title: string) => ({ day, deezer_id, title, artist: "Someone", album_id: deezer_id, album: title, cover_url: null });
+  let next = { ...music("2027-01-04", 2, "Chosen"), is_planned: false };
+  const calls = setup({
+    "GET /admin/featured/album": () => [{ ...music("2026-12-28", 1, "Shown"), is_planned: false }, next],
+    "GET /admin/featured/track": () => [],
+    "GET /admin/featured/album/search": () => [music(null, 3, "Found")],
+    "PUT /admin/featured/album/2027-01-04": () => ((next = { ...music("2027-01-04", 3, "Found"), is_planned: true }), null),
+    "POST /admin/featured/album/2027-01-04/draw": () => ((next = { ...music("2027-01-04", 4, "Drawn"), is_planned: false }), null),
+    "DELETE /admin/featured/album/2027-01-04": () => ((next = { ...music("2027-01-04", 2, "Chosen"), is_planned: false }), null),
+  });
+  renderApp("/admin/featured");
+  const albums = within(await screen.findByRole("region", { name: "Album of the week" }));
+  expect(albums.getAllByRole("listitem").map((row) => row.textContent)).toEqual(["This weekShownSomeoneReplace", "Jan 4ChosenSomeoneReplace"]);
+  await userEvent.click(albums.getByRole("button", { name: "Replace Chosen" }));
+  await userEvent.type(screen.getByRole("searchbox"), "fou");
+  await userEvent.click(await screen.findByRole("button", { name: /^Found/ }));
+  expect(await albums.findByText("Jan 4 · Planned")).toBeInTheDocument();
+  expect(calls).toContainEqual({ key: "PUT /admin/featured/album/2027-01-04", body: { deezer_id: 3 } });
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  await userEvent.click(albums.getByRole("button", { name: "Let Choosy choose instead of Found" }));
+  expect(await albums.findByText("Chosen")).toBeInTheDocument();
+  await userEvent.click(albums.getByRole("button", { name: "Reroll Chosen" }));
+  expect(await albums.findByText("Drawn")).toBeInTheDocument();
 });

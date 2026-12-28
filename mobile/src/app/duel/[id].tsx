@@ -1,18 +1,19 @@
 import type { Playlist } from "@choosy/shared/api";
-import { isNearRecord, rankingLine, useLine, type LineAnswer } from "@choosy/shared/duel-line";
+import { isNearRecord, rankingLine, useLine } from "@choosy/shared/duel-line";
+import { t } from "@choosy/shared/i18n";
 import { tracksQuery, usePlaylist } from "@choosy/shared/queries";
 import { duelsLeft, recordOf, stakesOf } from "@choosy/shared/ranking";
+import { goalOf, nameOf } from "@choosy/shared/record-names";
 import { useQuery } from "@tanstack/react-query";
 import { Redirect, useLocalSearchParams } from "expo-router";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { metals } from "@/design/theme";
 import { Words } from "@/design/words";
 import { EyesWon, useEyesWon } from "@/duel/eyes-won";
-import { Climb, climbOf, Goal } from "@/duel/goal";
+import { Goal } from "@/duel/goal";
 import { lineOf } from "@/duel/lines";
 import { RecordWon } from "@/duel/record-won";
 import { pendingInvite } from "@/invite/pending";
-import { nameOf } from "@/records/names";
 import { Rest } from "@/duel/rest";
 import { DuelScreen, RankingName, useIsOverRanking } from "@/duel/screen";
 import { plural } from "@choosy/shared/format";
@@ -68,7 +69,7 @@ function DuelOf({ id, pair }: { id: number; pair: string | undefined }) {
       title={playlist && <RankingName playlist={playlist} isBack={isOverRanking} />}
       isTitleBack={isOverRanking}
       about={duel && playlist && rows && stakesOf(playlist, rows, duel)}
-      under={(answer) => playlist && <Under playlist={playlist} answer={answer} />}
+      under={playlist && <Under playlist={playlist} />}
       hasArtists={playlist?.kind !== "album"}
       cover={playlist?.picture_med}
       over={over}
@@ -76,19 +77,15 @@ function DuelOf({ id, pair }: { id: number; pair: string | undefined }) {
   );
 }
 
-function Under({ playlist, answer }: { playlist: Playlist; answer: LineAnswer | null }) {
+function Under({ playlist }: { playlist: Playlist }) {
   const { record, next, progress } = recordOf(playlist);
-  const climb = answer && climbOf(answer);
-  if (climb) return <Climb key={answer.duel.id} {...climb} />;
   return (
     <Goal
       record={record}
       done={progress}
       words={
         next ? (
-          <>
-            {plural(duelsLeft(playlist), "duel")} to <Words kind="strong" style={{ color: metals[next.name] }}>{next.name}</Words>
-          </>
+          t("{duels} to {record}", { duels: plural(duelsLeft(playlist), "duel"), record: <Words kind="strong" style={{ color: metals[next.name] }}>{goalOf(next.name)}</Words> })
         ) : (
           record && nameOf(record)
         )

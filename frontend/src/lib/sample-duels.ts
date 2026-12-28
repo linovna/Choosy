@@ -30,7 +30,7 @@ export interface Duels {
   pair: [number, number];
   /** The duel before, on its way out. */
   last: { pair: [number, number]; winner: Side } | null;
-  /** The other songs, the next to come first. */
+  /** The other songs: the next one on the left, the next one on the right, and the one that will wait again. */
   waiting: number[];
   /** From the best to the last. */
   ranking: number[];
@@ -39,18 +39,23 @@ export interface Duels {
 export const START: Duels = { pair: [0, 1], last: null, waiting: [2, 3, 4], ranking: [3, 0, 1, 2, 4] };
 
 /**
- * The winner takes the place just above the loser, unless it is already higher. Both then make way for another pair: the
- * two songs that have waited the longest.
+ * The winner takes the place just above the loser, unless it is already higher. Both then make way for another pair. The one
+ * after is drawn now, so that its covers are ready: the song that has waited the longest, against one of these two, on
+ * either side. In a fixed order, always answering on the same side would soon stop moving the ranking.
  */
-export function answer({ pair, waiting, ranking }: Duels, winner: Side): Duels {
+export function answer({ pair, waiting, ranking }: Duels, winner: Side, draw = Math.random()): Duels {
   const won = pair[winner];
   const lost = pair[opposite(winner)];
   if (ranking.indexOf(won) > ranking.indexOf(lost)) {
     ranking = ranking.filter((song) => song !== won);
     ranking.splice(ranking.indexOf(lost), 0, won);
   }
-  const [left, right, ...rest] = waiting;
-  return { pair: [left!, right!], last: { pair, winner }, waiting: [...rest, lost, won], ranking };
+  const [left, right, longest] = waiting as [number, number, number];
+  // Four equal chances: which of the two comes back, and on which side.
+  const chance = Math.floor(draw * 4);
+  const [back, out] = chance % 2 ? [won, lost] : [lost, won];
+  const next = chance < 2 ? [longest, back] : [back, longest];
+  return { pair: [left, right], last: { pair, winner }, waiting: [...next, out], ranking };
 }
 
 /** Duels that play by themselves, to show what the page is about. */
@@ -67,7 +72,8 @@ export function useSampleDuels(still: boolean) {
     const choice = FILM[played];
     if (taken || still || choice === undefined || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = setTimeout(() => {
-      setDuels((d) => answer(d, choice));
+      const draw = Math.random();
+      setDuels((d) => answer(d, choice, draw));
       setPlayed(played + 1);
     }, THINKING_MS);
     return () => clearTimeout(timer);
@@ -79,7 +85,8 @@ export function useSampleDuels(still: boolean) {
     take: () => setTaken(true),
     pick: (side: Side) => {
       setTaken(true);
-      setDuels((d) => answer(d, side));
+      const draw = Math.random();
+      setDuels((d) => answer(d, side, draw));
     },
   };
 }

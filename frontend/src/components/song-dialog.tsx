@@ -10,6 +10,7 @@ import { Dialog } from "@/components/ui/dialog";
 import type { Track } from "@choosy/shared/api";
 import { thumbnail } from "@choosy/shared/cover-size";
 import { nth } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { usePreference } from "@/lib/preferences";
 import { placesOf, songsQuery, useVersions, type Song } from "@choosy/shared/versions";
 
@@ -40,7 +41,7 @@ export function SongDialog({ subject, row, told, onClose }: SongDialogProps) {
           </div>
           <Places subject={subject} trackId={row.track.track_id} />
           <a href={`https://www.deezer.com/track/${row.track.track_id}`} target="_blank" rel="noreferrer" onClick={() => goesToDeezer("track")} className={buttonVariants({ variant: "secondary" })}>
-            <ExternalLinkIcon /> Listen on Deezer
+            <ExternalLinkIcon /> {t("Listen on Deezer")}
           </a>
         </>
       )}
@@ -62,7 +63,7 @@ function Places({ subject: { music, mine, theirs }, trackId }: { subject: Subjec
   });
   if (known.length < 2) return null;
   return (
-    <ul aria-label="Its place in each ranking" className="-mx-3 max-h-64 overflow-y-auto px-3">
+    <ul aria-label={t("Its place in each ranking")} className="-mx-3 max-h-64 overflow-y-auto px-3">
       {known.map(({ key, name, people, place, figure }) => (
         <li key={key} className="flex items-center gap-3 py-1.5">
           {people.length === 1 ? (

@@ -317,7 +317,7 @@ class MatchupService:
         db.add(comparison)
         # In the place of another, it is the same duel of the same day, unless one of the two was skipped.
         counted = (result != SKIPPED) - (erased is not None and erased.result != SKIPPED)
-        activity_service.played(db, user_id=user_id, duels=counted)
+        activity_service.answered(db, user_id=user_id, duels=counted)
         figures_service.duels_played(db, playlist, pts.values())
         db.flush()
         # Out of the session, it keeps its values after the commit instead of being read again.

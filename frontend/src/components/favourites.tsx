@@ -7,6 +7,7 @@ import type { AlbumRanking, Track } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@choosy/shared/cover-size";
 import { player, usePreview } from "@/lib/player";
+import { t } from "@choosy/shared/i18n";
 import { formatMark, popularityOf } from "@choosy/shared/ranking";
 
 /**
@@ -18,7 +19,7 @@ export function Favourites({ album, movedOf }: { album: AlbumRanking; /** How fa
   const [first] = favourites;
   if (!first) return null;
   const alone = favourites.length === 1;
-  const title = alone ? "Everyone's favourite" : "Everyone's favourites";
+  const title = alone ? t("Everyone's favourite") : t("Everyone's favourites");
   return (
     <section aria-label={title} className="relative isolate mt-3 mb-6 overflow-hidden rounded-3xl bg-card p-5 md:p-7">
       <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
@@ -79,8 +80,7 @@ function Favourite({ row: { track, score }, moved }: FavouriteProps) {
 function Mark({ mark, className }: { mark: number; className: string }) {
   return (
     <p className={cn("shrink-0 font-display font-extrabold tabular-nums", className)}>
-      {formatMark(mark)}
-      <span className="sr-only"> out of 10</span>
+      {t("{mark}<b> out of 10</b>", { mark: formatMark(mark), b: (words) => <span className="sr-only">{words}</span> })}
     </p>
   );
 }
@@ -99,13 +99,13 @@ function PlayableTitle({ track, className }: { track: Track; className: string }
     <button
       type="button"
       onClick={() => player.toggle(track.track_id)}
-      aria-label={failed ? `No preview for ${track.title}. Try again` : `${active ? "Pause" : "Play"} ${track.title}`}
+      aria-label={t(failed ? "No preview for {title}. Try again" : active ? "Pause {title}" : "Play {title}", { title: track.title })}
       className={cn(
         "flex max-w-full cursor-pointer items-center gap-2.5 text-left outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset",
         className,
       )}
     >
-      <span className="truncate" data-tip={failed ? "No preview for this track" : track.title}>
+      <span className="truncate" data-tip={failed ? t("No preview for this track") : track.title}>
         {track.title}
       </span>
       {status === "playing" && <Equalizer className="shrink-0 group-hover:hidden" />}

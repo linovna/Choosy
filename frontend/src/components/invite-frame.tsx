@@ -7,6 +7,7 @@ import { Halo } from "@/components/halo";
 import { buttonVariants } from "@/components/ui/button";
 import { Tips } from "@/components/ui/tips";
 import { thumbnail } from "@choosy/shared/cover-size";
+import { t } from "@choosy/shared/i18n";
 
 /** The pages a link leads to: opened from a message, signed in or not, they have no menu. */
 export function InviteFrame({ cover, children }: { cover?: string | null; children?: ReactNode }) {
@@ -29,8 +30,8 @@ export function InviteFrame({ cover, children }: { cover?: string | null; childr
 export function LinkGone() {
   return (
     <InviteFrame>
-      <EmptyState icon={<LinkIcon />} title="This link leads nowhere" action={<Link to="/" className={buttonVariants()}>Discover Choosy</Link>}>
-        The ranking it was about is gone.
+      <EmptyState icon={<LinkIcon />} title={t("This link leads nowhere")} action={<Link to="/" className={buttonVariants()}>{t("Discover Choosy")}</Link>}>
+        {t("The ranking it was about is gone.")}
       </EmptyState>
     </InviteFrame>
   );

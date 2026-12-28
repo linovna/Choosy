@@ -16,6 +16,8 @@ erDiagram
     app_user ||--o{ friendship : "is in"
     app_user ||--o{ block : "blocks, is blocked"
     app_user ||--o{ report : "sends, receives"
+    app_user ||--o{ put_away : "no longer wants"
+    app_user |o--o{ feedback : writes
     app_user ||--o{ device : "is told on"
     app_user ||--o{ apple_account : "opens with"
     app_user ||--o{ told_notice : "was told"
@@ -23,6 +25,7 @@ erDiagram
     album |o--o{ playlist : "is ranked in"
     album |o--o{ track : contains
     album ||--o| album_ranking : "is ranked by all"
+    deezer_playlist |o--o{ playlist : "is ranked in"
     playlist ||--o| playlist_cover : "may have"
     playlist ||--o{ invite : "is sent with"
     invite ||--o{ invite_answer : "is answered by"
@@ -97,6 +100,8 @@ erDiagram
         int requested_by_id FK
         timestamptz created_at
         timestamptz accepted_at "null while it is a request"
+        timestamptz put_away_at "nullable, declined"
+        timestamptz taken_back_at "nullable"
     }
     block {
         int user_id PK, FK
@@ -110,11 +115,27 @@ erDiagram
         text details "nullable"
         timestamptz created_at
     }
+    put_away {
+        int user_id PK, FK
+        text kind PK "album, playlist or person"
+        bigint target_id PK "number on Deezer, or of the person"
+        int friend_id PK "0, or who it is not to be asked of"
+        timestamptz created_at
+    }
+    feedback {
+        int feedback_id PK
+        int user_id FK "null once the guest is gone"
+        text kind "idea or problem"
+        text words
+        text app "nullable"
+        timestamptz created_at
+    }
     device {
         text token PK
         int user_id FK
         boolean is_test
         smallint utc_offset "null for an app that does not say it"
+        text language "null for English"
         timestamptz created_at
     }
     apple_account {
@@ -128,6 +149,16 @@ erDiagram
         text key PK "the news"
         text thread "the notice that shows it"
         timestamptz told_at
+    }
+    featured {
+        text kind PK "album of the week, song of the day"
+        date day PK
+        bigint deezer_id "maybe not in album nor track"
+        text title
+        text artist
+        bigint album_id
+        text album
+        text cover_url "nullable"
     }
     album_ranking {
         bigint album_id PK, FK
@@ -144,6 +175,10 @@ erDiagram
         timestamptz synced_at
         text plain_title "for the search"
         text plain_artist "for the search"
+        int nb_people "whose ranking is counted"
+    }
+    deezer_playlist {
+        bigint deezer_playlist_id PK "Deezer id"
         int nb_people "whose ranking is counted"
     }
     track {
@@ -262,11 +297,11 @@ erDiagram
 
 - `album` and `track` are shared by everyone, under their Deezer id. They hold no rating.
 - `playlist` is someone's ranking, of an album or of a Deezer playlist. `creator` is who made the playlist on
-  Deezer, not its owner here.
+  Deezer, not its owner here. `deezer_playlist` only says how many people rank the same one.
 - `playlist_track` holds the rating: the same song has independent ratings in two playlists. A track out of the ranking
   is hidden, not deleted: every query on a ranking must leave hidden tracks out. `position` is the place on Deezer, which
   orders the tracks whose ratings are equal.
-- The figures of a `playlist` and of an `album` (duels played, progress, people who count) are stored, in the same transaction as what changes them:
+- The figures of a `playlist`, of an `album` and of a `deezer_playlist` (duels played, progress, people who count) are stored, in the same transaction as what changes them:
   whatever changes a ranking calls `figures_service.py` ([ADR-016](../docs/adr/016-stored-figures.md)). No page counts them again, nor goes through
   the rankings of everyone.
 - `activity` has one row for each person and each day they came, with their duels: the admin pages count these instead of the duels. Whatever
@@ -278,7 +313,7 @@ erDiagram
 - A track or an album that no playlist uses any more is deleted, like the guests of the day before (a month for those who answered a link): a few at a time, when a
   new guest arrives (`cleanup_service.py`). Without the demo, nothing is cleaned.
 - `comparison` is one duel, with both ratings before and after: the ratings can be rebuilt from the history.
-- `people_group` and `people_group_member` hold only who is in what: the rankings of a group are computed from those of its members, and nothing of them is stored.
+- `people_group` and `people_group_member` hold only who is in what: the rankings of a group are computed from those of its members, and nothing of them is stored. `people_group_music` is what is proposed to it, `people_group_invite` the friends invited inside the app.
 - `final_comparison` is one duel of the [final](../docs/ranking-rules.md#the-final). Neither its ratings nor its finalists are saved.
 
 ## API conventions
@@ -286,6 +321,8 @@ erDiagram
 With the development stack running, all routes are on <http://localhost:8000/docs>. What that page does not say:
 
 - An error is `{"detail": "..."}`, a message the interface can show. A `422` also has an `errors` list.
+- It comes, like the rest of what the server writes, in the language of `Accept-Language`, French or English. The code has the English sentence, as `Said` when there are values
+  in it, and `app/core/french.py` its French one ([how to write it](../docs/french.md)). A notice is written for each phone, in `device.language`.
 - A playlist the user does not rank answers `404`, as if it did not exist, except to look at one its owner shows them.
   What only its owner may do answers `404` to anyone else, a visitor included ([social rules](../docs/social-rules.md)).
 - The `/playlists` and `/matchups` routes also serve albums. A `deezer_id` means nothing without its `kind`: an album and
@@ -295,14 +332,14 @@ With the development stack running, all routes are on <http://localhost:8000/doc
 - `426`: the mobile app, which says its version in `X-App-Version`, is older than `OLDEST_APP`.
 - The versions of the app already installed keep calling these routes: a route only grows. `tests/test_app_contract.py` compares them with those of the
   last version published, kept in `app_contract.json` by `python -m app.core.app_contract` the day it is sent.
-- `429`: too many sign-ins, email checks, new accounts, imports, searches on Deezer, covers, photos, passwords or reports in a
-  minute, or friend requests in an hour. Counted in `rate_limit`, by account or by hashed address.
+- `429`: too many times the same thing in a minute, an hour or a day. The limits are in `app/core/limits.py`, counted in `rate_limit` by account
+  or by hashed address, and the answer says when to try again.
 - `/admin` answers `404` to anyone but the [administrators](../docs/social-rules.md#administrators).
 - `502`: Deezer, or Vercel for the visits, does not answer. `503`: the Deezer quota is used up, try again after `Retry-After`.
 
 ## A crowd to develop with
 
-The map of tastes needs 200 people, and the [admin pages](../docs/pages.md#admin) a past. In test mode, where every account opens those pages, this
+The map of tastes needs 200 people, and the [admin pages](../docs/pages.md#admin) a past. In test mode, this
 adds made-up people, who came over four months and rank well-known albums, then `--remove` takes them away:
 
 ```bash

@@ -8,6 +8,7 @@ import { Menu, MenuChoice, MenuContent, MenuRadioGroup, MenuTrigger } from "@/co
 import type { MixKind } from "@choosy/shared/api";
 import { duelTools } from "@/lib/duel-tools";
 import { useEyesWon } from "@/lib/eyes-won";
+import { t } from "@choosy/shared/i18n";
 import { createMix, MIX_DUELS, MIX_KINDS, MIXES, playedIn, useMix } from "@choosy/shared/mix";
 import { usePlaylist } from "@choosy/shared/queries";
 import { DuelScreen } from "@/pages/duel";
@@ -27,7 +28,7 @@ export function MixPage() {
   return (
     <DuelScreen
       source={source}
-      title={MIXES[kind].name}
+      title={t(MIXES[kind].name)}
       back="/"
       caption={(duel) => duel.playlist_id && <From key={duel.playlist_id} playlistId={duel.playlist_id} />}
       interlude={
@@ -56,11 +57,11 @@ export function MixPage() {
         <>
           <div className="flex items-center justify-between gap-3 text-sm">
             <KindMenu kind={kind} kinds={state.kinds} onChange={setKind} disabled={isAnswering} />
-            <span className="shrink-0 text-muted-foreground tabular-nums" aria-label={`${played.length} of ${MIX_DUELS} duels`}>
+            <span className="shrink-0 text-muted-foreground tabular-nums" aria-label={t("{n} of {total} duels", { n: played.length, total: MIX_DUELS })}>
               {played.length}/{MIX_DUELS}
             </span>
           </div>
-          <RankingProgress label="Mix progress" value={Math.min(1, played.length / MIX_DUELS)} className="mt-1" />
+          <RankingProgress label={t("Mix progress")} value={Math.min(1, played.length / MIX_DUELS)} className="mt-1" />
         </>
       )}
     />
@@ -70,7 +71,7 @@ export function MixPage() {
 /** Where both songs come from: the only thing that says it here. */
 function From({ playlistId }: { playlistId: number }) {
   const { data: playlist } = usePlaylist(playlistId);
-  return playlist && <>From {playlist.title}</>;
+  return playlist && t("From {title}", { title: playlist.title });
 }
 
 interface KindMenuProps {
@@ -85,8 +86,8 @@ function KindMenu({ kind, kinds, onChange, disabled }: KindMenuProps) {
   return (
     <Menu>
       {/* It keeps its look for the moment that the result of a duel lasts. */}
-      <MenuTrigger disabled={disabled} aria-label={`Change mix: ${MIXES[kind].name}`} className="-ml-2 flex min-w-0 cursor-pointer items-center gap-1 rounded-lg px-2 py-1 font-semibold transition-colors hover:bg-foreground/10">
-        <span className="truncate">{MIXES[kind].name}</span>
+      <MenuTrigger disabled={disabled} aria-label={t("Change mix: {name}", { name: t(MIXES[kind].name) })} className="-ml-2 flex min-w-0 cursor-pointer items-center gap-1 rounded-lg px-2 py-1 font-semibold transition-colors hover:bg-foreground/10">
+        <span className="truncate">{t(MIXES[kind].name)}</span>
         <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />
       </MenuTrigger>
       <MenuContent align="start" className="w-72">
@@ -94,8 +95,8 @@ function KindMenu({ kind, kinds, onChange, disabled }: KindMenuProps) {
           {MIX_KINDS.map((k) => {
             const isOpen = k === kind || kinds.includes(k);
             return (
-              <MenuChoice key={k} value={k} disabled={!isOpen} detail={isOpen ? MIXES[k].about : "Not enough music for it now"}>
-                {MIXES[k].name}
+              <MenuChoice key={k} value={k} disabled={!isOpen} detail={isOpen ? t(MIXES[k].about) : t("Not enough music for it now")}>
+                {t(MIXES[k].name)}
               </MenuChoice>
             );
           })}

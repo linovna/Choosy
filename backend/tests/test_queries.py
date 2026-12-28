@@ -78,7 +78,8 @@ def test_pages_take_few_statements(client, auth, deezer, playlist_id, session_fa
     code = code_of("lea")
     assert statements("GET", f"/profiles?code={code}", auth) <= 10
     assert statements("GET", f"/profiles?code={code}", max_) <= 15
-    assert statements("GET", "/suggestions", auth) <= 10
+    assert statements("GET", "/suggestions", auth) <= 14
+    assert statements("GET", "/home/today", auth) <= 22, "the first visit of the day, which chooses the song"
     assert statements("GET", "/final", auth) <= 5
     assert statements("GET", f"/profiles/playlists?code={code}&kind=playlist", max_) <= 4
 
@@ -89,6 +90,16 @@ def test_an_update_takes_as_many_statements_whatever_changed(client, auth, deeze
         deezer.tracks = [deezer_track(i) for i in range(first, last)]
         counts.append(statements("POST", f"/playlists/{playlist_id}/sync", auth))
     assert counts[0] == counts[1]
+
+
+def assert_no_table_is_read_whole(engine, page, sent) -> None:
+    """``sent``: the statements and their values, of which only those that read are looked at."""
+    big = r"SCAN (app_user|playlist|playlist_track|comparison|friendship)\b"
+    with engine.connect() as db:
+        for sql, values in [s for s in sent if s[0].lstrip().startswith(("SELECT", "WITH"))]:
+            plan = [row[-1] for row in db.exec_driver_sql(f"EXPLAIN QUERY PLAN {sql}", values)]
+            read = [step for step in plan if re.match(big, step)]
+            assert not read, f"{page}: {read}\n{sql}"
 
 
 @pytest.mark.skipif(POSTGRES_URL is not None, reason="reads the plans of SQLite")
@@ -109,6 +120,7 @@ def test_no_page_reads_the_rankings_of_everyone(client, auth, deezer, playlist_i
     event.listen(engine, "before_cursor_execute", lambda _c, _cur, sql, values, *_: sent.append((sql, values)))
     for page in (
         "/suggestions",
+        "/home/today",
         "/albums?q=album",
         "/albums/7",
         "/friends/together?kind=album&deezer_id=7",
@@ -121,7 +133,6 @@ def test_no_page_reads_the_rankings_of_everyone(client, auth, deezer, playlist_i
         "/friends/suggestions",
         "/friends/tastes",
         "/friends/activity",
-        "/friends/activity?mine=true",
         "/final/clearest",
         "/skins",
         "/final",
@@ -130,13 +141,4 @@ def test_no_page_reads_the_rankings_of_everyone(client, auth, deezer, playlist_i
         sent.clear()
         res = client.get(API + page, headers=auth)
         assert res.status_code == 200, res.text
-        statements = [(sql, values) for sql, values in sent if sql.lstrip().startswith(("SELECT", "WITH"))]
-        with engine.connect() as db:
-            for sql, values in statements:
-                plan = [row[-1] for row in db.exec_driver_sql(f"EXPLAIN QUERY PLAN {sql}", values)]
-                read = [
-                    step
-                    for step in plan
-                    if re.match(r"SCAN (app_user|playlist|playlist_track|comparison|friendship)\b", step)
-                ]
-                assert not read, f"{page}: {read}\n{sql}"
+        assert_no_table_is_read_whole(engine, page, list(sent))

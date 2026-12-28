@@ -1,5 +1,6 @@
 import { api } from "@choosy/shared/api";
-import { areEyes, EYES, type EyesName } from "@choosy/shared/eyes/names";
+import { areEyes, titleOfEyes, type EyesName } from "@choosy/shared/eyes/names";
+import { t } from "@choosy/shared/i18n";
 import { skinsQuery, useProfileMutation } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import kept from "expo-sqlite/kv-store";
@@ -37,7 +38,7 @@ export function EyesWon({ eyes, how, done }: NonNullable<ReturnType<typeof useEy
   const drawing = useRef<EyesHandle>(null);
   useEffect(() => {
     feel.win();
-    AccessibilityInfo.announceForAccessibility(`New eyes: ${EYES[eyes]}`);
+    AccessibilityInfo.announceForAccessibility(t("New eyes: {name}", { name: titleOfEyes(eyes) }));
     const timer = setTimeout(() => drawing.current?.play("delight"), 700);
     return () => clearTimeout(timer);
   }, [eyes]);
@@ -45,8 +46,8 @@ export function EyesWon({ eyes, how, done }: NonNullable<ReturnType<typeof useEy
     <Stage
       actions={
         <>
-          <Button title="Wear them" isBusy={isPending} onPress={() => wear(eyes, { onSuccess: done })} />
-          <Button title="Not now" kind="plain" onPress={done} />
+          <Button title={t("Wear them")} isBusy={isPending} onPress={() => wear(eyes, { onSuccess: done })} />
+          <Button title={t("Not now")} kind="plain" onPress={done} />
         </>
       }
     >
@@ -55,10 +56,10 @@ export function EyesWon({ eyes, how, done }: NonNullable<ReturnType<typeof useEy
       </Animated.View>
       <Animated.View entering={FadeInDown.delay(500).duration(420)}>
         <Words quiet style={styles.words}>
-          New eyes
+          {t("New eyes")}
         </Words>
         <Words kind="title" style={styles.words}>
-          {EYES[eyes]}
+          {titleOfEyes(eyes)}
         </Words>
         {how && <Words style={[styles.words, styles.how]}>{how}</Words>}
       </Animated.View>

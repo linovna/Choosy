@@ -1,4 +1,6 @@
 import { api, session, type Playlist, type RankedTrack } from "@choosy/shared/api";
+import { FRENCH } from "@choosy/shared/fr/french";
+import { speak } from "@choosy/shared/i18n";
 import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
 import kept from "expo-sqlite/kv-store";
 import { Alert, Linking } from "react-native";
@@ -6,15 +8,18 @@ import { inApp } from "@/test/in-app";
 import { showNumbers } from "@/device/numbers";
 import Ranking from "@/app/ranking/[id]/index";
 import Song from "@/app/ranking/[id]/song";
+import WhoseRanking from "@/app/ranking/whose";
+import { whoseListed } from "@/ranking/whose-list";
 
+jest.mock("@/people/tint", () => ({ useTint: () => "#123456", useColours: () => ["#123456"] }));
 jest.mock("@/design/menu", () => ({ Menu: require("@/test/no-native").OpenMenu }));
 jest.mock("@/records/record", () => ({ Record: () => null }));
 jest.mock("@/ranking/over-time", () => ({ FIVE: [], OverTime: () => null }));
 jest.mock("@/ranking/track-by-track", () => ({ TrackByTrack: () => null }));
 jest.mock("@/device/player", () => ({ player: { toggle: jest.fn() }, usePlayingTrackId: () => null, usePreviewStatus: () => "idle", useSound: jest.fn() }));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn() } }));
-const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
-jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({ id: "7", track: "2" }) }));
+const mockRouter = { canGoBack: () => true, back: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
+jest.mock("expo-router", () => ({ Redirect: () => null, useRouter: () => mockRouter, useLocalSearchParams: () => ({ id: "7", track: "2" }) }));
 
 const song = (track_id: number, matches_played: number, more = {}) =>
   ({ track: { track_id, title: `Song ${track_id}`, artist: "Someone", preview_url: null, cover_url: null }, position: track_id, elo_rating: 1000 - track_id, matches_played, wins: 2, draws: 0, tie_group: null, one_in: null, ...more }) as unknown as RankedTrack;
@@ -39,12 +44,13 @@ beforeEach(() => {
   jest.spyOn(api, "groupsAbout").mockResolvedValue([]);
 });
 
-test("the songs in my order, those without a duel apart, and the duels one touch away", async () => {
+test("the songs in my order, those without a duel at the end, and the duels one touch away", async () => {
   await show({}, [song(3, 3, { one_in: 40 }), song(1, 3), song(2, 0)]);
   await waitFor(() => expect(screen.getByRole("button", { name: "1. Song 3 Far ahead of the others" })).toBeOnTheScreen());
   expect(screen.getByRole("button", { name: "2. Song 1" })).toBeOnTheScreen();
-  expect(screen.getByText("Not in a duel yet")).toBeOnTheScreen();
-  expect(screen.getByRole("button", { name: "Song 2" })).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Song 2 Not in a duel yet" })).toBeOnTheScreen();
+  expect(screen.getByText("–")).toBeOnTheScreen();
+  expect(screen.queryByText("Not in a duel yet")).toBeNull();
   await userEvent.press(screen.getByRole("button", { name: "Keep ranking" }));
   expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/duel/[id]", params: { id: 7 } });
 });
@@ -53,15 +59,38 @@ test("Deezer is one touch away, and counted; a bubble says it once", async () =>
   jest.useFakeTimers();
   const opened = jest.spyOn(Linking, "openURL").mockResolvedValue();
   const counted = jest.spyOn(api, "openedDeezer").mockResolvedValue(null);
-  await show({}, [song(1, 3)]);
-  const link = await screen.findByRole("link", { name: "Listen on Deezer" });
+  await show({ nb_people: 277 }, [song(1, 3)]);
+  const link = await screen.findByRole("button", { name: "Listen on Deezer" });
   await act(async () => void jest.advanceTimersByTime(1000));
   expect(screen.getByText(/^Want to hear the whole/)).toBeOnTheScreen();
+  // One bubble at a time.
+  expect(screen.queryByText("277 people rank this album")).toBeNull();
   jest.useRealTimers();
   await userEvent.press(link);
   expect(opened).toHaveBeenCalledWith("https://www.deezer.com/album/70");
   expect(counted).toHaveBeenCalledWith("album");
-  expect(kept.getItemSync("deezer-told")).toBe("yes");
+  expect(kept.getItemSync("listen-told")).toBe("yes");
+});
+
+test("how many people rank it is said in words once, then on a touch", async () => {
+  jest.useFakeTimers();
+  kept.setItemSync("listen-told", "yes");
+  await show({ nb_people: 277 }, [song(1, 3)]);
+  const count = await screen.findByLabelText("277 people rank this album");
+  await act(async () => void jest.advanceTimersByTime(1000));
+  expect(screen.getByText("277 people rank this album")).toBeOnTheScreen();
+  expect(kept.getItemSync("people-told")).toBe("yes");
+  await act(async () => void jest.advanceTimersByTime(8000));
+  expect(screen.queryByText("277 people rank this album")).toBeNull();
+  jest.useRealTimers();
+  await userEvent.press(count);
+  expect(screen.getByText("277 people rank this album")).toBeOnTheScreen();
+});
+
+test("I alone am not a number of people", async () => {
+  await show({ nb_people: 1 }, [song(1, 3)]);
+  await waitFor(() => expect(screen.getByRole("button", { name: "1. Song 1" })).toBeOnTheScreen());
+  expect(screen.queryByLabelText(/rank this album/)).toBeNull();
 });
 
 test("a group has its place among the rankings, and leads to its page", async () => {
@@ -90,9 +119,16 @@ test("before the first duel, no place is given", async () => {
   await show({ nb_comparisons: 0 }, [song(1, 0), song(2, 0)]);
   await waitFor(() => expect(screen.getByText("Not ranked yet")).toBeOnTheScreen());
   expect(await screen.findByRole("button", { name: "Song 1" })).toBeOnTheScreen();
-  expect(screen.queryByText("Not in a duel yet")).toBeNull();
+  expect(screen.queryByText("–")).toBeNull();
   expect(screen.getByRole("button", { name: "Rank it" })).toBeOnTheScreen();
   expect(screen.queryByRole("menuitem", { name: "Start over" })).toBeNull();
+});
+
+test("the menu invites people to rank it too, before anything else", async () => {
+  await show({ nb_comparisons: 0 }, [song(1, 0), song(2, 0)]);
+  await waitFor(() => expect(screen.getAllByRole("menuitem")[0]).toHaveAccessibleName("Get people to rank it"));
+  await userEvent.press(screen.getByRole("menuitem", { name: "Get people to rank it" }));
+  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/ranking/[id]/invite", params: { id: 7 } });
 });
 
 test("starting over asks first, then opens the new ranking", async () => {
@@ -140,6 +176,19 @@ test("the ranking of a friend shows next to mine, with what moves", async () => 
   expect(screen.queryByRole("button", { name: "More on Song 1" })).toBeNull();
 });
 
+test("in French, a ranking and what it is compared with", async () => {
+  speak("fr", FRENCH);
+  try {
+    await showWithChloe();
+    await userEvent.press(await screen.findByRole("button", { name: "Classement de Chloe" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "1. Song 3 2 places plus haut" })).toBeOnTheScreen());
+    expect(screen.getByRole("button", { name: "2. Song 1 1 place plus bas" })).toBeOnTheScreen();
+    expect(screen.getByText(/^Comparé à moi/)).toBeOnTheScreen();
+  } finally {
+    await act(async () => speak("en"));
+  }
+});
+
 test.each(["album", "playlist"] as const)("the ranking we make together of a %s says who is counted", async (kind) => {
   const [alice, bob, chloe] = ["Alice", "Bob", "Chloé"].map((username, i) => ({ user_id: i + 1, username, code: username, avatar_url: null, avatar_design: null, record_skin: null }));
   const together = jest.spyOn(api, "together").mockResolvedValue({ people: [alice, bob, chloe], tracks: [song(3, 4), song(1, 4)] } as never);
@@ -156,4 +205,28 @@ test("an answer to discover is not told by its face", async () => {
   await userEvent.press(screen.getByRole("button", { name: "Chloe answered you" }));
   expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/reveal/[token]", params: { token: "t", person: 3 } });
   expect(screen.queryByRole("button", { name: "Chloe’s ranking" })).toBeNull();
+});
+
+test("five faces at most: the last place opens the list of all, and one chosen there stays in sight", async () => {
+  jest.spyOn(api, "friendRankings").mockResolvedValue(["Bob", "Chloe", "Dan", "Eve", "Fay"].map((username, i) => ({ ...CHLOE, user_id: i + 2, username, playlist_id: i + 20, nb_comparisons: 9, compatibility: 0.9 - i / 10 })) as never);
+  await show({}, [song(1, 3), song(2, 3)]);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Dan’s ranking" })).toBeOnTheScreen());
+  expect(screen.queryByRole("button", { name: "Fay’s ranking" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Invite" })).toBeNull();
+  expect(screen.getByText("2 more")).toBeOnTheScreen();
+  await userEvent.press(screen.getByRole("button", { name: "2 more rankings" }));
+  expect(mockRouter.push).toHaveBeenCalledWith("/ranking/whose");
+
+  const { onShow } = whoseListed()!;
+  await act(async () => onShow(whoseListed()!.versions.at(-1)!));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Fay’s ranking" })).toBeSelected());
+  expect(screen.queryByRole("button", { name: "Dan’s ranking" })).toBeNull();
+  await userEvent.press(screen.getByRole("button", { name: "My ranking" }));
+  expect(screen.getByRole("button", { name: "Fay’s ranking" })).toBeOnTheScreen();
+
+  await inApp(<WhoseRanking />);
+  expect(screen.getByText("50% like mine")).toBeOnTheScreen();
+  await userEvent.press(screen.getByRole("button", { name: /Invite a friend/ }));
+  expect(mockRouter.back).toHaveBeenCalled();
+  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/ranking/[id]/invite", params: { id: 7 } });
 });

@@ -9,4 +9,6 @@ export default tseslint.config(
   tseslint.configs.recommended,
   reactHooks.configs.flat.recommended,
   { languageOptions: { globals: globals.browser } },
+  // French has narrow spaces that no line breaks, before ":" or "?".
+  { files: ["src/pages/*-french.tsx"], rules: { "no-irregular-whitespace": ["error", { skipJSXText: true }] } },
 );

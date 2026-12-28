@@ -1,5 +1,6 @@
 import type { Pair, Playlist, RankedTrack, RecordName } from "./api";
-import { plural } from "./format";
+import { compact, decimal } from "./format";
+import { t } from "./i18n";
 
 /** Duels a track needs to find its level. */
 export const PLACEMENT_MATCHES = 5;
@@ -60,7 +61,9 @@ const MOST_RARE = 1000;
 
 /** How rare a first track as far ahead is. */
 export function rarityOf(oneIn: number, kind: Playlist["kind"]) {
-  return `${oneIn < MOST_RARE ? "Only one" : "Fewer than one"} ${kind} in ${oneIn} has such a clear favourite.`;
+  const n = oneIn;
+  if (kind === "album") return t(oneIn < MOST_RARE ? "Only one album in {n} has such a clear favourite." : "Fewer than one album in {n} has such a clear favourite.", { n });
+  return t(oneIn < MOST_RARE ? "Only one playlist in {n} has such a clear favourite." : "Fewer than one playlist in {n} has such a clear favourite.", { n });
 }
 
 export function countRecords(playlists: Playlist[]): Record<RecordName, number> {
@@ -79,7 +82,7 @@ export function popularityOf(score: number): number {
 }
 
 /** With one decimal, which a full mark and a zero do not need. */
-export const formatMark = (mark: number) => (mark === 10 || mark === 0 ? String(mark) : mark.toFixed(1));
+export const formatMark = (mark: number) => (mark === 10 || mark === 0 ? String(mark) : decimal(mark));
 
 /** For each row, whether it is in the same group of ties as the one above, and as the one below. */
 export function tiesOf(rows: { tie_group: number | null }[]) {
@@ -87,23 +90,24 @@ export function tiesOf(rows: { tie_group: number | null }[]) {
   return rows.map((_, i) => ({ tiedAbove: tied(i, i - 1), tiedBelow: tied(i, i + 1) }));
 }
 
-/** The most advanced first: it says the most of me, and theirs has something to be compared with. */
-export const further = (a: Playlist, b: Playlist) => b.nb_rounds - a.nb_rounds || b.placement_progress - a.placement_progress || b.nb_comparisons - a.nb_comparisons;
+type Advanced = Pick<Playlist, "nb_rounds" | "placement_progress" | "nb_comparisons">;
+/** The most advanced first: it says the most of whoever ranked it, and there is something to compare with. */
+export const further = (a: Advanced, b: Advanced) => b.nb_rounds - a.nb_rounds || b.placement_progress - a.placement_progress || b.nb_comparisons - a.nb_comparisons;
 
 /** What its duels say of a song of my ranking, and which one next to it is not told apart yet. */
 export function duelsOf(row: RankedTrack, tracks: RankedTrack[]): string {
   const at = tracks.indexOf(row);
   const rival = row.tie_group === null ? undefined : [tracks[at - 1], tracks[at + 1]].find((t) => t?.tie_group === row.tie_group && t.matches_played > 0);
-  return told(row.matches_played, row.wins, row.draws) + (rival ? ` Too close to ${rival.track.title} to be sure: a few more duels will tell.` : "");
+  return told(row.matches_played, row.wins, row.draws) + (rival ? ` ${t("Too close to {title} to be sure: a few more duels will tell.", { title: rival.track.title })}` : "");
 }
 
 function told(played: number, wins: number, draws: number): string {
-  if (played === 0) return "Not in a duel yet.";
-  if (played === 1) return wins ? "Won its only duel." : draws ? "Level in its only duel." : "Lost its only duel.";
-  const level = draws > 0 ? `, ${draws} level` : "";
-  if (wins === played) return `Won its ${played} duels.`;
-  if (wins === 0 && draws === 0) return `Lost its ${played} duels.`;
-  return `Won ${wins} of its ${plural(played, "duel")}${level}.`;
+  if (played === 0) return t("Not in a duel yet.");
+  if (played === 1) return t(wins ? "Won its only duel." : draws ? "Level in its only duel." : "Lost its only duel.");
+  const n = compact(played);
+  if (wins === played) return t("Won its {n} duels.", { n });
+  if (wins === 0 && draws === 0) return t("Lost its {n} duels.", { n });
+  return draws > 0 ? t("Won {wins} of its {n} duels, {draws} level.", { wins, n, draws }) : t("Won {wins} of its {n} duels.", { wins, n });
 }
 
 /** What makes a duel more than another one, never which of the two is ahead. */
@@ -113,5 +117,5 @@ export function stakesOf(playlist: Pick<Playlist, "placement_progress">, rows: R
   const lower = Math.min(track_a.elo_rating, track_b.elo_rating);
   // The place of the second one of the two.
   const place = 2 + rows.filter((r) => r.matches_played > 0 && r.elo_rating > lower && !pair.includes(r.track.track_id)).length;
-  return place === 2 ? "First place at stake" : place <= Math.min(5, Math.max(3, Math.round(rows.length / 4))) ? "Two of your favourites" : null;
+  return place === 2 ? t("First place at stake") : place <= Math.min(5, Math.max(3, Math.round(rows.length / 4))) ? t("Two of your favourites") : null;
 }

@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.orm import Session
 
 from app.api.v1.endpoints.playlists import ranked_public
-from app.core.dependencies import get_registered_user, limit_by_user
+from app.core.dependencies import get_registered_user, limited
+from app.core.limits import FIND_PEOPLE, FRIEND_REQUEST
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.playlists import Kind
@@ -18,15 +19,11 @@ from app.schemas.social import (
 )
 from app.schemas.together import TogetherHistory, TogetherRanking
 from app.services.friend_service import FriendService
-from app.services.playlist_service import PlaylistService
 from app.services.push_service import Tell, get_tell
 from app.services.taste_service import TasteService
 from app.services.together_service import TogetherService
 
 router = APIRouter()
-
-# Enough for a whole class in an evening, not for writing to everyone.
-limit_requests = limit_by_user("friend", 30, seconds=60 * 60)
 
 
 @router.get("", response_model=FriendsResponse)
@@ -60,7 +57,7 @@ def compare_friends(
     return TasteService().among_friends(db, viewer=current_user)
 
 
-@router.get("/search", response_model=list[UserSummary])
+@router.get("/search", response_model=list[UserSummary], dependencies=[Depends(limited(FIND_PEOPLE))])
 def search_people(
     q: str = Query(..., min_length=1, max_length=50),
     db: Session = Depends(get_db),
@@ -105,24 +102,20 @@ def get_together_history(
 
 @router.get("/activity", response_model=list[FriendActivity])
 def list_friend_activity(
-    mine: bool = Query(False, description="Only the music that the current user ranks too, with how alike they are"),
-    db: Session = Depends(get_db),
-    current_user: AppUser = Depends(get_registered_user),
+    db: Session = Depends(get_db), current_user: AppUser = Depends(get_registered_user)
 ) -> list[FriendActivity]:
-    """What friends ranked lately, the latest first."""
-    if mine:
-        return TasteService().friend_activity(db, viewer=current_user)
-    return PlaylistService().list_friend_activity(db, viewer=current_user)
+    """What friends ranked lately, the latest first, with how alike they are on the music that both rank."""
+    return TasteService().friend_activity(db, viewer=current_user)
 
 
-@router.post("", response_model=FriendsResponse, dependencies=[Depends(limit_requests)])
+@router.post("", response_model=FriendsResponse, dependencies=[Depends(limited(FRIEND_REQUEST))])
 def request_friend(
     payload: FriendRequest,
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_registered_user),
     tell: Tell = Depends(get_tell),
 ) -> FriendsResponse:
-    """Sends a request, or accepts the one this person already sent."""
+    """Sends a request, or accepts the one this person already sent. Asking again changes nothing."""
     user_id = current_user.user_id
     FriendService().request(db, user=current_user, code=payload.code, tell=tell)
     return FriendService().list_friends(db, user_id=user_id)
@@ -144,6 +137,6 @@ def remove_friend(
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_registered_user),
 ) -> FriendsResponse:
-    """Ends a friendship, declines a request or takes one back."""
+    """Ends a friendship, declines a request or takes one back. The other person is not told."""
     FriendService().remove(db, user_id=current_user.user_id, other_id=user_id)
     return FriendService().list_friends(db, user_id=current_user.user_id)

@@ -2,6 +2,7 @@ import type { Final as FinalOf } from "@choosy/shared/api";
 import { finalLine, useLine } from "@choosy/shared/duel-line";
 import { describe, FAVOURITES, isWaiting, playersOf, titleOf, toOpen } from "@choosy/shared/final";
 import { percent } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { finalQuery, useMe } from "@choosy/shared/queries";
 import { favouritesStory } from "@choosy/shared/story";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -24,7 +25,7 @@ import { Stage } from "@/duel/stage";
 import { Eyes, type EyesHandle } from "@/mascot/eyes";
 import { Five } from "@/me/favourites";
 import { SITE } from "@/device/site";
-import { goHome } from "@/pages/go-home";
+import { goBack, goHome } from "@/pages/go-home";
 import { useShowStory } from "@/story/show";
 
 /** The songs that stand out most in all my rankings meet here, and the first five are my favourites. */
@@ -35,19 +36,19 @@ export default function Final() {
   const [hasStarted, setStarted] = useState(false);
   if (!final) {
     return (
-      <Stage actions={<Button title="Back" kind="plain" onPress={router.back} />}>
+      <Stage actions={<Button title={t("Back")} kind="plain" onPress={() => goBack(router)} />}>
         <Missing of={[asked]} />
       </Stage>
     );
   }
   if (final.rankings_needed > 0) {
     return (
-      <Stage actions={<Button title="Back" onPress={router.back} />}>
+      <Stage actions={<Button title={t("Back")} onPress={() => goBack(router)} />}>
         <Words kind="title" style={styles.center}>
-          Your final is not open yet
+          {t("Your final is not open yet")}
         </Words>
         <Words quiet style={styles.center}>
-          Rank {toOpen(final)}: the songs that stand out most will meet here.
+          {t("Rank {albums}: the songs that <how>stand out most</how> will meet here.", { albums: toOpen(final), how: (words) => words })}
         </Words>
       </Stage>
     );
@@ -71,8 +72,8 @@ function Opening({ final, onStart }: { final: FinalOf; onStart: () => void }) {
       cover={players[0]?.track.cover_url}
       actions={
         <>
-          <Button title="Start" kind="white" onPress={onStart} />
-          <Button title="Later" kind="plain" onPress={router.back} />
+          <Button title={t("Start")} kind="white" isDuel onPress={onStart} />
+          <Button title={t("Later")} kind="plain" onPress={() => goBack(router)} />
         </>
       }
     >
@@ -82,7 +83,7 @@ function Opening({ final, onStart }: { final: FinalOf; onStart: () => void }) {
       <Words style={[styles.center, styles.what]}>{describe(final)}</Words>
       <View style={styles.players}>
         {players.map(({ track, playlist_title }) => (
-          <View key={track.track_id} accessible accessibilityLabel={`${track.title}, from ${playlist_title}`} style={{ width: size }}>
+          <View key={track.track_id} accessible accessibilityLabel={t("{title}, from {playlist}", { title: track.title, playlist: playlist_title })} style={{ width: size }}>
             <Cover url={track.cover_url} size={size} corner={5} />
             <Words numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.name}>
               {track.title}
@@ -112,11 +113,11 @@ function Duels({ final }: { final: FinalOf }) {
       line={line}
       title={
         <Words kind="strong" accessibilityRole="header">
-          The final
+          {t("The final")}
         </Words>
       }
-      about={final.is_over ? "Between your favourites" : null}
-      under={() => <Goal words={final.progress < 1 ? `${percent(final.progress)} of the final` : "Your five are chosen"} done={final.progress} />}
+      about={final.is_over ? t("Between your favourites") : null}
+      under={<Goal words={final.progress < 1 ? t("{share} of the final", { share: percent(final.progress) }) : t("Your five are chosen")} done={final.progress} />}
       hasArtists
       cover={duel?.track_a.track.cover_url ?? final.finalists[0]?.track.cover_url}
       over={isOver && !goesOn ? <Result final={final} onKeepGoing={() => setGoesOn(true)} /> : null}
@@ -130,6 +131,7 @@ function Result({ final, onKeepGoing }: { final: FinalOf; onKeepGoing: () => voi
   const { data: me } = useMe();
   const eyes = useRef<EyesHandle>(null);
   const show = useShowStory();
+  const toMyPage = () => goHome(router, "Me"); // not shown
   // The last answer may still be on its way: until then, the order is not the final one.
   const songs = final.is_over ? final.finalists.slice(0, FAVOURITES).map(({ track }) => track) : [];
   const first = songs[0];
@@ -137,7 +139,7 @@ function Result({ final, onKeepGoing }: { final: FinalOf; onKeepGoing: () => voi
   useEffect(() => {
     if (!isReady) return;
     feel.win();
-    AccessibilityInfo.announceForAccessibility("Your five favourites");
+    AccessibilityInfo.announceForAccessibility(t("Your five favourites"));
     const timer = setTimeout(() => eyes.current?.play("delight"), 500);
     return () => clearTimeout(timer);
   }, [isReady]);
@@ -145,21 +147,21 @@ function Result({ final, onKeepGoing }: { final: FinalOf; onKeepGoing: () => voi
   return (
     <Stage
       cover={first?.cover_url}
-      button={isReady ? { icon: "send", label: "Make a story", onPress: () => show([favouritesStory({ tracks: songs })], SITE) } : undefined}
+      button={isReady ? { icon: "send", label: t("Make a story"), onPress: () => show([favouritesStory({ tracks: songs })], SITE) } : undefined}
       actions={
         <>
-          <Button title="See my page" onPress={() => goHome(router, "Me")} />
-          <Button title="Keep going" kind="plain" onPress={onKeepGoing} />
+          <Button title={t("See my page")} onPress={toMyPage} />
+          <Button title={t("Keep going")} kind="plain" onPress={onKeepGoing} />
         </>
       }
     >
       <Eyes ref={eyes} height={64} skin={me?.eyes_skin} style={styles.eyes} />
       <Words kind="title" style={styles.center}>
-        Your five favourites
+        {t("Your five favourites")}
       </Words>
       {isReady ? (
         <Animated.View entering={FadeInDown.delay(150).duration(520).easing(soft)} style={styles.five}>
-          <Five songs={songs} whose="Your" />
+          <Five songs={songs} isMine={false} />
         </Animated.View>
       ) : (
         <ActivityIndicator color={colors.text} style={styles.wait} />

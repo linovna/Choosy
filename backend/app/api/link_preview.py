@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
+from app.core.language import Said, say, spoken
 from app.db.session import get_db
 from app.services.group_service import GroupService
 from app.services.invite_card import CARD_SIZE
@@ -28,7 +29,7 @@ def _site(request: Request) -> str:
     return f"{scheme}://{request.headers.get('host', '')}"
 
 
-GENERAL = {"og:title": "Choosy", "og:description": "Rank the songs you love, two at a time."}
+GENERAL = Said("Rank the songs you love, two at a time.")
 
 
 @router.get("/i/{token}", response_class=HTMLResponse)
@@ -43,14 +44,18 @@ def preview_invite(request: Request, token: str = Path(..., max_length=64), db: 
         site,
         f"/i/{token}",
         {
-            "og:title": f"{invite.sender.username} ranked {invite.title}. Would you agree?",
-            "og:description": "Pick your favourites two songs at a time, then see how alike your tastes are."
-            " No account needed.",
-            "og:image": f"{site}/api/v1/invites/{token}/card.jpg",
+            "og:title": Said(
+                "{name} ranked {title}. Would you agree?", name=invite.sender.username, title=invite.title
+            ),
+            "og:description": Said(
+                "Pick your favourites two songs at a time, then see how alike your tastes are. No account needed."
+            ),
+            "og:image": f"{site}/api/v1/invites/{token}/card.jpg"
+            + ("" if spoken() == "en" else f"?language={spoken()}"),
             "og:image:type": "image/jpeg",
             "og:image:width": str(width),
             "og:image:height": str(height),
-            "og:image:alt": f"The cover of {invite.title}",
+            "og:image:alt": Said("The cover of {title}", title=invite.title),
         },
     )
 
@@ -67,9 +72,12 @@ def preview_group(request: Request, code: str = Path(..., max_length=64), db: Se
         site,
         f"/g/{code}",
         {
-            "og:title": f"Rank {music.title} with {group.name}" if music else f"Join {group.name} on Choosy",
-            "og:description": "Pick your favourites two songs at a time: together, you make one ranking."
-            " No account needed.",
+            "og:title": Said("Rank {title} with {group}", title=music.title, group=group.name)
+            if music
+            else Said("Join {group} on Choosy", group=group.name),
+            "og:description": Said(
+                "Pick your favourites two songs at a time: together, you make one ranking. No account needed."
+            ),
             "og:image": (music and music.picture_big) or f"{site}/share.png",
         },
     )
@@ -78,11 +86,17 @@ def preview_group(request: Request, code: str = Path(..., max_length=64), db: Se
 def _page(site: str, path: str, about: dict[str, str] | None) -> HTMLResponse:
     """`about`: nothing when the link leads nowhere any more."""
     tags = {"og:site_name": "Choosy", "og:type": "website"}
-    tags |= {"og:url": f"{site}{path}", **about} if about else {**GENERAL, "og:image": f"{site}/share.png"}
+    tags |= (
+        {"og:url": f"{site}{path}", **about}
+        if about
+        else {"og:title": "Choosy", "og:description": GENERAL, "og:image": f"{site}/share.png"}
+    )
+    # Not the names alone: only what is `Said`.
+    tags = {name: say(value, spoken()) if isinstance(value, Said) else value for name, value in tags.items()}
     title, description = tags["og:title"], tags["og:description"]
     metas = "".join(f'<meta property="{name}" content="{escape(value)}">' for name, value in tags.items())
     page = (
-        f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{escape(title)}</title>'
+        f'<!doctype html><html lang="{spoken()}"><head><meta charset="utf-8"><title>{escape(title)}</title>'
         f'<meta name="description" content="{escape(description)}"><meta name="robots" content="noindex">'
         f'<meta name="twitter:card" content="summary_large_image">{metas}'
         # Some apps show the icon of the site next to its name.

@@ -8,9 +8,12 @@ import { NewSkins } from "@/components/new-skins";
 import { RankCover } from "@/components/rank-cover";
 import { RankingBadge } from "@/components/ranking-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { plural } from "@choosy/shared/format";
+import { IdeaInvitation } from "@/components/write-to-us";
+import { plural, tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { recapOf, type MixAnswer, type MixRanking } from "@choosy/shared/mix";
 import { duelsLeft, recordOf } from "@choosy/shared/ranking";
+import { goalOf, metalOf } from "@choosy/shared/record-names";
 
 /** The others did not move much. */
 const MOST_RANKINGS = 6;
@@ -32,39 +35,40 @@ export function MixDone({ answers, onAnother }: { answers: MixAnswer[]; onAnothe
       <div className="flex flex-col items-center gap-4 text-center">
         <BigMascot ref={eyes} className="h-14 sm:h-20" />
         <div>
-          <h1 className="text-3xl sm:text-5xl">That was your mix</h1>
+          <h1 className="text-3xl sm:text-5xl">{t("That was your mix")}</h1>
           <p className="mt-2 text-muted-foreground sm:text-lg">
-            {plural(answers.length, "duel")} in {plural(rankings.length, "ranking")}
+            {t("{duels} in {rankings}", { duels: plural(answers.length, "duel"), rankings: plural(rankings.length, "ranking") })}
           </p>
         </div>
         <NewSkins />
       </div>
-      <section aria-label="Rankings" className="w-full">
+      <section aria-label={t("Rankings")} className="w-full">
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {rankings.slice(0, MOST_RANKINGS).map((ranking) => (
             <Ranking key={ranking.after.playlist_id} {...ranking} />
           ))}
         </ul>
-        {others > 0 && <p className="mt-3 text-center text-sm text-muted-foreground">and {plural(others, "other")}</p>}
+        {others > 0 && <p className="mt-3 text-center text-sm text-muted-foreground">{tn(others, "and {n} other", "and {n} others")}</p>}
       </section>
       {risers.length > 0 && (
         <section aria-labelledby="risers" className="w-full">
-          <h2 id="risers" className="mb-3 text-xl">Songs on the rise</h2>
+          <h2 id="risers" className="mb-3 text-xl">{t("Songs on the rise")}</h2>
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {risers.map(({ track, playlist, gain }) => (
-              <TrackRow key={`${playlist.playlist_id}-${track.track_id}`} track={track} detail={`+${Math.round(gain)} in ${playlist.title}`} />
+              <TrackRow key={`${playlist.playlist_id}-${track.track_id}`} track={track} detail={t("+{n} in {title}", { n: Math.round(gain), title: playlist.title })} />
             ))}
           </ul>
         </section>
       )}
       <div className="flex flex-wrap justify-center gap-3">
         <Button size="lg" onClick={onAnother}>
-          <DuelIcon className="size-6" /> Another mix
+          <DuelIcon className="size-6" /> {t("Another mix")}
         </Button>
         <Link to="/music" className={buttonVariants({ variant: "secondary", size: "lg" })}>
-          Your music
+          {t("Your music")}
         </Link>
       </div>
+      <IdeaInvitation />
     </motion.section>
   );
 }
@@ -80,12 +84,11 @@ function Ranking({ after, duels, record }: MixRanking) {
         </Link>
         <p className="truncate text-sm text-muted-foreground">
           {record ? (
-            <span className="font-semibold text-primary-text">New {record} record</span>
+            <span className="font-semibold text-primary-text">{t("New {record} record", { record: metalOf(record) })}</span>
+          ) : next ? (
+            t("{duels}, {left} left to {record}", { duels: plural(duels, "duel"), left: duelsLeft(after), record: goalOf(next.name) })
           ) : (
-            <>
-              {plural(duels, "duel")}
-              {next && `, ${duelsLeft(after)} left to ${next.name}`}
-            </>
+            plural(duels, "duel")
           )}
         </p>
       </div>

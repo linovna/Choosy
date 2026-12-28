@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import { ApiError } from "@choosy/shared/api";
 import { useEffect, useState } from "react";
 import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from "react-native";
@@ -34,11 +35,11 @@ export function Missing({ of, message, none }: { of: Asked[]; message?: string; 
   useEffect(() => {
     if (said) AccessibilityInfo.announceForAccessibility(said);
   }, [said]);
-  if (!said) return <View style={styles.all}>{isLong && <ActivityIndicator accessibilityLabel="Loading" color={colors.text} />}</View>;
+  if (!said) return <View style={styles.all}>{isLong && <ActivityIndicator accessibilityLabel={t("Loading")} color={colors.text} />}</View>;
   return (
     <View style={styles.all}>
       <Words style={styles.center}>{said}</Words>
-      {error && !isFinal && <Button title="Try again" kind="calm" isBusy={failed.some(({ isFetching }) => isFetching)} onPress={() => failed.forEach(({ refetch }) => void refetch())} />}
+      {error && !isFinal && <Button title={t("Try again")} kind="calm" isBusy={failed.some(({ isFetching }) => isFetching)} onPress={() => failed.forEach(({ refetch }) => void refetch())} />}
     </View>
   );
 }

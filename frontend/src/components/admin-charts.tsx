@@ -75,7 +75,7 @@ function Change({ now, before, isShare }: { now: number | null; before: number |
       <span className={cn("font-semibold whitespace-nowrap tabular-nums", change > 0 ? "text-success" : "text-destructive")}>
         <Arrow className="mr-0.5 inline size-4 align-[-0.15em]" aria-hidden />
         {change > 0 ? "+" : "−"}
-        {exact(Math.abs(change))}
+        {compact(Math.abs(change))}
         {isShare ? (Math.abs(change) === 1 ? " point" : " points") : "%"}
         {","}
       </span>{" "}
@@ -171,14 +171,14 @@ export function DeezerColumns({ all, days }: AdminDeezer) {
   return (
     <Panel title="Opened on Deezer" aside={read ? formatShortDay(read.day) : "The whole period"}>
       <p className="mb-4 text-sm text-muted-foreground">
-        <span className="mr-3 font-display text-4xl font-extrabold text-foreground tabular-nums">{exact(read ? sum(read) : (all.now ?? 0))}</span>
+        <span className="mr-3 font-display text-4xl font-extrabold text-foreground tabular-nums">{compact(read ? sum(read) : (all.now ?? 0))}</span>
         {!read && <Change now={all.now} before={all.before} isShare={false} />}
       </p>
       <ul className="mb-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
         {LISTENED.map(({ kind, name, fill }) => (
           <li key={kind} className="flex items-center gap-2 text-muted-foreground">
             <span className={cn("size-3 rounded-sm", fill)} aria-hidden />
-            {name} <span className="font-semibold text-foreground tabular-nums">{exact(figureOf(kind))}</span>
+            {name} <span className="font-semibold text-foreground tabular-nums">{compact(figureOf(kind))}</span>
           </li>
         ))}
       </ul>
@@ -255,7 +255,7 @@ export function Bars({ bars, of }: { bars: Bar[]; of?: number }) {
               <span className="min-w-0 truncate" data-tip={name}>{name}</span>
             )}
             <span className="shrink-0 text-muted-foreground tabular-nums">
-              <span className="font-semibold text-foreground">{text ?? exact(value)}</span>
+              <span className="font-semibold text-foreground">{text ?? compact(value)}</span>
               {detail && ` · ${detail}`}
             </span>
           </div>

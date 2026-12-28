@@ -1,21 +1,21 @@
-import { api, type Person } from "@choosy/shared/api";
-import { friendsQuery, friendTastesQuery, groupsQuery, useAsks, useFriendsMutation, useMe } from "@choosy/shared/queries";
+import type { AskReceived, GroupInvited, Person } from "@choosy/shared/api";
+import { namesOf } from "@choosy/shared/format";
+import { sendersOf } from "@choosy/shared/home-news";
+import { t } from "@choosy/shared/i18n";
+import { friendsQuery, groupsQuery, useAsks, useGroupInvites, useMe } from "@choosy/shared/queries";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Button, LittleButton } from "@/design/button";
-import { Face } from "@/design/face";
+import { Button } from "@/design/button";
 import { Icon } from "@/design/icon";
 import { Missing } from "@/design/missing";
-import { say } from "@/design/message";
 import { Part } from "@/design/part";
 import { Row } from "@/design/row";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
-import { ahead } from "@/device/ahead";
 import { GroupRow } from "@/groups/group-row";
-import { AskedRow } from "@/invite/asked";
+import { InvitedCard } from "@/groups/invited";
+import { AskedCard } from "@/invite/asked";
 import { Eyes } from "@/mascot/eyes";
 import { Page } from "@/pages/page";
 import { useFriendLines } from "@/people/circle";
@@ -23,8 +23,9 @@ import { useChallenge } from "@/people/challenge";
 import { FriendRow } from "@/people/friend-row";
 import { MapCard } from "@/people/map-card";
 import { Meetings } from "@/people/meetings";
+import { RequestCard, Several } from "@/people/request";
 
-/** The closest ones only, so that the page has an end. One more is simply shown: the way to it would take as much room. */
+/** Of my friends, the closest ones only, and the latest of my groups, so that the page has an end. One more is simply shown: the way to it would take as much room. */
 const CLOSEST = 5;
 
 /** My friends, how much we hear the same thing, and those who could become some. */
@@ -38,16 +39,12 @@ export function People() {
   const { data } = known;
   const friends = useFriendLines();
   const asks = useAsks();
-  const [isRefreshing, setRefreshing] = useState(false);
-  const refresh = async () => {
-    setRefreshing(true);
-    await Promise.all([client.refetchQueries({ type: "active" }), client.refetchQueries({ queryKey: friendTastesQuery.queryKey })]).catch(() => undefined);
-    setRefreshing(false);
-  };
-  if (!me) return <Page title="People"><Missing of={[asked]} /></Page>;
+  const invites = useGroupInvites();
+  const refresh = () => client.refetchQueries({ type: "active" });
+  if (!me) return <Page title={t("People // a page")}><Missing of={[asked]} /></Page>;
   if (me.is_guest) {
     return (
-      <Page title="People">
+      <Page title={t("People // a page")}>
         <Alone isGuest />
         <Groups />
       </Page>
@@ -55,24 +52,26 @@ export function People() {
   }
   const isLong = (friends?.length ?? 0) > CLOSEST + 1;
   return (
-    <Page title="People" buttons={[{ icon: "add", label: "Add a friend", onPress: () => router.push("/find") }]} onRefresh={refresh} isRefreshing={isRefreshing}>
-      {data?.received.map((person) => <Request key={person.user_id} person={person} />)}
-      {asks?.received.map((ask) => <AskedRow key={ask.token} ask={ask} />)}
+    <Page title={t("People // a page")} buttons={[{ icon: "add", label: t("Add a friend"), onPress: () => router.push("/find") }]} onRefresh={refresh}>
+      <Waiting requests={data?.received ?? []} invites={invites ?? []} asks={asks?.received ?? []} />
       {!friends ? (
         <Missing of={[known]} />
       ) : friends.length === 0 ? (
-        <Alone />
+        <>
+          <Alone />
+          <Groups canMake />
+        </>
       ) : (
         <>
           <MapCard me={me} />
-          <Part title="My friends" more={isLong ? { title: `See all ${friends.length}`, onPress: () => router.push("/friends") } : undefined}>
+          <Groups canMake />
+          <Part title={t("My friends")} more={isLong ? { title: t("See all {n}", { n: friends.length }), onPress: () => router.push("/friends") } : undefined}>
             {(isLong ? friends.slice(0, CLOSEST) : friends).map((friend) => (
               <FriendRow key={friend.person.user_id} friend={friend} />
             ))}
           </Part>
         </>
       )}
-      <Groups canMake />
       <Meetings />
     </Page>
   );
@@ -83,9 +82,10 @@ function Groups({ canMake = false }: { canMake?: boolean }) {
   const router = useRouter();
   const { data: groups } = useQuery(groupsQuery);
   if (!groups || (groups.length === 0 && !canMake)) return null;
+  const isLong = groups.length > CLOSEST + 1;
   return (
-    <Part title="My groups">
-      {groups.map((group) => (
+    <Part title={t("My groups")} more={isLong ? { title: t("See all {n}", { n: groups.length }), onPress: () => router.push("/groups") } : undefined}>
+      {(isLong ? groups.slice(0, CLOSEST) : groups).map((group) => (
         <GroupRow key={group.code} group={group} />
       ))}
       {canMake && (
@@ -95,8 +95,8 @@ function Groups({ canMake = false }: { canMake?: boolean }) {
               <Icon name="plus" />
             </View>
           }
-          title="New group"
-          detail={groups.length === 0 ? "Friends or not, your duels make one ranking" : undefined}
+          title={t("New group")}
+          detail={groups.length === 0 ? t("Friends or not, your duels make one ranking") : undefined}
           onPress={() => router.push("/group/new")}
         />
       )}
@@ -104,21 +104,32 @@ function Groups({ canMake = false }: { canMake?: boolean }) {
   );
 }
 
-/** Someone who waits for my answer. */
-function Request({ person }: { person: Person }) {
+/** What waits for my answer. Of each kind, one is answered here; several are one line, which opens them all. */
+function Waiting({ requests, invites, asks }: { requests: Person[]; invites: GroupInvited[]; asks: AskReceived[] }) {
   const router = useRouter();
-  const accept = useFriendsMutation(api.acceptFriend);
-  const decline = useFriendsMutation(api.removeFriend);
-  const failed = { onError: ({ message }: Error) => say(message) };
-  const { user_id, username, code } = person;
+  const senders = sendersOf(asks);
+  const inviters = sendersOf(invites);
+  const [person] = requests;
+  const [invited] = invites;
+  const [ask] = asks;
   return (
-    <View style={styles.request}>
-      <Row before={<Face person={person} size={54} />} title={username} detail="Wants to be your friend" onPressIn={() => ahead.person(person)} onPress={() => router.push({ pathname: "/person/[code]", params: { code } })} />
-      <View style={styles.answers}>
-        <LittleButton title="Decline" label={`Decline ${username}`} kind="calm" isBusy={decline.isPending} style={styles.answer} onPress={() => decline.mutate(user_id, failed)} />
-        <LittleButton title="Accept" label={`Accept ${username}`} isBusy={accept.isPending} style={styles.answer} onPress={() => accept.mutate(user_id, { ...failed, onSuccess: () => say(`${username} is your friend`) })} />
-      </View>
-    </View>
+    <>
+      {requests.length > 1 ? (
+        <Several people={requests} title={t("{n} friend requests", { n: requests.length })} detail={namesOf(requests.map((p) => p.username))} onPress={() => router.push("/requests")} />
+      ) : (
+        person && <RequestCard key={person.user_id} person={person} />
+      )}
+      {invites.length > 1 ? (
+        <Several people={inviters} title={t("{n} groups invite you", { n: invites.length })} detail={namesOf(inviters.map((p) => p.username))} onPress={() => router.push("/group-invites")} />
+      ) : (
+        invited && <InvitedCard key={invited.group.code} invited={invited} />
+      )}
+      {asks.length > 1 ? (
+        <Several people={senders} title={t("{n} to rank for your friends", { n: asks.length })} detail={namesOf(senders.map((p) => p.username))} onPress={() => router.push("/asks")} />
+      ) : (
+        ask && <AskedCard key={ask.token} ask={ask} />
+      )}
+    </>
   );
 }
 
@@ -130,24 +141,21 @@ function Alone({ isGuest = false }: { isGuest?: boolean }) {
       <Eyes height={64} life="calm" />
       <View style={styles.words}>
         <Words kind="title" style={styles.question}>
-          Who hears it{"\n"}like you?
+          {t("Who hears it\nlike you?")}
         </Words>
         <Words quiet style={styles.center}>
-          {isGuest ? "With an account, you can send a friend what you ranked, and see how much you agree." : best ? `Send ${best.title}, your best ranking` : "Rank the same music, then see how much you agree."}
+          {isGuest ? t("With an account, you can send a friend what you ranked, and see how much you agree.") : best ? t("Send {title}, your best ranking", { title: best.title }) : t("Rank the same music, then see how much you agree.")}
         </Words>
       </View>
       <View style={styles.wide}>
-        <Button title={isGuest ? "Create an account" : "Challenge a friend"} onPress={challenge} />
+        <Button title={isGuest ? t("Create an account") : t("Challenge a friend")} onPress={challenge} />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  request: { marginTop: 4, marginBottom: 18, marginHorizontal: 16, paddingTop: 6, paddingBottom: 16, borderRadius: 26, backgroundColor: colors.card, overflow: "hidden" },
-  answers: { flexDirection: "row", gap: 10, paddingHorizontal: 18, paddingTop: 4 },
-  answer: { flex: 1, minHeight: 44, borderRadius: 22 },
-  plus: { width: 54, height: 54, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: colors.raised },
+  plus: { width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center", backgroundColor: colors.raised },
   alone: { alignItems: "center", gap: 26, paddingTop: 64, paddingHorizontal: SIDE },
   words: { gap: 12 },
   question: { fontSize: 34, lineHeight: 37, textAlign: "center" },

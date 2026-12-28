@@ -1,5 +1,7 @@
 """Keeping someone away, and telling us about them. The rules are in docs/social-rules.md."""
 
+from datetime import UTC, datetime
+
 from fastapi import HTTPException, status
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
@@ -32,7 +34,14 @@ class SafetyService:
         other_id = self._other(db, user_id=user_id, code=code)
         db.add(Block(user_id=user_id, blocked_id=other_id))
         low, high = sorted((user_id, other_id))
-        db.execute(delete(Friendship).where(Friendship.user_low_id == low, Friendship.user_high_id == high))
+        if link := db.get(Friendship, (low, high)):
+            if link.accepted_at:
+                db.delete(link)
+            else:
+                # Kept, out of sight: blocking then unblocking must not be a way to ask again what was declined.
+                link.taken_back_at = link.taken_back_at or datetime.now(UTC)
+                if link.requested_by_id == other_id:
+                    link.put_away_at = link.put_away_at or datetime.now(UTC)
         forget_asks(db, user_id, other_id)
         # Each answered the links of the other: they no longer compare.
         for sender_id, answered_by in ((user_id, other_id), (other_id, user_id)):

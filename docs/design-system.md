@@ -18,12 +18,12 @@ pages is in [`pages.md`](pages.md).
 - **One purple action per screen.** Other buttons are neutral.
 - **Buttons that can be seen together have the same size and share an edge.** In a dialog, a button alone takes the whole
   width. Among fields, what opens something else has the box of a field (`FIELD_BOX`), not the shape of a button.
-- **Two covers side by side** (`DuelIcon`) mark every button that starts a duel, except the main one of a playlist, which has the eyes behind it (`RankEyes`).
+- **A card cut in two on a slant** (`DuelIcon`, drawn in `shared/src/duel-sign.ts`) marks every button that starts a duel, on the site as in the app (`isDuel`), except the main one of a playlist, which has the eyes behind it (`RankEyes`).
 - Ratings, counters and durations use tabular figures.
 - Counters stay short: exact up to 999, then three figures at most, one of them after the point when
   there is room: `4.2K`, `23.6K`, `460K`, `1.2M` (`compact` in `shared/src/format.ts`), with the exact figure
-  on hover. This covers wins, draws and losses. Ranks and ratings are never shortened: their columns widen
-  instead. Sentences in dialogs give the exact figure.
+  on hover. This covers wins, draws and losses, and the sentences too. Ranks and ratings are never shortened: their columns widen
+  instead.
 
 ## Mascot
 

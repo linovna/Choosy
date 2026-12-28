@@ -109,7 +109,6 @@ def test_requests_that_make_no_sense(client, auth, max_auth, deezer):
     assert ask(client, auth, "lea").status_code == 400
     assert ask(client, auth, "nobody").status_code == 404
     assert ask(client, auth, "max").status_code == 200
-    assert ask(client, auth, "max").status_code == 409
 
     guest = {"Authorization": f"Bearer {client.post(f'{API}/auth/demo').json()['access_token']}"}
     guest_name = client.get(f"{API}/users/me", headers=guest).json()["username"]

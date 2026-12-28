@@ -6,6 +6,7 @@ from functools import cache
 from itertools import groupby
 
 from app.core import hurtful_words as lists
+from app.core.language import Said
 
 # Letters of other alphabets that look like ours: Cyrillic, Greek, others, small capitals.
 TWINS = {
@@ -103,14 +104,14 @@ def speaks_for_choosy(name: str) -> bool:
     return any(_official().search(reading) for reading in _readings(name))
 
 
-def why_not_named(name: str) -> str | None:
+def why_not_named(name: str) -> Said | None:
     """What to answer to whoever wants this name, None when they can have it."""
     if is_hurtful(name):
-        return "This name could hurt someone: choose another"
+        return Said("This name could hurt someone: choose another")
     if speaks_for_choosy(name):
-        return "This name is kept for the Choosy team: choose another"
+        return Said("This name is kept for the Choosy team: choose another")
     return None
 
 
-def why_not_titled(title: str) -> str | None:
-    return "This title could hurt someone: choose another" if is_hurtful(title) else None
+def why_not_titled(title: str) -> Said | None:
+    return Said("This title could hurt someone: choose another") if is_hurtful(title) else None

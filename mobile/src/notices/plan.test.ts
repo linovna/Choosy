@@ -1,6 +1,6 @@
-import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
-import type { Final, FriendActivity, Playlist } from "@choosy/shared/api";
-import { albumOfTheWeek } from "@choosy/shared/weekly-album";
+import type { FeaturedMusic, Final, FriendActivity, Playlist } from "@choosy/shared/api";
+import { FRENCH } from "@choosy/shared/fr/french";
+import { speak } from "@choosy/shared/i18n";
 import { newsOf } from "@/notices/news";
 import { type Memory, type News, NOTHING, opened, planOf, usualTime } from "@/notices/plan";
 
@@ -70,8 +70,10 @@ test("a moment in another app is not another opening", () => {
 describe("what my music has to say", () => {
   const album = (playlist_id: number, more: Partial<Playlist> = {}) =>
     ({ playlist_id, deezer_id: -playlist_id, kind: "album", title: `Album ${playlist_id}`, artist: "Someone", role: "owner", nb_tracks: 10, nb_comparisons: 20, nb_rounds: 4, record_progress: 0.9, ...more }) as Playlist;
-  const said = (playlists: Playlist[], more: { final?: Final; friends?: FriendActivity[] } = {}) => newsOf({ playlists, ...more }, NOW);
-  const week = albumOfTheWeek(NOW);
+  const weekly = (id: number, day: string): FeaturedMusic => ({ day, deezer_id: id, title: `Weekly ${id}`, artist: `Artist ${id}`, album_id: id, album: `Weekly ${id}`, cover_url: null });
+  const week = weekly(1, "2026-03-23");
+  const weeks = [week, weekly(2, "2026-03-30"), weekly(3, "2026-04-06")];
+  const said = (playlists: Playlist[], more: { final?: Final; friends?: FriendActivity[] } = {}) => newsOf({ playlists, weeks, ...more }, NOW);
 
   test("a record a few duels away, as it was left", () => {
     const [first, ...others] = said([album(1, { record_progress: 0.7 }), album(2), album(3, { record_progress: 0.1 })]);
@@ -80,14 +82,27 @@ describe("what my music has to say", () => {
   });
 
   test("the album of the week only when it means something to me", () => {
-    const friend = { kind: "album", deezer_id: week.id, nb_friends: 1 } as FriendActivity;
+    const friend = { kind: "album", deezer_id: week.deezer_id, nb_friends: 1 } as FriendActivity;
     expect(said([])).toEqual([]);
     expect(said([album(1, { artist: week.artist, record_progress: 0.1 })]).map((n) => n.ways[0]!.body)).toEqual([`You already ranked ${week.artist}. How would you?`]);
-    expect(said([], { friends: [friend] })[0]).toMatchObject({ key: `week-${week.id}`, path: `/albums/${week.id}`, ways: [{ body: "One of your friends ranked it. How would you?" }, expect.anything()] });
-    expect(said([album(1, { deezer_id: week.id, record_progress: 0.1 })], { friends: [friend] })).toEqual([]);
+    expect(said([], { friends: [friend] })[0]).toMatchObject({ key: `week-${week.deezer_id}`, path: `/albums/${week.deezer_id}`, ways: [{ body: "One of your friends ranked it. How would you?" }, expect.anything()] });
+    expect(said([album(1, { deezer_id: week.deezer_id, record_progress: 0.1 })], { friends: [friend] })).toEqual([]);
     // That of the day when it is told.
     const later = new Date(2026, 3, 6, 18);
-    expect(newsOf({ playlists: [], friends: FIRST_ALBUMS.map(({ id }) => ({ ...friend, deezer_id: id })) }, later)[0]!.key).toBe(`week-${albumOfTheWeek(later).id}`);
+    expect(newsOf({ playlists: [], weeks, friends: weeks.map(({ deezer_id }) => ({ ...friend, deezer_id })) }, later)[0]!.key).toBe("week-3");
+  });
+
+  test("in French", () => {
+    speak("fr", FRENCH);
+    const friend = { kind: "album", deezer_id: week.deezer_id, nb_friends: 1 } as FriendActivity;
+    const [record, ofTheWeek] = said([album(2)], { friends: [friend] }).map((n) => n.ways);
+    speak("en");
+    expect(record).toEqual([
+      { title: "2 duels avant l’or", body: "C’est là que tu as laissé Album 2." },
+      { title: "Bientôt l’or pour Album 2", body: "Il ne reste que 2 duels." },
+      { title: "Deux titres. Un choix.", body: "Encore 2 duels avant l’or pour Album 2." },
+    ]);
+    expect(ofTheWeek![0]).toEqual({ title: `Album de la semaine\u202f: ${week.title}`, body: "Quelqu’un parmi tes amis l’a classé. Et toi\u202f?" });
   });
 
   test("the final, when there is something to play", () => {
