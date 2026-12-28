@@ -63,7 +63,7 @@ by the browser bars; it only scrolls when zoomed in a lot.
 - Under the mouse, or the keyboard focus, a cover starts taking the room of the other, which darkens a little: it is
   about to be chosen.
 - A click on a cover answers, from the very first moment and as often as wanted. The winner widens and goes up, the loser
-  goes down, and another pair takes their places at once: the two songs that have waited the longest. The next cover
+  goes down, and another pair takes their places at once: the song that has waited the longest, against another drawn at random, on either side. The next cover
   arrives as wide as the winner, then gives the room back. The hover waits for the pointer to move again: a pointer that
   stays still has not chosen anything in the new pair. No cover is ever enlarged beyond what the hover does. A
   click that comes during the change is kept, and hurries it. The winner climbs in the ranking of the five songs. With

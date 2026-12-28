@@ -3,7 +3,7 @@ import { answer, START, useSampleDuels, type Side } from "@/lib/sample-duels";
 
 test("the winner moves up, then both songs make way for another pair", () => {
   const [lost, won] = START.pair;
-  const after = answer(START, 1);
+  const after = answer(START, 1, 0);
   expect(after.ranking.indexOf(won)).toBeLessThan(after.ranking.indexOf(lost));
   expect(after.pair).toEqual(START.waiting.slice(0, 2));
   expect(after.waiting).toEqual([START.waiting[2], lost, won]);
@@ -22,6 +22,20 @@ test("duels never end, and every song comes back", () => {
     if (i > 5) duels.pair.forEach((song) => seen.add(song));
   }
   expect(seen.size).toBe(5);
+});
+
+test.each<Side>([0, 1])("the ranking keeps moving when every answer is on side %i", (side) => {
+  // The same draws at each run.
+  let seed = 7;
+  const draw = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let duels = START;
+  let moves = 0;
+  for (let i = 0; i < 400; i++) {
+    const { ranking } = duels;
+    duels = answer(duels, side, draw());
+    if (duels.ranking.join() !== ranking.join()) moves++;
+  }
+  expect(moves).toBeGreaterThan(100);
 });
 
 describe("on the page", () => {
