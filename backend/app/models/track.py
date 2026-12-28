@@ -10,6 +10,8 @@ if TYPE_CHECKING:
 
 
 class Track(Base):
+    """A song of Deezer, shared by everyone who ranks it. It holds no rating."""
+
     __tablename__ = "track"
     __table_args__ = (Index("idx_track_album_id", "album_id"),)
 

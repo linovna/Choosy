@@ -97,7 +97,7 @@ The [CI](.github/workflows/ci.yml) runs them on every pull request, and the migr
 | `frontend/` | React app: `pages/`, `components/`, `lib/` (audio player, drawings, what only a browser has) |
 | `mobile/` | iPhone app, in progress ([plan](docs/mobile-plan.md)): `app/` (routes), `pages/`, `design/` (pieces of the screens), `device/` (what only a phone has), `records/` |
 | `shared/` | logic without a browser, for the site and the mobile app: API client, queries, duels, rules, drawings of the records |
-| `docs/` | specification: product, ranking and social rules, pages, design system, decision records |
+| `docs/` | specification: product, ranking and social rules, pages, design system, decision records, and [the database](docs/database.html), to open in a browser |
 | `CLAUDE.md` | rules for the AI coding agents, and where each piece of information lives |
 
 ## How it was built

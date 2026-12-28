@@ -44,6 +44,8 @@ def _joining(context) -> date | None:
 
 
 class AppUser(Base):
+    """Someone with an account, or a guest who has none yet."""
+
     __tablename__ = "app_user"
     __table_args__ = (
         CheckConstraint("visibility IN ('private', 'friends', 'public')", name="chk_user_visibility"),

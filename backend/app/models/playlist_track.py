@@ -6,6 +6,8 @@ from app.db.base import Base
 
 
 class PlaylistTrack(Base):
+    """A song in someone's ranking: its rating there, and how unsure that rating is."""
+
     __tablename__ = "playlist_track"
     __table_args__ = (
         CheckConstraint("wins + losses + draws = matches_played", name="chk_playlist_track_match_counts"),

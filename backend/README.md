@@ -7,7 +7,8 @@ database whose tables get deleted, they run there instead, along with those on s
 ## Data model
 
 The models in `app/models` are the schema; the CI checks that the migrations match them. A change to a column updates
-this diagram in the same commit.
+this diagram in the same commit, then `python -m scripts.draw_database` redraws [`docs/database.html`](../docs/database.html), the same thing
+to explore in a browser: by theme, table by table, with a search.
 
 ```mermaid
 erDiagram
@@ -48,7 +49,7 @@ erDiagram
     people_group ||--o{ people_group_music : "is to rank"
     app_user |o--o{ people_group_music : proposes
     people_group ||--o{ people_group_invite : "is joined by"
-    app_user ||--o{ people_group_invite : "sends, receives"
+    app_user ||--o{ people_group_invite : "receives, sends"
     app_user ||--o| home_day : "has on Home"
 
     app_user {

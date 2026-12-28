@@ -21,6 +21,8 @@ from app.db.base import Base
 
 
 class Comparison(Base):
+    """A duel between two songs of a ranking, with their ratings before and after: they can be rebuilt from it."""
+
     __tablename__ = "comparison"
     __table_args__ = (
         CheckConstraint("result IN ('A+', 'A', 'D', 'B', 'B+', 'S')", name="chk_comparison_result"),
