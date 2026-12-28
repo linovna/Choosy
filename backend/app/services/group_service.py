@@ -24,8 +24,10 @@ from app.models.track import Track
 from app.schemas.groups import (
     GroupCard,
     GroupInvited,
+    GroupMine,
     GroupMusic,
     GroupPage,
+    GroupPodium,
     GroupPreview,
     GroupProposed,
     GroupRanked,
@@ -35,6 +37,7 @@ from app.schemas.groups import (
     Member,
     ProposeRequest,
     Voice,
+    Waiting,
 )
 from app.schemas.home import ActiveGroup, MovingTrack
 from app.schemas.playlists import Kind
@@ -52,6 +55,8 @@ from app.services.together_service import FROM, MOST_PEOPLE, Together, TogetherH
 from app.services.user_service import end_empty_groups
 
 MAX_FACES = 5
+# Their covers, in the list of groups.
+MAX_COVERS = 5
 MAX_FOUND = 24
 MAX_RANKINGS = 60
 # Proposed to a group: a list to go through together, not a library. The oldest ones leave.
@@ -114,9 +119,15 @@ class GroupService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This group doesn't exist any more")
         return group
 
-    def list_mine(self, db: Session, *, user: AppUser) -> list[GroupCard]:
-        groups = db.scalars(select(Group).where(member_of(user.user_id)).order_by(Group.group_id.desc()))
-        return self._cards(db, user, groups.all())
+    def list_mine(self, db: Session, *, user: AppUser) -> list[GroupMine]:
+        groups = db.scalars(select(Group).where(member_of(user.user_id)).order_by(Group.group_id.desc())).all()
+        cards = self._cards(db, user, groups)
+        covers = self._covers(db, groups)
+        to_rank = self._to_rank(db, user, groups)
+        return [
+            GroupMine(**card.model_dump(), covers=covers[g.group_id], to_rank=to_rank[g.group_id])
+            for g, card in zip(groups, cards, strict=True)
+        ]
 
     def list_of(self, db: Session, *, viewer: AppUser, person: AppUser) -> list[GroupCard]:
         """On a profile that the viewer may see."""
@@ -459,6 +470,22 @@ class GroupService:
         shown = self._people(db, viewer, [group])[group.group_id].shown
         return found, [Voice(**_named(p).model_dump(), is_guest=p.is_guest) for p in shown if p.user_id in counted]
 
+    def podiums(self, db: Session, *, viewer: AppUser, code: str) -> list[GroupPodium]:
+        """Of all its rankings. Apart from its page, which does not wait for this calculation."""
+        group = self.read(db, code=code)
+        shown = self._people(db, viewer, [group])[group.group_id].shown
+        music = [(m.kind, m.deezer_id) for m in self._rankings(db, group, viewer=viewer, shown=shown)]
+        found = TogetherService().podiums_of_group(db, group_id=group.group_id, music=music)
+        return [
+            GroupPodium(
+                kind=kind,
+                deezer_id=deezer_id,
+                tracks=[TrackPublic.model_validate(t) for t in tracks],
+                people=[_named(p) for p in shown if p.user_id in counted][:MAX_FACES],
+            )
+            for (kind, deezer_id), (counted, tracks) in found.items()
+        ]
+
     def history(self, db: Session, *, code: str, kind: Kind, deezer_id: int) -> TogetherHistory:
         group = self.read(db, code=code)
         return TogetherService().history_of_group(db, group_id=group.group_id, kind=kind, deezer_id=deezer_id)
@@ -556,9 +583,9 @@ class GroupService:
         )
 
     @staticmethod
-    def _waiting(db: Session, group: Group, *, viewer: AppUser, is_manager: bool) -> list[UserSummary]:
+    def _waiting(db: Session, group: Group, *, viewer: AppUser, is_manager: bool) -> list[Waiting]:
         invites = (
-            select(AppUser)
+            select(AppUser, func.count(GroupInvite.put_away_at) == func.count())
             .join(GroupInvite, GroupInvite.user_id == AppUser.user_id)
             .where(
                 GroupInvite.group_id == group.group_id,
@@ -576,7 +603,10 @@ class GroupService:
         )
         if not is_manager:
             invites = invites.where(GroupInvite.invited_by_id == viewer.user_id)
-        return [_named(p) for p in db.scalars(invites)]
+        return [
+            Waiting(**_named(person).model_dump(), is_declined=is_declined)
+            for person, is_declined in db.execute(invites)
+        ]
 
     @staticmethod
     def _mine(db: Session, user: AppUser, playlist_id: int) -> GroupMusic:
@@ -667,21 +697,73 @@ class GroupService:
             func.min(Playlist.playlist_id),
         )
         shared = db.execute(
-            select(example, nb_people)
+            select(example, nb_people, func.count().filter(Playlist.user_id == viewer.user_id))
             .where(counted_in_group(group.group_id), Playlist.placement_progress >= PODIUM_FROM)
             .group_by(Playlist.album_id, Playlist.deezer_playlist_id)
             .having(nb_people >= FROM)
             .order_by(nb_people.desc(), func.max(Playlist.last_duel_at).desc(), func.min(Playlist.playlist_id))
             .limit(MAX_RANKINGS)
         ).all()
-        examples = db.scalars(select(Playlist).where(Playlist.playlist_id.in_([i for i, _ in shared])))
+        examples = db.scalars(select(Playlist).where(Playlist.playlist_id.in_([i for i, *_ in shared])))
         by_id = {p.playlist_id: p for p in examples}
-        found = [GroupRanked(**_music(by_id[i]).model_dump(), nb_people=n) for i, n in shared if i in by_id]
+        found = [
+            GroupRanked(**_music(by_id[i]).model_dump(), nb_people=n, is_ranked=mine > 0)
+            for i, n, mine in shared
+            if i in by_id
+        ]
         count = TogetherService().nb_people_of_group
         for music in found:
             if music.kind == "playlist":
                 music.nb_people = count(db, group_id=group.group_id, kind=music.kind, deezer_id=music.deezer_id)
         return sorted((music for music in found if music.nb_people >= FROM), key=lambda music: -music.nb_people)
+
+    @staticmethod
+    def _covers(db: Session, groups: Sequence[Group]) -> dict[int, list[str]]:
+        """Of what they share the most. Whether the versions of a playlist are close enough is checked on its page."""
+        nb_people = func.count()
+        ids: dict[int, list[int]] = defaultdict(list)
+        for group_id, playlist_id in db.execute(
+            select(GroupMember.group_id, func.min(Playlist.playlist_id))
+            .join(AppUser, AppUser.user_id == GroupMember.user_id)
+            .join(Playlist, Playlist.user_id == GroupMember.user_id)
+            .where(GroupMember.group_id.in_([g.group_id for g in groups]), *COUNTED)
+            .group_by(GroupMember.group_id, Playlist.album_id, Playlist.deezer_playlist_id)
+            .having(nb_people >= FROM)
+            .order_by(nb_people.desc(), func.max(Playlist.last_duel_at).desc(), func.min(Playlist.playlist_id))
+        ):
+            if len(ids[group_id]) < MAX_COVERS:
+                ids[group_id].append(playlist_id)
+        wanted = {i for some in ids.values() for i in some}
+        covers = {}
+        for playlist in db.scalars(select(Playlist).where(Playlist.playlist_id.in_(wanted))):
+            music = _music(playlist)
+            covers[playlist.playlist_id] = music.picture_big or music.picture_med
+        found = {group_id: [url for i in some if (url := covers.get(i))] for group_id, some in ids.items()}
+        return defaultdict(list, found)
+
+    @staticmethod
+    def _to_rank(db: Session, user: AppUser, groups: Sequence[Group]) -> dict[int, list[GroupMusic]]:
+        proposals = db.scalars(
+            select(GroupProposal)
+            .where(GroupProposal.group_id.in_([g.group_id for g in groups]))
+            .order_by(GroupProposal.proposed_at.desc(), GroupProposal.deezer_id)
+        ).all()
+        ranked = {
+            ("album", album_id) if album_id is not None else ("playlist", deezer_playlist_id)
+            for album_id, deezer_playlist_id in db.execute(
+                select(Playlist.album_id, Playlist.deezer_playlist_id).where(
+                    Playlist.user_id == user.user_id,
+                    Playlist.is_hidden.is_(False),
+                    Playlist.placement_progress >= PODIUM_FROM,
+                    func.coalesce(Playlist.album_id, Playlist.deezer_playlist_id).in_({p.deezer_id for p in proposals}),
+                )
+            )
+        }
+        found: dict[int, list[GroupMusic]] = defaultdict(list)
+        for p in proposals:
+            if (p.kind, p.deezer_id) not in ranked:
+                found[p.group_id].append(GroupMusic.model_validate(p, from_attributes=True))
+        return found
 
     def _cards(self, db: Session, viewer: AppUser, groups: Sequence[Group]) -> list[GroupCard]:
         people = self._people(db, viewer, groups)

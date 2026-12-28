@@ -9,7 +9,9 @@ from app.models.app_user import AppUser
 from app.schemas.groups import (
     GroupCard,
     GroupInvited,
+    GroupMine,
     GroupPage,
+    GroupPodium,
     GroupPreview,
     GroupRanking,
     GroupRequest,
@@ -30,8 +32,8 @@ Code = Path(..., max_length=64)
 DeezerId = Query(..., gt=0, lt=2**63)
 
 
-@router.get("", response_model=list[GroupCard])
-def list_groups(db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)) -> list[GroupCard]:
+@router.get("", response_model=list[GroupMine])
+def list_groups(db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)) -> list[GroupMine]:
     """Those the current user is in, the latest first."""
     return GroupService().list_mine(db, user=current_user)
 
@@ -224,6 +226,14 @@ def unname_manager(
     current_user: AppUser = Depends(get_registered_user),
 ) -> GroupPage:
     return GroupService().set_manager(db, user=current_user, code=code, member_id=user_id, is_manager=False)
+
+
+@router.get("/{code}/podiums", response_model=list[GroupPodium])
+def get_group_podiums(
+    code: str = Code, db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)
+) -> list[GroupPodium]:
+    """The first songs of each of its rankings."""
+    return GroupService().podiums(db, viewer=current_user, code=code)
 
 
 @router.get("/{code}/ranking", response_model=GroupRanking)

@@ -7,7 +7,8 @@ one is chosen in the settings. How it works is in `shared/src/i18n.ts`; this pag
 
 - As one speaks to a friend: "tu", short, plain, warm. No jargon, no exclamation marks to look happy.
 - Say what the English means, not its words. If French needs to be longer, say less.
-- Buttons are verbs in the infinitive: "Classer", "Réessayer". Sentences say "tu". What someone says of themselves is "mon", "mes", as in English.
+- Buttons are verbs in the infinitive: "Classer", "Réessayer". Sentences say "tu". What someone says of themselves is "mon", "mes", as in English,
+  and so is the name that stands for them in a list or a comparison: "Moi", "Moi, responsable", never "Toi".
 - Never guess whether someone is a man or a woman: "C’est prêt" and not "Tu es prêt", "Entre amis" and not "Tes amies".
 - A capital at the start only: "Carte des goûts". The names of songs, albums and people stay as they are.
 

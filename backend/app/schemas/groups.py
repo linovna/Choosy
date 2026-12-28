@@ -5,7 +5,7 @@ from pydantic import AfterValidator, BaseModel, Field, model_validator
 from app.schemas.playlists import Kind
 from app.schemas.social import UserSummary
 from app.schemas.text import clean_group_name
-from app.schemas.tracks import PlaylistTrackPublic
+from app.schemas.tracks import PlaylistTrackPublic, TrackPublic
 
 # At once: as many as a group holds.
 MOST_INVITED = 50
@@ -46,6 +46,13 @@ class GroupCard(BaseModel):
     nb_people: int
 
 
+class GroupMine(GroupCard):
+    """One of those of the reader, with what goes on there."""
+
+    covers: list[str] = Field(description="Of a few of the most shared rankings")
+    to_rank: list[GroupMusic] = Field(description="What was proposed, and that the reader did not rank, latest first")
+
+
 class GroupPreview(GroupCard):
     """What the link shows, even signed out."""
 
@@ -58,8 +65,24 @@ class Member(UserSummary):
     is_guest: bool = Field(description='Without a profile, called "Guest"')
 
 
+class Waiting(UserSummary):
+    """Someone invited who is not in the group."""
+
+    is_declined: bool
+
+
 class GroupRanked(GroupMusic):
     nb_people: int = Field(description="The members whose duels count on it")
+    is_ranked: bool = Field(description="The reader is one of them")
+
+
+class GroupPodium(BaseModel):
+    """The first songs of one of the rankings of a group."""
+
+    kind: Kind
+    deezer_id: int
+    tracks: list[TrackPublic] = Field(description="Three at most, the best first")
+    people: list[UserSummary] = Field(description="A few of those whose duels count, that the reader may see")
 
 
 class GroupProposed(GroupMusic):
@@ -78,10 +101,7 @@ class GroupPage(GroupCard):
         description="The oldest first. To someone who only looks, without those who have a closed profile"
     )
     proposed: list[GroupProposed] = Field(description="The latest first. Only for the members")
-    waiting: list[UserSummary] = Field(
-        description="Those whom the reader invited, and may no longer; for a manager, whom anyone did. One who put it "
-        "away is still there"
-    )
+    waiting: list[Waiting] = Field(description="Those whom the reader invited; for a manager, whom anyone did")
     rankings: list[GroupRanked] = Field(description="What at least two of them rank, the most shared first")
 
 

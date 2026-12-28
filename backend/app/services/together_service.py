@@ -1,13 +1,13 @@
 """What someone and their friends, or a group, think of an album or a playlist together: one ranking from all their
 duels, one voice each. Nothing is stored: it follows each duel. See docs/social-rules.md, docs/ranking-rules.md."""
 
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import Select, false, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy import Select, false, func, or_, select
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.ranking import PLACEMENT_MATCH_THRESHOLD, PODIUM_FROM
 from app.models.album import Album
@@ -38,6 +38,7 @@ MOMENT_SWEEPS = 5
 MOST_MISSING = 1 / 4
 # Fewer make no duel.
 MIN_SONGS = 2
+PODIUM = 3
 
 # Who, the two tracks and what they answered.
 Duel = tuple[int, int, int, int]
@@ -96,6 +97,51 @@ class TogetherService:
     def nb_people_of_group(self, db: Session, *, group_id: int, kind: Kind, deezer_id: int) -> int:
         """Without computing anything: of a playlist, those whose copy is too different do not count."""
         return len(self._of_group(db, group_id, kind, deezer_id)[0])
+
+    def podiums_of_group(
+        self, db: Session, *, group_id: int, music: Sequence[tuple[Kind, int]]
+    ) -> dict[tuple[Kind, int], tuple[list[int], list[Track]]]:
+        """Of several rankings at once: whose duels count, and the first songs. The same as `get_of_group` says."""
+        albums = {deezer_id for kind, deezer_id in music if kind == "album"}
+        by_album: dict[int, list[Playlist]] = defaultdict(list)
+        for playlist in db.scalars(
+            select(Playlist).where(
+                Playlist.album_id.in_(albums), Playlist.placement_progress >= PODIUM_FROM, counted_in_group(group_id)
+            )
+        ):
+            by_album[playlist.album_id].append(playlist)
+        songs = {
+            album.album_id: list(album.tracks)
+            for album in db.scalars(select(Album).where(Album.album_id.in_(albums)).options(selectinload(Album.tracks)))
+        }
+        found = {
+            (kind, deezer_id): (by_album[deezer_id], songs.get(deezer_id, []))
+            if kind == "album"
+            else self._of_group(db, group_id, kind, deezer_id)
+            for kind, deezer_id in music
+        }
+        duels: dict[int, list[tuple[Duel, int]]] = defaultdict(list)
+        for who, first, second, result, times in db.execute(
+            select(
+                Comparison.playlist_id, Comparison.track_a_id, Comparison.track_b_id, Comparison.result, func.count()
+            )
+            .where(
+                Comparison.playlist_id.in_([p.playlist_id for rankings, _ in found.values() for p in rankings]),
+                Comparison.result != SKIPPED,
+            )
+            .group_by(Comparison.playlist_id, Comparison.track_a_id, Comparison.track_b_id, Comparison.result)
+        ):
+            duels[who].append(((who, first, second, ANSWERS[result]), times))
+        podiums = {}
+        for one, (rankings, tracks) in found.items():
+            if len(rankings) < FROM:
+                continue
+            known = {t.track_id for t in tracks}
+            played = Counter[Duel]()
+            for p in rankings:
+                played.update({duel: n for duel, n in duels[p.playlist_id] if known.issuperset(duel[1:3])})
+            podiums[one] = [p.user_id for p in rankings], _order(tracks, played)[:PODIUM]
+        return podiums
 
     def rankings_of_group(
         self, db: Session, *, group_id: int, kind: Kind, deezer_id: int
@@ -295,13 +341,13 @@ def places_won(order: Sequence[Track], songs: Sequence[Track], before: Iterable[
     return {s.track_id: places[s.track_id] - place for place, s in enumerate(order) if s.track_id in known}
 
 
-def _rated(songs: Iterable[Track], duels: Iterable[Duel]) -> Ranking:
+def _rated(songs: Iterable[Track], duels: Iterable[Duel] | Counter[Duel]) -> Ranking:
     ranking = _start(songs)
     refit(ranking, _tallies(duels), sweeps=UNDO_SWEEPS)
     return ranking
 
 
-def _order(songs: Sequence[Track], duels: Iterable[Duel]) -> list[Track]:
+def _order(songs: Sequence[Track], duels: Iterable[Duel] | Counter[Duel]) -> list[Track]:
     """Best first, as the page of the ranking shows them."""
     ratings = _rated(songs, duels).tracks
     return sorted(songs, key=lambda song: -ratings[song.track_id].rating)
@@ -311,7 +357,7 @@ def _start(tracks: Iterable[Track]) -> Ranking:
     return Ranking(tracks={track.track_id: TrackRating() for track in tracks})
 
 
-def _tallies(duels: Iterable[Duel]) -> list[Tally]:
+def _tallies(duels: Iterable[Duel] | Counter[Duel]) -> list[Tally]:
     return _of(Counter(duels))
 
 

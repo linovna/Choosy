@@ -142,7 +142,7 @@ export const people: French = {
   "Not {title} for {name}": "Ne plus proposer {title} à {name}",
 
   // The two of us.
-  "You and {name}": "Toi et {name}",
+  "You and {name}": "{name} et moi",
   "Fewer songs": "Moins de titres",
   "More songs": "Plus de titres",
   Score: "Score",
@@ -151,8 +151,8 @@ export const people: French = {
   "Song by song": "Titre par titre",
   "Show less": "Voir moins",
   "Show all {n}": "Voir les {n}",
-  "You #{mine}, {name} #{theirs} of {n}": "Toi n° {mine}, {name} n° {theirs} sur {n}",
-  "{name} #{theirs}, You #{mine} of {n}": "{name} n° {theirs}, toi n° {mine} sur {n}",
+  "You #{mine}, {name} #{theirs} of {n}": "Moi n° {mine}, {name} n° {theirs} sur {n}",
+  "{name} #{theirs}, You #{mine} of {n}": "{name} n° {theirs}, moi n° {mine} sur {n}",
   "Map of your tastes": "La carte de vos goûts",
   "Each dot is a song. The closer to the dashed line, the more you agree on it.": "Chaque point est un titre. Plus il est près des pointillés, plus vous êtes d'accord.",
   "You both love // in a corner": "Vous adorez",

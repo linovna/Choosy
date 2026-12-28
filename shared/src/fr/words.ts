@@ -85,7 +85,7 @@ export const words: French = {
   "People": "Personnes",
   "Everyone": "Tout le monde",
   "Nobody": "Personne",
-  "You": "Toi",
+  "You": "Moi",
   "Me": "Moi",
   "Name": "Nom",
   "Music": "Musique",

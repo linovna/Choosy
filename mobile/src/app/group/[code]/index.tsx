@@ -1,26 +1,28 @@
-import { api, type GroupPage, type GroupProposed, type Member } from "@choosy/shared/api";
+import { api, type GroupPage, type Member } from "@choosy/shared/api";
 import { plural } from "@choosy/shared/format";
-import { leavingText, powersOver, proposedLine, roleText } from "@choosy/shared/groups";
+import { useGroupPodiums } from "@choosy/shared/group-rankings";
+import { leavingText, powersOver, proposedLine, roleText, waitingText } from "@choosy/shared/groups";
 import { t } from "@choosy/shared/i18n";
 import { groupQuery, useGroupMutation, useMe } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ask } from "@/design/ask";
-import { Button, LittleButton } from "@/design/button";
-import { Cover } from "@/design/cover";
+import { Button } from "@/design/button";
 import { Circle, Face } from "@/design/face";
 import { Fade } from "@/design/fade";
 import { Foot, FOOT } from "@/design/foot";
 import type { GlassButton } from "@/design/glass";
+import { Halves } from "@/design/halves";
 import { Haze } from "@/design/haze";
 import { Icon } from "@/design/icon";
 import { Menu, type Choice } from "@/design/menu";
 import { say } from "@/design/message";
 import { Missing } from "@/design/missing";
-import { Part } from "@/design/part";
+import { Part, Shelf } from "@/design/part";
 import { useInRoom } from "@/design/room";
 import { Cross } from "@/design/round";
 import { Row } from "@/design/row";
@@ -28,18 +30,17 @@ import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { ahead } from "@/device/ahead";
 import { useInviteTo } from "@/groups/links";
-import { RankingWall } from "@/groups/ranking-wall";
-import { useRankIt } from "@/music/rank-it";
+import { PodiumCard, ProposeCard, ToRankCard } from "@/groups/podium-card";
 import { goBack } from "@/pages/go-home";
 import { Over, OVER_HEAD } from "@/pages/over";
 import { TopOf } from "@/ranking/header";
 
-const COVER = 62;
-/** Two rows of two. */
-const ON_PAGE = 4;
+/** On the page: the others are one touch away. */
+const ON_PAGE = 5;
+type Side = "rankings" | "members";
 const failed = { onError: (error: Error) => say(error.message) };
 
-/** A group: what its members rank together, and who they are. */
+/** A group: what its members rank together on one side, who they are on the other. */
 export default function Group() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const { top, bottom } = useSafeAreaInsets();
@@ -49,6 +50,7 @@ export default function Group() {
   const buttons = useButtons(group);
   const join = useGroupMutation(() => api.joinGroup(code));
   const invite = useInviteTo(group);
+  const [side, setSide] = useState<Side>("rankings");
   const scrolled = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler(({ contentOffset }) => scrolled.set(contentOffset.y));
   if (!group) return <Over><Missing of={[asked]} message={t("This group is gone. It ended, or the link is wrong.")} /></Over>;
@@ -63,16 +65,24 @@ export default function Group() {
         <TopOf title={name} by={plural(group.nb_people, "member")} sleeve={<Circle people={group.people} size={96} />}>
           <Words quiet>{group.is_open ? t("Open to everyone") : t("By invitation")}</Words>
         </TopOf>
-        {role !== null && <Proposed group={group} />}
-        {/* What is proposed says enough of what is to come. */}
-        {(group.rankings.length > 0 || group.proposed.length === 0) && <Rankings group={group} />}
-        <Members group={group} />
+        <View style={styles.sides}>
+          <Halves among={{ rankings: t("Rankings"), members: t("Members") }} value={side} onChange={setSide} />
+        </View>
+        {side === "members" ? (
+          <Members group={group} />
+        ) : (
+          <>
+            {role !== null && <ToRank group={group} />}
+            {/* What is proposed says enough of what is to come. */}
+            {(group.rankings.length > 0 || group.proposed.length === 0) && <Rankings group={group} />}
+          </>
+        )}
       </Animated.ScrollView>
       <Foot>
         {role === null ? (
           <Button title={isFull ? t("This group is full") : t("Join")} isOff={isFull} isBusy={join.isPending} onPress={() => join.mutate(undefined, failed)} />
         ) : (
-          !isFull && <Button title={t("Invite")} onPress={invite} />
+          side === "members" && !isFull && <Button title={t("Invite")} onPress={invite} />
         )}
       </Foot>
     </Over>
@@ -117,57 +127,46 @@ function useButtons(group: GroupPage | undefined): GlassButton[] {
 }
 
 /** What someone proposed, and that I still have to rank, or that waits for a second person. */
-function Proposed({ group }: { group: GroupPage }) {
+function ToRank({ group }: { group: GroupPage }) {
   const router = useRouter();
   const { data: me } = useMe();
+  const { proposed } = group;
   // A guest ranks what the others propose.
-  const canPropose = me?.is_guest === false;
-  if (group.proposed.length === 0 && !canPropose) return null;
+  const propose = me?.is_guest === false ? () => router.push({ pathname: "/group/[code]/propose", params: { code: group.code } }) : undefined;
+  if (proposed.length === 0)
+    return (
+      propose && (
+        <Part title={t("Rank together")}>
+          <ProposeCard onPress={propose} />
+        </Part>
+      )
+    );
   return (
-    <Part title={t("Rank together")}>
-      {group.proposed.map((music) => (
-        <ToRank key={`${music.kind} ${music.deezer_id}`} group={group} music={music} myId={me?.user_id} />
-      ))}
-      {canPropose && (
-        <Row
-          before={
-            <View style={styles.plus}>
-              <Icon name="plus" />
-            </View>
-          }
-          title={t("Propose an album")}
-          onPress={() => router.push({ pathname: "/group/[code]/propose", params: { code: group.code } })}
-        />
-      )}
+    <Part title={t("Rank together")} more={propose && { title: t("Propose"), label: t("Propose an album"), icon: "plus", onPress: propose }}>
+      <Shelf gap={12}>
+        {proposed.map((music) => (
+          <ToRankCard key={`${music.kind} ${music.deezer_id}`} code={group.code} music={music} line={proposedLine(music, group, me?.user_id)} isAlone={proposed.length === 1} />
+        ))}
+      </Shelf>
     </Part>
   );
 }
 
-function ToRank({ group, music, myId }: { group: GroupPage; music: GroupProposed; myId: number | undefined }) {
-  const router = useRouter();
-  const { kind, deezer_id: id, title, picture_med, is_ranked } = music;
-  const { rank, isBusy } = useRankIt(music);
-  const line = proposedLine(music, group, myId);
-  return (
-    <View style={styles.beside}>
-      <View style={styles.grows}>
-        <Row before={<Cover url={picture_med} size={COVER} corner={6} />} title={title} detail={line} onPress={() => router.push({ pathname: "/group/[code]/[kind]/[id]", params: { code: group.code, kind, id } })} />
-      </View>
-      {!is_ranked && <LittleButton title={t("Rank")} label={t("Rank {title}", { title })} isBusy={isBusy} onPress={rank} />}
-    </View>
-  );
-}
-
-/** What at least two of them rank: the most shared ones, and the way to the others. */
+/** What at least two of them rank: the podium of the most shared ones, and the way to the others. */
 function Rankings({ group: { code, rankings } }: { group: GroupPage }) {
   const router = useRouter();
+  const podiumOf = useGroupPodiums(code);
   const more = rankings.length > ON_PAGE ? { title: t("See all {n}", { n: rankings.length }), onPress: () => router.push({ pathname: "/group/[code]/rankings", params: { code } }) } : undefined;
   return (
     <Part title={t("Rankings")} more={more}>
       {rankings.length === 0 ? (
         <Words quiet style={styles.none}>{t("Nothing in common yet. As soon as two members rank the same album or playlist, its ranking is here.")}</Words>
       ) : (
-        <RankingWall code={code} rankings={rankings.slice(0, ON_PAGE)} />
+        <Shelf gap={12}>
+          {rankings.slice(0, ON_PAGE).map((music) => (
+            <PodiumCard key={`${music.kind} ${music.deezer_id}`} code={code} music={music} podium={podiumOf(music)} isAlone={rankings.length === 1} />
+          ))}
+        </Shelf>
       )}
     </Part>
   );
@@ -183,7 +182,7 @@ function Members({ group }: { group: GroupPage }) {
   const out = ({ user_id, username }: Member) =>
     ask({ title: t("Remove {name}?", { name: username }), detail: t("Their duels no longer count, and the link won’t let them in again. They are not told."), yes: t("Remove") }, () => remove.mutate(user_id, failed));
   return (
-    <Part title={t("Members")}>
+    <View style={styles.members}>
       {group.members.map((member) => {
         const { user_id, username, code } = member;
         const isMe = user_id === me?.user_id;
@@ -221,20 +220,19 @@ function Members({ group }: { group: GroupPage }) {
           key={friend.user_id}
           before={<View style={styles.pale}><Face person={friend} size={46} /></View>}
           title={friend.username}
-          detail={t("Invitation sent")}
+          detail={waitingText(friend)}
           aside={<View style={styles.end}><Cross label={t("Take back the invitation of {name}", { name: friend.username })} onPress={() => takeBack.mutate(friend.user_id, failed)} /></View>}
         />
       ))}
       {hidden > 0 && <Words quiet style={styles.none}>{t("And {others}", { others: plural(hidden, group.role === null ? "private member" : "other") })}</Words>}
-    </Part>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   haze: { position: "absolute", top: -300, left: -300, right: -300, height: 780 },
-  plus: { width: COVER, height: COVER, borderRadius: 6, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255, 255, 255, 0.08)" },
-  beside: { flexDirection: "row", alignItems: "center", paddingRight: SIDE },
-  grows: { flex: 1, minWidth: 0 },
+  sides: { paddingTop: 22 },
+  members: { paddingTop: 14 },
   pale: { opacity: 0.5 },
   // Under the dots of the others.
   end: { marginRight: -1 },

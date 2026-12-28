@@ -13,6 +13,7 @@ import { Bars } from "@/design/bars";
 import { Button, LittleButton } from "@/design/button";
 import { Cover } from "@/design/cover";
 import { Deed } from "@/design/deed";
+import { Choices } from "@/design/choices";
 import { Circle, Face, Faces } from "@/design/face";
 import { Field } from "@/design/field";
 import { Four } from "@/design/four";
@@ -139,6 +140,7 @@ export default function Pieces() {
           <Pill title="A pill" />
         </Tile>
       </Part>
+      <Choices order={{ title: "An order", isSet: false, choices: [] }} parts={{ title: "Some of them", isSet: true, color: colors.purple, choices: [] }} inCovers onLook={nothing} />
       {playlists[0] && <Entry playlist={playlists[0]} />}
       <Halves among={{ one: "One half", other: "The other" }} value={half} onChange={setHalf} />
       <View style={styles.part}>

@@ -11,7 +11,7 @@ const friends = (...people: object[]) => ({ friends: people, received: [], sent:
 const discovery = { kind: "album" as const, deezer_id: 302127, title: "Discovery", artist: "Daft Punk", picture_med: null, picture_big: null };
 const group = (over: Partial<GroupPage> = {}): GroupPage => ({
   code: "coloc", name: "Les colocs", is_open: true, people: [max], nb_people: 3, is_full: false, role: "member", proposed: [], waiting: [],
-  members: [{ ...max, is_manager: true, is_guest: false }, { ...lea, is_manager: false, is_guest: false }], rankings: [{ ...discovery, nb_people: 2 }], ...over,
+  members: [{ ...max, is_manager: true, is_guest: false }, { ...lea, is_manager: false, is_guest: false }], rankings: [{ ...discovery, nb_people: 2, is_ranked: true }], ...over,
 });
 const base = {
   "GET /users/me": () => lea,
@@ -19,6 +19,7 @@ const base = {
   "GET /groups/invites": () => [],
   "GET /playlists": () => [],
   "GET /groups/coloc": () => group(),
+  "GET /groups/coloc/podiums": () => [{ kind: "album", deezer_id: 302127, tracks: ["One More Time", "Aerodynamic", "Digital Love"].map((title, i) => ({ ...track(i + 1), title })), people: [max, lea] }],
   "GET /groups/coloc/ranking": () => ({ people: [lea, max], nb_people: 3, tracks: [1, 2].map((id) => ({ track: track(id), score: 1 - id / 4, matches_played: 4, tie_group: null })) }),
 };
 
@@ -33,8 +34,8 @@ test("a group is made of people, then of a name, and its page opens", async () =
   expect(people.getByRole("button", { name: "Create without inviting" })).toBeInTheDocument();
   for (const name of ["max", "zoe"]) await userEvent.click(await people.findByRole("button", { name }));
   await userEvent.click(people.getByRole("button", { name: "Continue" }));
-  const dialog = within(await screen.findByRole("dialog", { name: "Its name" }));
-  await userEvent.type(dialog.getByLabelText("Name of the group"), " Les colocs ");
+  const dialog = within(await screen.findByRole("dialog", { name: "Name of the group" }));
+  await userEvent.type(dialog.getByLabelText("Name"), " Les colocs ");
   await userEvent.click(dialog.getByRole("switch", { name: "Open to everyone" }));
   await userEvent.click(dialog.getByRole("button", { name: "Create and invite max and zoe" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/groups/coloc"));
@@ -45,7 +46,7 @@ test("without a friend, a group starts with its name", async () => {
   const calls = fakeApi({ ...base, "GET /groups": () => [], "POST /groups": () => group() });
   renderApp("/friends/groups");
   await userEvent.click(await screen.findByRole("button", { name: "New group" }));
-  await userEvent.type(await screen.findByLabelText("Name of the group"), "Les colocs");
+  await userEvent.type(await screen.findByLabelText("Name"), "Les colocs");
   await userEvent.click(screen.getByRole("button", { name: "Create the group" }));
   await waitFor(() => expect(calls.find((c) => c.key === "POST /groups")?.body).toEqual({ name: "Les colocs", is_open: true }));
 });
@@ -56,10 +57,11 @@ test("friends who are not in it are invited, and it can be taken back", async ()
     ...base,
     "GET /friends": () => friends(max, zoe),
     "GET /groups/coloc": () => group({ waiting }),
-    "POST /groups/coloc/invites": () => group({ waiting: (waiting = [zoe]) }),
+    "POST /groups/coloc/invites": () => group({ waiting: (waiting = [{ ...zoe, is_declined: false }]) }),
     "DELETE /groups/coloc/invites/3": () => group({ waiting: (waiting = []) }),
   });
   renderApp("/groups/coloc");
+  await userEvent.click(await screen.findByRole("link", { name: "Members" }));
   await userEvent.click(await screen.findByRole("button", { name: "Invite" }));
   const dialog = within(await screen.findByRole("dialog", { name: "Invite to Les colocs" }));
   expect(dialog.getByRole("button", { name: /^Send a link/ })).toBeInTheDocument();
@@ -74,13 +76,26 @@ test("friends who are not in it are invited, and it can be taken back", async ()
 });
 
 test("its page shows a few rankings, and leads to all of them", async () => {
-  fakeApi({ ...base, "GET /groups/coloc": () => group({ rankings: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((id) => ({ ...discovery, deezer_id: id, title: `Album ${id}`, nb_people: 2 })) }) });
+  fakeApi({ ...base, "GET /groups/coloc": () => group({ rankings: [1, 2, 3, 4, 5, 6, 7].map((id) => ({ ...discovery, deezer_id: id, title: `Album ${id}`, nb_people: 2, is_ranked: id !== 7 })) }) });
   renderApp("/groups/coloc");
-  expect(await screen.findByRole("link", { name: "Album 8" })).toBeInTheDocument();
-  expect(screen.queryByRole("link", { name: "Album 9" })).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole("link", { name: "See all 9" }));
-  expect(await screen.findByRole("link", { name: "Album 9" })).toBeInTheDocument();
+  expect(await screen.findByRole("link", { name: "Album 6" })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Album 7" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("link", { name: "See all 7" }));
+  expect(await screen.findByRole("link", { name: "Album 7" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Les colocs" })).toHaveAttribute("href", "/groups/coloc");
+  await userEvent.click(screen.getByRole("button", { name: /^Everything/ }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: /^Not ranked by you/ }));
+  await waitFor(() => expect(screen.queryByRole("link", { name: "Album 1" })).not.toBeInTheDocument());
+  expect(screen.getByRole("link", { name: "Album 7" })).toBeInTheDocument();
+});
+
+test("my groups show what they rank, and what waits for me", async () => {
+  const music = { ...discovery, deezer_id: 5 };
+  fakeApi({ ...base, "GET /groups": () => [{ ...group(), covers: [], to_rank: [music, { ...music, deezer_id: 6 }] }] });
+  renderApp("/friends/groups");
+  expect(await screen.findByRole("link", { name: "Les colocs" })).toHaveAttribute("href", "/groups/coloc");
+  expect(screen.getByText("Nothing in common yet")).toBeInTheDocument();
+  expect(screen.getByText("To rank: Discovery, and 1 more")).toBeInTheDocument();
 });
 
 test("a music is proposed to the group, ranked, and withdrawn", async () => {
@@ -129,7 +144,7 @@ test("an invitation waits among my friends, and joins or goes away", async () =>
     "POST /groups/coloc/join": () => group(),
   });
   const router = renderApp("/friends");
-  await userEvent.click(await screen.findByRole("button", { name: "Not now, Lycée" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Decline Lycée" }));
   await waitFor(() => expect(screen.queryByText("Invites you to Lycée")).not.toBeInTheDocument());
   await userEvent.click(screen.getByRole("button", { name: "Join Les colocs" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/groups/coloc"));
@@ -173,11 +188,14 @@ test("a group says who is in it, and leads to each ranking they have in common",
   fakeApi(base);
   const router = renderApp("/groups/coloc");
   expect(await screen.findByRole("heading", { name: "Les colocs" })).toBeInTheDocument();
-  const members = within(screen.getByRole("region", { name: "Members" }));
+  expect(await screen.findByText("One More Time")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("link", { name: "Members" }));
+  const members = within(await screen.findByRole("region", { name: "Members" }));
   expect(members.getByText("Manager")).toBeInTheDocument();
   expect(members.getByText("And 1 other")).toBeInTheDocument();
   expect(members.queryByRole("button", { name: /^Options/ })).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole("link", { name: "Discovery" }));
+  await userEvent.click(screen.getByRole("link", { name: "Rankings" }));
+  await userEvent.click(await screen.findByRole("link", { name: "Discovery" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/groups/coloc/album/302127"));
   expect(await screen.findByText("Song 1")).toBeInTheDocument();
 });
@@ -198,7 +216,7 @@ test("a guest alone in a group can leave it, and opens no profile", async () => 
     "GET /groups": () => [group()],
     "GET /groups/coloc": () => group({ nb_people: 1, members: [{ ...lea, is_manager: false, is_guest: true }] }),
   });
-  renderApp("/groups/coloc");
+  renderApp("/groups/coloc?tab=members");
   await userEvent.click(await screen.findByRole("button", { name: "Options for Les colocs" }));
   expect(await screen.findByRole("menuitem", { name: "Leave" })).toBeInTheDocument();
   expect(screen.queryByRole("menuitem", { name: "Delete" })).not.toBeInTheDocument();
@@ -207,7 +225,7 @@ test("a guest alone in a group can leave it, and opens no profile", async () => 
 
 test("a manager removes someone", async () => {
   const calls = fakeApi({ ...base, "GET /groups/coloc": () => group({ role: "manager" }), "DELETE /groups/coloc/members/2": () => ({ ok: true }) });
-  renderApp("/groups/coloc");
+  renderApp("/groups/coloc?tab=members");
   await userEvent.click(await screen.findByRole("button", { name: "Options for max" }));
   await userEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
   await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Remove" }));
@@ -221,7 +239,7 @@ test("a manager names another one, and only then may stop", async () => {
     "GET /groups/coloc": () => group({ role: "manager", members }),
     "PUT /groups/coloc/managers/2": () => group({ role: "manager", members: (members = members.map((m) => ({ ...m, is_manager: true }))) }),
   });
-  renderApp("/groups/coloc");
+  renderApp("/groups/coloc?tab=members");
   const list = within(await screen.findByRole("region", { name: "Members" }));
   await waitFor(() => expect(list.getByText("You, manager")).toBeInTheDocument());
   expect(list.queryByRole("button", { name: "Options for lea" })).not.toBeInTheDocument();

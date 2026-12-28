@@ -66,6 +66,7 @@ export const groupPreviewQuery = (code: string) => queryOptions({ queryKey: ["gr
 export const groupsAboutQuery = (kind: Playlist["kind"], deezerId: number) =>
   queryOptions({ queryKey: ["groups", "about", kind, deezerId], queryFn: () => api.groupsAbout(kind, deezerId) });
 /** The next duel of any member changes it. */
+export const groupPodiumsQuery = (code: string) => queryOptions({ queryKey: ["groups", "podiums", code], queryFn: () => api.groupPodiums(code), staleTime: 0 });
 export const groupRankingQuery = (code: string, kind: Playlist["kind"], deezerId: number) =>
   queryOptions({ queryKey: ["groups", "ranking", code, kind, deezerId], queryFn: () => api.groupRanking(code, kind, deezerId), staleTime: 0 });
 export const groupHistoryQuery = (code: string, kind: Playlist["kind"], deezerId: number) =>

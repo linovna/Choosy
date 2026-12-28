@@ -94,28 +94,24 @@ function Music({ ranking: { playlist_id, title, picture_med }, whom, why, awayLa
         onPress={() => router.push({ pathname: "/ranking/[id]", params: { id: playlist_id } })}
         style={({ pressed }) => [styles.music, pressed && styles.pressed]}
       >
-        <Cover url={picture_med} size={72} corner={6} />
+        <Cover url={picture_med} size={60} corner={6} />
         <View style={styles.words}>
           <Words kind="small" numberOfLines={1} style={styles.whom}>{whom}</Words>
           <Words kind="strong" numberOfLines={1}>{title}</Words>
           <Words kind="small" quiet numberOfLines={1}>{why}</Words>
         </View>
       </Pressable>
-      {/* Above the button, it takes nothing from the words. */}
-      <View style={styles.answers}>
-        <Cross label={awayLabel} onPress={onPutAway} />
-        {children}
-      </View>
+      {children}
+      <Cross label={awayLabel} onPress={onPutAway} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: { gap: 18, marginHorizontal: 16, padding: 16, borderRadius: 26, backgroundColor: colors.card },
-  line: { flexDirection: "row", alignItems: "center", gap: 10 },
-  music: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 12 },
+  line: { flexDirection: "row", alignItems: "center", gap: 8 },
+  music: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 11 },
   words: { flex: 1, minWidth: 0 },
-  answers: { alignItems: "flex-end", gap: 6 },
   whom: { fontWeight: "600", color: colors.lilac },
   pressed: { opacity: 0.6 },
 });

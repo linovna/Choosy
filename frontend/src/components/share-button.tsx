@@ -140,7 +140,7 @@ export function ShareDialog({ playlist, title = t("Who else should rank it?"), o
     story: () => ({ title: t("Your story"), body: <RankingStory playlist={playlist} /> }),
     groups: () => ({ title: t("Which group should rank it?"), body: <ToGroups playlist={playlist} groups={groups ?? []} onNew={newGroup} /> }),
     people: () => ({ title: t("Who is in the group?"), body: <GroupPeople friends={friends ?? []} chosen={chosen} onChange={setChosen} onNext={() => go("name")} /> }),
-    name: () => ({ title: t("Its name"), body: <GroupForm people={chosen} about={playlist} onDone={close} /> }),
+    name: () => ({ title: t("Name of the group"), body: <GroupForm people={chosen} about={playlist} onDone={close} /> }),
   }[views.at(-1)!]();
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={name} onBack={views.length > 1 ? () => setViews(views.slice(0, -1)) : undefined}>

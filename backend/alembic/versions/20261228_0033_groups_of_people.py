@@ -1,7 +1,5 @@
 """A group is about people: a music is proposed to it, and friends are invited inside the app.
 
-A group about one music becomes one like the others, to which this music is proposed.
-
 Revision ID: 20261228_0033
 Revises: 20261227_0032
 Create Date: 2026-12-28
@@ -59,12 +57,6 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("group_id", "user_id", "invited_by_id"),
     )
     op.create_index("idx_people_group_invite_user_id", "people_group_invite", ["user_id"])
-    op.execute(
-        "INSERT INTO people_group_music"
-        " (group_id, kind, deezer_id, title, artist, picture_med, picture_big, proposed_at)"
-        " SELECT group_id, kind, deezer_id, COALESCE(title, name), artist, picture_med, picture_big, created_at"
-        " FROM people_group WHERE kind IS NOT NULL"
-    )
     op.drop_constraint("ck_people_group_music", "people_group", type_="check")
     for column in ("kind", "deezer_id", "title", "artist", "picture_med", "picture_big"):
         op.drop_column("people_group", column)

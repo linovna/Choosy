@@ -356,6 +356,6 @@ test("in French, how much we agree is said with the names and the numbers", asyn
   renderApp("/i/abc");
   expect(await screen.findByText("Avec Ana, sur Discovery. Sur 10 duels, vous choisiriez le même titre environ 8 fois.")).toBeInTheDocument();
   expect(screen.getByRole("region", { name: "Le top 3 d’Ana" })).toBeInTheDocument();
-  expect(screen.getByText("Toi n° 1, Ana n° 8 sur 8")).toBeInTheDocument();
+  expect(screen.getByText("Moi n° 1, Ana n° 8 sur 8")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Ajouter Ana" })).toBeInTheDocument();
 });

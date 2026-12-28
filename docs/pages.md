@@ -512,13 +512,18 @@ and a press anywhere opens their profile. On a smaller one, it leads to the prof
 What [people rank together](social-rules.md#groups), friends or not.
 
 - "New group", in the tab of the groups or from the window that [shares a ranking](#around-the-ranking), which is then the first thing proposed: the friends to invite, then its name, and whether it is open to everyone or by invitation.
-- Its page: up to four of its faces in one circle, its name, how many members; then one button, "Join" for a visitor, "Invite" for a member: friends who are not in it to choose from, or the link when nobody is chosen.
-- "Rank together": what was proposed, by whom or how many ranked it, with "Rank" beside it, and "Propose an album": my music first, without what the group has, and any other album once it is searched, the same in every group. Then "Rankings", a wall of what at least two members rank, the most shared first: a few of them, with the way to all on a page of their own. Each cover opens that ranking,
-  with the same views and the same comparison with mine as that of ["Friends"](#around-the-ranking), and the way to my own duels.
-- The members, beside it or under it, each leading to their profile, then those who were invited, faded, with a cross to take it back. A [manager](social-rules.md#groups) is called so under their name, and has three dots on each line: "Make manager", "No longer a manager" ("Stop managing" for
-  oneself, once there is another one), "Remove". Editing, leaving and ending the group are behind the three dots at the top.
+- The tab of the groups: a tile each, with the covers of what they rank together, the name, the faces, and what waits for my duels. "New group" is the last tile.
+- Its page: up to four of its faces in one circle, its name, how many members, "Join" for a visitor, then two tabs.
+- "Rankings" opens first:
+  - "Rank together": what was proposed, by whom or how many ranked it, with "Rank" beside it. "Propose" shows my music first, without what the group has, and any other album once it is searched, the same in every group. When nothing is proposed, one card says what it is for.
+  - "Rankings": what at least two members rank, the most shared first, each as a card with its first three songs and the faces of who made it. A few of them, with the way to all on a page of their own.
+  - That page looks like my own music: as covers or as a list, the first song under each title, in the order of the most shared, the title or the artist, all of them or only those that I ranked or did not, albums and playlists apart.
+  - Each one opens the ranking, with the same views and the same comparison with mine as that of ["Friends"](#around-the-ranking), and the way to my own duels.
+- "Members": each one leads to their profile, then those who were invited, faded, with a cross to take it back, or to take away the name of who declined. "Invite" is here: friends who are not in it to choose from, or the link when nobody is chosen.
+  A [manager](social-rules.md#groups) is called so under their name, and has three dots on each line: "Make manager", "No longer a manager" ("Stop managing" for oneself, once there is another one), "Remove".
+- Editing, leaving and ending the group are behind the three dots at the top.
 - A guest finds the groups they joined under "Groups", in the menu, and leads to nobody's profile.
-- An invitation received is a card at the top of Friends, "Join" or "Not now", and is said on the home page as the other [people who wait](#home).
+- An invitation received is a card at the top of Friends, "Join" or "Decline", and is said on the home page as the other [people who wait](#home).
 - Its link, signed out: the cover of what was proposed last, the faces, what one joins, and "Start", without an account. In a message, it shows the name of the group and the cover.
 
 ## Profile

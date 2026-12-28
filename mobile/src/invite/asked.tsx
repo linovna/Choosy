@@ -84,13 +84,18 @@ export function AskedRow({ ask }: { ask: AskReceived }) {
   const to = useAnswer(ask)!;
   const { sender, title, picture_med } = ask;
   return (
-    <View style={styles.beside}>
-      <View style={styles.grows}>
-        <Row before={<Cover url={picture_med} size={54} />} title={title} detail={t("{name} asks you", { name: sender.username })} onPress={() => router.push({ pathname: "/person/[code]", params: { code: sender.code } })} />
-      </View>
-      <Round icon="cross" label={t("Not now, {title}", { title })} isBusy={to.isLeaving} onPress={to.putAway} />
-      <LittleButton title={to.title} label={`${to.title}, ${title}`} isBusy={to.isBusy} onPress={to.answer} style={styles.inRow} />
-    </View>
+    <Row
+      before={<Cover url={picture_med} size={54} />}
+      title={title}
+      detail={t("{name} asks you", { name: sender.username })}
+      onPress={() => router.push({ pathname: "/person/[code]", params: { code: sender.code } })}
+      aside={
+        <>
+          <Round icon="cross" label={t("Not now, {title}", { title })} isBusy={to.isLeaving} onPress={to.putAway} />
+          <LittleButton title={to.title} label={`${to.title}, ${title}`} isBusy={to.isBusy} onPress={to.answer} style={styles.inRow} />
+        </>
+      }
+    />
   );
 }
 
@@ -109,7 +114,6 @@ const styles = StyleSheet.create({
   answer: { flex: 1, minHeight: 44, borderRadius: 22 },
   block: { marginTop: 4, marginBottom: 18, marginHorizontal: 16, paddingTop: 6, paddingBottom: 16, borderRadius: 26, backgroundColor: colors.card, overflow: "hidden" },
   inBlock: { paddingHorizontal: 18, paddingTop: 4 },
-  beside: { flexDirection: "row", alignItems: "center", gap: 8, paddingRight: 16 },
   inRow: { minHeight: 44, borderRadius: 22 },
   line: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: SIDE, paddingBottom: 22 },
   grows: { flex: 1, minWidth: 0 },

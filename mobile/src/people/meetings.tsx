@@ -46,14 +46,14 @@ export function useMeetings(): Meeting[] {
 export function PersonRow({ person, detail }: { person: Person; detail?: string }) {
   const router = useRouter();
   return (
-    <View style={styles.line}>
-      <View style={styles.grows}>
-        <Row before={<Face person={person} size={54} />} title={person.username} detail={detail} onPressIn={() => ahead.person(person)} onPress={() => router.push({ pathname: "/person/[code]", params: { code: person.code } })} />
-      </View>
-      <View style={styles.ask}>
-        <AskButton person={person} />
-      </View>
-    </View>
+    <Row
+      before={<Face person={person} size={54} />}
+      title={person.username}
+      detail={detail}
+      onPressIn={() => ahead.person(person)}
+      onPress={() => router.push({ pathname: "/person/[code]", params: { code: person.code } })}
+      aside={<AskButton person={person} />}
+    />
   );
 }
 
@@ -91,9 +91,6 @@ export function Meetings() {
 }
 
 const styles = StyleSheet.create({
-  line: { flexDirection: "row", alignItems: "center" },
-  grows: { flex: 1, minWidth: 0 },
-  ask: { paddingRight: 20 },
   card: { width: 158, alignItems: "center", justifyContent: "space-between", gap: 12, padding: 16, borderRadius: 26, backgroundColor: colors.card },
   cross: { position: "absolute", top: 8, right: 8 },
   who: { alignItems: "center" },

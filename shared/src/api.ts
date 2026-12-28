@@ -232,10 +232,25 @@ export interface GroupCard {
   nb_people: number;
 }
 
+/** One of mine. */
+export interface GroupMine extends GroupCard {
+  /** Of a few of the most shared rankings. */
+  covers: string[];
+  /** What was proposed, and that I did not rank: the latest first. */
+  to_rank: GroupMusic[];
+}
+
 export interface GroupPreview extends GroupCard {
   /** The latest one proposed: what a guest starts with. */
   music: GroupMusic | null;
   is_full: boolean;
+}
+
+/** What at least two members rank. */
+export interface GroupRanked extends GroupMusic {
+  nb_people: number;
+  /** I am one of them. */
+  is_ranked: boolean;
 }
 
 /** To rank together: it leaves once I ranked it, and someone else too. */
@@ -266,9 +281,17 @@ export interface GroupPage extends GroupCard {
   /** The latest first. Empty for someone who only looks. */
   proposed: GroupProposed[];
   /** Those I invited and who are not in it yet; for a manager, whom anyone did. */
-  waiting: Person[];
+  waiting: (Person & { is_declined: boolean })[];
   /** What at least two of them rank, the most shared first. */
-  rankings: (GroupMusic & { nb_people: number })[];
+  rankings: GroupRanked[];
+}
+
+/** The first songs of one of its rankings. */
+export interface GroupPodium extends Pick<GroupMusic, "kind" | "deezer_id"> {
+  /** Three at most, the best first. */
+  tracks: Track[];
+  /** A few of those whose duels count. */
+  people: Person[];
 }
 
 export interface GroupRanking extends TogetherRanking {
@@ -1151,7 +1174,7 @@ export const api = {
     request<RatingHistory>("GET", `/friends/together/history?kind=${kind}&deezer_id=${deezerId}`),
   /** Who ranks an album in public, friends or not, the most duels first. */
   /** Those I am in, the latest first. */
-  groups: () => request<GroupCard[]>("GET", "/groups"),
+  groups: () => request<GroupMine[]>("GET", "/groups"),
   searchGroups: (q: string) => request<GroupCard[]>("GET", `/groups/search?q=${encodeURIComponent(q)}`),
   /** Those I am in where this music has a ranking. */
   groupsAbout: (kind: Playlist["kind"], deezerId: number) => request<GroupCard[]>("GET", `/groups/about?kind=${kind}&deezer_id=${deezerId}`),
@@ -1181,6 +1204,7 @@ export const api = {
   removeMember: (code: string, userId: number) => request<GroupPage>("DELETE", `/groups/${code}/members/${userId}`),
   /** Whether a member manages the group: refused for the last one who does. */
   setManager: (code: string, userId: number, isManager: boolean) => request<GroupPage>(isManager ? "PUT" : "DELETE", `/groups/${code}/managers/${userId}`),
+  groupPodiums: (code: string) => request<GroupPodium[]>("GET", `/groups/${code}/podiums`),
   groupRanking: (code: string, kind: Playlist["kind"], deezerId: number) =>
     request<GroupRanking>("GET", `/groups/${code}/ranking?kind=${kind}&deezer_id=${deezerId}`),
   groupHistory: (code: string, kind: Playlist["kind"], deezerId: number) =>

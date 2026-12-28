@@ -108,5 +108,5 @@ class GroupInvite(Base):
     )
     # By the sender, or a manager. The row stays: inviting again does not undo what the friend put away.
     taken_back_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    # By the friend. The sender never knows.
+    # By the friend, for good: whoever invited sees it declined.
     put_away_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

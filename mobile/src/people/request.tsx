@@ -45,13 +45,16 @@ export function RequestCard({ person }: { person: Person }) {
 export function RequestRow({ person }: { person: Person }) {
   const { accept, decline, row } = useRequest(person);
   return (
-    <View style={styles.beside}>
-      <View style={styles.grows}>
-        <Row before={<Face person={person} size={54} />} {...row} />
-      </View>
-      <Round icon="cross" {...decline} />
-      <Round icon="check" kind="main" {...accept} />
-    </View>
+    <Row
+      before={<Face person={person} size={54} />}
+      {...row}
+      aside={
+        <>
+          <Round icon="cross" {...decline} />
+          <Round icon="check" kind="main" {...accept} />
+        </>
+      }
+    />
   );
 }
 
@@ -79,6 +82,5 @@ const styles = StyleSheet.create({
   answer: { flex: 1, minHeight: 44, borderRadius: 22 },
   several: { marginTop: 4, marginBottom: 12, marginHorizontal: 16, borderRadius: 26, backgroundColor: colors.card, flexDirection: "row", alignItems: "center", gap: 14, minHeight: 72, paddingVertical: 14, paddingLeft: 18, paddingRight: 16 },
   pressed: { opacity: 0.6 },
-  beside: { flexDirection: "row", alignItems: "center", gap: 8, paddingRight: 16 },
   grows: { flex: 1, minWidth: 0 },
 });

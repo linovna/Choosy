@@ -69,21 +69,20 @@ interface MusicProps {
 /** The cover and the words open the ranking, where its songs can be heard. */
 function Music({ ranking, whom, why, awayLabel, onPutAway, children }: MusicProps) {
   return (
-    <div className="flex items-center gap-4 rounded-3xl bg-card p-4">
-      <Link to={`/playlists/${ranking.playlist_id}`} className="flex min-w-0 flex-1 items-center gap-4">
-        <Cover src={ranking.picture_med} className="size-16 shrink-0" />
+    <div className="flex items-center gap-3 rounded-3xl bg-card p-4">
+      <Link to={`/playlists/${ranking.playlist_id}`} className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+        <Cover src={ranking.picture_med} className="size-14 shrink-0 sm:size-16" />
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium text-muted-foreground">{whom}</span>
           <span className="block truncate font-semibold">{ranking.title}</span>
           <span className="block truncate text-sm text-muted-foreground">{why}</span>
         </span>
       </Link>
-      {/* Above the button, it takes nothing from the words. */}
-      <div className="flex shrink-0 flex-col items-end gap-1">
-        <Button variant="ghost" size="icon-sm" onClick={onPutAway} aria-label={awayLabel} className="-mt-1 -mr-1">
+      <div className="flex shrink-0 items-center gap-1">
+        {children}
+        <Button variant="ghost" size="icon-sm" onClick={onPutAway} aria-label={awayLabel} className="-mr-2">
           <XIcon />
         </Button>
-        {children}
       </div>
     </div>
   );

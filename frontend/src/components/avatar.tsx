@@ -41,7 +41,8 @@ export function AvatarCircle({ people, className }: { people: Person[]; classNam
 }
 
 /** A few people side by side, and how many more. */
-export function AvatarStack({ people }: { people: Person[] }) {
+/** `nb`: how many they are in all, when `people` are only some of them. */
+export function AvatarStack({ people, nb = people.length }: { people: Person[]; nb?: number }) {
   return (
     <span className="flex -space-x-2">
       {people.slice(0, SHOWN).map((p) => (
@@ -49,9 +50,9 @@ export function AvatarStack({ people }: { people: Person[] }) {
           <Avatar person={p} className="size-8" />
         </span>
       ))}
-      {people.length > SHOWN && (
+      {nb > Math.min(people.length, SHOWN) && (
         <span className="grid size-8 place-items-center rounded-full bg-elevated text-xs font-semibold ring-2 ring-page">
-          +{people.length - SHOWN}
+          +{nb - Math.min(people.length, SHOWN)}
         </span>
       )}
     </span>

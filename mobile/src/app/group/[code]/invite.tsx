@@ -1,5 +1,5 @@
 import { api } from "@choosy/shared/api";
-import { chosenNames } from "@choosy/shared/groups";
+import { chosenNames, waitingText } from "@choosy/shared/groups";
 import { t } from "@choosy/shared/i18n";
 import { groupQuery, useGroupMutation } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
@@ -17,12 +17,12 @@ export default function InviteToGroup() {
   const { chosen, clear } = choice;
   const invite = useGroupMutation(() => api.inviteToGroup(code, chosen.map((p) => p.user_id)));
   if (!group || !choice.friends) return null;
-  const waits = new Set(group.waiting.map((p) => p.user_id));
+  const waits = new Map(group.waiting.map((p) => [p.user_id, waitingText(p)]));
   return (
     <ChooseFriends
       title={t("Invite to {group}", { group: group.name })}
       choice={choice}
-      stateOf={({ user_id }) => (waits.has(user_id) ? t("Invitation sent") : undefined)}
+      stateOf={({ user_id }) => (waits.get(user_id))}
       isOff={({ user_id }) => waits.has(user_id)}
     >
       {chosen.length > 0 ? (

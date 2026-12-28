@@ -117,7 +117,7 @@ describe("who else should rank it", () => {
   });
 
   test("it is proposed to one of my groups", async () => {
-    jest.spyOn(api, "groups").mockResolvedValue([{ code: "g", name: "Flatmates", is_open: true, people: [ALICE], nb_people: 3 }]);
+    jest.spyOn(api, "groups").mockResolvedValue([{ code: "g", name: "Flatmates", is_open: true, people: [ALICE], nb_people: 3, covers: [], to_rank: [] }]);
     jest.spyOn(api, "groupsProposed").mockResolvedValue([]);
     const propose = jest.spyOn(api, "proposeToGroup").mockResolvedValue({ code: "g" } as never);
     await inApp(<ToInvite />);

@@ -1,66 +1,144 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeftIcon, EllipsisIcon, LinkIcon, LogOutIcon, PencilIcon, PlusIcon, ShareIcon, ShieldIcon, ShieldOffIcon, Trash2Icon, UserPlusIcon, UsersIcon, XIcon } from "lucide-react";
+import { ArrowLeftIcon, ChevronDownIcon, EllipsisIcon, LinkIcon, LogOutIcon, PencilIcon, PlusIcon, ShareIcon, ShieldIcon, ShieldOffIcon, Trash2Icon, UserPlusIcon, UsersIcon, XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { SignInForm } from "@/components/account-form";
-import { Avatar, AvatarCircle } from "@/components/avatar";
+import { Avatar, AvatarCircle, AvatarStack } from "@/components/avatar";
 import { DuelIcon } from "@/components/brand";
 import { Cover } from "@/components/cover";
 import { DeezerButton } from "@/components/deezer-button";
 import { EmptyState, ErrorState, Skeleton } from "@/components/feedback";
 import { FriendPicker, useClosestFriends } from "@/components/friend-picker";
 import { GroupTogether } from "@/components/friends-together";
-import { EditGroupDialog, GroupList, NewGroupDialog } from "@/components/groups";
+import { EditGroupDialog, NewGroupDialog } from "@/components/groups";
 import { Halo } from "@/components/halo";
 import { InviteFrame } from "@/components/invite-frame";
-import { NoOne, PeopleLoading } from "@/components/people";
+import { COVERS, ListTools } from "@/components/list-tools";
+import { NoOne } from "@/components/people";
 import { PersonRow } from "@/components/person-row";
 import { SendButton } from "@/components/send-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { SearchField } from "@/components/ui/search-field";
-import { api, ApiError, session, type GroupMusic, type GroupPage as Group, type GroupProposed, type Member, type Person, type Playlist } from "@choosy/shared/api";
+import { Tab, Tabs } from "@/components/ui/tabs";
+import { api, ApiError, session, type GroupMine, type GroupMusic, type GroupPage as Group, type GroupPodium, type GroupProposed, type GroupRanked, type Member, type Person, type Playlist } from "@choosy/shared/api";
 import { thumbnail } from "@choosy/shared/cover-size";
-import { plural } from "@choosy/shared/format";
-import { chosenNames, leavingText, MANAGING, powersOver, proposedLine, roleText } from "@choosy/shared/groups";
+import { plural, tn } from "@choosy/shared/format";
+import { GROUP_ORDERS, GROUP_PARTS, listedOf, useGroupPodiums, type GroupOrder, type GroupPart } from "@choosy/shared/group-rankings";
+import { chosenNames, leavingText, MANAGING, powersOver, proposedLine, roleText, waitingText } from "@choosy/shared/groups";
 import { t } from "@choosy/shared/i18n";
+import { byKind } from "@choosy/shared/kinds";
 import { groupPreviewQuery, groupQuery, groupsQuery, playlistsQuery, useGroupMutation, useIsSignedIn, useMe } from "@choosy/shared/queries";
 import { useToPropose, type ToPropose as Proposable } from "@choosy/shared/to-propose";
 import { groupMusicPath, groupPagePath, groupRankingsPath, joinText, joinUrl } from "@/lib/groups";
 import { cn } from "@/lib/cn";
 import { hasShareMenu } from "@/lib/invites";
 import { loadApp } from "@/lib/load-app";
+import { usePreference } from "@/lib/preferences";
 import { useStartRanking } from "@/lib/use-my-album";
 
-/** The groups I am in, under Friends. A guest only joins. */
+const TILES = "grid gap-x-6 gap-y-9 sm:grid-cols-2 xl:grid-cols-3";
+/** What shows of a group before its name: twice as wide as high, for one large cover and four small ones. */
+const TILE = "aspect-[2/1] w-full overflow-hidden rounded-3xl";
+
+/** The groups I am in, under Friends: what each ranks, who is there, and what waits for me. A guest only joins. */
 export function GroupsTab() {
   const { data, error, refetch } = useQuery(groupsQuery);
   const { data: me } = useMe();
   const [making, setMaking] = useState(false);
   if (error && !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
-  if (!data) return <PeopleLoading />;
-  const create = me?.is_guest === false && (
-    <Button onClick={() => setMaking(true)}>
-      <PlusIcon /> {t("New group")}
-    </Button>
-  );
+  if (!data)
+    return (
+      <div className={TILES} aria-label={t("Loading")}>
+        {Array.from({ length: 3 }, (_, i) => (
+          <Skeleton key={i} className={TILE} />
+        ))}
+      </div>
+    );
+  const canMake = me?.is_guest === false;
   return (
     <>
       {data.length === 0 ? (
         <NoOne title={t("Rank as a group")}>
           <p>{t("Flatmates, a team, a class: friends or not, your duels make one ranking.")}</p>
-          <div className="mt-6">{create}</div>
+          {canMake && (
+            <Button className="mt-6" onClick={() => setMaking(true)}>
+              <PlusIcon /> {t("New group")}
+            </Button>
+          )}
         </NoOne>
       ) : (
-        <div className="max-w-2xl">
-          <div className="mb-4 flex justify-end">{create}</div>
-          <GroupList label={t("Your groups")} groups={data} />
-        </div>
+        <ul aria-label={t("Your groups")} className={TILES}>
+          {data.map((group) => (
+            <GroupTile key={group.code} group={group} />
+          ))}
+          {canMake && (
+            <li className="min-w-0">
+              <button type="button" onClick={() => setMaking(true)} className="group block w-full text-left">
+                <span className={cn(TILE, "grid place-items-center bg-card transition-colors group-hover:bg-elevated")}>
+                  <PlusIcon className="size-9" aria-hidden />
+                </span>
+                <span className="mt-3 block text-lg leading-snug font-semibold">{t("New group")}</span>
+              </button>
+            </li>
+          )}
+        </ul>
       )}
       <NewGroupDialog open={making} onOpenChange={setMaking} />
     </>
+  );
+}
+
+function GroupTile({ group: { code, name, people, nb_people: nbPeople, covers, to_rank: toRank } }: { group: GroupMine }) {
+  const [next] = toRank;
+  return (
+    <li className="group relative min-w-0">
+      <div className={cn(TILE, "transition group-hover:brightness-115")}>
+        <Mosaic covers={covers} />
+      </div>
+      <div className="mt-3 flex items-center gap-4">
+        <div className="min-w-0 flex-1">
+          <Link to={groupPagePath(code)} className="block truncate text-lg leading-snug font-semibold after:absolute after:inset-0 after:rounded-3xl">
+            {name}
+          </Link>
+          <p className="truncate text-sm text-muted-foreground">{plural(nbPeople, "member")}</p>
+        </div>
+        <span aria-hidden>
+          <AvatarStack people={people} />
+        </span>
+      </div>
+      {next && (
+        <p className="mt-2 flex items-center gap-2 text-sm">
+          <Cover src={thumbnail(next.picture_med)} className="size-6 rounded-md" />
+          <span className="truncate">
+            {toRank.length === 1 ? t("To rank: {title}", { title: next.title }) : tn(toRank.length - 1, "To rank: {title}, and {n} more", "To rank: {title}, and {n} more", { title: next.title })}
+          </span>
+        </p>
+      )}
+    </li>
+  );
+}
+
+/** Of what they rank together, the most shared first. */
+function Mosaic({ covers }: { covers: string[] }) {
+  const [first] = covers;
+  if (!first) return <p className="grid size-full place-items-center bg-card px-8 text-center text-sm text-balance text-muted-foreground">{t("Nothing in common yet")}</p>;
+  if (covers.length === 1)
+    return (
+      <div className="relative isolate grid size-full place-items-center overflow-hidden bg-card">
+        <Halo src={thumbnail(first)} opacity={0.6} className="-z-10" />
+        <Cover src={first} className="h-4/5" />
+      </div>
+    );
+  const isFull = covers.length >= 5;
+  return (
+    <div className={cn("grid size-full gap-0.5", isFull ? "grid-cols-4 grid-rows-2" : "grid-cols-2")}>
+      {covers.slice(0, isFull ? 5 : 2).map((cover, i) => (
+        <Cover key={cover} src={i === 0 || !isFull ? cover : thumbnail(cover)} className={cn("size-full rounded-none", isFull && i === 0 && "col-span-2 row-span-2")} />
+      ))}
+    </div>
   );
 }
 
@@ -74,29 +152,41 @@ function GroupGone() {
   );
 }
 
-/** A group: what there is to rank together, its rankings, and who is in it. */
+/** A group: what its members rank together under one tab, who they are under the other. */
 export function GroupPage() {
   const { code = "" } = useParams();
+  const [params] = useSearchParams();
   const { data: group, error, refetch } = useQuery(groupQuery(code));
   if (isGone(error)) return <GroupGone />;
   if (error && !group) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!group) return <Skeleton className="h-72 rounded-3xl" />;
+  const isPeople = params.get("tab") === "members";
   return (
     <>
       <title>{t("{page} · Choosy", { page: group.name })}</title>
-      <Head group={group} />
-      <div className="grid gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-10">
-          <ToRank group={group} />
-          <Rankings group={group} />
-        </div>
+      <Head group={group} isPeople={isPeople} />
+      <Tabs label={group.name}>
+        <Tab to={{ search: "" }} active={!isPeople}>
+          {t("Rankings")}
+        </Tab>
+        <Tab to={{ search: "tab=members" }} active={isPeople}>
+          {t("Members")}
+        </Tab>
+      </Tabs>
+      {isPeople ? (
         <Members group={group} />
-      </div>
+      ) : (
+        <div className="flex flex-col gap-10">
+          <ToRank group={group} />
+          {/* What is proposed says enough of what is to come. */}
+          {(group.rankings.length > 0 || group.proposed.length === 0) && <Rankings group={group} />}
+        </div>
+      )}
     </>
   );
 }
 
-function Head({ group }: { group: Group }) {
+function Head({ group, isPeople }: { group: Group; isPeople: boolean }) {
   const { name, role, is_full: isFull } = group;
   const join = useGroupMutation(() => api.joinGroup(group.code));
   return (
@@ -106,21 +196,25 @@ function Head({ group }: { group: Group }) {
       </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-5">
         <AvatarCircle people={group.people} className="size-20 sm:size-28" />
-        <div className="min-w-0 flex-1 basis-60">
+        <div className="min-w-0 flex-1 basis-40">
           <h1 className="text-3xl leading-[1.1] wrap-break-word sm:text-4xl xl:text-[2.75rem]">{name}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {group.is_open ? t("{members}, open to everyone", { members: plural(group.nb_people, "member") }) : t("{members}, by invitation", { members: plural(group.nb_people, "member") })}
-          </p>
+          <p className="mt-1.5">{plural(group.nb_people, "member")}</p>
+          <p className="text-sm text-muted-foreground">{group.is_open ? t("Open to everyone") : t("By invitation")}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        {role !== null && (
+          <div className="sm:order-last">
+            <GroupMenu group={group} />
+          </div>
+        )}
+        {/* On a phone, on its own line. */}
+        <div className="empty:hidden max-sm:w-full">
           {role === null ? (
             <Button size="lg" busy={join.isPending} disabled={isFull} onClick={() => join.mutate(undefined, { onError: (error) => toast.error(error.message) })}>
               {isFull ? t("This group is full") : t("Join")}
             </Button>
           ) : (
-            !isFull && <Invite group={group} />
+            isPeople && !isFull && <Invite group={group} />
           )}
-          {role !== null && <GroupMenu group={group} />}
         </div>
       </div>
     </header>
@@ -136,7 +230,7 @@ function Invite({ group }: { group: Group }) {
   const invite = useGroupMutation((people: Person[]) => api.inviteToGroup(group.code, people.map((p) => p.user_id)));
   if (!me) return null;
   const isIn = new Set(group.members.map((m) => m.user_id));
-  const isWaiting = new Set(group.waiting.map((p) => p.user_id));
+  const waits = new Map(group.waiting.map((p) => [p.user_id, waitingText(p)]));
   const others = friends?.filter((p) => !isIn.has(p.user_id)) ?? [];
   if (me.is_guest || friends?.length === 0) return <InviteLink group={group} title={t("Invite with a link")} />;
   const change = (isOpen: boolean) => {
@@ -149,7 +243,7 @@ function Invite({ group }: { group: Group }) {
         <UserPlusIcon /> {t("Invite")}
       </Button>
       <Dialog open={open} onOpenChange={change} title={t("Invite to {group}", { group: group.name })}>
-        {others.length > 0 && <FriendPicker friends={others} chosen={chosen} onChange={setChosen} stateOf={(p) => (isWaiting.has(p.user_id) ? t("Invitation sent") : undefined)} isOff={(p) => isWaiting.has(p.user_id)} />}
+        {others.length > 0 && <FriendPicker friends={others} chosen={chosen} onChange={setChosen} stateOf={(p) => (waits.get(p.user_id))} isOff={(p) => waits.has(p.user_id)} />}
         {chosen.length > 0 ? (
           <Button size="lg" busy={invite.isPending} onClick={() => invite.mutate(chosen, { onSuccess: () => setChosen([]), onError: (error) => toast.error(error.message) })}>
             {t("Invite {names}", { names: chosenNames(chosen) })}
@@ -236,8 +330,7 @@ function Members({ group }: { group: Group }) {
   const setManager = useGroupMutation((member: Member) => api.setManager(group.code, member.user_id, !member.is_manager));
   const hidden = group.nb_people - group.members.length;
   return (
-    <section aria-label={t("Members")}>
-      <h2 className="mb-3 text-2xl">{t("Members")}</h2>
+    <section aria-label={t("Members")} className="max-w-2xl">
       <ul>
         {group.members.map((member) => {
           const isMe = member.user_id === me?.user_id;
@@ -294,7 +387,7 @@ function Members({ group }: { group: Group }) {
             <Avatar person={person} className="size-10 opacity-50" />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium text-muted-foreground">{person.username}</span>
-              <span className="block truncate text-sm text-muted-foreground">{t("Invitation sent")}</span>
+              <span className="block truncate text-sm text-muted-foreground">{waitingText(person)}</span>
             </span>
             <Button
               variant="ghost"
@@ -334,28 +427,39 @@ function ToRank({ group }: { group: Group }) {
   if (group.proposed.length === 0 && !canPropose) return null;
   return (
     <section aria-label={t("Rank together")}>
-      <h2 className="mb-3 text-2xl">{t("Rank together")}</h2>
-      <ul className="max-w-2xl">
-        {group.proposed.map((music) => (
-          <Proposed key={`${music.kind} ${music.deezer_id}`} group={group} music={music} mine={playlists?.find((p) => p.role === "owner" && p.kind === music.kind && p.deezer_id === music.deezer_id)} />
-        ))}
-        {canPropose && (
-          <li>
-            <button type="button" onClick={() => setProposing(true)} className="-mx-3 flex w-[calc(100%+1.5rem)] items-center gap-4 rounded-2xl px-3 py-2 text-left font-medium transition-colors hover:bg-foreground/10">
-              <span className="grid size-14 shrink-0 place-items-center rounded-cover bg-elevated" aria-hidden>
-                <PlusIcon className="size-5" />
-              </span>
-              {t("Propose an album")}
-            </button>
-          </li>
+      <div className="mb-3 flex items-center justify-between gap-4">
+        <h2 className="text-2xl">{t("Rank together")}</h2>
+        {canPropose && group.proposed.length > 0 && (
+          <Button variant="secondary" size="sm" aria-label={t("Propose an album")} onClick={() => setProposing(true)}>
+            <PlusIcon /> {t("Propose")}
+          </Button>
         )}
-      </ul>
+      </div>
+      {group.proposed.length > 0 ? (
+        <ul className={CARDS}>
+          {group.proposed.map((music) => (
+            <Proposed key={`${music.kind} ${music.deezer_id}`} group={group} music={music} mine={playlists?.find((p) => p.role === "owner" && p.kind === music.kind && p.deezer_id === music.deezer_id)} />
+          ))}
+        </ul>
+      ) : (
+        <button type="button" aria-label={t("Propose an album")} onClick={() => setProposing(true)} className="flex w-full max-w-md items-center gap-4 rounded-3xl bg-card p-5 text-left transition-colors hover:bg-elevated">
+          <PlusIcon className="size-6 shrink-0" aria-hidden />
+          <span>
+            <span className="block font-semibold">{t("Propose an album")}</span>
+            <span className="block text-sm text-muted-foreground">{t("Everyone ranks it, then your podium shows.")}</span>
+          </span>
+        </button>
+      )}
       <Dialog open={proposing} onOpenChange={setProposing} title={t("Propose to {group}", { group: group.name })}>
         {proposing && <ToPropose group={group} onDone={() => setProposing(false)} />}
       </Dialog>
     </section>
   );
 }
+
+/** Side by side on a phone, where the next one shows; a grid with more room. */
+const CARDS = "-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 xl:grid-cols-3";
+const CARD = "relative isolate w-72 shrink-0 snap-start overflow-hidden rounded-3xl bg-card p-4 only:w-full sm:w-auto sm:only:w-auto";
 
 function Proposed({ group, music, mine }: { group: Group; music: GroupProposed; mine: Playlist | undefined }) {
   const { data: me } = useMe();
@@ -364,24 +468,25 @@ function Proposed({ group, music, mine }: { group: Group; music: GroupProposed; 
   const { start, isStarting } = useStartRanking(music, ({ playlist_id }) => void navigate(`/playlists/${playlist_id}/duel`, from));
   const withdraw = useGroupMutation(() => api.withdrawFromGroup(group.code, music.kind, music.deezer_id));
   return (
-    <li className="flex items-center gap-4 py-2">
-      <Cover src={thumbnail(music.picture_med)} className="size-14 shrink-0" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold">{music.title}</span>
-        <span className="block truncate text-sm text-muted-foreground">{proposedLine(music, group, me?.user_id)}</span>
-      </span>
-      {!music.is_ranked && (
-        <Button size="sm" busy={isStarting} aria-label={`${t("Rank it")}, ${music.title}`} onClick={() => (mine ? void navigate(`/playlists/${mine.playlist_id}/duel`, from) : start())}>
-          {t("Rank it")}
-        </Button>
-      )}
+    <li className={cn(CARD, "flex items-center gap-4")}>
+      <Halo src={thumbnail(music.picture_med)} opacity={0.45} className="-z-10 saturate-150" />
+      <Cover src={music.picture_med} className="size-22 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <p className={cn("truncate font-semibold", music.can_remove && "pr-6")}>{music.title}</p>
+        <p className="truncate text-sm text-foreground/75">{proposedLine(music, group, me?.user_id)}</p>
+        {!music.is_ranked && (
+          <Button size="sm" className="mt-2" busy={isStarting} aria-label={`${t("Rank it")}, ${music.title}`} onClick={() => (mine ? void navigate(`/playlists/${mine.playlist_id}/duel`, from) : start())}>
+            {t("Rank it")}
+          </Button>
+        )}
+      </div>
       {music.can_remove && (
         <Button
           variant="ghost"
           size="icon-sm"
+          className="absolute top-2 right-2"
           busy={withdraw.isPending}
           aria-label={`${t("Stop proposing it")}, ${music.title}`}
-          data-tip={t("Stop proposing it")}
           onClick={() => withdraw.mutate(undefined, { onError: (error) => toast.error(error.message) })}
         >
           <XIcon />
@@ -424,12 +529,13 @@ function ToPropose({ group, onDone }: { group: Group; onDone: () => void }) {
   );
 }
 
-/** Two rows on a large screen, four on a phone. */
-const ON_PAGE = 8;
+/** Two rows on a large screen. */
+const ON_PAGE = 6;
 
-/** What at least two of them rank: the most shared ones, and the way to the others. */
+/** What at least two of them rank: the podium of the most shared ones, and the way to the others. */
 function Rankings({ group }: { group: Group }) {
   const { code, rankings } = group;
+  const podiumOf = useGroupPodiums(code);
   return (
     <section aria-label={t("Rankings")}>
       <div className="mb-3 flex items-baseline justify-between gap-4">
@@ -443,27 +549,54 @@ function Rankings({ group }: { group: Group }) {
       {rankings.length === 0 ? (
         <p className="max-w-md text-muted-foreground">{t("Nothing in common yet. As soon as two members rank the same album or playlist, its ranking is here.")}</p>
       ) : (
-        <RankingWall code={code} rankings={rankings.slice(0, ON_PAGE)} />
+        <ul className={CARDS}>
+          {rankings.slice(0, ON_PAGE).map((music) => (
+            <PodiumCard key={`${music.kind} ${music.deezer_id}`} code={code} music={music} podium={podiumOf(music)} />
+          ))}
+        </ul>
       )}
     </section>
   );
 }
 
-function RankingWall({ code, rankings }: Pick<Group, "code" | "rankings">) {
+/** A ranking of the group: its first three songs, and who made it. As high before they are known. */
+function PodiumCard({ code, music, podium }: { code: string; music: GroupRanked; podium: GroupPodium | undefined }) {
   return (
-    <ul className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
-      {rankings.map((music) => (
-        <li key={`${music.kind} ${music.deezer_id}`} className="group relative min-w-0">
-          <Cover src={music.picture_big ?? music.picture_med} className="w-full" />
-          <Link to={groupMusicPath(code, music)} data-tip={music.title} className="mt-3 block truncate font-semibold after:absolute after:inset-0">
+    <li className={cn(CARD, "transition hover:brightness-115")}>
+      <Halo src={thumbnail(music.picture_med)} opacity={0.45} className="-z-10 saturate-150" />
+      <div className="flex items-center gap-3.5">
+        <Cover src={music.picture_med} className="size-16 shrink-0" />
+        <div className="min-w-0">
+          <Link to={groupMusicPath(code, music)} className="block truncate text-lg leading-snug font-semibold after:absolute after:inset-0 after:rounded-3xl">
             {music.title}
           </Link>
-          <p className="truncate text-sm text-muted-foreground">{t("By {members}", { members: plural(music.nb_people, "member") })}</p>
-        </li>
-      ))}
-    </ul>
+          <p className="truncate text-sm text-foreground/75">{music.artist ?? t("Playlist")}</p>
+        </div>
+      </div>
+      <ol className="mt-3.5">
+        {[0, 1, 2].map((i) => (
+          <li key={i} className={cn("flex h-7 items-center gap-3", i === 0 && "font-bold")}>
+            <span className={cn("w-3 shrink-0 tabular-nums", i > 0 && "text-foreground/60")}>{i + 1}</span>
+            <span className="truncate">{podium?.tracks[i]?.title}</span>
+          </li>
+        ))}
+      </ol>
+      <Voices podium={podium} nb={music.nb_people} />
+    </li>
   );
 }
+
+function Voices({ podium, nb }: { podium: GroupPodium | undefined; nb: number }) {
+  return (
+    <div className="mt-3 h-8 first:mt-0">
+      <span className="sr-only">{plural(nb, "member")}</span>
+      <span aria-hidden>{podium && <AvatarStack people={podium.people} nb={nb} />}</span>
+    </div>
+  );
+}
+
+/** Who wins. It keeps its place until it is known. */
+const FirstSong = ({ podium }: { podium: GroupPodium | undefined }) => <p className="truncate text-sm leading-snug text-muted-foreground">{podium?.tracks[0] ? `1. ${podium.tracks[0].title}` : "\u00a0"}</p>;
 
 /** Everything that at least two members rank, the most shared first. */
 export function GroupRankingsPage() {
@@ -476,8 +609,94 @@ export function GroupRankingsPage() {
     <>
       <title>{t("{page} · Choosy", { page: t("Rankings") })}</title>
       <BackToGroup group={group} />
-      <h1 className="mb-6 text-3xl sm:text-4xl">{t("Rankings")}</h1>
-      <RankingWall code={code} rankings={group.rankings} />
+      <h1 className="mb-3 text-3xl sm:text-4xl">{t("Rankings")}</h1>
+      <AllRankings group={group} />
+    </>
+  );
+}
+
+const oneOf = <T extends string>(value: string | null, among: object) => (value !== null && value in among ? (value as T) : null);
+
+/** Looked over as my own music. What is chosen is in the address, so that Back finds it again. */
+function AllRankings({ group: { code, rankings } }: { group: Group }) {
+  const [params, setParams] = useSearchParams();
+  const view = usePreference("groupView");
+  const podiumOf = useGroupPodiums(code);
+  const order = oneOf<GroupOrder>(params.get("sort"), GROUP_ORDERS) ?? "shared";
+  const part = oneOf<GroupPart>(params.get("part"), GROUP_PARTS);
+  const kinds = byKind(rankings).map(({ title, items }) => ({ title, value: items[0]!.kind, items }));
+  const { value: kind, items: ofKind = [] } = kinds.find((k) => k.value === params.get("kind")) ?? kinds[0] ?? {};
+  const list = listedOf(ofKind, { order, part, kind: null });
+  const asked = (change: Record<string, string | null>) => {
+    const next = new URLSearchParams(params);
+    for (const [name, value] of Object.entries(change)) {
+      if (value === null) next.delete(name);
+      else next.set(name, value);
+    }
+    return next;
+  };
+  const show = (change: Record<string, string | null>) => setParams(asked(change), { replace: true, preventScrollReset: true });
+  const parts = Object.keys(GROUP_PARTS) as GroupPart[];
+  const partItems = [null, ...parts].map((value) => (
+    <MenuItem key={value} onClick={() => show({ part: value })} className={cn("justify-between gap-6", value === part && "bg-foreground/8")}>
+      {value ? t(GROUP_PARTS[value].label) : t("Everything")}
+      <span className="text-muted-foreground tabular-nums">{value ? ofKind.filter(GROUP_PARTS[value].has).length : ofKind.length}</span>
+    </MenuItem>
+  ));
+  const orderItems = (Object.keys(GROUP_ORDERS) as GroupOrder[]).map((value) => (
+    <MenuItem key={value} onClick={() => show({ sort: value })} className={cn(value === order && "bg-foreground/8")}>
+      {t(GROUP_ORDERS[value].label)}
+    </MenuItem>
+  ));
+  return (
+    <>
+      <div className="mb-4 flex items-center gap-4">
+        {kinds.length > 1 && (
+          <Tabs label={t("Kind")} className="mb-0 min-w-0">
+            {kinds.map(({ value, title, items }) => (
+              <Tab key={value} to={{ search: String(asked({ kind: value })) }} active={value === kind}>
+                {title} <span className="ml-0.5 text-sm font-medium tabular-nums opacity-60">{listedOf(items, { order, part, kind: null }).length}</span>
+              </Tab>
+            ))}
+          </Tabs>
+        )}
+        <ListTools
+          name="groupView"
+          filter={{ label: part ? t(GROUP_PARTS[part].label) : t("Everything"), isOn: part !== null, items: partItems }}
+          sort={{ label: <>{t(GROUP_ORDERS[order].label)} <ChevronDownIcon /></>, items: orderItems }}
+        />
+      </div>
+      {list.length === 0 && <p className="py-12 text-center text-muted-foreground">{t("Nothing here.")}</p>}
+      {view === "covers" ? (
+        <ul className={COVERS}>
+          {list.map((music) => (
+            <li key={`${music.kind} ${music.deezer_id}`} className="group relative min-w-0">
+              <Cover src={music.picture_med} className="w-full transition group-hover:brightness-115" />
+              <Link to={groupMusicPath(code, music)} data-tip={music.title} className="mt-2.5 block truncate font-semibold after:absolute after:inset-0">
+                {music.title}
+              </Link>
+              <FirstSong podium={podiumOf(music)} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ul>
+          {list.map((music) => (
+            <li key={`${music.kind} ${music.deezer_id}`} className="relative flex items-center gap-3 rounded-xl px-2 py-1 transition-colors hover:bg-foreground/5">
+              <Cover src={thumbnail(music.picture_med)} className="size-10 rounded-lg" />
+              <div className="min-w-0 flex-1">
+                <Link to={groupMusicPath(code, music)} className="block truncate leading-snug font-medium after:absolute after:inset-0 after:rounded-xl">
+                  {music.title}
+                </Link>
+                <FirstSong podium={podiumOf(music)} />
+              </div>
+              <div className="shrink-0">
+                <Voices podium={podiumOf(music)} nb={music.nb_people} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }

@@ -48,23 +48,23 @@ export const Entry = memo(function Entry({ playlist, song }: { playlist: Playlis
   const { data: me } = useMe();
   const { record, progress } = recordOf(playlist);
   return (
-    <View style={styles.entry}>
-      <Held href={`/ranking/${playlist.playlist_id}`} choices={choices} style={styles.row}>
-        <Row
-          before={<Cover url={playlist.picture_med} size={50} corner={4} />}
-          title={playlist.title}
-          detail={song ? (song.place ? `${song.title}, ${nth(song.place)}` : t("With {song}", { song: song.title })) : saidOf(playlist)}
-          under={!song && playlist.nb_comparisons > 0 && <Bar record={record} done={Math.max(0.03, progress)} width={128} />}
-          after={record && <Record record={record} skin={dressOf(playlist, me?.record_skin)} ranking={playlist.playlist_id} size={29} />}
-          state={stateOf(playlist)}
-        />
-      </Held>
-      <Menu label={t("More on {title}", { title: playlist.title })} choices={choices}>
-        <View style={styles.dots}>
-          <Icon name="more" size={22} color={colors.quiet} />
-        </View>
-      </Menu>
-    </View>
+    <Held href={`/ranking/${playlist.playlist_id}`} choices={choices}>
+      <Row
+        before={<Cover url={playlist.picture_med} size={50} corner={4} />}
+        title={playlist.title}
+        detail={song ? (song.place ? `${song.title}, ${nth(song.place)}` : t("With {song}", { song: song.title })) : saidOf(playlist)}
+        under={!song && playlist.nb_comparisons > 0 && <Bar record={record} done={Math.max(0.03, progress)} width={128} />}
+        after={record && <Record record={record} skin={dressOf(playlist, me?.record_skin)} ranking={playlist.playlist_id} size={29} />}
+        state={stateOf(playlist)}
+        aside={
+          <Menu label={t("More on {title}", { title: playlist.title })} choices={choices}>
+            <View style={styles.dots}>
+              <Icon name="more" size={22} color={colors.quiet} />
+            </View>
+          </Menu>
+        }
+      />
+    </Held>
   );
 });
 
@@ -96,10 +96,8 @@ export const CoverEntry = memo(function CoverEntry({ playlist, size }: { playlis
 });
 
 const styles = StyleSheet.create({
-  entry: { flexDirection: "row", alignItems: "center" },
-  row: { flex: 1, minWidth: 0 },
-  // Over the end of the line, which is left empty for it.
-  dots: { width: 48, height: 50, marginLeft: -20, alignItems: "center", justifyContent: "center" },
+  // As large as a finger, close to the edge.
+  dots: { width: 44, height: 50, marginRight: -18, alignItems: "center", justifyContent: "center" },
   pressed: { opacity: 0.6 },
   cover: { borderRadius: 6, overflow: "hidden" },
   shade: { opacity: 0.75 },

@@ -59,7 +59,7 @@ export function NewGroupDialog({ open, onOpenChange }: WindowProps) {
   const isAlone = friends?.length === 0;
   if (isNaming || isAlone)
     return (
-      <Dialog open={open} onOpenChange={change} title={t("Its name")} onBack={isAlone ? undefined : () => setNaming(false)}>
+      <Dialog open={open} onOpenChange={change} title={t("Name of the group")} onBack={isAlone ? undefined : () => setNaming(false)}>
         <GroupForm people={people} onDone={() => change(false)} />
       </Dialog>
     );
@@ -121,7 +121,7 @@ export function GroupForm({ group, people = [], about, onDone }: GroupFormProps)
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
-      <Field label={t("Name of the group")} name="group" value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_GROUP_NAME_LENGTH} autoComplete="off" autoFocus={!group} required />
+      <Field label={t("Name")} name="group" value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_GROUP_NAME_LENGTH} autoComplete="off" autoFocus={!group} required />
       <SwitchField label={t("Open to everyone")} description={isOpen ? t("Anyone can find it.") : t("By invitation only.")} checked={isOpen} onCheckedChange={setIsOpen} />
       {save.error && <ErrorText>{save.error.message}</ErrorText>}
       <DialogFooter>
@@ -133,7 +133,7 @@ export function GroupForm({ group, people = [], about, onDone }: GroupFormProps)
   );
 }
 
-/** The groups that friends invite me to, each with both answers. Nobody is told that I put one away. */
+/** The groups that friends invite me to, each with both answers. Whoever invited sees that I declined. */
 export function GroupInvites() {
   const invites = useGroupInvites() ?? [];
   if (invites.length === 0) return null;
@@ -162,8 +162,8 @@ function InviteCard({ invite: { sender, group } }: { invite: GroupInvited }) {
         </span>
       </Link>
       <span className="flex gap-2 max-sm:w-full max-sm:*:flex-1">
-        <Button variant="secondary" size="sm" disabled={isBusy} aria-label={t("Not now, {group}", { group: group.name })} onClick={() => away.mutate(group.code, { onError })}>
-          {t("Not now")}
+        <Button variant="secondary" size="sm" disabled={isBusy} aria-label={t("Decline {name}", { name: group.name })} onClick={() => away.mutate(group.code, { onError })}>
+          {t("Decline")}
         </Button>
         <Button size="sm" disabled={isBusy} aria-label={t("Join {name}", { name: group.name })} onClick={() => join.mutate(undefined, { onError, onSuccess: () => void navigate(groupPagePath(group.code)) })}>
           {t("Join")}

@@ -1,20 +1,20 @@
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, LayoutGridIcon, ListFilterIcon, ListIcon, MusicIcon, PlusIcon } from "lucide-react";
-import { memo, useDeferredValue, useState, type ReactNode } from "react";
+import { ArrowDownIcon, ArrowUpIcon, MusicIcon, PlusIcon } from "lucide-react";
+import { memo, useDeferredValue, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useShell } from "@/components/app-shell";
 import { Cover } from "@/components/cover";
 import { EmptyState, ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
+import { COVERS, ListTools } from "@/components/list-tools";
 import { PageHead } from "@/components/page-head";
 import { PlaylistCard } from "@/components/playlist-card";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { RankCover } from "@/components/rank-cover";
 import { RankingBadge, RecordDisc } from "@/components/ranking-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
+import { MenuItem } from "@/components/ui/menu";
 import { SearchField } from "@/components/ui/search-field";
 import { Tab, Tabs } from "@/components/ui/tabs";
-import { Tooltip } from "@/components/ui/tooltip";
 import { HiddenSign } from "@/components/visibility";
 import type { Playlist, SongFound } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
@@ -24,7 +24,7 @@ import { phrase, t } from "@choosy/shared/i18n";
 import { authorOf, byKind } from "@choosy/shared/kinds";
 import { found, sorted, SORTS, STATUSES, type Sort, type Status } from "@choosy/shared/music-list";
 import { readFilters, writeFilters, type Filters } from "@/lib/music-filters";
-import { preferences, usePreference } from "@/lib/preferences";
+import { usePreference } from "@/lib/preferences";
 import { thumbnail } from "@choosy/shared/cover-size";
 import { useDebounced } from "@choosy/shared/use-debounced";
 import { playlistsQuery, prefetchPlaylist, songSearchQuery } from "@choosy/shared/queries";
@@ -131,41 +131,12 @@ function Music({ playlists }: { playlists: Playlist[] }) {
             ))}
           </Tabs>
         )}
-        <div className="ml-auto flex shrink-0 items-center gap-1">
-          <Menu>
-            <MenuTrigger render={<Button variant="ghost" size="sm" className="max-md:hidden" />}>
-              {t(status ? STATUSES[status].label : ANY_STATUS)} <ChevronDownIcon />
-            </MenuTrigger>
-            <MenuContent>{statusItems}</MenuContent>
-          </Menu>
-          {/* The header of the list sorts it. */}
-          {view === "covers" && (
-            <Menu>
-              <MenuTrigger render={<Button variant="ghost" size="sm" className="max-md:hidden" />}>
-                <span className="sr-only">{t("Sort by")}</span> {t(SORTS[filters.sort].label)} <Arrow {...filters} />
-              </MenuTrigger>
-              <MenuContent>{sortItems}</MenuContent>
-            </Menu>
-          )}
-          {/* Both in one where there is no room, nor a header. */}
-          <Menu>
-            <MenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("Filter and sort")} className="relative md:hidden" />}>
-              <ListFilterIcon />
-              {status && <span className="absolute top-1 right-1 size-2 rounded-full bg-primary" />}
-            </MenuTrigger>
-            <MenuContent>
-              {statusItems}
-              <div className="mx-3 my-1.5 border-t" />
-              {sortItems}
-            </MenuContent>
-          </Menu>
-          <ViewButton view="list" current={view} label={t("List")}>
-            <ListIcon />
-          </ViewButton>
-          <ViewButton view="covers" current={view} label={t("Covers")}>
-            <LayoutGridIcon />
-          </ViewButton>
-        </div>
+        <ListTools
+          name="musicView"
+          filter={{ label: t(status ? STATUSES[status].label : ANY_STATUS), isOn: status !== null, items: statusItems }}
+          sort={{ label: <>{t(SORTS[filters.sort].label)} <Arrow {...filters} /></>, items: sortItems }}
+          hasHeader
+        />
       </div>
 
       {shown.length === 0 && heard.length === 0 && <p className="py-12 text-center text-muted-foreground">{typed ? t("Nothing matches “{text}”.", { text: typed }) : t("Nothing here.")}</p>}
@@ -220,28 +191,8 @@ function Songs({ songs, playlists }: { songs: SongFound[]; playlists: Playlist[]
   );
 }
 
-const COVERS = "grid grid-cols-3 gap-x-3 gap-y-5 pt-1 sm:grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] sm:gap-x-4";
-
 const Arrow = ({ sort, reversed }: Pick<Filters, "sort" | "reversed">) =>
   SORTS[sort].down !== reversed ? <ArrowDownIcon aria-label={t("descending")} /> : <ArrowUpIcon aria-label={t("ascending")} />;
-
-type View = "list" | "covers";
-function ViewButton({ view, current, label, children }: { view: View; current: View; label: string; children: ReactNode }) {
-  return (
-    <Tooltip content={label}>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label={label}
-        aria-pressed={view === current}
-        onClick={() => preferences.set({ musicView: view })}
-        className="aria-pressed:bg-foreground/10 aria-pressed:text-foreground"
-      >
-        {children}
-      </Button>
-    </Tooltip>
-  );
-}
 
 const ROW =
   "grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 px-2 md:grid-cols-[minmax(0,1fr)_10.5rem_3.5rem_2.5rem] xl:grid-cols-[minmax(0,1fr)_12rem_3.5rem_3.5rem_7rem_2.5rem] md:gap-x-5";

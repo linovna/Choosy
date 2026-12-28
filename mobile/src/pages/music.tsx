@@ -6,16 +6,16 @@ import { useDebounced } from "@choosy/shared/use-debounced";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import kept from "expo-sqlite/kv-store";
 import { use, useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useRoom } from "@/design/room";
 import { Button } from "@/design/button";
+import { Choices } from "@/design/choices";
 import { GlassButtons } from "@/design/glass";
-import { Icon } from "@/design/icon";
-import { Menu, type Choice } from "@/design/menu";
+import type { Choice } from "@/design/menu";
 import { Missing } from "@/design/missing";
 import { Seek } from "@/design/seek";
-import { colors, SIDE } from "@/design/theme";
+import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { CoverEntry, Entry } from "@/music/entry";
 import { KINDS, listed, ORDERS, STEPS, type Kind, type Order, type Shown, type Step } from "@/music/filters";
@@ -92,7 +92,7 @@ export function Music() {
           }
           initialNumToRender={10}
           windowSize={7}
-          ListHeaderComponent={typed === null && playlists?.length ? <Choices playlists={playlists} shown={shown} onChange={setShown} inCovers={inCovers} onLook={look} /> : <View style={styles.gap} />}
+          ListHeaderComponent={typed === null && playlists?.length ? <Filters playlists={playlists} shown={shown} onChange={setShown} inCovers={inCovers} onLook={look} /> : <View style={styles.gap} />}
           ListEmptyComponent={
             text ? (
               <View style={styles.none}>
@@ -121,7 +121,7 @@ export function Music() {
   );
 }
 
-interface ChoicesProps {
+interface FiltersProps {
   playlists: Playlist[];
   shown: Shown;
   onChange: (shown: Shown) => void;
@@ -130,7 +130,7 @@ interface ChoicesProps {
 }
 
 /** In what order, and which ones. */
-function Choices({ playlists, shown, onChange, inCovers, onLook }: ChoicesProps) {
+function Filters({ playlists, shown, onChange, inCovers, onLook }: FiltersProps) {
   const { order, kind, step } = shown;
   const orders = (Object.keys(ORDERS) as Order[]).map((key): Choice => ({ title: t(ORDERS[key].label), isOn: key === order, onPress: () => onChange({ ...shown, order: key }) }));
   const ofKind = playlists.filter((p) => !kind || p.kind === kind);
@@ -148,27 +148,12 @@ function Choices({ playlists, shown, onChange, inCovers, onLook }: ChoicesProps)
   const said = [kind && t(KINDS[kind]), step && (kind ? t(STEPS[step].label).toLowerCase() : t(STEPS[step].label))].filter(Boolean).join(", ") || t("Everything");
   const { label, short } = { short: undefined, ...ORDERS[order] };
   return (
-    <View style={styles.choices}>
-      <Menu label={t("Order: {label}", { label: t(label) })} choices={orders}>
-        <View style={styles.choice}>
-          <Icon name="order" size={19} color={order === "last" ? colors.quiet : colors.text} />
-          <Words maxFontSizeMultiplier={1.2} style={[styles.said, order !== "last" && styles.set]}>
-            {t(short ?? label)}
-          </Words>
-        </View>
-      </Menu>
-      <Menu label={t("Shown: {said}", { said })} choices={parts}>
-        <View style={styles.choice}>
-          {step ? <View style={[styles.dot, { backgroundColor: STEPS[step].color }]} /> : <Icon name="sort" size={19} color={kind ? colors.text : colors.quiet} />}
-          <Words maxFontSizeMultiplier={1.2} style={[styles.said, (kind || step) && styles.set]}>
-            {said}
-          </Words>
-        </View>
-      </Menu>
-      <Pressable accessibilityRole="button" accessibilityLabel={inCovers ? t("Show as a list") : t("Show the covers")} onPress={onLook} style={styles.look}>
-        <Icon name={inCovers ? "rows" : "covers"} size={22} color={colors.quiet} />
-      </Pressable>
-    </View>
+    <Choices
+      order={{ title: t(short ?? label), said: t(label), isSet: order !== "last", choices: orders }}
+      parts={{ title: said, isSet: kind !== null || step !== null, color: step ? STEPS[step].color : undefined, choices: parts }}
+      inCovers={inCovers}
+      onLook={onLook}
+    />
   );
 }
 
@@ -179,10 +164,4 @@ const styles = StyleSheet.create({
   gap: { height: 8 },
   none: { alignItems: "stretch", gap: 20, paddingVertical: 70, paddingHorizontal: 30 },
   center: { textAlign: "center" },
-  choices: { flexDirection: "row", alignItems: "center", gap: 22, height: 44, marginBottom: 6, paddingLeft: 18, paddingRight: 6 },
-  choice: { flexDirection: "row", alignItems: "center", gap: 7, height: 44 },
-  said: { fontSize: 14, lineHeight: 19, fontWeight: "600", color: colors.quiet },
-  set: { color: colors.text },
-  dot: { width: 11, height: 11, borderRadius: 6 },
-  look: { width: 44, height: 44, marginLeft: "auto", alignItems: "center", justifyContent: "center" },
 });

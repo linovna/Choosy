@@ -51,12 +51,12 @@ export function MakeGroup({ about, people, onBack }: MakeGroupProps) {
   }
   return (
     <View style={styles.sheet}>
-      <StepHead title={hasFriends ? t("Its name") : t("New group")} onBack={hasFriends && !people ? () => setNaming(false) : onBack} />
+      <StepHead title={hasFriends ? t("Name of the group") : t("New group")} onBack={hasFriends && !people ? () => setNaming(false) : onBack} />
       <View style={styles.side}>
         <Field
           label={t("Name of the group")}
           isAlone
-          placeholder={t("Name of the group")}
+          placeholder={t("Name")}
           value={name}
           onChangeText={(text) => {
             if (make.error) make.reset();

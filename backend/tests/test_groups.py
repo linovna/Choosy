@@ -69,6 +69,8 @@ def test_strangers_make_one_ranking(client, three):
     assert mine == theirs == outside
     assert mine["nb_people"] == 2 and names(mine["people"]) == ["lea", "max"]
     assert {t["track"]["track_id"] for t in mine["tracks"][:2]} == {1, 2}
+    (podium,) = ask(client, zoe, "GET", f"/{code}/podiums")
+    assert podium["tracks"] == [t["track"] for t in mine["tracks"][:3]] and names(podium["people"]) == ["lea", "max"]
     curve = ask(client, zoe, "GET", f"/{code}/ranking/history", params=MUSIC)
     assert curve["duels"][-1] == sum(t["matches_played"] for t in mine["tracks"]) / 2
 
@@ -83,6 +85,28 @@ def test_strangers_make_one_ranking(client, three):
     assert ask(client, lea, "GET", f"/{code}/ranking", params=MUSIC)["tracks"] == []
 
 
+def test_the_list_says_what_goes_on_in_each_group(client, three):
+    lea, max_, zoe = three
+    rank(client, lea, [1, 2, 3, 4, 5, 6])
+    rank(client, max_, [2, 1, 3, 4, 5, 6])
+    mine = client.get(f"{API}/playlists", headers=lea).json()[0]
+    code = create(client, lea, playlist_id=mine["playlist_id"])
+    quiet = create(client, zoe, name="Quiet")
+    for who in (max_, zoe):
+        join(client, who, code)
+
+    def of(who) -> dict:
+        return {g["code"]: (g["covers"], [m["title"] for m in g["to_rank"]]) for g in ask(client, who, "GET", "")}
+
+    cover = mine["picture_big"] or mine["picture_med"]
+    assert of(lea) == of(max_) == {code: ([cover], [])}
+    assert of(zoe) == {quiet: ([], []), code: ([cover], [mine["title"]])}
+    ranked = {
+        who: page(client, headers, code)["rankings"][0]["is_ranked"] for who, headers in (("lea", lea), ("zoe", zoe))
+    }
+    assert ranked == {"lea": True, "zoe": False}
+
+
 def test_a_playlist_together(client, three):
     lea, max_, _ = three
     rank(client, lea, [1, 2, 3, 4, 5, 6], ref=LINK)
@@ -91,6 +115,7 @@ def test_a_playlist_together(client, three):
     join(client, max_, code)
     found = ask(client, max_, "GET", f"/{code}/ranking", params={**MUSIC, "kind": "playlist"})
     assert [t["track"]["track_id"] for t in found["tracks"]] == [1, 2, 3, 4, 5, 6]
+    assert [t["track_id"] for t in ask(client, max_, "GET", f"/{code}/podiums")[0]["tracks"]] == [1, 2, 3]
 
 
 def test_a_playlist_that_changed_follows_the_most_members(client, three, deezer):
@@ -287,6 +312,11 @@ def test_a_friend_is_invited_then_joins(client, friends, apple, session_factory)
     assert invited(client, max_) == [] and page(client, lea, code)["waiting"] == []
 
 
+def waiting(client, who, code) -> dict[str, bool]:
+    """Those invited, and whether they declined."""
+    return {p["username"]: p["is_declined"] for p in page(client, who, code)["waiting"]}
+
+
 def test_an_invitation_taken_back_or_put_away(client, friends, apple):  # noqa: F811
     lea, max_, _ = friends
     remember(client, max_)
@@ -297,9 +327,11 @@ def test_an_invitation_taken_back_or_put_away(client, friends, apple):  # noqa: 
     invite(client, lea, code, max_)
     assert invited(client, max_) == ["lea: Les colocs"]
     assert ask(client, max_, "DELETE", f"/{code}/invite") == []
-    assert names(page(client, lea, code)["waiting"]) == ["max"], "nobody is told"
+    assert waiting(client, lea, code) == {"max": True}, "whoever invited sees it declined"
     invite(client, lea, code, max_)
-    assert invited(client, max_) == [] and len(apple.said) == 1, "put away for good, and told once"
+    assert invited(client, max_) == [] and len(apple.said) == 1, "declined for good, and told once"
+    ask(client, lea, "DELETE", f"/{code}/invites/{my_id(client, max_)}")
+    assert waiting(client, lea, code) == {}
 
 
 def test_an_invitation_ends_with_the_friendship_or_the_membership(client, friends):
@@ -311,6 +343,7 @@ def test_an_invitation_ends_with_the_friendship_or_the_membership(client, friend
     for who in (lea, zoe):
         invite(client, who, code, max_)
     assert len(invited(client, max_)) == 1, "one group is one invitation"
+    assert waiting(client, lea, code) == {"max": False}
     assert names(page(client, zoe, code)["waiting"]) == ["max"]
     ask(client, zoe, "POST", f"/{code}/leave", 204)
     assert invited(client, max_) == ["lea: Les colocs"]
