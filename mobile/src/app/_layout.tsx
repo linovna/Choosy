@@ -17,6 +17,7 @@ import { useEffect, type ComponentProps, type ReactElement } from "react";
 import { Appearance, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
+import { Broken } from "@/design/broken";
 import { Messages } from "@/design/message";
 import { SHEET } from "@/design/sheet";
 import { colors, IS_FONT_BUILT_IN } from "@/design/theme";
@@ -63,6 +64,8 @@ const Arriving = ({ children, ...screen }: ComponentProps<typeof Card>) => (
     <Arrived />
   </>
 );
+
+export { Broken as ErrorBoundary };
 
 export default function Layout() {
   const [isReady, error] = useFonts(IS_FONT_BUILT_IN ? {} : { BricolageGrotesque_700Bold });
