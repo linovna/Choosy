@@ -8,7 +8,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } fro
 import { AppleButton } from "@/account/apple-button";
 import { NumbersQuestion } from "@/account/numbers";
 import { ask } from "@/design/ask";
-import { Badge } from "@/design/badge";
+import { Badge, NewDot } from "@/design/badge";
 import { Bars } from "@/design/bars";
 import { Button, LittleButton } from "@/design/button";
 import { Cover } from "@/design/cover";
@@ -161,6 +161,10 @@ export default function Pieces() {
         <View>
           <Icon name="home" />
           <Badge count={1} />
+        </View>
+        <View>
+          <Icon name="music" />
+          <NewDot />
         </View>
         <GlassButtons buttons={[{ icon: "plus", label: "Add", onPress: nothing }]} />
         <GlassButtons buttons={[{ icon: "deezer", label: "Listen", onPress: nothing }, { icon: "more", label: "More", onPress: nothing }]} />

@@ -62,6 +62,17 @@ test("what is under way comes first, and what friends ranked leads to theirs nex
   expect(mockPush).toHaveBeenCalledWith({ pathname: "/ranking/[id]", params: { id: 1, with: 2 } });
 });
 
+test("skins just won are told in one line, to a guest too, which opens where they are", async () => {
+  jest.spyOn(api, "me").mockResolvedValue({ user_id: 1, username: "Guest", is_guest: true, record_skin: null, eyes_skin: null } as never);
+  jest.spyOn(api, "playlists").mockResolvedValue([album(1)]);
+  const skins = jest.spyOn(api, "skins").mockResolvedValue(["doughnut", "eyes-lava"].map((name) => ({ name, how: null, is_earned: true, is_new: true })));
+  await inApp(<Home />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "2 new skins" })).toBeOnTheScreen());
+  await userEvent.press(screen.getByRole("button", { name: "2 new skins" }));
+  expect(mockPush).toHaveBeenCalledWith({ pathname: "/skins", params: { kind: "eyes" } });
+  skins.mockRestore();
+});
+
 test("someone new only sees what has something to say", async () => {
   jest.spyOn(api, "me").mockResolvedValue({ user_id: 1, username: "Guest", is_guest: true } as never);
   jest.spyOn(api, "playlists").mockResolvedValue([]);

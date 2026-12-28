@@ -30,7 +30,7 @@ What the [app](mobile-design.md) has, the site has too, in its own way, except w
 Signed out, every other path leads to the landing page. On large screens, a side bar gives access to the
 search, [all one's music](#your-music), the albums, the playlists, the friends, the collection, the import and the account; on small ones, a top bar, which leaves as the page goes down and comes back as soon
 as it goes up. The account menu has the profile, the settings and signing out, and what the top bar has no room for: friends and
-collection. A red dot, with a number from two on, says that someone waits for me: next to Home and to Friends on
+collection. A purple dot, never a number, says that [skins just won](#collection) wait in the collection: next to it and, on small screens, on the account button when nobody waits for me. A red dot, with a number from two on, says that someone waits for me: next to Home and to Friends on
 large screens; on small ones, in one place, the account button, whose menu then begins with who answered me, and has a dot on Friends for the requests and for what friends ask me to rank.
 
 In the side bar, the pages are written in white, larger than the music under them. One's music is recognised by its covers, which are large; the title is small and white, with the artist, or the
@@ -122,7 +122,7 @@ invitation, one or two next to it, what is under way, then all that has somethin
 - **At the top, one piece of news**, only when there is one, in one line: a friend who [ranked what one sent them](#invitation), without the score, which is for the page it leads to; else those who ask to be friends;
   else what friends ask to rank. Seen on two visits without a touch, or touched once, a kind is not shown again until something newer of its kind comes (`shared/src/home-news.ts`). A [red dot](#ui-specifications) says
   the first one from the other pages, as long as it is shown there.
-  Without any, the skins just earned, until the [collection](#collection) is opened; the end of a dose names them too.
+  Else the skins just won, guests included: the name of the only one, or how many, and a touch opens the [collection](#collection) where they are. The end of a dose or of a mix and a record won name them too, but eyes that are about to take the whole window, or just did on this visit, are not said twice at once.
 - **Large, the first thing to do**, with the only purple button of the page: the [mix](#mix). A [final](#final) never played, or left halfway,
   takes its place, and the mix goes next to it. With a single thing to rank, there is nothing to mix: it is that one.
 - **Next to it**; below on a phone, and in a narrow window when there are two things:
@@ -593,8 +593,8 @@ Skins (`/collection`), where it opens, with a dot on the tab while some are new:
   Those set off together, side by side or as the pointer runs over several covers, do the same, except the cards.
 - A diamond does more, whatever its skin, since it is hard to earn: it swells and glows, a light split as by a prism crosses it, sparks
   fly, and the facets of the cut stone and of the disco ball flash. On the wall, it also sparkles on its own.
-- "Yours": first "One of each", a [different skin on each record](ranking-rules.md#skins), once there are two to mix. A touch wears another one, at once, on every record that has no skin of its own. Under its name, the feat that earned it, to look back on. Those earned since the last visit are marked "New".
-- Both go from the easiest skin to the hardest. "To find": the outline of each other skin, and what earns it. No count and no progress: nothing here is late.
+- "Yours": first "One of each", a [different skin on each record](ranking-rules.md#skins), once there are two to mix. A touch wears another one, at once, on every record that has no skin of its own. Under its name, the feat that earned it, to look back on. Those earned since the last visit are marked "New", and come right after it.
+- The rest of both goes from the easiest skin to the hardest. "To find": the outline of each other skin, and what earns it. No count and no progress: nothing here is late.
 - A ranking shows the skin of the person it belongs to: the one chosen for it, or else the one they wear; theirs on their profile and
   on their rankings, one's own elsewhere.
 - Guests collect too, and keep everything with their account.

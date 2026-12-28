@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from "react-router";
 import { namesOf, plural, tn } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { useGroupInvites, useInviteNews, useWaiting } from "@choosy/shared/queries";
+import { sayNewSkins, useNewSkins } from "@choosy/shared/wardrobe";
 import { Avatar } from "@/components/avatar";
 import { MenuItem } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
@@ -25,9 +26,21 @@ function Waiting({ count, label, className }: { count: number; label: string; cl
   );
 }
 
-/** Everything that waits, on the account button of small screens: its menu says where. */
+/** Something to discover, and nobody waits: a dot of another colour, never a number. */
+export function NewDot({ label = t("New"), className }: { label?: string; className?: string }) {
+  return <span role="img" aria-label={label} className={cn("inline-block size-2.5 shrink-0 rounded-full bg-primary", className)} />;
+}
+
+/** Next to the way to the collection, until the skins just won are seen there. */
+export function NewInCollection({ className }: { className?: string }) {
+  const { names } = useNewSkins({ isOnlyTold: true });
+  return names.length > 0 && <NewDot label={sayNewSkins(names)} className={className} />;
+}
+
+/** Everything that waits, on the account button of small screens: its menu says where. Someone goes before a skin. */
 export function AllWaiting({ className }: { className?: string }) {
   const { answers, people } = useWaiting() ?? { answers: 0, people: 0 };
+  if (answers + people === 0) return <NewInCollection className={className} />;
   return <Waiting count={answers + people} label={tn(answers + people, "{n} waiting for you", "{n} waiting for you")} className={className} />;
 }
 

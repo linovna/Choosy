@@ -7,7 +7,7 @@ import { Logo } from "@/components/brand";
 import { CreateAccountDialog } from "@/components/create-account-dialog";
 import { ImportDialog } from "@/components/import-dialog";
 import { RankCover } from "@/components/rank-cover";
-import { AllWaiting, WaitingAtFriends, WaitingAtHome, WaitingRows } from "@/components/waiting";
+import { AllWaiting, NewInCollection, WaitingAtFriends, WaitingAtHome, WaitingRows } from "@/components/waiting";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import type { Playlist, User } from "@choosy/shared/api";
@@ -88,6 +88,7 @@ export function AppShell() {
           )}
           <NavLink to="/collection" className={navClass}>
             <Disc3Icon className="size-5" aria-hidden /> {t("Collection")}
+            <NewInCollection className="ml-auto" />
           </NavLink>
           <div className="relative mt-6">
             <NavLink to="/music" className={navClass}>
@@ -260,6 +261,7 @@ function UserMenu({ user, onSignUp, compact, side }: { user: User; onSignUp: () 
         {compact && (
           <MenuItem onClick={() => void navigate("/collection")}>
             <Disc3Icon /> {t("Collection")}
+            <NewInCollection className="ml-auto" />
           </MenuItem>
         )}
         {user.is_guest && (

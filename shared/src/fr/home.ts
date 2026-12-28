@@ -118,8 +118,6 @@ export const home: French = {
   "{n} friends rank it": ["{n} ami le classe", "{n} amis le classent"],
   "Your clearest favourite": "Ton préféré le plus net",
   "Far ahead of the {n} other songs of {title}": ["Loin devant l'autre titre de {title}", "Loin devant les {n} autres titres de {title}"],
-  "New skin: {name}": "Nouveau skin : {name}",
-  "{n} new skins": ["{n} nouveau skin", "{n} nouveaux skins"],
   "That’s all for now": "C'est tout pour l'instant",
 
   // The notices that the phone writes, and the widget.

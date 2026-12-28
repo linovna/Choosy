@@ -15,6 +15,7 @@ import Duel from "@/app/duel/[id]";
 jest.mock("@/duel/picture", () => ({ CardPicture: () => null, cornerOf: () => 30 }));
 jest.mock("@/duel/covers", () => ({ coverImage: async () => null, useCoverImage: () => null }));
 jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
+jest.mock("@/records/record", () => ({ Record: () => null }));
 jest.mock("@/records/record-in-hand", () => ({ RecordInHand: () => null }));
 jest.mock("@/device/player", () => ({
   player: { setFast: jest.fn(), toggle: jest.fn(), stop: jest.fn(), play: jest.fn(), prepare: jest.fn(), subscribe: () => () => undefined, onEnded: () => () => undefined, getState: () => ({ trackId: null, status: "idle" }), getPlayingTrackId: () => null },

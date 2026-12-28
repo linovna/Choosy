@@ -34,6 +34,15 @@ test("the bar opens a page; a second touch on its name goes back to its top", as
   expect(toTop).toHaveBeenCalledTimes(1);
 });
 
+test("a dot says where the skins just won are", async () => {
+  session.set("a-token");
+  jest.spyOn(api, "me").mockResolvedValue({ user_id: 1, is_guest: true, record_skin: null, eyes_skin: null } as never);
+  jest.spyOn(api, "skins").mockResolvedValue([{ name: "doughnut", how: null, is_earned: true, is_new: true }]);
+  await inApp(<Pager pages={[PAGES[0]!, { ...PAGES[1]!, hasSkins: true }]} />);
+  await waitFor(() => expect(screen.getByRole("tab", { name: "Second" })).toHaveAccessibilityValue({ text: "New skin: Doughnut" }));
+  expect(screen.getByRole("tab", { name: "First" })).not.toHaveAccessibilityValue({ text: "New skin: Doughnut" });
+});
+
 test("a red number says where someone waits for me", async () => {
   session.set("a-token");
   const person = { user_id: 2, username: "Lina" };

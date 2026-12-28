@@ -7,7 +7,6 @@ import { ErrorState, Skeleton } from "@/components/feedback";
 import { HomeLead, LeadSkeleton } from "@/components/home-lead";
 import { FromFriends, KeepRanking } from "@/components/home-shelves";
 import { News } from "@/components/home-news";
-import { NewSkins } from "@/components/new-skins";
 import { SHELF_ITEM } from "@/components/shelf";
 import type { FriendActivity, Playlist, Suggestions } from "@choosy/shared/api";
 import { doses } from "@choosy/shared/doses";
@@ -47,7 +46,6 @@ export function HomePage() {
   const [left, setLeft] = useState<string>();
   const picking = playlists?.length === 0 || left === visit;
 
-  // Where the skins just earned are named.
   const eyesWon = useEyesWon(!picking && !!playlists);
 
   return (
@@ -69,16 +67,16 @@ export function HomePage() {
         <HomeSkeleton />
       ) : (
         // Without the suggestions of the server, the page does with what it knows.
-        <Suggested playlists={playlists} toRank={toRank ?? { to_start: [], albums: [], mixes: [] }} />
+        <Suggested playlists={playlists} celebrated={eyesWon.told} toRank={toRank ?? { to_start: [], albums: [], mixes: [] }} />
       )}
     </>
   );
 }
 
-function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Suggestions }) {
+function Suggested({ playlists, celebrated, toRank }: { playlists: Playlist[]; celebrated: string[]; toRank: Suggestions }) {
   const { openImport } = useShell();
   const { data: me } = useMe();
-  const { news, opened } = useHomeNews(true);
+  const { news, opened } = useHomeNews(true, celebrated);
   const memory = useHomeMemory(me?.user_id ?? 0);
   const activity = useFriendActivity();
   const { data: today, isPending: isChoosing } = useQuery(homeTodayQuery());
@@ -136,8 +134,8 @@ function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Sugge
   const keep = started.length > 0 && <KeepRanking started={started} playlists={playlists} />;
   return (
     <div className="pt-4 lg:pt-0">
-      {/* One piece of news at a time, the friends first: the others wait. */}
-      <div className="mb-4 empty:hidden">{news ? <News news={news} onOpen={opened} /> : <NewSkins />}</div>
+      {/* One piece of news at a time, the friends first, then the skins just won: the others wait. */}
+      <div className="mb-4 empty:hidden">{news && <News news={news} onOpen={opened} />}</div>
       <HomeLead started={started} playlists={playlists} single={single} friends={activity} />
       {!isAllResting && keep}
       {/* What follows depends on what friends did: it comes together rather than moves. */}

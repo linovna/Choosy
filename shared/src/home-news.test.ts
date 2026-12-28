@@ -1,8 +1,9 @@
 import { beforeEach, expect, test } from "vitest";
-import type { AskReceived, GroupInvited, InviteNews, Person } from "./api";
+import type { AskReceived, GroupInvited, InviteNews, Person, Skin } from "./api";
 import { connect } from "./device";
 import { heardNow, isTired, lookedAt, wasHeard, type HomeMemory } from "./home-memory";
 import { newsOf, sayNews } from "./home-news";
+import { newAmong } from "./wardrobe";
 
 const kept = new Map<string, string>();
 const memory = () => JSON.parse(kept.get("home")!) as HomeMemory;
@@ -24,6 +25,18 @@ test("answers first, then requests, then groups, then what friends ask", () => {
   expect(all.map(({ kind }) => kind)).toEqual(["answer", "request", "invite", "ask"]);
   expect(all.map((news) => sayNews(news).title)).toEqual(["Chloe answered you", "Marius", "Chloe", "Marius asks you to rank"]);
   expect(newsOf([], [], [], [])).toEqual([]);
+});
+
+test("skins just won make one piece of news, after those who wait for me", () => {
+  const skin = (name: string, is_new = true): Skin => ({ name, how: null, is_earned: true, is_new });
+  const me = { eyes_skin: "eyes-vinyl" };
+  // Neither one seen, nor eyes already worn, nor one that this version does not know.
+  const names = newAmong([skin("classic", false), skin("doughnut"), skin("eyes-vinyl"), skin("unknown"), skin("eyes-lava")], me);
+  expect(names).toEqual(["eyes-lava", "doughnut"]);
+  const all = newsOf([], [marius], [], [], names);
+  expect(all.map(({ kind }) => kind)).toEqual(["request", "skin"]);
+  expect(sayNews(all[1]!)).toEqual({ title: "2 new skins" });
+  expect(["doughnut", "eyes-lava"].map((name) => sayNews(newsOf([], [], [], [], [name])[0]!))).toEqual([{ title: "New skin", detail: "Doughnut" }, { title: "New eyes", detail: "Lava lamp" }]);
 });
 
 test("seen on two visits without a touch, a kind waits for something newer", () => {

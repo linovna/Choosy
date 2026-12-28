@@ -50,8 +50,8 @@ test("Home opens on what it showed last time, before the server says anything", 
   // And asked again behind, all at once: a request that waited for another would show here as missing.
   await waitFor(() => expect(asked).toContain("/playlists"));
   expect(asked).toHaveLength(new Set(asked).size);
-  // The server is far: each one more is paid at each opening. Four of them are those of the red dot.
-  expect(asked.length).toBeLessThanOrEqual(14);
+  // The server is far: each one more is paid at each opening. Four of them are those of the red dot, and the skins are asked once for Home, the bar and my page.
+  expect(asked.length).toBeLessThanOrEqual(15);
 });
 
 test("nobody sees what was there before them", async () => {

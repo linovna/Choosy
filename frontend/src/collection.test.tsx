@@ -11,6 +11,9 @@ const skin = (name: string, over: Partial<Skin> = {}): Skin => ({ name, how: `Ho
 
 beforeEach(() => session.set("token"));
 
+/** Nobody waits for me. */
+const NOBODY = { "GET /friends": () => ({ friends: [], received: [], sent: [] }), "GET /groups/invites": () => [], "GET /invites": () => [], "GET /invites/asks": () => ({ received: [], sent: [] }) };
+
 test.each(Object.keys(SKINS) as SkinName[])("%s draws three different records, the same each time", (name) => {
   const draw = () => (["gold", "platinum", "diamond"] as const).map((record) => trophyUrl(name, record, 7));
   expect(draw()).toEqual(draw());
@@ -47,6 +50,7 @@ test("a new skin is announced at home, worn in the collection, and shown on the 
   let me = lea;
   let skins = [skin("classic", { how: null }), skin("doughnut", { is_new: true }), skin("gem", { is_earned: false }), skin("unknown")];
   const calls = fakeApi({
+    ...NOBODY,
     "GET /users/me": () => me,
     "GET /playlists": () => [playlist({ placement_progress: 1, nb_rounds: 5, record_progress: 0 })],
     "GET /skins": () => skins,
@@ -57,7 +61,7 @@ test("a new skin is announced at home, worn in the collection, and shown on the 
     "PUT /users/me/skin": (body) => (me = { ...me, record_skin: (body as { skin: string }).skin }),
   });
   const { navigate } = renderApp("/");
-  await userEvent.click(await screen.findByRole("link", { name: "New skin: Doughnut" }));
+  await userEvent.click(await screen.findByRole("link", { name: /^New skin\s*Doughnut$/ }));
 
   const doughnut = await screen.findByRole("radio", { name: /Doughnut/ });
   expect(within(doughnut).getByText("New")).toBeInTheDocument();
@@ -77,6 +81,31 @@ test("a new skin is announced at home, worn in the collection, and shown on the 
   const badge = await screen.findByRole("img", { name: "gold record" });
   expect(badge.querySelector("img")).toHaveAttribute("src", trophyUrl("doughnut", "gold"));
   expect(screen.queryByRole("link", { name: /New skin/ })).not.toBeInTheDocument();
+});
+
+test("skins won together make one notice, and a dot leads to them until they are seen", async () => {
+  let skins = [skin("classic", { how: null }), skin("doughnut", { is_new: true }), skin("heart"), skin("gem", { is_new: true })];
+  fakeApi({
+    ...NOBODY,
+    "GET /users/me": () => lea,
+    "GET /playlists": () => [playlist()],
+    "GET /skins": () => skins,
+    "POST /skins/seen": () => {
+      skins = skins.map((s) => ({ ...s, is_new: false }));
+      return null;
+    },
+  });
+  const { navigate } = renderApp("/");
+  expect(await screen.findByRole("link", { name: "2 new skins" })).toHaveAttribute("href", "/collection");
+  const toCollection = () => screen.getByRole("link", { name: /^Collection/ });
+  expect(within(toCollection()).getByRole("img", { name: "2 new skins" })).toBeInTheDocument();
+  await userEvent.click(toCollection());
+  // First among those found, before one won earlier.
+  await waitFor(() => expect(screen.getAllByRole("radio").map((one) => one.textContent).slice(1, 4)).toEqual([expect.stringMatching(/^NewDoughnut/), expect.stringMatching(/^New/), expect.stringMatching(/^Classic/)]));
+  await waitFor(() => expect(within(toCollection()).queryByRole("img")).not.toBeInTheDocument());
+  await navigate("/");
+  await screen.findAllByRole("link", { name: /Road trip/ });
+  expect(screen.queryByRole("link", { name: "2 new skins" })).not.toBeInTheDocument();
 });
 
 test("a trophy moves in its own way when the pointer comes over its card", async () => {

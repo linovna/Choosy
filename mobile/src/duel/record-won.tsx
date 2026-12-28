@@ -15,6 +15,7 @@ import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
 import { Stage } from "@/duel/stage";
 import { sendInvite } from "@/invite/link";
+import { NewSkins } from "@/records/new-skins";
 import { RecordInHand } from "@/records/record-in-hand";
 import { drawChallenge } from "@/story/draw";
 
@@ -85,6 +86,7 @@ export function RecordWon({ playlist, record, onKeepGoing }: { playlist: Playlis
           </Words>
         )}
       </Animated.View>
+      <NewSkins beforeEyes />
     </Stage>
   );
 }

@@ -133,6 +133,8 @@ false hurry, and nothing that the app would like rather than the person. It spea
 the app, where the system always writes the number, as long as "My friends" is on in the settings. It goes as each one is answered or seen, never by itself. A friend who ranked the same album, or anything about my own music, waits for
 nothing and has none: red only means that someone is there.
 
+**Skins just won** stay in the app: they are won while playing, so a notice of the phone would tell what one is about to see. One line on Home, when nobody waits for me, and a purple dot on Me, or on the collection of the site, lead to them until they are seen.
+
 **My music**, planned by the phone itself when the app is left, cancelled when it is opened:
 
 - A final to play, a record ten duels away at most, or the album of the week when a friend ranked it or its artist is one of mine. Without anything of the kind, nothing.
