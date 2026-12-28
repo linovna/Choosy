@@ -3,20 +3,24 @@ those that `featured_choice` picks."""
 
 from __future__ import annotations
 
+import logging
 from dataclasses import asdict
 from datetime import date, timedelta
 from secrets import token_hex
 from typing import Any
 
-from fastapi import HTTPException, status
+from fastapi import BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.names import plain
+from app.db.session import get_db
+from app.models.album import Album
 from app.models.featured import Featured
 from app.schemas.featured import ComingFeatured, FeaturedMusic
 from app.services.activity_service import today
+from app.services.catalog_service import ImportIssues, get_album
 from app.services.deezer_service import DeezerService
 from app.services.featured_choice import ARTIST_RESTS, Kind, Music, Shown, candidates_for, choose
 
@@ -26,6 +30,14 @@ SEEN: dict[Kind, int] = {"album": 10, "track": 21}
 # The apps know the weeks to come: a phone tells of them while it is closed.
 WEEKS_AHEAD = 4
 MAX_FOUND = 12
+# Those that are already here, the current one included, for nobody to wait for Deezer. More than the next one: days may
+# go by without anyone.
+READY: dict[Kind, int] = {"album": 2, "track": 7}
+
+logger = logging.getLogger(__name__)
+
+# The last day when this copy of the API looked at them.
+_looked_on: date | None = None
 
 
 def current(kind: Kind) -> date:
@@ -92,6 +104,21 @@ class FeaturedService:
                 shown.append(_shown(kind, day, music))
             found[day] = music
         return found
+
+    def prepare(self, db: Session, *, deezer: DeezerService) -> bool:
+        """Takes from Deezer the albums that show now or soon, and that nobody ranks here yet. Never raises: nobody
+        asked for it. Whether they are all here."""
+        ids = {music.album_id: None for kind in READY for day, music in self._ahead(db, kind, READY[kind]).items()}
+        missing = [i for i in ids if i not in set(db.scalars(select(Album.album_id).where(Album.album_id.in_(ids))))]
+        for album_id in missing:
+            try:
+                get_album(db, album_id, deezer=deezer, issues=ImportIssues())
+            except HTTPException as exc:
+                logger.warning("The featured album %s is not here yet: %s", album_id, exc.detail)
+                return False
+            finally:
+                db.commit()
+        return True
 
     # --- For the administrators ---
 
@@ -162,6 +189,23 @@ class FeaturedService:
 def _check(kind: Kind, day: date) -> None:
     if day not in [current(kind) + n * STEP[kind] for n in range(SEEN[kind])]:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Not a day to plan")
+
+
+def get_ready(background: BackgroundTasks, db: Session = Depends(get_db)) -> None:
+    """For the routes that show them: once answered, the first visit of the day prepares the next ones."""
+    if _looked_on != today():
+        background.add_task(_prepare, db)
+
+
+def prepare_now(background: BackgroundTasks, db: Session = Depends(get_db)) -> None:
+    """For those that change them."""
+    background.add_task(_prepare, db)
+
+
+def _prepare(db: Session) -> None:
+    global _looked_on
+    if FeaturedService().prepare(db, deezer=DeezerService()):
+        _looked_on = today()
 
 
 def _columns(music: Music) -> dict[str, Any]:

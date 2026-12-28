@@ -27,7 +27,7 @@ from app.services.admin_service import AdminService
 from app.services.deezer_service import DeezerService
 from app.services.evolution_service import EvolutionService
 from app.services.featured_choice import Kind
-from app.services.featured_service import FeaturedService
+from app.services.featured_service import FeaturedService, prepare_now
 from app.services.feedback_service import FeedbackService
 from app.services.moderation_service import ModerationService
 from app.services.visits_service import VisitsService
@@ -126,25 +126,25 @@ def search_featured(
     return FeaturedService().search(kind=kind, text=q, deezer=DeezerService())
 
 
-@router.put("/featured/{kind}/{day}", status_code=status.HTTP_204_NO_CONTENT)
+@router.put("/featured/{kind}/{day}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(prepare_now)])
 def plan_featured(kind: Kind, day: date, payload: FeaturedChoice, db: Session = Depends(get_db)) -> None:
     """For an album, `day` is a Monday."""
     FeaturedService().plan(db, kind=kind, day=day, deezer_id=payload.deezer_id, deezer=DeezerService())
 
 
-@router.delete("/featured/{kind}/{day}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/featured/{kind}/{day}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(prepare_now)])
 def leave_featured(kind: Kind, day: date, db: Session = Depends(get_db)) -> None:
     """No longer planned: it is chosen as the others are."""
     FeaturedService().leave(db, kind=kind, day=day)
 
 
-@router.post("/featured/{kind}/draw", status_code=status.HTTP_204_NO_CONTENT)
+@router.post("/featured/{kind}/draw", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(prepare_now)])
 def draw_all_featured(kind: Kind, db: Session = Depends(get_db)) -> None:
     """Other ones for all those to come, except what is planned."""
     FeaturedService().draw_all_again(db, kind=kind)
 
 
-@router.post("/featured/{kind}/{day}/draw", status_code=status.HTTP_204_NO_CONTENT)
+@router.post("/featured/{kind}/{day}/draw", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(prepare_now)])
 def draw_featured(kind: Kind, day: date, db: Session = Depends(get_db)) -> None:
     """Another one, chosen as the others are."""
     FeaturedService().draw_again(db, kind=kind, day=day)

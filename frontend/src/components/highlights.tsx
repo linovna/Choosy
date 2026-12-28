@@ -49,20 +49,25 @@ interface HighlightProps {
   action: ReactNode;
 }
 
+/** Alone on a wide line, it is laid out as the card above it: the words first, large, then the covers on the right. */
+const WIDE = "max-md:@lg/highlight:flex-row-reverse max-md:@lg/highlight:gap-6 max-md:@lg/highlight:p-9";
+
 function Highlight({ label, title, picture, art, detail, action }: HighlightProps) {
   return (
-    <section aria-label={label} className="relative isolate flex items-center gap-4 overflow-hidden rounded-3xl bg-card p-4 sm:gap-5 sm:p-5 xl:gap-4">
-      <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden>
-        <Halo src={picture} opacity={0.5} className="saturate-150" />
-      </div>
-      {art}
-      <div className="min-w-0 flex-1">
-        {title !== label && <p className="truncate text-sm font-semibold text-foreground/75">{label}</p>}
-        <h2 className="line-clamp-2 text-xl leading-tight sm:text-2xl">{title}</h2>
-        <div className="mt-1 line-clamp-2 text-sm text-foreground/75">{detail}</div>
-        <div className="mt-3">{action}</div>
-      </div>
-    </section>
+    <div className="@container/highlight grid">
+      <section aria-label={label} className={cn("relative isolate flex items-center gap-4 overflow-hidden rounded-3xl bg-card p-4 sm:gap-5 sm:p-5 xl:gap-4", WIDE)}>
+        <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden>
+          <Halo src={picture} opacity={0.5} className="saturate-150" />
+        </div>
+        {art}
+        <div className="min-w-0 flex-1">
+          {title !== label && <p className="truncate text-sm font-semibold text-foreground/75">{label}</p>}
+          <h2 className="line-clamp-2 text-xl leading-tight sm:text-2xl max-md:@lg/highlight:text-4xl">{title}</h2>
+          <div className="mt-1 line-clamp-2 text-sm text-foreground/75">{detail}</div>
+          <div className="mt-3 max-md:@lg/highlight:mt-5">{action}</div>
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -129,7 +134,7 @@ function WeeklyAlbum({ album, friends, isAlone }: { album: FeaturedMusic; friend
       label={t("Album of the week")}
       title={album.title}
       picture={thumbnail(album.cover_url)}
-      art={<Cover src={album.cover_url} className={cn("size-24 shadow-2xl sm:size-28", isAlone && "sm:size-36 lg:size-40 xl:size-44")} />}
+      art={<Cover src={album.cover_url} className={cn("size-24 shadow-2xl sm:size-28 max-md:@lg/highlight:size-40", isAlone && "md:size-36 lg:size-40 xl:size-44")} />}
       detail={
         isRanked && favourite && theirs ? (
           <>

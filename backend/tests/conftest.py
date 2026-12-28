@@ -20,7 +20,7 @@ from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
 from app.models import Album, AppUser, DeezerPlaylist, Playlist
-from app.services import demo_service, figures_service, preview_service
+from app.services import demo_service, featured_service, figures_service, preview_service
 from app.services.deezer_service import DeezerService
 
 # An empty database, whose tables are deleted: the same tests then run on PostgreSQL.
@@ -126,6 +126,15 @@ class FakeDeezer:
         if self.down:
             raise HTTPException(status_code=502, detail="Deezer API error")
         self.calls.append(kind)
+
+
+@pytest.fixture(autouse=True)
+def prepares(monkeypatch):
+    """The music of Home is not taken from Deezer in the background, except by the tests that call what this gives."""
+    prepare = featured_service._prepare
+    monkeypatch.setattr(featured_service, "_looked_on", None)
+    monkeypatch.setattr(featured_service, "_prepare", lambda db: None)
+    return lambda: monkeypatch.setattr(featured_service, "_prepare", prepare)
 
 
 @pytest.fixture

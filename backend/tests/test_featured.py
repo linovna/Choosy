@@ -1,15 +1,17 @@
 """The album of the week and the song of the day: how they are chosen, and how administrators plan them."""
 
 from collections import Counter
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
+from sqlalchemy import select, update
 from test_admin import admin, settings  # noqa: F401  (fixtures)
 from test_api import API
 
-from app.models import Featured
+from app.models import Album, Featured
 from app.services import featured_service
 from app.services.activity_service import today
+from app.services.cleanup_service import ALBUM_KEPT, CleanupService
 from app.services.featured_choice import ARTIST_RESTS, MUSIC_RESTS, Candidate, Shown, candidates_for, choose
 from app.services.featured_service import FeaturedService, current
 
@@ -204,6 +206,51 @@ def test_search_on_deezer(client, admin, deezer):  # noqa: F811
     ]
     assert [t["deezer_id"] for t in search("track")] == [101, 102, 103, 104]
     assert deezer.calls == ["search air", "search air"]
+
+
+def test_what_shows_is_already_here(client, auth, admin, deezer, prepares, session_factory, on):  # noqa: F811
+    prepares()
+
+    def albums() -> set[int]:
+        with session_factory() as db:
+            return set(db.scalars(select(Album.album_id)))
+
+    client.get(f"{API}/home/weeks")
+    weeks, days = coming(client, admin, "album"), coming(client, admin, "track")
+    soon = {c["album_id"] for c in [*weeks[:2], *days[:7]]}
+    assert albums() == soon
+    asked = len(deezer.calls)
+    client.get(f"{API}/home/weeks")
+    assert len(deezer.calls) == asked, "once a day"
+
+    shown, next_one = weeks[0]["album_id"], weeks[1]["album_id"]
+    page = client.get(f"{API}/albums/{shown}", headers=auth)
+    assert page.status_code == 200 and page.json()["nb_people"] == 0
+    assert client.get(f"{API}/albums/{next_one}", headers=auth).status_code == 404, "not before its week"
+
+    # Planned by an administrator, it does not wait for the next day.
+    assert plan(client, admin, "track", days[1]["day"], 912) == 204
+    assert 9 in albums()
+
+
+def test_deezer_that_does_not_answer_is_asked_again(client, deezer, prepares, session_factory):
+    prepares()
+    deezer.down = True
+    assert client.get(f"{API}/home/weeks").status_code == 200
+    assert featured_service._looked_on is None
+    deezer.down = False
+    client.get(f"{API}/home/weeks")
+    assert featured_service._looked_on == today()
+
+
+def test_the_cleanup_leaves_what_shows(client, deezer, prepares, session_factory):
+    prepares()
+    shown = client.get(f"{API}/home/weeks").json()[0]["album_id"]
+    with session_factory() as db:
+        db.execute(update(Album).values(synced_at=datetime.now(UTC) - ALBUM_KEPT - DAY))
+        db.commit()
+        CleanupService._delete_albums(db)
+        assert db.scalars(select(Album.album_id)).all() == [shown]
 
 
 def test_two_first_visits_at_once_agree(session_factory, monkeypatch):

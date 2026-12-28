@@ -78,7 +78,7 @@ export const LeadSkeleton = () => <Skeleton className="mb-9 h-44 rounded-3xl sm:
 /** The first three pictures. Twice the same would look like a mistake. */
 const different = (pictures: (string | null)[]) => [...new Set(pictures.filter((p) => p !== null))].slice(0, 3);
 
-const LEAD_BUTTON = cn(buttonVariants(), "mt-4 @xl/lead:mt-6 @xl/lead:h-12 @xl/lead:px-7 @xl/lead:text-base");
+const LEAD_BUTTON = cn(buttonVariants(), "mt-4 @lg/lead:mt-6 @lg/lead:h-12 @lg/lead:px-7 @lg/lead:text-base");
 const FAN = ["z-30", "z-20 scale-85", "z-10 scale-70"];
 
 /** In the colours of its covers, spread like a hand of cards. */
@@ -86,21 +86,21 @@ function Lead({ title, detail, covers, children }: { title: string; detail: stri
   return (
     <section
       aria-label={title}
-      className="relative isolate flex items-center justify-between gap-4 overflow-hidden rounded-3xl bg-card p-5 @xl/lead:gap-6 @xl/lead:p-9 xl:min-h-80"
+      className="relative isolate flex items-center justify-between gap-4 overflow-hidden rounded-3xl bg-card p-5 @lg/lead:gap-6 @lg/lead:p-9 xl:min-h-80"
     >
       <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden>
         <Halo src={covers[0]} opacity={0.6} side="right" className="saturate-150" />
         <Halo src={covers[1]} opacity={0.5} side="left" className="saturate-150" />
       </div>
       <div className="min-w-0 flex-1">
-        <h2 className="text-3xl @xl/lead:text-5xl">{title}</h2>
-        <p className="mt-1.5 text-sm text-pretty text-foreground/75 @xl/lead:mt-3 @xl/lead:text-base">{detail}</p>
+        <h2 className="text-3xl @lg/lead:text-4xl @2xl/lead:text-5xl">{title}</h2>
+        <p className="mt-1.5 text-sm text-pretty text-foreground/75 @lg/lead:mt-3 @lg/lead:text-base">{detail}</p>
         {children}
       </div>
       <div className="flex shrink-0 items-center" aria-hidden>
         {covers.map((src, i) => (
-          <div key={src} className={cn("origin-right not-first:-ml-18 @xl/lead:not-first:-ml-30", FAN[i])}>
-            <Cover src={src} className="size-24 shadow-2xl @xl/lead:size-48" />
+          <div key={src} className={cn("origin-right not-first:-ml-18 @lg/lead:not-first:-ml-22 @2xl/lead:not-first:-ml-30", FAN[i])}>
+            <Cover src={src} className="size-24 shadow-2xl @lg/lead:size-36 @2xl/lead:size-48" />
           </div>
         ))}
       </div>
