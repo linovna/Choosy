@@ -20,7 +20,7 @@ export function useChallenge() {
     if (!me) return;
     if (me.is_guest) return router.push("/account");
     try {
-      if (best) sendInvite((await client.fetchQuery(inviteLinkQuery(best.playlist_id, true))).token, best);
+      if (best) sendInvite((await client.fetchQuery({ ...inviteLinkQuery(best.playlist_id, true), retry: false })).token, best);
       else await Share.share({ message: `${t("I rank music on Choosy. Do we hear the same thing?")} ${SITE}${profilePath(me)}` });
     } catch (error) {
       say((error as Error).message);

@@ -2,7 +2,7 @@ import { t } from "@choosy/shared/i18n";
 import { useEffect, useSyncExternalStore } from "react";
 import { AccessibilityInfo, Pressable, StyleSheet } from "react-native";
 import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Above } from "@/design/above";
 import { colors, soft } from "@/design/theme";
 import { Words } from "@/design/words";
 
@@ -32,7 +32,6 @@ export const forgetUndo = () => show(null);
 /** Where it shows, once, over everything, in the place of the messages. */
 export function Undoing() {
   const offer = useSyncExternalStore(subscribe, () => current);
-  const { bottom } = useSafeAreaInsets();
   useEffect(() => {
     if (!offer) return;
     const timer = setTimeout(() => show(null), SHOWN);
@@ -40,25 +39,27 @@ export function Undoing() {
   }, [offer]);
   if (!offer) return null;
   return (
-    <Animated.View entering={FadeInDown.duration(280).easing(soft)} exiting={FadeOutDown.duration(180)} style={[styles.offer, { bottom: bottom + 78 }]}>
-      <Words style={styles.words}>{offer.words}</Words>
-      <Pressable
-        accessibilityRole="button"
-        hitSlop={8}
-        onPress={() => {
-          show(null);
-          offer.undo();
-        }}
-        style={({ pressed }) => [styles.undo, pressed && styles.pressed]}
-      >
-        <Words style={[styles.words, styles.strong]}>{t("Undo")}</Words>
-      </Pressable>
-    </Animated.View>
+    <Above>
+      <Animated.View entering={FadeInDown.duration(280).easing(soft)} exiting={FadeOutDown.duration(180)} style={styles.offer}>
+        <Words style={styles.words}>{offer.words}</Words>
+        <Pressable
+          accessibilityRole="button"
+          hitSlop={8}
+          onPress={() => {
+            show(null);
+            offer.undo();
+          }}
+          style={({ pressed }) => [styles.undo, pressed && styles.pressed]}
+        >
+          <Words style={[styles.words, styles.strong]}>{t("Undo")}</Words>
+        </Pressable>
+      </Animated.View>
+    </Above>
   );
 }
 
 const styles = StyleSheet.create({
-  offer: { position: "absolute", alignSelf: "center", maxWidth: "92%", flexDirection: "row", alignItems: "center", paddingLeft: 18, borderRadius: 22, backgroundColor: colors.message },
+  offer: { maxWidth: "92%", flexDirection: "row", alignItems: "center", paddingLeft: 18, borderRadius: 22, backgroundColor: colors.message },
   words: { flexShrink: 1, fontSize: 15, lineHeight: 20 },
   undo: { minHeight: 44, justifyContent: "center", paddingHorizontal: 18 },
   strong: { fontWeight: "700", color: colors.heard },

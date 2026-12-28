@@ -9,7 +9,7 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
 import { memo, use, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Keyboard, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useRoom } from "@/design/room";
 import { Chips } from "@/design/chips";
@@ -100,8 +100,7 @@ function Before({ onPaste }: { onPaste: (link: string) => void }) {
     // A link that was copied as one is not a text for the system.
     const text = ((await Clipboard.getStringAsync().catch(() => "")) || (await Clipboard.getUrlAsync().catch(() => null)) || "").trim();
     if (isLink(text)) return onPaste(text);
-    // Nothing copied, or the phone refused to read it. The message is under the keyboard.
-    Keyboard.dismiss();
+    // Nothing copied, or the phone refused to read it.
     say(t("No link found. Copy one on Deezer, or hold the field to paste it"));
   };
   return (
