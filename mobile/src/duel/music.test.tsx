@@ -61,7 +61,8 @@ test("each duel starts with the song drawn for it, and the next one is loaded me
   const { line, show } = lineOf({ duel: duel(0, 1), behind: duel(1) });
   const { unmount } = await listenTo(line);
   expect(heard()).toEqual([2, "playing"]);
-  expect(phone.prepare).toHaveBeenLastCalledWith("song 3");
+  // And the other song of this duel, which a finger may want at once.
+  expect(phone.prepare.mock.calls.flat()).toEqual(expect.arrayContaining(["song 1", "song 2", "song 3"]));
   await show({ duel: duel(1), behind: undefined });
   expect(heard()).toEqual([3, "playing"]);
   await unmount();
@@ -90,6 +91,7 @@ test("stopped by a finger, the next duels stay silent until a cover is touched",
   await listenTo(line);
   await act(async () => phone.toggle(1));
   await act(async () => phone.stop());
+  phone.prepare.mockClear();
   await show({ duel: duel(1), behind: duel(2) });
   expect(heard()).toEqual([null, "idle"]);
   expect(phone.prepare).not.toHaveBeenCalled();

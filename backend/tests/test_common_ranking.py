@@ -220,12 +220,18 @@ def test_a_hidden_ranking_does_not_show_that_the_album_is_here(client, fans):
 
 
 @pytest.mark.parametrize(
-    ("q", "found"), [("", 1), ("DÍSCO", 1), ("punk discovery", 1), ("daft homework", 0), ("%", 0), ("_", 0)]
+    ("q", "found"), [("", 0), ("DÍSCO", 1), ("punk discovery", 1), ("daft homework", 0), ("%", 0), ("_", 0)]
 )
 def test_search_here(client, fans, deezer, q, found):
     deezer.calls.clear()
     assert [a["nb_people"] for a in search(client, fans[0][0], q).json()] == [ENOUGH] * found
     assert deezer.calls == []
+
+
+def test_without_a_word_the_search_only_shows_what_one_does_not_have(client, fans):
+    newcomer = sign_up(client, "newcomer")
+    assert [a["title"] for a in search(client, newcomer).json()] == ["Discovery"]
+    assert search(client, fans[0][0]).json() == []
 
 
 def test_search_on_deezer(client, fans, deezer):

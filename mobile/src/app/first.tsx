@@ -1,3 +1,4 @@
+import { api } from "@choosy/shared/api";
 import { useLine } from "@choosy/shared/duel-line";
 import { t } from "@choosy/shared/i18n";
 import { useIsFocused, useRouter } from "expo-router";
@@ -7,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Haze } from "@/design/haze";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
+import { useAwake } from "@/device/awake";
 import { useSound } from "@/device/player";
 import { useAnswers } from "@/duel/answers";
 import { Deck } from "@/duel/deck";
@@ -24,9 +26,13 @@ export default function First() {
   const { choose } = useAnswers(line);
   const [hasChosen, setHasChosen] = useState(false);
 
+  // What comes after these duels asks the server.
+  useEffect(() => api.wake(), []);
+
   const isFocused = useIsFocused();
   useSound(isFocused);
   useMusic(line, isFocused);
+  const stay = useAwake(isFocused);
   useEffect(() => {
     if (duel) return;
     router.push({ pathname: "/by-heart", params: { liked: line.liked.join() } });
@@ -36,7 +42,7 @@ export default function First() {
   }, [duel, line, router]);
 
   return (
-    <View style={styles.all}>
+    <View style={styles.all} onTouchStart={stay}>
       <Haze url={duel?.track_a.track.cover_url} />
       <View pointerEvents="box-none" style={[styles.free, { left, right }]}>
       <View style={[styles.question, { height: top - 20 }]}>

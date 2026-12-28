@@ -160,6 +160,7 @@ Lino's rule: a touch plays, a swipe chooses.
 | Gesture | What it does |
 |---|---|
 | touch a cover | plays it, or stops it; never chooses |
+| hold a cover, either side | the song being heard goes twice as fast until the finger leaves, "Speed ×2" says so; the same finger can then choose |
 | swipe towards a song | the seam follows the finger, the other song goes dark; let go past "This one", or with a quick flick, it is chosen |
 | swipe further | much better |
 | move up | nothing in the duel; scrolls Home |
@@ -170,6 +171,7 @@ On Home, the small card is swiped in the same way; a swipe anywhere else on the 
 **The duels are played in music.** One of the two songs starts by itself, with the first duel and with each one after it, in a mix, in the final and in the very first duels too. The side is drawn, since [the song heard first may have an advantage](ranking/answers.md). When it ends, the
 other one plays, back and forth. The song chosen goes on while its result shows, the other one stops at once; the next duel then brings its own, loaded ahead. A touch on the cover that plays stops it, and the next duels stay silent until a cover is touched again: headphones unplugged
 or a call count as that touch. A new session, an hour later, plays again. A song without an excerpt leaves its turn to the other one. Nothing starts by itself on the small card of Home, which nobody asked for, nor with VoiceOver, whose voice it would cover.
+The screen stays on while a duel is there, since one listens without touching it; after ten minutes without a touch, the phone sleeps as usual.
 
 The name of the album or of the playlist, at the top, leads to its page, the whole one: a small arrow says so. When the duels were opened from that page, it goes back to it, and there is no arrow to leave beside it, which would do the same. In a mix, the title keeps its list, and the
 name under it opens the ranking. The first duels and the final have no such name.
@@ -192,7 +194,7 @@ Left to test on a real phone: the distances of the swipe, and whether the moveme
 Above them, how far the next record is: a sentence and a short bar, both centred, with nothing at the end of the bar that would pull it to one side. After an answer, in a ranking as in a mix, the three places around the winner take
 their place, and it climbs there: Lino loves this short animation, it stays. No record under the duel: Lino tried it with and without.
 
-**The wall of Search.** Covers edge to edge, some twice as large, and never cut. Those already in my music have a small tick in a corner, and nothing about their progress: one comes here for what is new.
+**The wall of Search.** Covers edge to edge, some twice as large, and never cut. Those already in my music are not there: one comes here for what is new. They are found by typing, or in Music.
 
 Touching the field opens the search in its own state: the field ready, bringing one's music from Deezer, pasting a link, and what was opened lately. What is found comes in one list: my music, people, groups, the albums ranked here, then those of Deezer. A row of choices above it, "All", "Albums", "My music", "People" and "Groups", keeps one kind only, with more of it. A cover touched opens
 the album: its songs in their order, and everyone's ranking only when asked, so that it does not weigh on mine. It comes by itself once I have begun to rank the album.

@@ -9,6 +9,7 @@ export const duel: French = {
   "Left one is much better": "Celui de gauche est bien mieux",
   "Right one is much better": "Celui de droite est bien mieux",
   "This one": "Celui-ci",
+  "Speed ×2": "Vitesse ×2",
   "Choose": "Choisir",
   "Choose this one": "Choisir ce titre",
   "Can't choose // a button": "Égalité",

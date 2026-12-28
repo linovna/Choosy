@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Field } from "@/components/ui/field";
 import { emailError, isStatus, LEFT_BEHIND, passwordHint, passwordProblem, type Credentials } from "@choosy/shared/account";
@@ -20,6 +20,13 @@ interface FormProps {
 const QUESTIONS: Record<Step, Phrase> = { email: phrase("What's your email?"), password: phrase("Choose a password"), name: phrase("What's your name?") };
 const LABELS: Record<Step, Phrase> = { email: phrase("Your email"), password: phrase("Your password"), name: phrase("Your name") };
 const NAMELESS = phrase("Type a name.");
+
+/** The server may be asleep: it wakes up while the address is typed. */
+function useWake(isTyped: boolean) {
+  useEffect(() => {
+    if (isTyped) api.wake();
+  }, [isTyped]);
+}
 
 interface SignUpStepsProps extends FormProps {
   /** Creates the account and gives its token. */
@@ -48,6 +55,7 @@ export function SignUpSteps({ draft, onDraftChange, create, onDone, onLeave, onS
   const [moved, setMoved] = useState<"forward" | "back" | null>(null);
   const [name, setName] = useState("");
   const [token, setToken] = useState<string | null>(null);
+  useWake(draft.email !== "");
   const go = (to: Step) => {
     const way = STEPS.indexOf(to) > STEPS.indexOf(step) ? "forward" : "back";
     setMoved(way);
@@ -171,6 +179,7 @@ export function SignUpSteps({ draft, onDraftChange, create, onDone, onLeave, onS
 
 /** Both fields at once: password managers fill them together. */
 export function SignInForm({ draft, onDraftChange, onLeave, onDone, buttons }: FormProps & { onLeave: () => void; onDone?: () => unknown }) {
+  useWake(draft.email !== "");
   const submit = useMutation({
     mutationFn: () => api.login({ ...draft, email: draft.email.trim() }),
     onSuccess: ({ access_token, guest_came_along }) => {

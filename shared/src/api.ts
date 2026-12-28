@@ -1078,6 +1078,8 @@ export const api = {
   register: (body: { email: string; password: string }) =>
     request<Token>("POST", "/auth/register", body),
   login: (body: { email: string; password: string }) => signIn("/auth/login", body),
+  /** The server and its database sleep when nobody comes, and take seconds to wake up. Asked before they are needed; nobody waits for it. */
+  wake: () => void request<null>("POST", "/auth/wake").catch(() => undefined),
   demoStatus: () => request<{ enabled: boolean; test_accounts?: string[] }>("GET", "/auth/demo"),
   startDemo: () => request<Token>("POST", "/auth/demo"),
   /** For the mobile app: with nothing to rank yet, and kept as long as they come back. */

@@ -1,9 +1,9 @@
-import type { Person, Playlist } from "@choosy/shared/api";
+import type { Person } from "@choosy/shared/api";
 import { coverUrl } from "@choosy/shared/cover-size";
 import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
 import { plural } from "@choosy/shared/format";
 import { phrase, t } from "@choosy/shared/i18n";
-import { searched } from "@choosy/shared/music-list";
+import { myAlbums, searched } from "@choosy/shared/music-list";
 import { albumSearchQuery, deezerSearchQuery, groupSearchQuery, peopleSearchQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { useDebounced } from "@choosy/shared/use-debounced";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -29,7 +29,7 @@ import { ahead } from "@/device/ahead";
 import { remember, useRecent, type Recent } from "@/device/recent";
 import { GroupRow } from "@/groups/group-row";
 import { useAdd } from "@/music/bring";
-import { Entry, useEntryChoices } from "@/music/entry";
+import { Entry } from "@/music/entry";
 import { Page } from "@/pages/page";
 import { FromLink, isLink } from "@/pages/from-link";
 import { listenOnDeezer } from "@/ranking/choices";
@@ -90,6 +90,8 @@ function Before({ onPaste }: { onPaste: (link: string) => void }) {
   const router = useRouter();
   const recent = useRecent();
   const { data: playlists } = useQuery(playlistsQuery);
+  const mine = myAlbums(playlists);
+  const toShow = recent.filter((r) => "person" in r || !mine.has(r.album.album_id));
   const paste = async () => {
     // A link that was copied as one is not a text for the system.
     const text = ((await Clipboard.getStringAsync().catch(() => "")) || (await Clipboard.getUrlAsync().catch(() => null)) || "").trim();
@@ -102,12 +104,8 @@ function Before({ onPaste }: { onPaste: (link: string) => void }) {
     <>
       <Row before={<Side icon="music" />} title={t("Bring my music from Deezer")} detail={t("Pick among my albums and playlists")} after={<Icon name="next" size={20} color={colors.quiet} />} onPress={() => router.push("/deezer")} />
       <Row before={<Side icon="link" />} title={t("Paste a link")} detail={t("Of an album or a playlist on Deezer")} onPress={() => void paste()} />
-      {recent.length > 0 && <Words style={styles.part}>{t("Lately")}</Words>}
-      {recent.map((r) => {
-        if ("person" in r) return <Someone key={`person ${r.person.code}`} person={r.person} />;
-        const mine = playlists?.find((p) => p.kind === "album" && p.deezer_id === r.album.album_id && p.role === "owner");
-        return mine ? <Entry key={r.album.album_id} playlist={mine} /> : <AlbumFound key={r.album.album_id} album={r.album} />;
-      })}
+      {toShow.length > 0 && <Words style={styles.part}>{t("Lately")}</Words>}
+      {toShow.map((r) => ("person" in r ? <Someone key={`person ${r.person.code}`} person={r.person} /> : <AlbumFound key={r.album.album_id} album={r.album} />))}
     </>
   );
 }
@@ -139,7 +137,7 @@ function Results({ text, only, onOnly }: { text: string; only: Scope; onOnly: (o
   const people = few("people", foundPeople.data);
   const groups = few("groups", foundGroups.data);
   // Mine are above, unless only the others were asked for.
-  const seen = new Set((only === "albums" ? [] : playlists).filter((p) => p.kind === "album" && p.role === "owner").map((p) => p.deezer_id));
+  const seen = new Set(only === "albums" ? [] : myAlbums(playlists).keys());
   const albums = (has("albums") ? (here.data ?? []) : []).filter((album) => !seen.has(album.album_id));
   albums.forEach((album) => seen.add(album.album_id));
   const isAsked = askedDeezer === text;
@@ -204,21 +202,22 @@ const GAP = 2;
 const SHAPES = ["left", "row", "right", "row", "row"] as const;
 type Block = { shape: (typeof SHAPES)[number]; albums: Found[] };
 
-/** What others rank, as covers edge to edge, then the albums that everyone knows. */
+/** What others rank, as covers edge to edge, then the albums that everyone knows. Without those I have: one comes for something new. */
 function Wall({ list, onSearch }: { list: object; onSearch: () => void }) {
   const hint = useHint();
   const { data: ranked } = useQuery(albumSearchQuery(""));
   const { data: playlists } = useQuery(playlistsQuery);
   const width = useRoom();
   const blocks = useMemo(() => {
-    const known = new Set(ranked?.map((album) => album.album_id));
+    const mine = myAlbums(playlists);
+    const others = (ranked ?? []).filter((album) => !mine.has(album.album_id));
+    const known = new Set([...mine.keys(), ...others.map((album) => album.album_id)]);
     const albums: Found[] = [
-      ...(ranked ?? []),
+      ...others,
       ...FIRST_ALBUMS.filter(({ id }) => !known.has(id)).map((album) => ({ album_id: album.id, title: album.title, artist: album.artist, picture_med: coverUrl(album, 250), picture_big: coverUrl(album, 500) })),
     ];
     return Array.from({ length: Math.floor(albums.length / 3) }, (_, i): Block => ({ shape: SHAPES[i % SHAPES.length]!, albums: albums.slice(i * 3, i * 3 + 3) }));
-  }, [ranked]);
-  const mine = useMemo(() => new Map(playlists?.filter((p) => p.kind === "album" && p.role === "owner").map((p) => [p.deezer_id, p])), [playlists]);
+  }, [ranked, playlists]);
   const small = (width - 2 * GAP) / 3;
   const large = 2 * small + GAP;
   return (
@@ -236,7 +235,7 @@ function Wall({ list, onSearch }: { list: object; onSearch: () => void }) {
       }
       renderItem={({ item: { shape, albums } }) => {
         const [first, second, third] = albums as [Found, Found, Found];
-        const tile = (album: Found, size: number) => <Tile key={album.album_id} album={album} size={size} mine={mine.get(album.album_id)} />;
+        const tile = (album: Found, size: number) => <Tile key={album.album_id} album={album} size={size} />;
         if (shape === "row") return <View style={styles.row}>{albums.map((album) => tile(album, small))}</View>;
         const pair = (
           <View style={styles.pair}>
@@ -255,26 +254,7 @@ function Wall({ list, onSearch }: { list: object; onSearch: () => void }) {
   );
 }
 
-const Tile = memo(function Tile({ album, size, mine }: { album: Found; size: number; mine: Playlist | undefined }) {
-  return mine ? <MyTile album={album} size={size} mine={mine} /> : <TheirTile album={album} size={size} />;
-});
-
-function MyTile({ album, size, mine }: { album: Found; size: number; mine: Playlist }) {
-  const choices = useEntryChoices(mine);
-  return (
-    <Held href={`/ranking/${mine.playlist_id}`} choices={choices} style={{ width: size }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t("{title}, {artist}, in my music", { title: album.title, artist: album.artist })} style={({ pressed }) => pressed && styles.pressed}>
-        <Cover url={album.picture_big ?? album.picture_med} size={size} corner={0} />
-        {/* That it is there already, and no more: one looks for what is new. */}
-        <View style={styles.owned}>
-          <Icon name="check" size={14} width={3} />
-        </View>
-      </Pressable>
-    </Held>
-  );
-}
-
-function TheirTile({ album, size }: { album: Found; size: number }) {
+const Tile = memo(function Tile({ album, size }: { album: Found; size: number }) {
   const router = useRouter();
   const { album_id: id, title, artist } = album;
   const add = useAdd(({ playlist_id }) => router.push({ pathname: "/duel/[id]", params: { id: playlist_id } }));
@@ -293,7 +273,7 @@ function TheirTile({ album, size }: { album: Found; size: number }) {
       </Pressable>
     </Held>
   );
-}
+});
 
 const styles = StyleSheet.create({
   search: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, marginLeft: SIDE - 16 - 4 },
@@ -306,6 +286,5 @@ const styles = StyleSheet.create({
   message: { padding: 30, textAlign: "center" },
   row: { flexDirection: "row", gap: GAP, paddingBottom: GAP },
   pair: { gap: GAP },
-  owned: { position: "absolute", right: 7, bottom: 7, width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(15, 13, 19, 0.75)" },
   adding: { backgroundColor: "rgba(15, 13, 19, 0.6)" },
 });

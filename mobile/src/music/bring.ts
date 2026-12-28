@@ -1,4 +1,5 @@
 import { api, session, type Playlist } from "@choosy/shared/api";
+import { atATime, IMPORTS_AT_ONCE } from "@choosy/shared/at-a-time";
 import { tn } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { deezerLink } from "@choosy/shared/kinds";
@@ -13,9 +14,22 @@ import { goHome } from "@/pages/go-home";
 /** Whether there is nothing of theirs to rank yet. Unknown, it comes to the same: Home is where one is sent. */
 export const isEmpty = () => !queries.getQueryData(playlistsQuery.queryKey)?.some((p) => p.role === "owner");
 
+let guest: Promise<string> | undefined;
+
+/** Asked for as soon as something is picked: nobody waits for it once they are done picking. */
+export function beReady() {
+  if (session.get() !== null || guest) return;
+  guest = api.startAsGuest().then(({ access_token }) => access_token);
+  guest.catch(() => (guest = undefined));
+}
+
 /** Whoever has no account ranks as a guest, whom the phone remembers. */
 export async function beSomeone() {
-  if (session.get() === null) session.set((await api.startAsGuest()).access_token);
+  if (session.get() !== null) return;
+  beReady();
+  const token = await guest!;
+  guest = undefined;
+  if (session.get() === null) session.set(token);
 }
 
 async function bring({ kind, id }: Pick) {
@@ -28,7 +42,6 @@ async function bring({ kind, id }: Pick) {
 async function show(playlist: Playlist) {
   await queries.cancelQueries({ queryKey: playlistsQuery.queryKey, exact: true });
   queries.setQueryData(playlistsQuery.queryKey, (all = []) => (all.some((p) => p.playlist_id === playlist.playlist_id) ? all : [...all, playlist]));
-  reload();
 }
 
 const reload = () => {
@@ -36,10 +49,11 @@ const reload = () => {
   void queries.invalidateQueries({ queryKey: finalQuery.queryKey });
 };
 
-/** One after the other, to spare Deezer, while something else is done. */
-async function bringRest(picks: Pick[]) {
+/** While something else is done. `isNew`: the first one comes alone, since its duel is what one waits for. */
+async function bringRest(picks: Pick[], isNew: boolean) {
   const missing: string[] = [];
-  for (const pick of picks) {
+  const add = async (pick: Pick) => {
+    if (session.get() === null) return came(pick);
     try {
       const { playlist } = await bring(pick);
       await show(playlist);
@@ -47,37 +61,42 @@ async function bringRest(picks: Pick[]) {
       missing.push(pick.title);
     }
     came(pick);
-    if (session.get() === null) return;
-  }
+  };
+  const alone = isNew ? 1 : 0;
+  await atATime(picks.slice(0, alone), 1, add);
+  await atATime(picks.slice(alone), IMPORTS_AT_ONCE, add);
+  if (session.get() === null) return;
+  reload();
   if (missing.length > 0) say(t("Not added: {titles}. Try again later.", { titles: missing.join(", ") }));
 }
 
 /**
- * Adds what was picked: the others come behind the first one. Someone new arrives on Home, where it all waits for them. Whoever
- * already has music comes for more of it: the first duel opens.
+ * Adds what was picked. Someone new arrives on Home at once, where it all comes. Whoever already has music comes for more of it: the first
+ * duel opens, and the others come behind.
  */
 export function useStartWith() {
   const router = useRouter();
   return useMutation({
-    mutationFn: async (picks: Pick[]) => {
+    mutationFn: async (picks: Pick[]): Promise<{ playlist?: Playlist; rest: Pick[] }> => {
       const isNew = isEmpty();
       await beSomeone();
+      if (isNew) return { rest: picks };
       for (const [i, pick] of picks.entries()) {
         try {
           const { playlist } = await bring(pick);
-          return { playlist, isNew, rest: picks.slice(i + 1) };
+          return { playlist, rest: picks.slice(i + 1) };
         } catch (error) {
           if (i === picks.length - 1) throw error;
         }
       }
       throw new Error("Nothing to add");
     },
-    onSuccess: async ({ playlist, isNew, rest }) => {
+    onSuccess: async ({ playlist, rest }) => {
       willCome(rest);
-      await show(playlist);
+      if (playlist) await show(playlist);
       goHome(router);
-      if (!isNew) router.push({ pathname: "/duel/[id]", params: { id: playlist.playlist_id } });
-      void bringRest(rest);
+      if (playlist) router.push({ pathname: "/duel/[id]", params: { id: playlist.playlist_id } });
+      void bringRest(rest, !playlist);
     },
   });
 }

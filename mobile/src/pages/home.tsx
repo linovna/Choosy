@@ -30,7 +30,7 @@ import { ENOUGH_PICKS, MightLike } from "@/home/might-like";
 import { Mixes } from "@/home/mixes";
 import { ENOUGH_ALBUMS, MoreFrom } from "@/home/more-from";
 import { News } from "@/home/news";
-import { NextDuel } from "@/home/next-duel";
+import { NextDuel, NextDuelToCome } from "@/home/next-duel";
 import { Rings } from "@/home/rings";
 import { Split } from "@/home/split";
 import { TheEnd } from "@/home/the-end";
@@ -137,11 +137,11 @@ export function Home() {
       {hasRings && <Rings begun={begun.slice(0, MAX_RINGS)} waiting={waiting.slice(0, MAX_RINGS)} coming={coming} mixed={mixed} />}
       <View style={hasRings ? styles.afterRings : styles.first}>
         {news && <News news={news} onOpen={opened} />}
-        {isNew && duel}
+        {isNew && (duel ?? (coming[0] && <NextDuelToCome cover={coming[0].cover} />))}
         {final && <FinalDoor final={final} />}
         {album ? <Weekly album={album} mine={ofTheWeek} /> : isWeekUnknown && <WeeklyToCome />}
       </View>
-      {playlists?.length === 0 && (
+      {playlists?.length === 0 && coming.length === 0 && (
         <Part title={t("Albums you know by heart")}>
           <View style={styles.start}>
             <Words quiet>{t("Pick some, and find out which song you really prefer.")}</Words>

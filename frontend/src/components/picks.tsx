@@ -7,6 +7,7 @@ import { Cover } from "@/components/cover";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/dialog";
 import { api, type Playlist } from "@choosy/shared/api";
+import { atATime, IMPORTS_AT_ONCE } from "@choosy/shared/at-a-time";
 import { cn } from "@/lib/cn";
 import { tn } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
@@ -27,21 +28,22 @@ export interface Pick {
   title: string;
 }
 
-/** One after the other, to spare Deezer. What could not be imported does not hold back the rest. */
+/** What could not be imported does not hold back the rest. */
 async function importAll(picks: Pick[], onProgress: (done: number) => void) {
-  const imported: Playlist[] = [];
+  const imported = new Map<Pick, Playlist>();
   const missing: Pick[] = [];
   let failure: unknown;
-  for (const [i, pick] of picks.entries()) {
-    onProgress(i);
+  onProgress(0);
+  await atATime(picks, IMPORTS_AT_ONCE, async (pick) => {
     try {
-      imported.push((await api.importPlaylist(deezerLink(pick.kind, pick.id), false)).playlist);
+      imported.set(pick, (await api.importPlaylist(deezerLink(pick.kind, pick.id), false)).playlist);
     } catch (error) {
       failure = error;
       missing.push(pick);
     }
-  }
-  const [first] = imported;
+    onProgress(imported.size + missing.length);
+  });
+  const first = picks.flatMap((pick) => imported.get(pick) ?? [])[0];
   if (!first) throw failure;
   return { first, missing };
 }
@@ -169,7 +171,7 @@ export function PicksBar({ count, full, start, onStart, children }: PicksBarProp
     <div className="sticky bottom-0 z-20 -mx-4 mt-2 -mb-16 flex flex-col items-center gap-3 bg-linear-to-t from-page from-[calc(100%-2.5rem)] to-transparent px-4 pt-12 pb-5 sm:-mx-8">
       {/* The limit is only told to those who reach it: shown before, it would look like a number to reach. */}
       <p role="status" className="text-sm font-medium empty:hidden">
-        {start.isPending ? count > 1 && t("Importing {done} of {all}", { done: start.done + 1, all: count }) : full && !start.error && t("That's plenty to start with.")}
+        {start.isPending ? count > 1 && t("Importing {done} of {all}", { done: Math.min(start.done + 1, count), all: count }) : full && !start.error && t("That's plenty to start with.")}
       </p>
       {start.error && <ErrorText>{start.error.message}</ErrorText>}
       <div className="flex items-center gap-2 sm:gap-3">

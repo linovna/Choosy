@@ -15,6 +15,7 @@ import { Haze } from "@/design/haze";
 import { Icon, type IconName } from "@/design/icon";
 import { colors, spring } from "@/design/theme";
 import { Words } from "@/design/words";
+import { useAwake } from "@/device/awake";
 import { feel } from "@/device/feel";
 import { useSound } from "@/device/player";
 import { useAnswers } from "@/duel/answers";
@@ -72,6 +73,7 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, isTit
   useSound(isFocused);
   useEffect(() => (isFocused ? line.open() : undefined), [isFocused, line]);
   useMusic(line, isFocused && !over);
+  const stay = useAwake(isFocused && !over);
 
   const climb = useClimb(answers);
 
@@ -92,7 +94,7 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, isTit
   const second = knows ? about : t("Tap to listen, swipe to choose");
   return (
     <GestureDetector gesture={pull}>
-      <Animated.View style={[styles.all, place]}>
+      <Animated.View style={[styles.all, place]} onTouchStart={stay}>
         <Haze url={cover} />
         <View pointerEvents="box-none" style={[styles.free, { left: insets.left, right: insets.right }]}>
           <View style={[styles.deck, { top, width: size, height: size, marginLeft: -size / 2 }]}>

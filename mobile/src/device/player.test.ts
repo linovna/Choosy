@@ -3,11 +3,16 @@ import type { AudioStatus } from "expo-audio";
 
 let tell: (status: Partial<AudioStatus>) => void;
 const mockAudio = { volume: 1, replace: jest.fn(), play: jest.fn(), pause: jest.fn(), remove: jest.fn(), seekTo: jest.fn(async () => undefined), setPlaybackRate: jest.fn(), addListener: (_: string, listener: typeof tell) => (tell = listener) };
-jest.mock("expo-audio", () => ({ createAudioPlayer: () => mockAudio, setAudioModeAsync: jest.fn(async () => undefined), preload: jest.fn(async () => undefined), clearPreloadedSource: jest.fn(async () => undefined) }));
+jest.mock("expo-audio", () => ({ createAudioPlayer: () => mockAudio, setAudioModeAsync: jest.fn(async () => undefined) }));
+const mockDownload = jest.fn(async (url: string) => ({ uri: `file:///${url.split("/").at(-1)}`, exists: true, delete: jest.fn() }));
+jest.mock("expo-file-system", () => {
+  const Directory = class { exists = false; create() {} };
+  return { Directory, Paths: {}, File: class { static downloadFileAsync(url: string): unknown { return mockDownload(url); } } };
+});
 jest.mock("@choosy/shared/previews", () => ({ freshPreview: jest.fn(async () => "https://p.test/fresh.mp3") }));
 
 const { player, useSound } = require("@/device/player") as typeof import("@/device/player");
-const { setAudioModeAsync, preload, clearPreloadedSource } = jest.requireMock<Record<string, jest.Mock>>("expo-audio");
+const { setAudioModeAsync } = jest.requireMock<Record<string, jest.Mock>>("expo-audio");
 const later = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /** What was asked to play reaches the phone. */
 const asked = () => later(200);
@@ -128,11 +133,37 @@ test("what was stopped does not come back by itself", async () => {
   expect(player.getState().status).toBe("paused");
 });
 
-test("one song is loaded ahead at a time", () => {
+test("a song loaded ahead is played from the phone, once, and only a few are kept", async () => {
   player.prepare("https://p.test/3.mp3");
-  player.prepare("https://p.test/4.mp3");
-  expect(preload).toHaveBeenCalledTimes(2);
-  expect(clearPreloadedSource).toHaveBeenCalledWith({ uri: "https://p.test/3.mp3" });
+  player.prepare("https://p.test/3.mp3");
+  void player.play(3, "https://p.test/3.mp3");
+  await asked();
+  expect(mockDownload).toHaveBeenCalledTimes(1);
+  expect(mockAudio.replace).toHaveBeenLastCalledWith({ uri: "file:///3.mp3" });
+  for (const n of [4, 5, 6, 7]) player.prepare(`https://p.test/${n}.mp3`);
+  void player.play(3, "https://p.test/3.mp3");
+  await asked();
+  expect(mockAudio.replace).toHaveBeenLastCalledWith({ uri: "https://p.test/3.mp3" });
+});
+
+test("a song that could not be loaded, or takes too long, is played as it comes", async () => {
+  mockDownload.mockRejectedValueOnce(new Error("Gone"));
+  player.prepare("https://p.test/8.mp3");
+  void player.play(8, "https://p.test/8.mp3");
+  await asked();
+  expect(mockAudio.replace).toHaveBeenLastCalledWith({ uri: "https://p.test/8.mp3" });
+  let arrive!: (file: Awaited<ReturnType<typeof mockDownload>>) => void;
+  mockDownload.mockReturnValueOnce(new Promise((resolve) => (arrive = resolve)));
+  player.prepare("https://p.test/9.mp3");
+  void player.play(9, "https://p.test/9.mp3");
+  await asked();
+  expect(mockAudio.replace).not.toHaveBeenCalledWith({ uri: "https://p.test/9.mp3" });
+  await later(2000);
+  expect(mockAudio.replace).toHaveBeenLastCalledWith({ uri: "https://p.test/9.mp3" });
+  // It is there before anything was heard.
+  arrive({ uri: "file:///9.mp3", exists: true, delete: jest.fn() });
+  await asked();
+  expect(mockAudio.replace).toHaveBeenLastCalledWith({ uri: "file:///9.mp3" });
 });
 
 test("the speed stays from one preview to the next", async () => {

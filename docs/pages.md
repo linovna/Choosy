@@ -200,7 +200,7 @@ bury the home page and the profile, and take the quota of Deezer from everyone.
   those they follow. The search counts what it finds under each badge.
 - Nothing is picked at first. Twenty at a time at most, told once reached. What is already in "Your music" is dimmed and cannot
   be picked. Singles, empty playlists and albums that left Deezer are left out.
-- "Start ranking" imports them one by one, says how far it is, then opens the first duel, like the first albums.
+- "Start ranking" imports them a few at once, says how far it is, then opens the first duel, like the first albums.
 - The profile is remembered, to come back without its link; "Change" takes another, "Forget" erases it. Only its id is kept, and
   [nobody else sees it](social-rules.md#what-a-profile-shows).
 - A private profile shows nothing: the message says to make it public on Deezer, or to paste the link of an album.
@@ -327,13 +327,13 @@ Where the tracks that stand out most in all one's rankings meet ([rules](ranking
 One field for everything: an album, to see how everyone ranks it or to be the first, a person, or one's own music. On small screens, the magnifier of the top bar opens it.
 
 - A link of Deezer pasted there opens the import with it, and the link of an invitation opens that invitation.
-- Before typing: what was opened from here lately, forgotten when signing out, then the most ranked albums. While typing: up to three of one's own rankings and three people, then the albums ranked on Choosy whose title or artist has every word.
+- Before typing: what was opened from here lately, forgotten when signing out, then the most ranked albums and some that everyone knows. None is already in my music: one comes here for something new. While typing: up to three of one's own rankings and three people, then the albums ranked on Choosy whose title or artist has every word.
 - All the other albums follow by themselves once the typing stops, or at once with Enter. They come from Deezer, which the
   page does not mention: where an album comes from is not the visitor's concern. Never at each letter, since the quota is
   shared by everyone.
 - "All", "Albums", "My music", "People" and "Groups", above what is found, keep one kind only, and show more of it.
 - A ranked album says by how many people, or friends when it does not count for everyone yet, and its text opens its common ranking. Any other says "Not ranked yet".
-- An album already in my music has a small tick on its cover, and nothing about its progress.
+- An album already in my music only shows among one's own rankings. With "Albums", it is with the others, a small tick on its cover and nothing about its progress.
 - The search is in the address, so that Back finds it again.
 
 ## Album, by everyone

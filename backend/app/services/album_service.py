@@ -42,7 +42,8 @@ MOST_PEOPLE = 5000
 class AlbumService:
     def search(self, db: Session, *, viewer: AppUser, text: str) -> list[AlbumPublic]:
         """
-        The albums with every word in their title or artist, the most ranked first; all of them without any word.
+        The albums with every word in their title or artist, the most ranked first. Without any word, those to discover:
+        all but the ones they have.
         Only those that someone ranks in public, or a friend: the others would reveal that a hidden ranking exists.
         """
         friends = self._friends(db, viewer)
@@ -50,6 +51,9 @@ class AlbumService:
             or_(Album.plain_title.contains(word, autoescape=True), Album.plain_artist.contains(word, autoescape=True))
             for word in plain(text).split()
         ]
+        if not found:
+            theirs = select(Playlist.album_id).where(Playlist.user_id == viewer.user_id, Playlist.album_id.is_not(None))
+            found = [Album.album_id.not_in(theirs)]
         of_friends = db.scalars(select(Album).where(Album.album_id.in_(friends), *found))
         others = db.scalars(
             select(Album)

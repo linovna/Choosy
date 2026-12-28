@@ -17,7 +17,7 @@ jest.mock("@/duel/covers", () => ({ coverImage: async () => null, useCoverImage:
 jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
 jest.mock("@/records/record-in-hand", () => ({ RecordInHand: () => null }));
 jest.mock("@/device/player", () => ({
-  player: { toggle: jest.fn(), stop: jest.fn(), play: jest.fn(), prepare: jest.fn(), subscribe: () => () => undefined, onEnded: () => () => undefined, getState: () => ({ trackId: null, status: "idle" }), getPlayingTrackId: () => null },
+  player: { setFast: jest.fn(), toggle: jest.fn(), stop: jest.fn(), play: jest.fn(), prepare: jest.fn(), subscribe: () => () => undefined, onEnded: () => () => undefined, getState: () => ({ trackId: null, status: "idle" }), getPlayingTrackId: () => null },
   usePreviewStatus: () => "idle",
   useSound: jest.fn(),
 }));

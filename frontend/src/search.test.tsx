@@ -43,10 +43,26 @@ test("typing finds the ranked albums, then all the others once it stops", async 
   // Back to the start: nothing is left of the search, and one letter is not worth asking Deezer.
   await userEvent.clear(screen.getByRole("searchbox"));
   expect(await screen.findByRole("region", { name: "Most ranked" })).toBeInTheDocument();
-  expect(screen.queryByRole("region", { name: "More albums" })).not.toBeInTheDocument();
+  expect(screen.queryByText("Not ranked yet")).not.toBeInTheDocument();
   await userEvent.type(screen.getByRole("searchbox"), "d");
   await new Promise((done) => setTimeout(done, 1000));
   expect(asked()).toBe(1);
+});
+
+test("an album I have is not shown as something new, except when only albums are asked for", async () => {
+  const mine = playlist({ playlist_id: 3, kind: "album", deezer_id: 302127, title: "Discovery", role: "owner" });
+  fakeApi({ ...base, "GET /playlists": () => [mine], "GET /albums": () => [album(), homework], "GET /albums/deezer": () => [album(), homework] });
+  renderApp("/albums");
+  const ranked = within(await screen.findByRole("region", { name: "Most ranked" }));
+  expect(ranked.getByText("Homework")).toBeInTheDocument();
+  await waitFor(() => expect(ranked.queryByText("Discovery")).not.toBeInTheDocument());
+
+  await userEvent.type(screen.getByRole("searchbox"), "d");
+  const known = within(await screen.findByRole("region", { name: "In your music" }));
+  expect(known.getByText("Discovery")).toBeInTheDocument();
+  expect(within(screen.getByRole("region", { name: "Ranked on Choosy" })).queryByText("Discovery")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Albums" }));
+  expect(within(await screen.findByRole("region", { name: "Ranked on Choosy" })).getByText("Discovery")).toBeInTheDocument();
 });
 
 test("an album only a friend ranks opens, with their face", async () => {

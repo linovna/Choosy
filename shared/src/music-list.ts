@@ -34,6 +34,9 @@ export const SORTS = {
 } as const;
 export type Sort = keyof typeof SORTS;
 
+/** The albums I have, by their numbers on Deezer. Not those of others that I follow. */
+export const myAlbums = (playlists: Playlist[] | undefined) => new Map(playlists?.filter((p) => p.kind === "album" && p.role === "owner").map((p) => [p.deezer_id, p]));
+
 /** What the filters keep, apart from the kind and the status: those count what each choice would show. */
 export function found(playlists: Playlist[], search: string) {
   const needle = normalize(search);
