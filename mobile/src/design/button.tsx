@@ -1,5 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import { Icon } from "@/design/icon";
 import { colors, spring } from "@/design/theme";
 import { Words } from "@/design/words";
 
@@ -10,13 +11,15 @@ interface ButtonProps {
   onPress: () => void;
   /** `main`: the one thing to do. `white`: the same, over a picture. `calm`: another one. `plain`: without a ground, to leave things as they are. `danger`: what cannot be undone. */
   kind?: "main" | "white" | "calm" | "plain" | "danger";
+  /** It starts duels: their sign is before the title. */
+  isDuel?: boolean;
   isBusy?: boolean;
   isOff?: boolean;
 }
 
 const Touch = Animated.createAnimatedComponent(Pressable);
 
-export function Button({ title, label = title, onPress, kind = "main", isBusy = false, isOff = false }: ButtonProps) {
+export function Button({ title, label = title, onPress, kind = "main", isDuel = false, isBusy = false, isOff = false }: ButtonProps) {
   const scale = useSharedValue(1);
   const pressed = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
@@ -30,7 +33,14 @@ export function Button({ title, label = title, onPress, kind = "main", isBusy = 
       onPressOut={() => scale.set(withSpring(1, spring))}
       style={[styles.button, styles[kind], isOff && styles.off, pressed]}
     >
-      {isBusy ? <ActivityIndicator color={kind === "white" ? colors.page : colors.text} /> : <Words style={[styles.words, kind === "plain" && styles.quiet, kind === "white" && styles.dark]}>{title}</Words>}
+      {isBusy ? (
+        <ActivityIndicator color={kind === "white" ? colors.page : colors.text} />
+      ) : (
+        <>
+          {isDuel && <Icon name="duel" size={22} color={kind === "white" ? colors.page : colors.text} />}
+          <Words style={[styles.words, kind === "plain" && styles.quiet, kind === "white" && styles.dark]}>{title}</Words>
+        </>
+      )}
     </Touch>
   );
 }
@@ -66,14 +76,14 @@ const styles = StyleSheet.create({
   littleWords: { fontSize: 15, lineHeight: 20, fontWeight: "600" },
   quietly: { color: colors.quiet },
   pressed: { opacity: 0.6 },
-  button: { minHeight: 56, borderRadius: 28, paddingHorizontal: 24, alignItems: "center", justifyContent: "center" },
+  button: { flexDirection: "row", gap: 9, minHeight: 56, borderRadius: 28, paddingHorizontal: 24, alignItems: "center", justifyContent: "center" },
   main: { backgroundColor: colors.purple },
   white: { backgroundColor: colors.text },
   calm: { backgroundColor: colors.line },
   plain: { minHeight: 48 },
   danger: { backgroundColor: "#8f2f38" },
   off: { opacity: 0.4 },
-  words: { fontSize: 18, fontWeight: "600" },
+  words: { flexShrink: 1, textAlign: "center", fontSize: 18, fontWeight: "600" },
   dark: { color: colors.page },
   quiet: { fontSize: 17, color: colors.quiet },
 });

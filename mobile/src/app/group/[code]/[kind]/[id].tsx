@@ -51,7 +51,7 @@ export default function GroupRanking() {
       none={t("Two members have to rank enough of the same songs first")}
       foot={
         <Foot>
-          {mine ? <Button title={mine.nb_comparisons > 0 ? t("Keep ranking") : t("Rank it")} onPress={() => duels(mine.playlist_id)} /> : <Button title={t("Rank it too")} isBusy={add.isPending} onPress={() => add.mutate({ kind, id, title })} />}
+          {mine ? <Button title={mine.nb_comparisons > 0 ? t("Keep ranking") : t("Rank it")} isDuel onPress={() => duels(mine.playlist_id)} /> : <Button title={t("Rank it too")} isDuel isBusy={add.isPending} onPress={() => add.mutate({ kind, id, title })} />}
         </Foot>
       }
     />

@@ -69,7 +69,7 @@ export default function AlbumByEveryone() {
           ) : mine ? (
             <Button title={t("My ranking")} onPress={() => router.push({ pathname: "/ranking/[id]", params: { id: mine.playlist_id } })} />
           ) : (
-            <Button title={t("Rank it")} isBusy={add.isPending} onPress={() => add.mutate({ kind: "album", id, title: name })} />
+            <Button title={t("Rank it")} isDuel isBusy={add.isPending} onPress={() => add.mutate({ kind: "album", id, title: name })} />
           )}
         </Foot>
       }

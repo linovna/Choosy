@@ -44,7 +44,7 @@ export function FinalDoor({ final }: { final: Final }) {
                 : t("Which song is your number one?")}
           </Words>
           {isHalfway && <Bar record={undefined} done={final.progress} />}
-          <Button title={isNew ? (one ? t("Let it play") : t("Let them play")) : isHalfway ? t("Keep going") : t("Play the final")} kind="white" onPress={() => router.push("/final")} />
+          <Button title={isNew ? (one ? t("Let it play") : t("Let them play")) : isHalfway ? t("Keep going") : t("Play the final")} kind="white" isDuel={!isNew} onPress={() => router.push("/final")} />
         </View>
       </View>
     </Part>

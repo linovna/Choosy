@@ -89,7 +89,7 @@ export function PickWall({ items, most, hasNames = false, header, footer, empty 
           ) : (
             isFull && <Words style={styles.said}>{t("That’s plenty to start with")}</Words>
           )}
-          <Button title={`${isNew ? t("Add to my music") : t("Start ranking")} (${picks.length})`} isBusy={isPending} onPress={() => start.mutate(picks)} />
+          <Button title={`${isNew ? t("Add to my music") : t("Start ranking")} (${picks.length})`} isDuel={!isNew} isBusy={isPending} onPress={() => start.mutate(picks)} />
         </Foot>
       )}
     </>

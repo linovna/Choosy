@@ -185,6 +185,7 @@ export default function Pieces() {
         <Field isAlone label="A field alone, whose label is only read aloud" placeholder="Alone" value={text} onChangeText={setText} />
         <AppleButton isBusy={false} onPress={nothing} />
         <Button title="Main" onPress={() => say("A message, which goes by itself")} />
+        <Button title="It starts duels" isDuel onPress={nothing} />
         <Button title="A sheet" kind="calm" onPress={() => router.push("/workshop/sheet")} />
         <Button title="Busy" kind="calm" isBusy onPress={nothing} />
         <Button title="Vibrate: touch" kind="plain" onPress={feel.touch} />

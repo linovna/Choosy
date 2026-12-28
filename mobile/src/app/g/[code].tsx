@@ -49,7 +49,7 @@ export default function JoinGroup() {
       cover={music?.picture_med}
       actions={
         <>
-          <Button title={isFull ? t("This group is full") : music ? t("Start") : t("Join")} isOff={isFull} isBusy={join.isPending} onPress={() => join.mutate()} />
+          <Button title={isFull ? t("This group is full") : music ? t("Start") : t("Join")} isDuel={!!music && !isFull} isOff={isFull} isBusy={join.isPending} onPress={() => join.mutate()} />
           <Button title={t("I have an account")} kind="plain" onPress={() => router.push({ pathname: "/sign-in", params: { group: code } })} />
         </>
       }

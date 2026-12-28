@@ -78,12 +78,12 @@ export default function Ranking() {
         ) : mine ? (
           mine.nb_tracks > 1 && (
             <Foot>
-              <Button title={t(mine.nb_comparisons > 0 ? "Keep ranking" : "Rank it")} onPress={() => rank(mine.playlist_id)} />
+              <Button title={t(mine.nb_comparisons > 0 ? "Keep ranking" : "Rank it")} isDuel onPress={() => rank(mine.playlist_id)} />
             </Foot>
           )
         ) : (
           <Foot>
-            <Button title={t("Rank it too")} isBusy={add.isPending} onPress={() => add.mutate({ kind, id: deezer_id, title })} />
+            <Button title={t("Rank it too")} isDuel isBusy={add.isPending} onPress={() => add.mutate({ kind, id: deezer_id, title })} />
           </Foot>
         )
       }

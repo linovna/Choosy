@@ -99,7 +99,7 @@ function ToInvite({ id }: { id: number }) {
       {!error && <OnOff title={t("Become friends too")} value={befriends} onChange={setBefriends} />}
       <View style={styles.side}>
         {error ? (
-          <Button title={t("Keep ranking")} onPress={() => { goBack(router); router.push({ pathname: "/duel/[id]", params: { id } }); }} />
+          <Button title={t("Keep ranking")} isDuel onPress={() => { goBack(router); router.push({ pathname: "/duel/[id]", params: { id } }); }} />
         ) : (
           <Button title={t("Send the link")} isBusy={!link} onPress={() => link && void sendInvite(link.token, playlist).then(setSent)} />
         )}

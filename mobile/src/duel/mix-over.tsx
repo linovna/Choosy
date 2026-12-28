@@ -29,7 +29,7 @@ export function MixOver({ answers, onAnother }: { answers: MixAnswer[]; onAnothe
     <Stage
       actions={
         <>
-          <Button title={t("Another mix")} onPress={onAnother} />
+          <Button title={t("Another mix")} isDuel onPress={onAnother} />
           <Button title={t("Done")} kind="plain" onPress={() => goBack(router)} />
         </>
       }

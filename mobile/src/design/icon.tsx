@@ -1,4 +1,5 @@
 import { DEEZER_LOGO } from "@choosy/shared/deezer-logo";
+import { DUEL_SIGN } from "@choosy/shared/duel-sign";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { colors } from "@/design/theme";
 
@@ -26,7 +27,7 @@ const ICONS = {
   order: ["M8 5v14M4.500 15.500 8 19l3.500-3.500M16 19V5M12.500 8.500 16 5l3.500 3.500"],
   rose: ["M12 20V4M5 11l7-7 7 7"],
   fell: ["M12 4v16M5 13l7 7 7-7"],
-  compare: ["M8 20V4M3.500 8.500L8 4l4.500 4.500M16 4v16M11.500 15.500L16 20l4.500-4.500"],
+  duel: [{ filled: DUEL_SIGN.full }, DUEL_SIGN.full, DUEL_SIGN.empty],
   shuffle: ["M16 4h4v4M20 4L4 20M16 20h4v-4M20 20l-5.500-5.500M4 4l5.500 5.500"],
   chart: ["M4 4v16h16M7.500 15.500l3.500-5 3.500 3L20 6"],
   bell: ["M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4"],

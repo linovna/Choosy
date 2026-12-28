@@ -98,7 +98,7 @@ function Welcome({ token, invite, comparison }: { token: string; invite: Invite;
       cover={invite.picture_med}
       actions={
         <>
-          <Button title={isReady ? t("See how much you agree") : isUnderWay || waits ? t("Keep ranking") : t("Start")} isBusy={start.isPending} onPress={() => start.mutate()} />
+          <Button title={isReady ? t("See how much you agree") : isUnderWay || waits ? t("Keep ranking") : t("Start")} isDuel={!isReady} isBusy={start.isPending} onPress={() => start.mutate()} />
           {isSignedIn ? (
             <Button title={t("Not now")} kind="plain" onPress={() => goHome(router)} />
           ) : (

@@ -72,7 +72,7 @@ function Opening({ final, onStart }: { final: FinalOf; onStart: () => void }) {
       cover={players[0]?.track.cover_url}
       actions={
         <>
-          <Button title={t("Start")} kind="white" onPress={onStart} />
+          <Button title={t("Start")} kind="white" isDuel onPress={onStart} />
           <Button title={t("Later")} kind="plain" onPress={() => goBack(router)} />
         </>
       }
