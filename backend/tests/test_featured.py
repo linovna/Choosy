@@ -155,18 +155,6 @@ def test_another_one_is_drawn(client, admin, kind):  # noqa: F811
     assert draw(f"{current(kind) - DAY}/") == 422
 
 
-def test_all_those_to_come_are_drawn_again_but_not_what_is_planned(client, admin, deezer):  # noqa: F811
-    before = coming(client, admin, "track")
-    assert plan(client, admin, "track", before[2]["day"], 912) == 204
-    before = coming(client, admin, "track")
-    assert client.post(f"{API}/admin/featured/track/draw", headers=admin).status_code == 204
-    after = coming(client, admin, "track")
-    assert (after[0], after[2]) == (before[0], before[2])
-    for i, (old, new) in enumerate(zip(before, after, strict=True)):
-        assert i in (0, 2) or old["deezer_id"] != new["deezer_id"]
-        assert new["artist"] not in {c["artist"] for c in after[max(0, i - 13) : i]}
-
-
 def test_what_was_drawn_again_leaves_room_for_what_is_planned(client, admin, session_factory, deezer):  # noqa: F811
     days = [c["day"] for c in coming(client, admin, "track")]
     with session_factory() as db:

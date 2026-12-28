@@ -144,28 +144,17 @@ class FeaturedService:
             db.commit()
 
     def draw_again(self, db: Session, *, kind: Kind, day: date) -> None:
-        """Another one than the one there, planned or not, today included."""
+        """Another one than the one there, planned or not, today included. The others stay: they are now kept too."""
         _check(kind, day)
-        self._draw(db, kind, [day])
-
-    def draw_all_again(self, db: Session, *, kind: Kind) -> None:
-        """Those to come. What already shows stays, and what is planned too."""
-        ahead = self._ahead(db, kind, SEEN[kind])
-        planned = {day for day, music in ahead.items() if isinstance(music, Featured) and music.is_planned}
-        self._draw(db, kind, [day for day in ahead if day > current(kind) and day not in planned])
-
-    def _draw(self, db: Session, kind: Kind, days: list[date]) -> None:
-        """Each one goes with all the others there, which stay as they are: they are now kept too."""
         ahead = self._ahead(db, kind, SEEN[kind])
         kept = {row.day: row for row in db.scalars(select(Featured).where(Featured.kind == kind))}
         around: dict[date, Music | Featured] = {**kept, **ahead}
-        for day in days:
-            shown = [_shown(kind, other, music) for other, music in around.items() if other != day]
-            others = [c for c in candidates_for(kind) if c.deezer_id != around[day].deezer_id]
-            around[day] = choose(kind, _turn(kind, day), others, shown, draw=token_hex(8)) or around[day]
-        for day, music in around.items():
+        shown = [_shown(kind, other, music) for other, music in around.items() if other != day]
+        others = [c for c in candidates_for(kind) if c.deezer_id != around[day].deezer_id]
+        around[day] = choose(kind, _turn(kind, day), others, shown, draw=token_hex(8)) or around[day]
+        for other, music in around.items():
             if not isinstance(music, Featured):
-                db.merge(Featured(kind=kind, day=day, is_planned=False, **_columns(music)))
+                db.merge(Featured(kind=kind, day=other, is_planned=False, **_columns(music)))
         db.commit()
 
     def search(self, *, kind: Kind, text: str, deezer: DeezerService) -> list[FeaturedMusic]:

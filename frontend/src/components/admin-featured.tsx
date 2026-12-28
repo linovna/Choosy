@@ -52,15 +52,11 @@ function Coming({ kind }: { kind: Kind }) {
   const whenOf = (i: number, day: string) => (i === 0 ? now : formatShortDay(day));
   const leave = useChange(kind, (day: string) => api.leaveFeatured(kind, day), "Chosen by itself again");
   const draw = useChange(kind, (day: string) => api.drawFeatured(kind, day), "Another one is chosen");
-  const drawAll = useChange(kind, () => api.drawFeatured(kind), "Other ones are chosen");
-  const error = leave.error ?? draw.error ?? drawAll.error;
+  const error = leave.error ?? draw.error;
   return (
     <Answer query={adminFeaturedQuery(kind)}>
       {(coming) => (
         <Panel title={title} aside={aside}>
-          <Button variant="secondary" size="sm" className="mb-4" busy={drawAll.isPending} onClick={() => drawAll.mutate(undefined)}>
-            {!drawAll.isPending && <DicesIcon />} Reroll all the next ones
-          </Button>
           <ol className="flex flex-col">
             {coming.map((music, i) => (
               <li key={music.day} className="flex items-center gap-3 border-b border-border/60 py-3 first:pt-0 last:border-0 last:pb-0">

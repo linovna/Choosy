@@ -668,7 +668,7 @@ guests there are now, the people on the taste map, the size of the database. Cou
   back, for the accounts of each of the last eight weeks. A week shows there once everyone has had it in full.
 - **Music**: rankings started and finished, how many times Deezer was opened from here to listen, day by day, with albums, playlists and songs on top of each other, then the albums ranked most, public rankings only.
 - **Featured**: the [album of the week](ranking-rules.md#the-album-of-the-week) and the [song of the day](ranking-rules.md#the-song-of-the-day), now and next: ten weeks and three weeks. "Replace" searches Deezer and plans another one,
-  the current one included; the arrow lets Choosy choose instead of what was planned. "Reroll" draws another one, for one of them or for all the next ones, except those planned.
+  the current one included; the arrow lets Choosy choose instead of what was planned. "Reroll" draws another one.
 - **Visits**: first, those of the app and of the site, as [counted here](social-rules.md#administrators): how many on each, countries, and devices with
   their models, each with its share. An iPhone has its model on the app only, an Android phone when its browser tells it; a model that
   `backend/app/core/devices.py` does not know yet shows as Apple numbers it. Under them, everyone who saw the site, even without starting, as Vercel counts

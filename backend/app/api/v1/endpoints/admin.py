@@ -138,12 +138,6 @@ def leave_featured(kind: Kind, day: date, db: Session = Depends(get_db)) -> None
     FeaturedService().leave(db, kind=kind, day=day)
 
 
-@router.post("/featured/{kind}/draw", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(prepare_now)])
-def draw_all_featured(kind: Kind, db: Session = Depends(get_db)) -> None:
-    """Other ones for all those to come, except what is planned."""
-    FeaturedService().draw_all_again(db, kind=kind)
-
-
 @router.post("/featured/{kind}/{day}/draw", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(prepare_now)])
 def draw_featured(kind: Kind, day: date, db: Session = Depends(get_db)) -> None:
     """Another one, chosen as the others are."""

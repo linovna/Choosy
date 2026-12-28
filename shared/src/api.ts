@@ -1263,8 +1263,8 @@ export const api = {
   /** May ask Deezer. */
   searchFeatured: (kind: "album" | "track", text: string) => request<FeaturedMusic[]>("GET", `/admin/featured/${kind}/search?q=${encodeURIComponent(text)}`),
   planFeatured: (kind: "album" | "track", day: string, deezer_id: number) => request<null>("PUT", `/admin/featured/${kind}/${day}`, { deezer_id }),
-  /** Another one instead, chosen by Choosy too. Without a day, for all those to come that nobody planned. */
-  drawFeatured: (kind: "album" | "track", day?: string) => request<null>("POST", `/admin/featured/${kind}/${day ? `${day}/` : ""}draw`),
+  /** Another one instead, chosen by Choosy too. */
+  drawFeatured: (kind: "album" | "track", day: string) => request<null>("POST", `/admin/featured/${kind}/${day}/draw`),
   /** No longer planned. */
   leaveFeatured: (kind: "album" | "track", day: string) => request<null>("DELETE", `/admin/featured/${kind}/${day}`),
   suspend: (code: string) => request<null>("PUT", `/admin/suspended/${encodeURIComponent(code)}`),

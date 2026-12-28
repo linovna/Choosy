@@ -79,7 +79,6 @@ def live(session_factory, name, *days_ago, joined=None) -> None:
         ("PUT", "featured/track/{today}"),
         ("DELETE", "featured/track/{today}"),
         ("POST", "featured/track/{today}/draw"),
-        ("POST", "featured/track/draw"),
         ("GET", "reports"),
         ("DELETE", "reports/{code}"),
         ("GET", "feedback"),
