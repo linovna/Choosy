@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_user, limited, visitor
-from app.core.limits import DEEZER_LINK, IMPORT, IMPORTED_SONGS
+from app.core.limits import DEEZER_LINK, IMPORT, IMPORTED_SONGS, OPENED_ALBUM
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.playlists import (
@@ -46,6 +46,23 @@ def search_songs(
 ) -> list[SongFound]:
     """Songs of the user's own music by their title, with the place they gave them."""
     return PlaylistService().search_songs(db, user_id=current_user.user_id, text=q)
+
+
+@router.get("/deezer/{deezer_id}", response_model=list[TrackPublic])
+def list_songs_in_order(
+    deezer_id: int = Path(..., gt=0, lt=2**63),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+    address: str = Depends(visitor),
+) -> list[TrackPublic]:
+    """The songs of any public playlist of Deezer, in its order, ranked by the current user or not."""
+
+    def count_opening() -> None:
+        RateLimitService().count(db, OPENED_ALBUM, user=current_user, address=address)
+
+    return PlaylistService().songs_in_order(
+        db, viewer=current_user, deezer_id=deezer_id, deezer=ImportDeezer(db), count_opening=count_opening
+    )
 
 
 @router.get("/{playlist_id}", response_model=PlaylistPublic)

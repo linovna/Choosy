@@ -53,6 +53,8 @@ export const homeTodayQuery = (day = new Date().toISOString().slice(0, 10)) => q
 export const weeksQuery = queryOptions({ queryKey: ["weeks"], queryFn: () => api.weeks(), staleTime: 60 * 60_000 });
 export const moreFromArtistQuery = queryOptions({ queryKey: ["more-from-artist"], queryFn: () => api.moreFromArtist(), staleTime: 60 * 60_000, retry: false });
 export const albumQuery = (id: number) => queryOptions({ queryKey: ["albums", id], queryFn: () => api.album(id) });
+/** A playlist that I do not rank. It may have to come from Deezer: not at each visit. */
+export const songsInOrderQuery = (deezerId: number) => queryOptions({ queryKey: ["songs-in-order", deezerId], queryFn: () => api.songsInOrder(deezerId), staleTime: 60 * 60_000 });
 /** Of my friends and me. My next duel changes it, and so may one of theirs at any time. */
 export const togetherQuery = (kind: Playlist["kind"], deezerId: number) =>
   queryOptions({ queryKey: ["together", kind, deezerId], queryFn: () => api.together(kind, deezerId), staleTime: 0 });

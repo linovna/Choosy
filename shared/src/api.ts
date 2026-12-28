@@ -1115,6 +1115,8 @@ export const api = {
   searchSongs: (q: string) => request<SongFound[]>("GET", `/playlists/songs?q=${encodeURIComponent(q)}`),
   playlist: (id: number) => request<Playlist>("GET", `/playlists/${id}`),
   playlistTracks: (id: number) => request<RankedTrack[]>("GET", `/playlists/${id}/tracks`),
+  /** Those of any public playlist of Deezer, in its order, whether I rank it or not. */
+  songsInOrder: (deezerId: number) => request<Track[]>("GET", `/playlists/deezer/${deezerId}`),
   importPlaylist: (link: string, overwrite: boolean) =>
     request<ImportReport>("POST", "/playlists/import", { link, overwrite }),
   updatePlaylist: (id: number, body: { title?: string; cover_url?: string | null; is_hidden?: boolean; record_skin?: string | null }) =>

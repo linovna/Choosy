@@ -489,10 +489,12 @@ function Proposed({ group, music, mine }: { group: Group; music: GroupProposed; 
       <Halo src={thumbnail(music.picture_med)} opacity={0.45} className="-z-10 saturate-150" />
       <Cover src={music.picture_med} className="size-22 shrink-0" />
       <div className="min-w-0 flex-1">
-        <p className={cn("truncate font-semibold", music.can_remove && "pr-6")}>{music.title}</p>
+        <Link to={groupMusicPath(group.code, music)} className={cn("block truncate font-semibold after:absolute after:inset-0 after:rounded-3xl", music.can_remove && "pr-6")}>
+          {music.title}
+        </Link>
         <p className="truncate text-sm text-foreground/75">{proposedLine(music, group, me?.user_id)}</p>
         {!music.is_ranked && (
-          <Button size="sm" className="mt-2" busy={isStarting} aria-label={`${t("Rank it")}, ${music.title}`} onClick={() => (mine ? void navigate(`/playlists/${mine.playlist_id}/duel`, from) : start())}>
+          <Button size="sm" className="relative z-10 mt-2" busy={isStarting} aria-label={`${t("Rank it")}, ${music.title}`} onClick={() => (mine ? void navigate(`/playlists/${mine.playlist_id}/duel`, from) : start())}>
             {t("Rank it")}
           </Button>
         )}
@@ -501,7 +503,7 @@ function Proposed({ group, music, mine }: { group: Group; music: GroupProposed; 
         <Button
           variant="ghost"
           size="icon-sm"
-          className="absolute top-2 right-2"
+          className="absolute top-2 right-2 z-10"
           aria-label={`${t("Stop proposing it")}, ${music.title}`}
           onClick={() => change({ withdraw: music })}
         >
@@ -743,8 +745,9 @@ export function GroupMusicPage() {
   if (isGone(error)) return <GroupGone />;
   if (error && !group) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!group) return <Skeleton className="h-72 rounded-3xl" />;
-  const music = group.rankings.find((m) => m.kind === kind && m.deezer_id === Number(deezerId));
-  // Too few of them rank it now.
+  const isIt = (m: GroupMusic) => m.kind === kind && m.deezer_id === Number(deezerId);
+  const music = group.rankings.find(isIt) ?? group.proposed.find(isIt);
+  // Too few of them rank it now, and nobody proposes it.
   if (!music) return <Navigate to={groupPagePath(code)} replace />;
   return (
     <>
@@ -767,7 +770,7 @@ export function GroupMusicPage() {
   );
 }
 
-function MusicTogether({ group, music, path }: { group: Group; music: GroupMusic; path: string }) {
+function MusicTogether({ group, music, path }: { group: Group; music: GroupRanked | GroupProposed; path: string }) {
   const { data: playlists } = useQuery(playlistsQuery);
   const [corner, setCorner] = useState<HTMLElement | null>(null);
   const mine = playlists?.find((p) => p.role === "owner" && p.kind === music.kind && p.deezer_id === music.deezer_id);
@@ -785,13 +788,13 @@ function MusicTogether({ group, music, path }: { group: Group; music: GroupMusic
 }
 
 /** What I do for this ranking: my duels. */
-function ToMine({ music, mine, path }: { music: GroupMusic; mine: Playlist | undefined; path: string }) {
+function ToMine({ music, mine, path }: { music: GroupRanked | GroupProposed; mine: Playlist | undefined; path: string }) {
   const navigate = useNavigate();
   const { start, isStarting } = useStartRanking(music, ({ playlist_id }) => void navigate(`/playlists/${playlist_id}/duel`, { state: { from: path } }));
   if (!mine)
     return (
       <Button busy={isStarting} onClick={start}>
-        <DuelIcon className="size-6" /> {t("Rank it too")}
+        <DuelIcon className="size-6" /> {music.nb_people > 0 ? t("Rank it too") : t("Rank it")}
       </Button>
     );
   return (

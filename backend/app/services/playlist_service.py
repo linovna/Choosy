@@ -27,8 +27,9 @@ from app.models.taste import TastePerson
 from app.models.track import Track
 from app.schemas.playlists import Kind, Role, SongFound
 from app.schemas.social import FriendActivity, FriendRanking, UserSummary
+from app.schemas.tracks import TrackPublic
 from app.services import figures_service
-from app.services.access import accessible_to, ranked_by_friends, visible_to
+from app.services.access import accessible_to, played_in_groups_of, ranked_by_friends, visible_to
 from app.services.catalog_service import (
     ImportIssue,
     ImportIssues,
@@ -37,6 +38,7 @@ from app.services.catalog_service import (
     get_album,
     save_album,
     save_tracks,
+    track_values,
 )
 from app.services.deezer_service import DeezerService
 from app.services.put_away_service import not_put_away
@@ -200,6 +202,48 @@ class PlaylistService:
         if not playlist:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Playlist not found")
         return playlist, "owner" if playlist.user_id == user.user_id else "viewer"
+
+    def songs_in_order(
+        self,
+        db: Session,
+        *,
+        viewer: AppUser,
+        deezer_id: int,
+        deezer: DeezerService,
+        count_opening: Callable[[], None] = lambda: None,
+    ) -> list[TrackPublic]:
+        """
+        The songs of a playlist of Deezer, for someone who does not rank it. From a ranking whose songs they may already
+        listen to, if there is one: Deezer is then not asked. Otherwise nothing is saved: the previews come with the
+        answer, and the device renews them (ADR-003). ``count_opening``: called before Deezer is asked. Raises when it
+        is too many.
+        """
+        # What its owner took out is still in the playlist.
+        is_in_it = or_(PlaylistTrack.hidden.is_(None), PlaylistTrack.hidden == "removed")
+        known = db.scalar(
+            select(Playlist.playlist_id)
+            .where(
+                same_music("playlist", deezer_id),
+                or_(visible_to(viewer), played_in_groups_of(viewer)),
+                select(PlaylistTrack.track_id)
+                .where(PlaylistTrack.playlist_id == Playlist.playlist_id, is_in_it)
+                .exists(),
+            )
+            .order_by(Playlist.synced_at.desc(), Playlist.playlist_id)
+            .limit(1)
+        )
+        if known is not None:
+            songs = db.scalars(
+                select(Track)
+                .join(PlaylistTrack, PlaylistTrack.track_id == Track.track_id)
+                .where(PlaylistTrack.playlist_id == known, is_in_it)
+                .order_by(PlaylistTrack.position, PlaylistTrack.track_id)
+            )
+            return [TrackPublic.model_validate(track) for track in songs]
+        count_opening()
+        db.commit()  # gives the connection back while Deezer answers
+        rows = catalog_tracks(deezer.get_playlist_tracks(deezer_id), ImportIssues())
+        return [TrackPublic(track_id=track_id, **track_values(t)) for track_id, t in rows.items()]
 
     def update_playlist(
         self,

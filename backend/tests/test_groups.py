@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from conftest import code_of, deezer_track, sign_up
+from fastapi import HTTPException
 from sqlalchemy import update
 from test_api import API, guest
 from test_profiles import hide, show_to
@@ -12,9 +13,11 @@ from test_social import ask as befriend
 from test_social import my_id
 from test_together import ALBUM_ID, LINK, TRACKS, rank
 
-from app.models import Album, AppUser, Playlist
+from app.core.limits import Limit
+from app.models import Album, AppUser, Playlist, Track
 from app.services.auth_service import PHONE_GUEST_TTL
 from app.services.cleanup_service import CleanupService
+from app.services.deezer_service import DeezerService
 from app.services.demo_service import INVITED_GUEST_TTL
 from app.services.waiting_service import nb_waiting
 
@@ -487,3 +490,42 @@ def test_a_visitor_hears_the_songs_of_an_open_group(client, three):
     assert client.get(preview, headers=zoe).status_code == 404
     create(client, lea)
     assert client.get(preview, headers=zoe).status_code == 200
+
+
+def songs(client, who, deezer_id=ALBUM_ID, expected=200):
+    res = client.get(f"{API}/playlists/deezer/{deezer_id}", headers=who)
+    assert res.status_code == expected, res.text
+    return [t["track_id"] for t in res.json()] if expected == 200 else res.json()["detail"]
+
+
+def test_a_playlist_proposed_shows_its_songs_in_order(client, three, deezer):
+    lea, max_, zoe = three
+    playlist_id = rank(client, lea, [6, 5, 4, 3, 2, 1], ref=LINK)
+    client.delete(f"{API}/playlists/{playlist_id}/tracks/3", headers=lea)
+    code = create(client, lea, playlist_id=playlist_id)
+    join(client, max_, code)
+    deezer.calls.clear()
+    assert songs(client, max_) == list(TRACKS), "what its owner took out is still in it"
+    assert client.get(f"{API}/tracks/1/preview", headers=max_).status_code == 200
+    assert client.get(f"{API}/playlists", headers=max_).json() == [], "looking adds nothing"
+    assert deezer.calls == [], "the group knows them"
+
+    # A hidden ranking is not read, nor told: the songs are those of Deezer.
+    hide(client, lea, playlist_id)
+    assert songs(client, zoe) == list(TRACKS) and deezer.calls == ["tracks"]
+
+
+def test_a_playlist_nobody_ranks_comes_from_deezer(client, auth, deezer, session_factory, monkeypatch):
+    monkeypatch.setattr("app.api.v1.endpoints.playlists.OPENED_ALBUM", Limit("open-album", person={60: 2}))
+    res = client.get(f"{API}/playlists/deezer/777", headers=auth).json()
+    assert [t["track_id"] for t in res] == [t["id"] for t in deezer.tracks]
+    assert res[0]["preview_url"] == deezer.tracks[0]["preview"] and res[0]["title"] == "Track 101"
+    with session_factory() as db:
+        assert db.query(Track).count() == 0, "nothing is saved"
+
+    def private(_self, _id):
+        raise HTTPException(status_code=404, detail="Not found on Deezer, or not public")
+
+    monkeypatch.setattr(DeezerService, "get_playlist_tracks", private)
+    assert songs(client, auth, 778, expected=404) == "Not found on Deezer, or not public"
+    songs(client, auth, 779, expected=429)

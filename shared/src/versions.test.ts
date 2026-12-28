@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { facesOf, peopleRank, type Version } from "./versions";
+import { facesOf, historyOf, peopleRank, songsQuery, type Version } from "./versions";
 
 const versions = (...keys: string[]) => keys.map((key) => ({ key }) as Version);
 const shown = (...args: Parameters<typeof facesOf>) => {
@@ -24,4 +24,11 @@ test("one asked for in the list takes the last face", () => {
 test("how many people rank it, in words", () => {
   expect(peopleRank(277, "album")).toBe("277 people rank this album");
   expect(peopleRank(12_400, "playlist")).toBe("12.4K people rank this playlist");
+});
+
+test("a playlist that nobody ranks has its songs in order, without a place", () => {
+  const unranked = { source: { from: "deezer", playlist: 7 }, isUnranked: true } as Version;
+  const songs = songsQuery(unranked).select([{ track_id: 9 }, { track_id: 3 }]);
+  expect(songs.map((s) => [s.track.track_id, s.position, s.matches_played])).toEqual([[9, 1, 0], [3, 2, 0]]);
+  expect(historyOf(unranked)).toBeUndefined();
 });

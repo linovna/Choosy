@@ -1,7 +1,7 @@
-import type { AlbumRanking, GroupCard, Person, Playlist, RankedTrack, TogetherRanking } from "./api";
+import type { AlbumRanking, GroupCard, Person, Playlist, RankedTrack, TogetherRanking, Track } from "./api";
 import { allOf, compact, percent, plural, tn } from "./format";
 import { t } from "./i18n";
-import { albumQuery, friendRankingsQuery, groupHistoryQuery, groupRankingQuery, groupsAboutQuery, historyQuery, inviteNewsQuery, togetherHistoryQuery, togetherQuery, tracksQuery, useMe } from "./queries";
+import { albumQuery, friendRankingsQuery, groupHistoryQuery, groupRankingQuery, groupsAboutQuery, historyQuery, inviteNewsQuery, songsInOrderQuery, togetherHistoryQuery, togetherQuery, tracksQuery, useMe } from "./queries";
 import { formatMark, PLACEMENT_MATCHES, popularityOf } from "./ranking";
 import { useQuery, type QueryKey } from "@tanstack/react-query";
 import { useMemo } from "react";
@@ -27,7 +27,7 @@ export interface Version {
   people: Person[];
   /** One line about it. Undefined: its songs say it. */
   told?: string;
-  /** Its songs have no place yet: they are in the order of the album. */
+  /** Its songs have no place yet: they are in the order of the album or of the playlist. */
   isUnranked?: boolean;
   /** Someone whose answer I have not seen yet: the link they answered. Their ranking waits. */
   toReveal?: string;
@@ -35,7 +35,9 @@ export interface Version {
     | { from: "playlist"; id: number }
     | { from: "together"; kind: Playlist["kind"]; deezerId: number }
     | { from: "group"; code: string; kind: Playlist["kind"]; deezerId: number }
-    | { from: "everyone"; album: number };
+    | { from: "everyone"; album: number }
+    /** A playlist, as it is on Deezer. */
+    | { from: "deezer"; playlist: number };
 }
 
 export const keyOf = (userId: number) => `person ${userId}` as const; // not shown
@@ -53,6 +55,7 @@ export const ofEveryone = ({ tracks, nb_favourites }: AlbumRanking): Song[] =>
 const inOrder = (songs: Song[]) => songs.map((song) => ({ ...song, matches_played: 0, isAhead: false })).sort((a, b) => a.position - b.position);
 const unranked = (tracks: RankedTrack[]) => inOrder(ranked(tracks));
 const unrankedAlbum = (album: AlbumRanking) => inOrder(ofEveryone(album));
+const unrankedTracks = (tracks: Track[]): Song[] => tracks.map((track, i) => ({ track, position: i + 1, elo_rating: 0, matches_played: 0, isAhead: false, figure: "" }));
 
 /** How many people rank a music, said in words where only the number shows. */
 export const peopleRank = (people: number, kind: Playlist["kind"], format = compact) =>
@@ -98,6 +101,8 @@ export function songsQuery({ source, isUnranked = false }: Pick<Version, "source
         return { ...groupRankingQuery(source.code, source.kind, source.deezerId), select: ofUs } as SongsQuery;
       case "everyone":
         return { ...albumQuery(source.album), select: isUnranked ? unrankedAlbum : ofEveryone } as SongsQuery;
+      case "deezer":
+        return { ...songsInOrderQuery(source.playlist), select: unrankedTracks } as SongsQuery;
     }
   })();
   return { queryKey, queryFn, select, ...(staleTime !== undefined && { staleTime }) };
@@ -160,8 +165,8 @@ export function useVersions(music: Pick<Playlist, "kind" | "deezer_id"> | undefi
         source: { from: "playlist", id },
       });
     } else {
-      const source = isAlbum ? ({ from: "everyone", album } as const) : theirs && ({ from: "playlist", id: theirs.playlist_id } as const);
-      if (source) versions.push({ key: "me", name: t("You"), of: t("me"), title: t("Not ranked yet"), people: [me], told: inOrderOf(music.kind), isUnranked: true, source });
+      const source = isAlbum ? ({ from: "everyone", album } as const) : theirs ? ({ from: "playlist", id: theirs.playlist_id } as const) : ({ from: "deezer", playlist: album } as const);
+      versions.push({ key: "me", name: t("You"), of: t("me"), title: t("Not ranked yet"), people: [me], told: inOrderOf(music.kind), isUnranked: true, source });
     }
     const answers = new Map(news?.filter((n) => n.playlist_id === id).flatMap((n) => n.people.map((person) => [person.user_id, { person, token: n.token }] as const)));
     const circle = together?.people.filter((p) => p.user_id !== me.user_id) ?? [];

@@ -42,7 +42,7 @@ def _label(t: dict[str, Any]) -> dict[str, str]:
     }
 
 
-def _track_values(t: dict[str, Any]) -> dict[str, Any]:
+def track_values(t: dict[str, Any]) -> dict[str, Any]:
     track_id = t["id"]
     artist = t.get("artist") if isinstance(t.get("artist"), dict) else {}
     album = t.get("album") if isinstance(t.get("album"), dict) else {}
@@ -89,7 +89,7 @@ def save_tracks(db: Session, rows: dict[int, dict[str, Any]], *, album_id: int |
     known = dict(db.execute(select(Track.track_id, Track.preview_url).where(Track.track_id.in_(rows))).all())
     tracks = []
     for position, (track_id, t) in enumerate(rows.items(), start=1):
-        values = {"track_id": track_id, **_track_values(t)}
+        values = {"track_id": track_id, **track_values(t)}
         if album_id is not None:
             values |= {"album_id": album_id, "album_position": position}
         # A link without an end date may be dead: only a later date, or no new link, is a reason to keep the old one.

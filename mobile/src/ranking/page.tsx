@@ -63,7 +63,8 @@ export function RankingPage({ title, kind, id, picture, header, versions, starts
   const { top, bottom } = useSafeAreaInsets();
   const inRoom = useInRoom();
   const [asked, setAsked] = useState<Version["key"]>(startsOn);
-  const [shown, setShown] = useState<Version["key"]>("me");
+  // Mine until the one asked for is there, unless it is only the songs in their order: those may have to come from Deezer.
+  const [shown, setShown] = useState<Version["key"]>(() => (versions.find((v) => v.key === "me")?.isUnranked ? startsOn : "me"));
   /** What to compare with. Undefined: the usual one. Null: nothing. It stays from one face to the next. */
   const [against, setAgainst] = useState<Version["key"] | null>();
   const [isCharted, setCharted] = useState(false);
@@ -86,7 +87,7 @@ export function RankingPage({ title, kind, id, picture, header, versions, starts
   const version = open.find((v) => v.key === shown) ?? mine;
   const { data: nextSongs, error: nextError } = useSongs(next);
   const { data: songs, error } = useSongs(version);
-  const { data: mySongs } = useSongs(mine);
+  const { data: mySongs } = useSongs(mine?.isUnranked ? undefined : mine);
   // The songs stay until those asked for are there: then they move to their new place.
   if (next && next.key !== shown && nextSongs) {
     setShown(next.key);
@@ -236,7 +237,7 @@ export function RankingPage({ title, kind, id, picture, header, versions, starts
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[inRoom, { paddingBottom: FOOT + bottom }]}
           ListEmptyComponent={
-            songs || error ? <Words quiet style={styles.none}>{search ? t("No song by that name here") : (none ?? error?.message ?? t("No song here"))}</Words> : <ActivityIndicator color={colors.text} style={styles.loading} />
+            songs || error ? <Words quiet style={styles.none}>{search ? t("No song by that name here") : ((songs ? none : error?.message) ?? t("No song here"))}</Words> : <ActivityIndicator color={colors.text} style={styles.loading} />
           }
           ListFooterComponent={
             <>

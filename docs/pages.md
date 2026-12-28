@@ -517,7 +517,7 @@ What [people rank together](social-rules.md#groups), friends or not.
 - The tab of the groups: a tile each, with the covers of what they rank together, the name, the faces, and what waits for my duels. "New group" is the last tile.
 - Its page: up to four of its faces in one circle, its name, how many members, "Join" for a visitor, then two tabs.
 - "Rankings" opens first:
-  - "Rank together": what was proposed, by whom or how many ranked it, with "Rank" beside it. "Propose" shows my music first, without what the group has, and any other album once it is searched, the same in every group. When nothing is proposed, one card says what it is for.
+  - "Rank together": what was proposed, by whom or how many ranked it, with "Rank" beside it. A touch opens the page of its ranking: until two members rank it enough, mine, or its songs in the order of the album or of the playlist. "Propose" shows my music first, without what the group has, and any other album once it is searched, the same in every group. When nothing is proposed, one card says what it is for.
   - "Rankings": what at least two members rank, the most shared first, each as a card with its first three songs and the faces of who made it. A few of them, with the way to all on a page of their own.
   - That page looks like my own music: as covers or as a list, the first song under each title, in the order of the most shared, the title or the artist, all of them or only those that I ranked or did not, albums and playlists apart.
   - Each one opens the ranking, with the same views and the same comparison with mine as that of ["Friends"](#around-the-ranking), and the way to my own duels.
