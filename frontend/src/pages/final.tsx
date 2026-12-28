@@ -3,6 +3,7 @@ import { ArrowLeftIcon, ImageIcon, TrophyIcon } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
+import { BackLink } from "@/components/back-button";
 import { DuelIcon } from "@/components/brand";
 import { Cover } from "@/components/cover";
 import { EmptyState, ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
@@ -70,9 +71,9 @@ function Frame({ cover, children }: { cover?: string | null; children: ReactNode
       <title>{t("The final · Choosy")}</title>
       <Glow cover={cover} />
       <header className="p-3 sm:p-5">
-        <Link to={from} aria-label={t("Back")} className={buttonVariants({ variant: "ghost", size: "icon" })}>
+        <BackLink to={from} aria-label={t("Back")} className={buttonVariants({ variant: "ghost", size: "icon" })}>
           <ArrowLeftIcon />
-        </Link>
+        </BackLink>
       </header>
       <main className="flex flex-1 flex-col items-center justify-center px-4 pb-8">{children}</main>
     </div>

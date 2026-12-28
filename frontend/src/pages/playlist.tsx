@@ -42,6 +42,7 @@ import { PODIUM_FROM, rarityOf, recordOf } from "@choosy/shared/ranking";
 import { metalOf } from "@choosy/shared/record-names";
 import { keyOf, useSongs } from "@choosy/shared/versions";
 import { useStartRanking } from "@/lib/use-my-album";
+import { useTyped } from "@/lib/use-typed";
 
 export function PlaylistPage() {
   const id = Number(useParams().playlistId);
@@ -76,7 +77,7 @@ function Views({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[]
   const subject: Subject = isMine ? { music: playlist, mine: playlist } : { music: playlist, mine: own, theirs: playlist };
   const together = useTogether(subject);
   const client = useQueryClient();
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useTyped();
   const [corner, setCorner] = useState<HTMLElement | null>(null);
   const [, , , view, way] = useLocation().pathname.split("/");
   const hasPodium = playlist.placement_progress >= PODIUM_FROM && tracks !== undefined && tracks.length >= 3;

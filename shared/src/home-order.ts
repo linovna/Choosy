@@ -21,12 +21,12 @@ export interface HomeFacts {
   isWeekDone: boolean;
 }
 
-/** How useful each one is on an ordinary day. The figures only count next to each other. */
-const WORTH: Record<HomePart, number> = { group: 57, split: 52, day: 48, loves: 46, mixes: 44, friends: 42, artist: 28, like: 24, clearest: 8 };
+/** How useful each one is on an ordinary day. The figures only count next to each other. The rows of covers keep their order: what I might like, a mix, an artist. */
+const WORTH: Record<HomePart, number> = { group: 57, split: 52, day: 48, loves: 46, like: 44, friends: 42, mixes: 28, artist: 24, clearest: 8 };
 /** After this many days away, one is back. */
 const AWAY = 7;
 /** Rows of covers: two in a row would look like a shop. */
-const SHELVES: HomePart[] = ["mixes", "artist", "like"];
+const SHELVES: HomePart[] = ["like", "mixes", "artist"];
 
 /** What each fact adds or takes. */
 function worthOf(part: HomePart, facts: HomeFacts): number {
@@ -39,14 +39,12 @@ function worthOf(part: HomePart, facts: HomeFacts): number {
       return facts.loves!.isHeard ? -14 : 0;
     case "day":
       return facts.day!.isHeard ? -30 : 0;
+    case "like":
+      return isBack ? 34 : isDone ? 8 : 0;
     case "mixes":
       return isBack ? 34 : 0;
     case "friends":
       return (isBack ? 24 : 0) + 4 * Math.min(3, facts.friends!.nb);
-    case "artist":
-      return isDone ? 22 : 0;
-    case "like":
-      return isDone ? 16 : 0;
     default:
       return 0;
   }

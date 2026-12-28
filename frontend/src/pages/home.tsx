@@ -1,5 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { useShell } from "@/components/app-shell";
 import { Clearest } from "@/components/clearest";
@@ -109,8 +109,10 @@ function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Sugge
     mixes: () => null,
   };
   const ofTheWeek = playlists.find((p) => p.kind === "album" && p.deezer_id === albumOfTheWeek().id && p.role !== "viewer");
-  // Once it is read, nothing moves: back here is another visit.
-  const [order, setOrder] = useState<HomePart[]>();
+  // Once it is read, nothing moves, even to come back to it with Back. Another visit has its own.
+  const { key: visit } = useLocation();
+  const kept = useQueryClient();
+  const [order, setOrder] = useState(() => kept.getQueryData<HomePart[]>(["home-order", visit]));
   if (!order && friends) {
     setOrder(
       homeOrder({
@@ -127,6 +129,7 @@ function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Sugge
       }),
     );
   }
+  useEffect(() => void (order && kept.setQueryData(["home-order", visit], order)), [kept, visit, order]);
   // What is under way comes first, unless it all just had its dose: then something else does.
   const isAllResting = started.every((p) => doses.isResting(p.playlist_id));
   const keep = started.length > 0 && <KeepRanking started={started} playlists={playlists} />;

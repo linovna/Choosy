@@ -6,6 +6,7 @@ import { BigMascot } from "@/components/mascot";
 import { PocketProfile } from "@/components/profile";
 import type { Person } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
+import { percent } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { profilePath } from "@choosy/shared/profile-path";
 import { isWide } from "@/lib/wide-screen";
@@ -27,11 +28,15 @@ interface PersonCardProps {
   /** Why this person is here, or how compatible we are. */
   detail?: ReactNode;
   /** What there is to say of them, on two lines at most. */
-  line?: string;
+  line?: ReactNode;
   /** On a large screen, shows the person beside the cards instead of leaving the page. */
   onPreview?: () => void;
   /** The one shown there. */
   current?: boolean;
+  /** Without a page to open: a guest, someone who has not joined yet. */
+  isClosed?: boolean;
+  /** One small button, in the corner. */
+  corner?: ReactNode;
   /** Buttons at the bottom. */
   children?: ReactNode;
 }
@@ -44,26 +49,32 @@ const previewInstead = (preview: () => void) => (event: MouseEvent) => {
 };
 
 /** With room for the face. The whole card leads to the profile. */
-export function PersonCard({ person, detail, line, onPreview, current = false, children }: PersonCardProps) {
+export function PersonCard({ person, detail, line, onPreview, current = false, isClosed = false, corner, children }: PersonCardProps) {
   return (
     <li
       className={cn(
-        "relative flex min-w-0 flex-col items-center rounded-3xl bg-card px-3 py-4 text-center transition-colors hover:bg-elevated",
+        "relative flex min-w-0 flex-col items-center rounded-3xl bg-card px-3 py-4 text-center transition-colors",
+        isClosed ? "text-muted-foreground" : "hover:bg-elevated",
         current && "bg-elevated",
       )}
     >
-      <Avatar person={person} className="size-18" />
-      <Link
-        to={profilePath(person)}
-        onClick={onPreview && previewInstead(onPreview)}
-        aria-current={current || undefined}
-        data-tip={person.username}
-        className="mt-3 block w-full truncate font-semibold after:absolute after:inset-0 after:rounded-3xl"
-      >
-        {person.username}
-      </Link>
+      <Avatar person={person} className={cn("size-18", isClosed && "opacity-50")} />
+      {isClosed ? (
+        <p data-tip={person.username} className="mt-3 w-full truncate font-semibold">{person.username}</p>
+      ) : (
+        <Link
+          to={profilePath(person)}
+          onClick={onPreview && previewInstead(onPreview)}
+          aria-current={current || undefined}
+          data-tip={person.username}
+          className="mt-3 block w-full truncate font-semibold after:absolute after:inset-0 after:rounded-3xl"
+        >
+          {person.username}
+        </Link>
+      )}
       {detail && <p className="w-full truncate text-sm text-muted-foreground">{detail}</p>}
       {line && <p className="mt-0.5 line-clamp-2 w-full text-sm text-balance text-muted-foreground">{line}</p>}
+      {corner && <div className="absolute top-2 right-2 z-10">{corner}</div>}
       {children && <div className="relative z-10 mt-3 flex items-center gap-1">{children}</div>}
     </li>
   );
@@ -97,4 +108,10 @@ export function PeopleLoading() {
       ))}
     </div>
   );
+}
+
+/** Under a name. Nothing without enough music in common. */
+export function Compatible({ score }: { score: number | null }) {
+  if (score === null) return null;
+  return t("<b>{share}</b> compatible", { share: percent(score), b: (words) => <span className="font-semibold text-primary-text tabular-nums">{words}</span> });
 }

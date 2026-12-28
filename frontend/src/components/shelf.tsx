@@ -1,6 +1,7 @@
 import { t } from "@choosy/shared/i18n";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useRowPlace } from "@/components/places";
 import { Button } from "@/components/ui/button";
 
 /** Six covers across a laptop; on a phone, a part of the third one says that there are more. */
@@ -17,6 +18,14 @@ interface ShelfProps {
 /** One line of covers, which scrolls sideways: with a finger, or with the arrows, shown when there is more to see. */
 export function Shelf({ title, action, children }: ShelfProps) {
   const row = useRef<HTMLUListElement>(null);
+  const inPlace = useRowPlace(title);
+  const found = useCallback(
+    (list: HTMLUListElement | null) => {
+      row.current = list;
+      return inPlace(list);
+    },
+    [inPlace],
+  );
   const [more, setMore] = useState({ before: false, after: false });
   const look = () => {
     const { current } = row;
@@ -52,7 +61,7 @@ export function Shelf({ title, action, children }: ShelfProps) {
         </div>
       </div>
       <ul
-        ref={row}
+        ref={found}
         onScroll={look}
         // Room for the focus ring, which the scroll would cut.
         className="-mx-4 -my-1 flex snap-x scroll-px-4 gap-5 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:-mx-1 sm:scroll-px-1 sm:px-1"

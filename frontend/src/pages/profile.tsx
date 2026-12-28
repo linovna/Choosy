@@ -23,8 +23,8 @@ export function ProfilePage() {
   const code = codeIn(useParams().profile ?? "");
   return (
     <div className="@container/profile relative">
-      {/* In the corner of the page, over the round picture: it takes no line, except on a phone. */}
-      <div className="sm:absolute sm:top-1 sm:left-0 lg:-top-5">
+      {/* In the corner of the page, over the round picture: it takes no line, except on a phone. Above the header, which would take its clicks. */}
+      <div className="z-10 sm:absolute sm:top-1 sm:left-0 lg:-top-5">
         <BackButton key={code} labelled />
       </div>
       <ProfileContent code={code} />

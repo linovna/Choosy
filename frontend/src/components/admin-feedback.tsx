@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { MessageCircleIcon } from "lucide-react";
-import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { Answer } from "@/components/admin-answer";
 import { Avatar } from "@/components/avatar";
@@ -21,7 +20,10 @@ const KINDS: [FeedbackKind | "all", string][] = [
 
 /** What people wrote, until it is handled. */
 export function AdminFeedback() {
-  const [kind, setKind] = useState<FeedbackKind | "all">("all");
+  // In the address, so that Back from a profile finds it again.
+  const [params, setParams] = useSearchParams();
+  const kind = KINDS.find(([value]) => value === params.get("kind"))?.[0] ?? "all";
+  const setKind = (value: FeedbackKind | "all") => setParams(value === "all" ? {} : { kind: value }, { replace: true, preventScrollReset: true });
   return (
     <Answer query={adminFeedbackQuery}>
       {(data) => {

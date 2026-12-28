@@ -20,7 +20,7 @@ FRENCH = {
     "72 caractères au plus, moins avec des accents",
     "The password has an invalid character": "Un caractère du mot de passe n'est pas accepté",
     "Choose an image of Deezer": "Choisis une image de Deezer",
-    "Nobody is asked to rank a person": "On ne demande à personne de classer quelqu'un",
+    "Nobody is asked to rank a person": "On ne propose à personne de classer quelqu'un",
     "This image is too heavy: {n} MB at most": "Cette image est trop lourde : {n} Mo au plus",
     "This image is too large": "Cette image est trop grande",
     "This file is not a JPEG, PNG or WebP image": "Ce fichier n'est pas une image JPEG, PNG ou WebP",
@@ -117,10 +117,10 @@ FRENCH = {
     "Friend request not found": "Demande d'ami introuvable",
     "{n} people have not answered you yet. Wait, or take a request back": "{n} personnes ne t'ont pas encore répondu. "
     "Attends, ou retire une demande",
-    "You can only ask your friends": "Tu ne peux demander qu'à tes amis",
+    "You can only ask your friends": "Tu ne peux proposer qu'à tes amis",
     "{name} already ranks it": "{name} le classe déjà",
-    "Nobody asked you this": "Personne ne t'a demandé ça",
-    "You already asked {name} for {n} rankings. Wait for an answer first": "Tu as déjà demandé {n} classements à "
+    "Nobody asked you this": "Personne ne t'a proposé ça",
+    "You already asked {name} for {n} rankings. Wait for an answer first": "Tu as déjà proposé {n} musiques à "
     "{name}. Attends d'abord une réponse",
     "{n} rankings are waiting for your friends. Wait for some answers first": "{n} classements attendent déjà tes "
     "amis. Attends d'abord quelques réponses",
@@ -152,8 +152,8 @@ FRENCH = {
     "{name} and {n} others": "{name} et {n} autres",
     "wants to be your friend": "veut t'ajouter à ses amis",
     "want to be your friends": "veulent t'ajouter à leurs amis",
-    "asks you to rank {title}": "te demande de classer {title}",
-    "asks you for {n} rankings": "te demande {n} classements",
+    "asks you to rank {title}": "te propose de classer {title}",
+    "asks you for {n} rankings": "te propose {n} musiques à classer",
     "invites you to {group}": "t'invite dans {group}",
     "{name} answered": "{name} a répondu",
     "{name} and 1 other answered": "{name} et 1 autre ont répondu",

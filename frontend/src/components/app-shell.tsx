@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChartColumnIcon, ChevronsUpDownIcon, Disc3Icon, HouseIcon, LibraryIcon, LogOutIcon, PlusIcon, SearchIcon, SettingsIcon, UserIcon, UserPlusIcon, UsersIcon } from "lucide-react";
-import { memo, useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useOutletContext } from "react-router";
+import { memo, Suspense, useEffect, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext } from "react-router";
 import { Avatar } from "@/components/avatar";
 import { Logo } from "@/components/brand";
 import { CreateAccountDialog } from "@/components/create-account-dialog";
@@ -120,14 +120,16 @@ export function AppShell() {
       {/* Clips the colour halo of the playlist page at the edge of the column. */}
       <div className="min-w-0 overflow-x-clip has-data-fills:flex has-data-fills:min-h-0 has-data-fills:flex-1 has-data-fills:flex-col">
         <main className="mx-auto w-full max-w-6xl px-4 pb-16 has-data-fills:flex has-data-fills:min-h-0 has-data-fills:flex-1 has-data-fills:flex-col has-data-fills:pb-4 sm:px-8 lg:pt-8">
-          <Outlet context={{ openImport, openSignUp } satisfies ShellContext} />
+          {/* The code of a part of a page may come later than the page: the rest stays. */}
+          <Suspense>
+            <Outlet context={{ openImport, openSignUp } satisfies ShellContext} />
+          </Suspense>
         </main>
       </div>
 
       <ImportDialog key={openings} pasted={pasted} open={importing} onOpenChange={setImporting} />
       {/* Not only for a guest: the account exists before its last question. */}
       <CreateAccountDialog open={signingUp} onOpenChange={setSigningUp} onSignedIn={() => void navigate("/")} />
-      <ScrollRestoration />
     </div>
   );
 }

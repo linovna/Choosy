@@ -20,13 +20,13 @@ export const invites: French = {
   "Play a few duels first, so that there is something to show.": "Fais d'abord quelques duels, pour avoir quelque chose à montrer.",
 
   // Asking a friend.
-  Ask: "Demander",
-  Asked: "Demandé",
-  "Ask {name} to rank {title}": "Demander à {name} de classer {title}",
+  Ask: "Proposer",
+  Asked: "Proposé",
+  "Ask {name} to rank {title}": "Proposer à {name} de classer {title}",
   "Take it back": "Annuler",
-  "Take back what you asked {name}": "Annuler la demande à {name}",
-  "Asks you to rank {title}": "Te demande de classer {title}",
-  "{name} asks you": "{name} te le demande",
+  "Take back what you asked {name}": "Annuler ce que tu proposes à {name}",
+  "Asks you to rank {title}": "Te propose de classer {title}",
+  "{name} asks you": "{name} te le propose",
   "{name} asks you to rank it, then you see how much you agree.": "{name} attend ton classement. Ensuite, vous comparez.",
 
   // Where a link leads.
@@ -76,7 +76,7 @@ export const invites: French = {
   "Every song, side by side": "Tous les titres, côte à côte",
   "The songs you both love, and every place you disagree": "Les titres que vous adorez, et tous vos désaccords",
   "How much each one agrees with you, and the songs you all love": "Qui est d'accord avec toi, et vos préférés communs",
-  "Ask another friend": "Demander à quelqu'un d'autre",
+  "Ask another friend": "Proposer à quelqu'un d'autre",
 
   // All those who answered.
   "{name} answered": "{name} a répondu",
@@ -95,5 +95,5 @@ export const invites: French = {
   "The closest two": "Les plus proches",
   "Your favourite together": "Votre préféré commun",
   "What divides you": "Ce qui vous divise",
-  "Ask more friends": "Demander à d'autres amis",
+  "Ask more friends": "Proposer à d'autres amis",
 };

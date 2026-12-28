@@ -97,7 +97,7 @@ export const people: French = {
   "{name} is no longer your friend": "{name} n'est plus dans tes amis",
   "Your friend": "Dans tes amis",
   Friend: "Dans tes amis",
-  "They ask you to rank": "On te demande de classer",
+  "They ask you to rank": "On te propose de classer",
   "{n} to rank for your friends": "{n} à classer pour tes amis",
   "All answered": "Plus rien en attente",
 

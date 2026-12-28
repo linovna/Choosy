@@ -193,6 +193,7 @@ test("a group says who is in it, and leads to each ranking they have in common",
   const members = within(await screen.findByRole("region", { name: "Members" }));
   expect(members.getByText("Manager")).toBeInTheDocument();
   expect(members.getByText("And 1 other")).toBeInTheDocument();
+  expect(members.getByRole("link", { name: "max" })).toBeInTheDocument();
   expect(members.queryByRole("button", { name: /^Options/ })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("link", { name: "Rankings" }));
   await userEvent.click(await screen.findByRole("link", { name: "Discovery" }));

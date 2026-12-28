@@ -5,6 +5,7 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-r
 import { toast } from "sonner";
 import { SignInForm } from "@/components/account-form";
 import { Avatar, AvatarCircle, AvatarStack } from "@/components/avatar";
+import { BackLink } from "@/components/back-button";
 import { DuelIcon } from "@/components/brand";
 import { Cover } from "@/components/cover";
 import { DeezerButton } from "@/components/deezer-button";
@@ -15,8 +16,8 @@ import { EditGroupDialog, NewGroupDialog } from "@/components/groups";
 import { Halo } from "@/components/halo";
 import { InviteFrame } from "@/components/invite-frame";
 import { COVERS, ListTools } from "@/components/list-tools";
-import { NoOne } from "@/components/people";
-import { PersonRow } from "@/components/person-row";
+import { Compatible, NoOne, PEOPLE_AND_PREVIEW, PersonCard, PersonCards, PersonPreview } from "@/components/people";
+import { useRowPlace } from "@/components/places";
 import { SendButton } from "@/components/send-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
@@ -30,14 +31,16 @@ import { GROUP_ORDERS, GROUP_PARTS, listedOf, useGroupPodiums, type GroupOrder, 
 import { chosenNames, leavingText, MANAGING, powersOver, proposedLine, roleText, waitingText } from "@choosy/shared/groups";
 import { t } from "@choosy/shared/i18n";
 import { byKind } from "@choosy/shared/kinds";
-import { groupPreviewQuery, groupQuery, groupsQuery, playlistsQuery, useGroupMutation, useIsSignedIn, useMe } from "@choosy/shared/queries";
+import { friendTastesQuery, groupPreviewQuery, groupQuery, groupsQuery, playlistsQuery, useGroupMutation, useIsSignedIn, useMe } from "@choosy/shared/queries";
 import { useToPropose, type ToPropose as Proposable } from "@choosy/shared/to-propose";
 import { groupMusicPath, groupPagePath, groupRankingsPath, joinText, joinUrl } from "@/lib/groups";
 import { cn } from "@/lib/cn";
 import { hasShareMenu } from "@/lib/invites";
 import { loadApp } from "@/lib/load-app";
+import { isBefore } from "@/lib/pages-behind";
 import { usePreference } from "@/lib/preferences";
 import { useStartRanking } from "@/lib/use-my-album";
+import { useWideScreen } from "@/lib/wide-screen";
 
 const TILES = "grid gap-x-6 gap-y-9 sm:grid-cols-2 xl:grid-cols-3";
 /** What shows of a group before its name: twice as wide as high, for one large cover and four small ones. */
@@ -328,80 +331,94 @@ function Members({ group }: { group: Group }) {
   const takeBack = useGroupMutation((userId: number) => api.takeBackGroupInvite(group.code, userId));
   const remove = useGroupMutation((userId: number) => api.removeMember(group.code, userId));
   const setManager = useGroupMutation((member: Member) => api.setManager(group.code, member.user_id, !member.is_manager));
+  const { data: tastes, isPending: comparing } = useQuery({ ...friendTastesQuery, enabled: me?.is_guest === false });
+  const scoreOf = (member: Member) => tastes?.find((taste) => taste.user_id === member.user_id)?.compatibility ?? null;
+  const [params, setParams] = useSearchParams();
+  const wide = useWideScreen();
   const hidden = group.nb_people - group.members.length;
+  // A guest has no profile, and sees that of nobody.
+  const isClosed = (member: Member) => member.is_guest || me?.is_guest !== false;
+  // Someone is always shown, as among one's friends: the closest to me, with whom there is the most to see, until another is chosen.
+  const others = group.members.filter((m) => m.user_id !== me?.user_id && !isClosed(m));
+  const [closest] = others.toSorted((a, b) => (scoreOf(b) ?? -1) - (scoreOf(a) ?? -1));
+  const shown = others.find((m) => m.code === params.get("u")) ?? (comparing ? undefined : closest);
+  const show = (code: string) => setParams({ tab: "members", u: code }, { replace: true, preventScrollReset: true });
   return (
-    <section aria-label={t("Members")} className="max-w-2xl">
-      <ul>
-        {group.members.map((member) => {
-          const isMe = member.user_id === me?.user_id;
-          const detail = roleText(member, isMe);
-          const { canName, canUnname, canRemove } = powersOver(group, member, isMe);
-          const manage = () => setManager.mutate(member, { onError: (error) => toast.error(error.message) });
-          const more = (canName || canUnname || canRemove) && (
-            <Menu>
-              <MenuTrigger render={<Button variant="ghost" size="icon-sm" busy={setManager.isPending && setManager.variables?.user_id === member.user_id} />} aria-label={t("Options for {name}", { name: member.username })}>
-                <EllipsisIcon />
-              </MenuTrigger>
-              <MenuContent className="max-w-72">
-                {canName && (
-                  <MenuItem onClick={manage} className="items-start">
-                    <ShieldIcon className="mt-0.5 shrink-0" />
-                    <span>
-                      {t("Make manager")}
-                      <span className="block text-xs font-normal text-muted-foreground">{t(MANAGING)}</span>
-                    </span>
-                  </MenuItem>
-                )}
-                {canUnname && (
-                  <MenuItem onClick={manage}>
-                    <ShieldOffIcon /> {isMe ? t("Stop managing") : t("No longer a manager")}
-                  </MenuItem>
-                )}
-                {canRemove && (
-                  <MenuItem destructive onClick={() => setLeaving(member)}>
-                    <XIcon /> {t("Remove")}
-                  </MenuItem>
-                )}
-              </MenuContent>
-            </Menu>
-          );
-          // A guest has no profile, and sees that of nobody.
-          return member.is_guest || me?.is_guest ? (
-            <li key={member.user_id} className="flex items-center gap-3 py-2">
-              <Avatar person={member} className="size-10" />
-              <span className="min-w-0 flex-1">
-                <span className={cn("block truncate font-medium", member.is_guest && "text-muted-foreground")}>{member.username}</span>
-                {detail && <span className="block truncate text-sm text-muted-foreground">{detail}</span>}
-              </span>
-              {more}
-            </li>
-          ) : (
-            <PersonRow key={member.user_id} person={member} detail={detail}>
-              {more}
-            </PersonRow>
-          );
-        })}
-        {/* They count once they accept. */}
-        {group.waiting.map((person) => (
-          <li key={person.user_id} className="flex items-center gap-3 py-2">
-            <Avatar person={person} className="size-10 opacity-50" />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium text-muted-foreground">{person.username}</span>
-              <span className="block truncate text-sm text-muted-foreground">{waitingText(person)}</span>
-            </span>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              busy={takeBack.isPending && takeBack.variables === person.user_id}
-              aria-label={t("Take back the invitation of {name}", { name: person.username })}
-              onClick={() => takeBack.mutate(person.user_id, { onError: (error) => toast.error(error.message) })}
-            >
-              <XIcon />
-            </Button>
-          </li>
-        ))}
-      </ul>
-      {hidden > 0 && <p className="mt-2 text-sm text-muted-foreground">{t("And {others}", { others: plural(hidden, group.role === null ? "private member" : "other") })}</p>}
+    <section aria-label={t("Members")} className={cn(others.length > 0 && PEOPLE_AND_PREVIEW)}>
+      <div>
+        <PersonCards>
+          {group.members.map((member) => {
+            const isMe = member.user_id === me?.user_id;
+            const role = roleText(member, isMe);
+            const score = scoreOf(member);
+            const alike = score !== null && <Compatible score={score} />;
+            const { canName, canUnname, canRemove } = powersOver(group, member, isMe);
+            const manage = () => setManager.mutate(member, { onError: (error) => toast.error(error.message) });
+            const more = (canName || canUnname || canRemove) && (
+              <Menu>
+                <MenuTrigger render={<Button variant="ghost" size="icon-sm" busy={setManager.isPending && setManager.variables?.user_id === member.user_id} />} aria-label={t("Options for {name}", { name: member.username })}>
+                  <EllipsisIcon />
+                </MenuTrigger>
+                <MenuContent className="max-w-72">
+                  {canName && (
+                    <MenuItem onClick={manage} className="items-start">
+                      <ShieldIcon className="mt-0.5 shrink-0" />
+                      <span>
+                        {t("Make manager")}
+                        <span className="block text-xs font-normal text-muted-foreground">{t(MANAGING)}</span>
+                      </span>
+                    </MenuItem>
+                  )}
+                  {canUnname && (
+                    <MenuItem onClick={manage}>
+                      <ShieldOffIcon /> {isMe ? t("Stop managing") : t("No longer a manager")}
+                    </MenuItem>
+                  )}
+                  {canRemove && (
+                    <MenuItem destructive onClick={() => setLeaving(member)}>
+                      <XIcon /> {t("Remove")}
+                    </MenuItem>
+                  )}
+                </MenuContent>
+              </Menu>
+            );
+            return (
+              <PersonCard
+                key={member.user_id}
+                person={member}
+                detail={role ?? alike}
+                line={role && alike}
+                isClosed={isClosed(member)}
+                onPreview={isMe ? undefined : () => show(member.code)}
+                current={wide && member === shown}
+                corner={more}
+              />
+            );
+          })}
+          {/* They count once they accept. */}
+          {group.waiting.map((person) => (
+            <PersonCard
+              key={person.user_id}
+              person={person}
+              detail={waitingText(person)}
+              isClosed
+              corner={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  busy={takeBack.isPending && takeBack.variables === person.user_id}
+                  aria-label={t("Take back the invitation of {name}", { name: person.username })}
+                  onClick={() => takeBack.mutate(person.user_id, { onError: (error) => toast.error(error.message) })}
+                >
+                  <XIcon />
+                </Button>
+              }
+            />
+          ))}
+        </PersonCards>
+        {hidden > 0 && <p className="mt-4 text-sm text-muted-foreground">{t("And {others}", { others: plural(hidden, group.role === null ? "private member" : "other") })}</p>}
+      </div>
+      {wide && shown && <PersonPreview key={shown.user_id} person={shown} />}
       <ConfirmDialog
         open={leaving !== null}
         onOpenChange={(open) => !open && setLeaving(null)}
@@ -421,6 +438,7 @@ function ToRank({ group }: { group: Group }) {
   const { data: me } = useMe();
   const { data: playlists } = useQuery(playlistsQuery);
   const [proposing, setProposing] = useState(false);
+  const row = useRowPlace("proposed");
   if (group.role === null || !me) return null;
   // A guest ranks what the others propose.
   const canPropose = !me.is_guest;
@@ -436,7 +454,7 @@ function ToRank({ group }: { group: Group }) {
         )}
       </div>
       {group.proposed.length > 0 ? (
-        <ul className={CARDS}>
+        <ul ref={row} className={CARDS}>
           {group.proposed.map((music) => (
             <Proposed key={`${music.kind} ${music.deezer_id}`} group={group} music={music} mine={playlists?.find((p) => p.role === "owner" && p.kind === music.kind && p.deezer_id === music.deezer_id)} />
           ))}
@@ -536,6 +554,7 @@ const ON_PAGE = 6;
 function Rankings({ group }: { group: Group }) {
   const { code, rankings } = group;
   const podiumOf = useGroupPodiums(code);
+  const row = useRowPlace("rankings");
   return (
     <section aria-label={t("Rankings")}>
       <div className="mb-3 flex items-baseline justify-between gap-4">
@@ -549,7 +568,7 @@ function Rankings({ group }: { group: Group }) {
       {rankings.length === 0 ? (
         <p className="max-w-md text-muted-foreground">{t("Nothing in common yet. As soon as two members rank the same album or playlist, its ranking is here.")}</p>
       ) : (
-        <ul className={CARDS}>
+        <ul ref={row} className={CARDS}>
           {rankings.slice(0, ON_PAGE).map((music) => (
             <PodiumCard key={`${music.kind} ${music.deezer_id}`} code={code} music={music} podium={podiumOf(music)} />
           ))}
@@ -701,11 +720,16 @@ function AllRankings({ group: { code, rankings } }: { group: Group }) {
   );
 }
 
+/** To the group, or to all its rankings for someone who comes from there. */
 function BackToGroup({ group: { code, name } }: { group: Group }) {
+  const [fromAll] = useState(() => isBefore(groupRankingsPath(code)));
   return (
-    <Link to={groupPagePath(code)} className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground">
-      <ArrowLeftIcon className="size-4" /> {name}
-    </Link>
+    <BackLink
+      to={fromAll ? groupRankingsPath(code) : groupPagePath(code)}
+      className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
+    >
+      <ArrowLeftIcon className="size-4" /> {fromAll ? t("Rankings") : name}
+    </BackLink>
   );
 }
 

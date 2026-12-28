@@ -1,9 +1,9 @@
 import { t } from "@choosy/shared/i18n";
 import { ArrowLeftIcon } from "lucide-react";
-import { useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useState, type MouseEvent } from "react";
+import { Link, useLocation, useNavigate, type LinkProps } from "react-router";
 import { Button } from "@/components/ui/button";
-import { pageBefore } from "@/lib/pages-behind";
+import { isBefore, pageBefore } from "@/lib/pages-behind";
 
 /**
  * Does what the button of the browser does: the page before comes back as it was, with its search. Nothing for someone who
@@ -15,7 +15,7 @@ export function BackButton({ labelled = false }: { labelled?: boolean }) {
   // The router calls "default" the page the app was opened on. Read once: changing tab gives the page another name.
   const { key } = useLocation();
   const [cameFromTheApp] = useState(key !== "default");
-  const [before] = useState(() => (labelled ? pageBefore() : undefined));
+  const [before] = useState(() => (labelled ? pageBefore()?.title : undefined));
   if (!cameFromTheApp) return null;
   const back = () => void navigate(-1);
   if (!before)
@@ -37,4 +37,18 @@ export function BackButton({ labelled = false }: { labelled?: boolean }) {
       <span aria-hidden className="truncate">{before}</span>
     </button>
   );
+}
+
+/**
+ * A link that leads up, to the page this one belongs to: when it is the one just before, it goes back to it instead, as it was left, with
+ * its place, its search and its order.
+ */
+export function BackLink({ to, ...props }: Omit<LinkProps, "to" | "onClick"> & { to: string }) {
+  const navigate = useNavigate();
+  const goBack = (event: MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !isBefore(to)) return;
+    event.preventDefault();
+    void navigate(-1);
+  };
+  return <Link to={to} onClick={goBack} {...props} />;
 }

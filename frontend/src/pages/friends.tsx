@@ -1,22 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDownIcon, UserPlusIcon } from "lucide-react";
-import { useState } from "react";
 import { Link, Navigate, Outlet, useLocation, useSearchParams } from "react-router";
 import { Challenge } from "@/components/challenge";
 import { ErrorState } from "@/components/feedback";
 import { GroupInvites } from "@/components/groups";
 import { PageHead } from "@/components/page-head";
-import { NoOne, PEOPLE_AND_PREVIEW, PeopleLoading, PersonCard, PersonCards, PersonPreview } from "@/components/people";
+import { Compatible, NoOne, PEOPLE_AND_PREVIEW, PeopleLoading, PersonCard, PersonCards, PersonPreview } from "@/components/people";
 import { WaitingToAdd } from "@/components/waiting";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { SearchField } from "@/components/ui/search-field";
 import { Tab, Tabs } from "@/components/ui/tabs";
 import { cn } from "@/lib/cn";
-import { normalize, percent } from "@choosy/shared/format";
+import { normalize } from "@choosy/shared/format";
 import { FRIEND_ORDERS, inOrder, type FriendOrderName } from "@choosy/shared/friends";
 import { t } from "@choosy/shared/i18n";
 import { friendsQuery, friendTastesQuery, useMe } from "@choosy/shared/queries";
+import { useTyped } from "@/lib/use-typed";
 import { useWideScreen } from "@/lib/wide-screen";
 
 const ADD = "/friends/add";
@@ -67,7 +67,7 @@ export function FriendList() {
   const { data, error, refetch } = useQuery(friendsQuery);
   const { data: tastes, isPending: comparing } = useQuery(friendTastesQuery);
   const [params, setParams] = useSearchParams();
-  const [typed, setTyped] = useState("");
+  const [typed, setTyped] = useTyped();
   const wide = useWideScreen();
   if (error && !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
   // Without their scores, they would change places under the pointer.
@@ -132,10 +132,4 @@ export function FriendList() {
       {wide && shown && <PersonPreview key={shown.user_id} person={shown} />}
     </div>
   );
-}
-
-function Compatible({ score }: { score: number | null }) {
-  // What is said of them tells why.
-  if (score === null) return null;
-  return t("<b>{share}</b> compatible", { share: percent(score), b: (words) => <span className="font-semibold text-primary-text tabular-nums">{words}</span> });
 }

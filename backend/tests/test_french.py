@@ -66,7 +66,7 @@ def test_the_same_values_are_in_both_languages():
 def test_a_sentence_keeps_its_values():
     told = Said("You already asked {name} for {n} rankings. Wait for an answer first", name="{n} title", n=3)
     assert told == say(told, None) == "You already asked {n} title for 3 rankings. Wait for an answer first"
-    assert say(told, "fr") == "Tu as déjà demandé 3 classements à {n} title. Attends d’abord une réponse"
+    assert say(told, "fr") == "Tu as déjà proposé 3 musiques à {n} title. Attends d’abord une réponse"
     assert say(Said("The cover of {title}", title="AM"), "fr") == "La pochette d’AM"
     assert say(Said("The cover of {title}", title="Hunky Dory"), "fr") == "La pochette de Hunky Dory"
     assert say("Play 1,000 duels", "fr") == "Joue 1\u202f000 duels"

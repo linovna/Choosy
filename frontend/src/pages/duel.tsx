@@ -2,7 +2,8 @@ import { ArrowLeftIcon, ChevronsUpIcon, EqualIcon, HeadphonesIcon, KeyboardIcon,
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, useDragControls, useMotionValue, useReducedMotion, useTransform, type DragControls, type MotionValue, type PanInfo } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
-import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router";
+import { BackLink } from "@/components/back-button";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
 import { DoseDone } from "@/components/dose-done";
 import { Halo } from "@/components/halo";
@@ -25,6 +26,7 @@ import type { Contender, Pair, RecordName, Track, Verdict } from "@choosy/shared
 import { cn } from "@/lib/cn";
 import { blurredCover } from "@/lib/cover-blur";
 import { invitePath, pendingInvite } from "@/lib/invites";
+import { isBefore } from "@/lib/pages-behind";
 import { player, usePreviewStatus } from "@/lib/player";
 import { preferences, usePreference } from "@/lib/preferences";
 import { partsOfDuel, type TitleParts } from "@choosy/shared/duel-title";
@@ -101,13 +103,13 @@ function PlaylistDuel({ playlistId }: { playlistId: number }) {
       header={
         playlist && (
           // To its ranking, which a cover does not open: the way there for someone who came by a cover.
-          <Link to={`/playlists/${playlistId}`} className="block rounded-lg py-1.5">
+          <BackLink to={`/playlists/${playlistId}`} className="block rounded-lg py-1.5">
             <p className="truncate text-sm font-semibold">
               {record && <RecordDisc record={record} of={playlist} ranking={playlistId} cover={playlist.picture_med} className="mr-2 inline-block size-4 align-[-0.15em]" />}
               {playlist.title}
             </p>
             <RankingProgress value={progress} className="mt-1.5" />
-          </Link>
+          </BackLink>
         )
       }
     />
@@ -210,9 +212,9 @@ export function DuelScreen({ source, title, back, header, titleTo, caption, stak
 
       <header className="flex items-center gap-3 p-3 sm:p-5">
         {!isSame && (
-          <Link to={from} viewTransition aria-label={t("Back")} className={buttonVariants({ variant: "ghost", size: "icon" })}>
+          <BackLink to={from} viewTransition aria-label={t("Back")} className={buttonVariants({ variant: "ghost", size: "icon" })}>
             <ArrowLeftIcon />
-          </Link>
+          </BackLink>
         )}
         <div className="min-w-0 flex-1 sm:max-w-56">
           {typeof header === "function" ? header(outcome !== null || undoing) : header}
@@ -765,7 +767,8 @@ function useLeaveOnEscape(to: string) {
       if (document.querySelector("[role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox']")) return;
       if ((event.target as HTMLElement).closest("input, textarea")) return;
       event.preventDefault();
-      void navigate(to, { viewTransition: true });
+      if (isBefore(to)) void navigate(-1);
+      else void navigate(to, { viewTransition: true });
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);

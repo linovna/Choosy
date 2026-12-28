@@ -36,6 +36,9 @@ large screens; on small ones, in one place, the account button, whose menu then 
 In the side bar, the pages are written in white, larger than the music under them. One's music is recognised by its covers, which are large; the title is small and white, with the artist, or the
 creator of a playlist, under it.
 
+**Back finds a page as it was left**: at the same height, its rows where they were, with its search, its filters and its order (`frontend/src/components/places.tsx`). So does an arrow, or any link that leads up to the page
+one comes from. What one chooses in a page goes in its address, or it would be lost.
+
 Space is for the sound on every page: pressed, it pauses the preview being heard, or brings it back; held, it plays at twice the
 speed. It never presses a button, whatever has the focus, nor scrolls the page: Enter presses a button. Only a text field keeps it.
 
@@ -519,8 +522,8 @@ What [people rank together](social-rules.md#groups), friends or not.
   - "Rankings": what at least two members rank, the most shared first, each as a card with its first three songs and the faces of who made it. A few of them, with the way to all on a page of their own.
   - That page looks like my own music: as covers or as a list, the first song under each title, in the order of the most shared, the title or the artist, all of them or only those that I ranked or did not, albums and playlists apart.
   - Each one opens the ranking, with the same views and the same comparison with mine as that of ["Friends"](#around-the-ranking), and the way to my own duels.
-- "Members": each one leads to their profile, then those who were invited, faded, with a cross to take it back, or to take away the name of who declined. "Invite" is here: friends who are not in it to choose from, or the link when nobody is chosen.
-  A [manager](social-rules.md#groups) is called so under their name, and has three dots on each line: "Make manager", "No longer a manager" ("Stop managing" for oneself, once there is another one), "Remove".
+- "Members": cards, as among [one's friends](#friends), with how compatible one is with those who are friends; on a large screen, the profile of the closest one is beside them, until another is chosen. Then those who were invited, faded, with a cross to take it back, or to take away the name of who declined. "Invite" is here: friends who are not in it to choose from, or the link when nobody is chosen.
+  A [manager](social-rules.md#groups) is called so under their name, and has three dots on each card: "Make manager", "No longer a manager" ("Stop managing" for oneself, once there is another one), "Remove".
 - Editing, leaving and ending the group are behind the three dots at the top.
 - A guest finds the groups they joined under "Groups", in the menu, and leads to nobody's profile.
 - An invitation received is a card at the top of Friends, "Join" or "Decline", and is said on the home page as the other [people who wait](#home).
