@@ -211,10 +211,12 @@ export function LivingGroup({ group: { code, name, people, music, moves, players
           <li key={track.track_id} className="flex items-center gap-4 py-2.5">
             <span className="w-8 font-display text-2xl font-extrabold tabular-nums">{place}</span>
             <span className="min-w-0 flex-1 truncate font-semibold sm:text-lg">{track.title}</span>
-            <span className={cn("flex items-center gap-0.5 text-sm font-bold tabular-nums", moved > 0 ? "text-emerald-300" : "text-red-300")}>
-              {moved > 0 ? <ArrowUpIcon className="size-4" aria-hidden /> : <ArrowDownIcon className="size-4" aria-hidden />}
-              {Math.abs(moved)}
-            </span>
+            {moved !== 0 && (
+              <span className={cn("flex items-center gap-0.5 text-sm font-bold tabular-nums", moved > 0 ? "text-emerald-300" : "text-red-300")}>
+                {moved > 0 ? <ArrowUpIcon className="size-4" aria-hidden /> : <ArrowDownIcon className="size-4" aria-hidden />}
+                {Math.abs(moved)}
+              </span>
+            )}
           </li>
         ))}
       </ol>

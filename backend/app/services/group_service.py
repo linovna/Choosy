@@ -51,7 +51,7 @@ MAX_RANKINGS = 60
 MAX_READ = 5000
 # On the home page: the group in which people played since then, and what changed the most in its ranking.
 LATELY = timedelta(days=7)
-MOVES = 4
+MOVES = 3
 # What a move weighs to be told: two places anywhere, or one that reaches the first or the second place.
 TELLS = 2
 # The last ones played, each computed on its own.
@@ -452,10 +452,15 @@ def weight_of(place: int, moved: int) -> float:
 
 
 def telling_moves(ranking: Sequence[tuple[Track, int]]) -> list[tuple[Track, int, int]]:
-    """The songs of a ranking whose move says something, each with its place and its places won, best first."""
+    """
+    What changed the most in a ranking: three songs, each with its place and its places won, best first. If fewer
+    moved, the first ones that stayed come with them. Empty when no move says anything.
+    """
     moves = [(track, place, moved) for place, (track, moved) in enumerate(ranking, start=1)]
-    telling = sorted((m for m in moves if weight_of(*m[1:]) >= TELLS), key=lambda m: -weight_of(*m[1:]))
-    return sorted(telling[:MOVES], key=lambda m: m[1])
+    if all(weight_of(place, moved) < TELLS for _, place, moved in moves):
+        return []
+    # The sort keeps the order of the ranking between two that weigh the same.
+    return sorted(sorted(moves, key=lambda m: -weight_of(*m[1:]))[:MOVES], key=lambda m: m[1])
 
 
 def _named(person: AppUser) -> UserSummary:

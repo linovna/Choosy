@@ -42,7 +42,8 @@ export function News({ news, onOpen }: { news: HomeNews; onOpen: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  line: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 22, paddingVertical: 8, paddingHorizontal: SIDE },
+  // Between the rings and the first heading, as far from one as from the other: the part that follows brings its own room.
+  line: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 30, marginBottom: -18, paddingVertical: 8, paddingHorizontal: SIDE },
   pressed: { backgroundColor: colors.card },
   words: { flex: 1, minWidth: 0 },
 });

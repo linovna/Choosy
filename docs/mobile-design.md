@@ -143,7 +143,7 @@ Under its end hide the eyes that I wear: they come up with the finger when one p
 
 **The song of the day** is the same for everyone, over the whole width, and its cover melts into the page. One line under it is about me: the friend who ranks it, the place that I give it, or a song of the same artist among my first ones.
 
-**A group whose ranking changed** shows the songs that moved the most, wherever they are in it, with their place and how many they won or lost in a week, and who played: [what it takes](social-rules.md).
+**A group whose ranking changed** shows the three songs that moved the most, wherever they are in it, with their place and how many they won or lost in a week, and who played: [what it takes](social-rules.md).
 
 "From your friends" is what they rank, [the latest first](social-rules.md#what-friends-ranked-lately), three lines at most. On a music of mine, the face of the friend comes first, and a touch puts their ranking next to mine. On another, the cover comes first, larger, with "New to you" and who ranked it: a touch opens their ranking, to hear it and rank it too. "You might like" is the row [of the site](pages.md#home), with its reasons. What only looks at the past, such as figures, days in a row or memories, stays out: one would look at it once. A row that goes on to the side needs enough to fill the screen; a single mix takes the whole width instead.
 

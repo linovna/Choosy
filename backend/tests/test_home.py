@@ -486,7 +486,11 @@ def test_a_group_in_which_people_play(client, flat, before, played):
     assert (group["code"], group["name"], group["nb_people"]) == (code, "Les colocs", 3)
     assert names(group["people"]) == ["lea", "max", "zoe"]
     assert (group["music"]["kind"], group["music"]["title"]) == ("album", "Discovery")
-    assert [(t["track"]["track_id"], t["place"], t["moved"]) for t in group["moves"]] == [(3, 2, 1)]
+    assert [(t["track"]["track_id"], t["place"], t["moved"]) for t in group["moves"]] == [
+        (1, 1, 0),
+        (3, 2, 1),
+        (2, 3, -1),
+    ]
     assert names(group["players"]) == ["max"]
 
     # Someone who does not play sees those who do, the latest first.
@@ -513,9 +517,11 @@ def test_the_moves_worth_telling():
         return [(place, by) for _, place, by in telling_moves(songs)]
 
     assert told(0, 0, 0, 0, 0, 1, -1) == [], "two neighbours far from the top"
-    assert told(1, -1, 0) == [(1, 1), (2, -1)], "a new first song"
-    assert told(0, 0, 0, 0, 5, -1, -1, -1, -1, -1) == [(5, 5)], "far from the top, but far"
-    assert told(3, -1, -1, -1, 4, -2, -2, 0, 6, -5) == [(1, 3), (5, 4), (9, 6), (10, -5)], "four at most, best first"
+    assert told(1, -1, 0) == [(1, 1), (2, -1), (3, 0)], "a new first song, and one that stayed to make three"
+    assert told(0, 0, 0, 0, 5, -1, -1, -1, -1, -1) == [(5, 5), (6, -1), (7, -1)], (
+        "far from the top, but far, with those it passed"
+    )
+    assert told(3, -1, -1, -1, 4, -2, -2, 0, 6, -5) == [(1, 3), (9, 6), (10, -5)], "three, best first"
 
 
 def test_of_the_last_music_played_the_one_that_changed_the_most(client, flat, before):

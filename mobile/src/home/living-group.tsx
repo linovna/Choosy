@@ -39,6 +39,7 @@ export function LivingGroup({ group: { code, name, people, music, moves, players
 }
 
 function Moved({ by }: { by: number }) {
+  if (by === 0) return null;
   const color = by > 0 ? colors.rose : colors.fell;
   return (
     <View style={styles.moved}>

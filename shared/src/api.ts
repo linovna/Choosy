@@ -734,7 +734,7 @@ export interface SongOfTheDay {
   like_place: number | null;
 }
 
-/** `place`: 1 for the best. `moved`: places won in 7 days, negative when lost. */
+/** `place`: 1 for the best. `moved`: places won in 7 days, negative when lost, 0 when it stayed. */
 export interface MovingTrack {
   track: Track;
   place: number;
@@ -749,7 +749,7 @@ export interface ActiveGroup {
   people: Person[];
   nb_people: number;
   music: GroupMusic;
-  /** What changed the most in the ranking, best first, four songs at most. */
+  /** What changed the most in the ranking, best first: three songs, if it has as many. */
   moves: MovingTrack[];
   /** The other members who played in it in the last 7 days, the latest first. */
   players: Person[];

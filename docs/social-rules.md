@@ -254,7 +254,7 @@ about all music: it then has a ranking of everything that at least two of its me
 - Fifty members at most (`MOST_PEOPLE`): beyond, the common ranking says as much. A group without anyone left is erased.
 - It tells nothing to the phone of its members.
 - The home page of a member shows the ranking of one group, if at least two members played in it in the last seven days and it changed since: of the last eight that someone else played, the one that changed the most. The whole ranking counts, not only its top: two places anywhere are told, or a song that reaches the first or the second place (`weight_of`). Without that, nothing shows. It names those who did, the latest first, never when,
-  and tells which songs moved the most, four at most, with their place and how many they won or lost. A hidden ranking, or one without a top three yet, is not played there, nor is that of someone [blocked](#blocking-and-reporting).
+  and tells the three songs that moved the most, with their place and how many they won or lost; if fewer moved, the first ones that stayed make three. A hidden ranking, or one without a top three yet, is not played there, nor is that of someone [blocked](#blocking-and-reporting).
 
 ## What friends ranked lately
 
