@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.language import Said
-from app.core.names import closeness, plain
+from app.core.names import closenesses, plain
 from app.models.app_user import AppUser
 from app.models.block import Block
 from app.models.friendship import Friendship
@@ -281,10 +281,9 @@ class FriendService:
                 AppUser.is_active,
                 AppUser.is_guest.is_(False),
             )
-        )
+        ).all()
         found = []
-        for person in people:
-            close = closeness(typed, plain(person.username))
+        for person, close in zip(people, closenesses(typed, [p.username for p in people]), strict=True):
             if close is None:
                 continue
             is_open = person.is_suggested and person.visibility != "private"

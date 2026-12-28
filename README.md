@@ -136,7 +136,7 @@ The page that explains the calculations to the users, and its parts with the for
 The vectors of tastes and the map of everyone (December 2026) are my idea, as a way to learn how such systems scale; so is
 sending the map in parts, as the maps of the world do. Claude Code
 chose the method, measured it on simulated people and wrote it. The study is in [`docs/ranking/vectors.md`](docs/ranking/vectors.md).
-Rewriting the slowest part of it in Rust, to learn that language, is my wish; Claude Code wrote it. The calculation of the ratings followed: Claude Code measured what was worth moving, and wrote it too.
+Rewriting the slowest part of it in Rust, to learn that language, is my wish; Claude Code wrote it. The calculation of the ratings followed, then, when I asked where else Rust would help, those that compare many people: Claude Code measured what was worth moving, and wrote it too.
 
 The mobile app (December 2026, in progress) is my idea. Claude Code proposed the technologies and drew the screens, which I had reworked until they suited me, and writes the code.
 

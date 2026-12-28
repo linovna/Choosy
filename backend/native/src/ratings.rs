@@ -48,6 +48,13 @@ impl Settings {
     }
 }
 
+/// What a finished ranking says of a track: the part of a `TrackRating` that the other files read.
+#[derive(FromPyObject)]
+pub struct Rated {
+    pub rating: f64,
+    pub doubt: f64,
+}
+
 /// A `TrackRating` of Python, read from its attributes.
 #[derive(FromPyObject)]
 pub struct TrackRating {

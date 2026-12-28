@@ -11,12 +11,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import choosy_native  # compiled from native/, see its README
 import numpy as np
 from numpy.typing import NDArray
 
 Floats = NDArray[np.float32]
 Ints = NDArray[np.int64]
 
+# `native/src/vectors.rs` knows 8, 16, 32 and 64.
 DIMENSIONS = 32
 # Ranking a track at all says that one knows it, hence rather likes it: as much as this many standard deviations.
 KNOWN = 1.0
@@ -25,8 +27,6 @@ UNKNOWN_WEIGHT = 0.02
 # Holds the vectors near zero: what few tracks or few people say stays small.
 CAUTION = 15.0
 SWEEPS = 10
-# Opinions read at once: the memory needed is this, times the square of the dimensions.
-_CHUNK = 20_000
 
 
 @dataclass(frozen=True)
@@ -109,7 +109,7 @@ class _Lines:
     """The opinions of each person, or on each track, one after the other."""
 
     starts: Ints
-    counts: Ints
+    """Where each line begins, then the end of the last one."""
     others: Ints
     love: Floats
 
@@ -117,29 +117,14 @@ class _Lines:
     def group(cls, lines: Ints, others: Ints, love: Floats, nb_lines: int) -> _Lines:
         order = np.argsort(lines, kind="stable")
         counts = np.bincount(lines, minlength=nb_lines)
-        return cls(np.cumsum(counts) - counts, counts, others[order], love[order])
+        starts = np.concatenate([[0], np.cumsum(counts)])
+        return cls(*(a.astype(np.int64) for a in (starts, others[order])), love[order].astype(np.float32))
 
 
 def _solve(lines: _Lines, known: Floats, overlap: Floats) -> Floats:
-    """One small system of equations per line. Those of about the same length are solved together, hence fast."""
-    k = known.shape[1]
-    base = UNKNOWN_WEIGHT * overlap + CAUTION * np.eye(k, dtype=np.float32)
-    answer = np.zeros((len(lines.counts), k), np.float32)
-    order = np.argsort(lines.counts, kind="stable")
-    order = order[lines.counts[order] > 0]
-    while len(order):
-        # From the longest: each block is a full table, whose shorter lines end with zeros.
-        longest = lines.counts[order[-1]]
-        cut = max(0, len(order) - max(1, _CHUNK // longest))
-        block, order = order[cut:], order[:cut]
-        at = lines.starts[block, None] + np.arange(longest)
-        is_there = np.arange(longest) < lines.counts[block, None]
-        at = np.where(is_there, at, 0)
-        vectors = known[lines.others[at]] * is_there[:, :, None]
-        left = base + (1 - UNKNOWN_WEIGHT) * (vectors.transpose(0, 2, 1) @ vectors)
-        right = (KNOWN + lines.love[at])[:, None, :] @ vectors
-        answer[block] = np.linalg.solve(left, right.transpose(0, 2, 1))[:, :, 0]
-    return answer
+    """One small system of equations per line, in Rust: `native/src/vectors.rs`."""
+    weights = {"known": KNOWN, "unknown_weight": UNKNOWN_WEIGHT, "caution": CAUTION}
+    return choosy_native.solved(lines.starts, lines.others, lines.love, known, overlap, weights=weights)
 
 
 def unit(vectors: Floats) -> Floats:

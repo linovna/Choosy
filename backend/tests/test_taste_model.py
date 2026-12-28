@@ -165,3 +165,20 @@ def test_the_newcomer_goes_to_one_group_not_between_two():
 
 def test_the_columns_have_the_size_of_the_vectors():
     assert taste.DIMENSIONS == taste_model.DIMENSIONS
+
+
+def test_each_vector_is_the_one_of_the_equations(families):
+    data, space = families
+    rng = np.random.default_rng(3)
+    # From nothing to more than what is read together.
+    counts = np.array([3, 0, 8, 19])
+    others, love = rng.integers(0, len(space.tracks), counts.sum()), rng.normal(0, 1, counts.sum()).astype(np.float32)
+    starts = np.concatenate([[0], np.cumsum(counts)])
+    found = taste_model._solve(taste_model._Lines(starts, others, love), space.tracks, space.overlap)
+    for line, (start, end) in enumerate(zip(starts, starts[1:], strict=False)):
+        known, weight = space.tracks[others[start:end]], taste_model.UNKNOWN_WEIGHT
+        left = weight * space.overlap + taste_model.CAUTION * np.eye(32) + (1 - weight) * known.T @ known
+        expected = np.linalg.solve(left, (taste_model.KNOWN + love[start:end]) @ known)
+        assert found[line] == pytest.approx(expected, abs=1e-4)
+    with pytest.raises(ValueError):
+        taste_model._solve(taste_model._Lines(starts, others + len(space.tracks), love), space.tracks, space.overlap)

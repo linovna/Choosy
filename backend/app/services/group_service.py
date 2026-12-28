@@ -12,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
 from app.core.language import say, spoken
-from app.core.names import closeness, plain
+from app.core.names import closenesses, plain
 from app.core.ranking import PODIUM_FROM
 from app.models.activity import Activity
 from app.models.album import Album
@@ -146,8 +146,9 @@ class GroupService:
             .where(group_listed_to(viewer))
             .order_by(Group.group_id.desc())
             .limit(MAX_READ)
-        )
-        close = [(near, -group_id) for group_id, name in names if (near := closeness(typed, name)) is not None]
+        ).all()
+        answers = zip(names, closenesses(typed, [name for _, name in names]), strict=True)
+        close = [(near, -group_id) for (group_id, _), near in answers if near is not None]
         best = [-group_id for _, group_id in sorted(close)[:MAX_FOUND]]
         by_id = {g.group_id: g for g in db.scalars(select(Group).where(Group.group_id.in_(best)))}
         cards = self._cards(db, viewer, [by_id[i] for i in best if i in by_id])

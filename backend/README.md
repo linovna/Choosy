@@ -454,6 +454,7 @@ Read the generated file before committing it.
 
 ## The part in Rust
 
-[`native/`](native/README.md) holds the slowest calculations: the ratings, the common ranking of an album, the neighbours and the steps of the map of tastes.
+[`native/`](native/README.md) holds the slowest calculations: the ratings, the common ranking of an album, the vectors, the neighbours and the steps of the map of tastes,
+how alike many people are, the duel that divides them, the search of names.
 Python keeps the settings, the rules and the database around them. Docker compiles it with the image and Vercel during the build.
 The app does not start without it.

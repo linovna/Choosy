@@ -17,7 +17,7 @@ from app.models.track import Track
 from app.schemas.playlists import Kind
 from app.schemas.social import FriendActivity, FriendRanking, FriendTaste, Records, SimilarPerson, UserSummary
 from app.services.access import open_to, ranked_by_friends
-from app.services.compatibility_service import Compatibility, compare
+from app.services.compatibility_service import Compatibility, Likeness, compare, compare_all
 from app.services.friend_service import friends_of, friends_of_friends, linked_to
 from app.services.playlist_service import PlaylistService
 from app.services.put_away_service import put_away
@@ -148,12 +148,8 @@ class TasteService:
         theirs = self._playlists_of(db, and_(ranked_by_friends(viewer), self._same_music(mine))) if mine else {}
         scores = self._scores(db, mine, theirs)
         records, best = self._records_of_friends(db, viewer)
-        loved = {i: found.loved[0].track_id for i, found in scores.items() if found.loved}
-        divides = {
-            i: theirs[i][found.rankings[-1].key]
-            for i, found in scores.items()
-            if found.rankings[-1].score < DIVIDES_BELOW
-        }
+        loved = {i: found.loved for i, found in scores.items() if found.loved is not None}
+        divides = {i: theirs[i][found.least] for i, found in scores.items() if found.least_score < DIVIDES_BELOW}
         songs = dict(db.execute(select(Track.track_id, Track.title).where(Track.track_id.in_(loved.values()))).all())
         titles = {
             p.playlist_id: p.title
@@ -260,13 +256,12 @@ class TasteService:
         return theirs
 
     @staticmethod
-    def _scores(db: Session, mine: dict[Music, int], theirs: dict[int, dict[Music, int]]) -> dict[int, Compatibility]:
+    def _scores(db: Session, mine: dict[Music, int], theirs: dict[int, dict[Music, int]]) -> dict[int, Likeness]:
         """With each person, all at once. Those without enough in common are left out."""
         ratings = comparable_ratings(
             db, [*mine.values(), *(i for playlists in theirs.values() for i in playlists.values())]
         )
-        scores = {}
-        for user_id, playlists in theirs.items():
-            if found := compare((s, ratings[mine[s]], ratings[i]) for s, i in playlists.items()):
-                scores[user_id] = found
-        return scores
+        return compare_all(
+            {music: ratings[i] for music, i in mine.items()},
+            {user_id: {music: ratings[i] for music, i in playlists.items()} for user_id, playlists in theirs.items()},
+        )

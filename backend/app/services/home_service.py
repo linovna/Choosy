@@ -31,7 +31,7 @@ from app.schemas.social import UserSummary
 from app.schemas.tracks import TrackPublic
 from app.services.access import accessible_to, counted_for_everyone, ranked_by_friends
 from app.services.activity_service import today
-from app.services.compatibility_service import compare
+from app.services.compatibility_service import compare_all
 from app.services.division_service import Division, division_of_the_day, divisions
 from app.services.featured_service import FeaturedService
 from app.services.final_service import chance_of, placed_among
@@ -105,13 +105,12 @@ class Shared:
     @cached_property
     def closeness(self) -> dict[int, float]:
         """How alike each friend and I are, from this music alone. Without those who have too little in common."""
-        rated = {i: self.rated(i, COMPARABLE_FROM) for i in self.mine.values()}
-        found = {}
-        for friend_id, rankings in self.theirs.items():
-            of_both = ((m, rated[self.mine[m]], self.rated(i, COMPARABLE_FROM)) for m, i in rankings.items())
-            if score := compare(of_both):
-                found[friend_id] = score.score
-        return found
+        mine, *friends = (
+            {music: self.rated(i, COMPARABLE_FROM) for music, i in rankings.items()}
+            for rankings in (self.mine, *self.theirs.values())
+        )
+        found = compare_all(mine, dict(zip(self.theirs, friends, strict=True)))
+        return {friend_id: likeness.score for friend_id, likeness in found.items()}
 
     def closest(self, friend_id: int) -> tuple[float, int]:
         """To sort friends by."""

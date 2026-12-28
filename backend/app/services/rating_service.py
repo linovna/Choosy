@@ -49,6 +49,8 @@ PERSONAL_WEIGHT = 5
 DRIFT = 30.0
 # Two tracks are tied when their gap is under this many times its own doubt: next to nothing, so that ties are rare.
 TIED_WITHIN = 0.05
+# Beyond this many times its own doubt, a gap is almost surely real.
+SETTLED_FROM = 2.0
 
 FULL_SWEEPS = 10
 # Fewer, and the second track of an even duel would not move as much as the first one.
@@ -190,7 +192,7 @@ def start_period(ranking: Ranking) -> None:
 
 def are_settled(a: TrackRating, b: TrackRating) -> bool:
     """Whether the duels already say which one is above, almost for sure."""
-    return abs(a.rating - b.rating) > 2 * math.hypot(a.doubt, b.doubt)
+    return abs(a.rating - b.rating) > SETTLED_FROM * math.hypot(a.doubt, b.doubt)
 
 
 def are_tied(a: TrackRating, b: TrackRating) -> bool:

@@ -2,7 +2,7 @@ import random
 
 import pytest
 
-from app.services.compatibility_service import compare, opinions, same_order
+from app.services.compatibility_service import compare, compare_all, opinions, same_order
 from app.services.rating_service import TrackRating
 
 
@@ -73,3 +73,41 @@ def test_a_track_of_two_rankings_is_told_once_by_the_surest():
     found = compare([("a", ranking(ratings, 200), ranking(ratings, 200)), ("b", ranking(ratings), ranking(ratings))])
     assert len(found.tracks) == 10
     assert {t.ranking for t in found.tracks} == {"b"}
+
+
+def test_all_at_once_says_the_same_as_one_by_one():
+    rng = random.Random(5)
+
+    def someone(share: float) -> dict[str, dict[int, TrackRating]]:
+        """Ten rankings, some with songs in common, each with part of its songs rated."""
+        return {
+            key: {
+                track: TrackRating(rng.gauss(800, 200), rng.uniform(20, 250))
+                for track in rng.sample(range(5 * n, 5 * n + 12), 12)
+                if rng.random() < share
+            }
+            for n, key in enumerate("abcdefghij")
+        }
+
+    mine = someone(0.9)
+    people = {i: someone(rng.choice((0.2, 0.6, 1))) for i in range(60)} | {"me": mine, "nobody": {}}
+    del people[0]["c"]
+    found = compare_all(mine, people)
+    one_by_one = {
+        person: compare((key, mine[key], ratings) for key, ratings in theirs.items())
+        for person, theirs in people.items()
+    }
+    assert found.keys() == {person for person, one in one_by_one.items() if one}
+    assert "nobody" not in found and 40 < len(found) < len(people)
+    assert any(likeness.loved is None for likeness in found.values())
+    for person, likeness in found.items():
+        one = one_by_one[person]
+        assert likeness.score == pytest.approx(one.score)
+        assert likeness.loved == (one.loved[0].track_id if one.loved else None)
+        assert (likeness.least, likeness.least_score) == (one.rankings[-1].key, pytest.approx(one.rankings[-1].score))
+
+
+def test_all_at_once_without_any_opinion():
+    flat = ranking(dict.fromkeys(range(8), 800))
+    assert compare_all({"a": flat}, {1: {"a": flat}, 2: {"b": flat}}) == {}
+    assert compare_all({}, {1: {"a": flat}}) == {}

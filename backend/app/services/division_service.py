@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-import math
 from collections import Counter
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
-from itertools import combinations
 
-from app.services.rating_service import TrackRating, are_settled
+import choosy_native  # compiled from native/, see its README
+
+from app.services.rating_service import SETTLED_FROM, TrackRating
 
 # In a long playlist, those that the most people placed: each pair of songs is looked at.
 MOST_TRACKS = 40
@@ -46,12 +46,6 @@ class Division:
         return -self.least, abs(first - second), self.hesitation, self.playlist_id, *self.pair
 
 
-def side_of(a: TrackRating, b: TrackRating) -> int | None:
-    """0 when the first is clearly preferred, 1 for the second, None when the doubts could explain the gap."""
-    gap = a.rating - b.rating
-    return None if abs(gap) <= math.hypot(a.doubt, b.doubt) else int(gap < 0)
-
-
 def divisions(
     playlist_id: int, mine: Ratings, people: Mapping[int, Ratings], *, played: Collection[frozenset[int]] = ()
 ) -> list[Division]:
@@ -61,18 +55,15 @@ def divisions(
     """
     placed = Counter(track_id for ratings in people.values() for track_id in ratings if track_id in mine)
     tracks = sorted((t for t in placed if placed[t] >= 2), key=lambda t: (-placed[t], t))[:MOST_TRACKS]
-    found = []
-    for a, b in combinations(sorted(tracks), 2):
-        if frozenset((a, b)) in played or are_settled(mine[a], mine[b]):
-            continue
-        camps: tuple[list[int], list[int]] = ([], [])
-        for person, ratings in people.items():
-            if a in ratings and b in ratings and (side := side_of(ratings[a], ratings[b])) is not None:
-                camps[side].append(person)
-        if camps[0] and camps[1]:
-            gap = abs(mine[a].rating - mine[b].rating) / math.hypot(mine[a].doubt, mine[b].doubt)
-            found.append(Division(playlist_id, (a, b), camps, gap))
-    return found
+    in_order, names = sorted(tracks), list(people)
+    # In Rust, `native/src/divisions.rs`: every pair of songs, for each person. A preference that the doubts could
+    # explain puts nobody in a camp.
+    found = choosy_native.divided(in_order, mine, list(people.values()), settled_from=SETTLED_FROM)
+    return [
+        Division(playlist_id, pair, ([names[i] for i in first], [names[i] for i in second]), hesitation)
+        for a, b, first, second, hesitation in found
+        if frozenset(pair := (in_order[a], in_order[b])) not in played
+    ]
 
 
 def division_of_the_day(found: Iterable[Division], day: date, *, last: Pair | None = None) -> Division | None:
