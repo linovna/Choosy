@@ -19,6 +19,7 @@ import { Field } from "@/design/field";
 import { Four } from "@/design/four";
 import { Foot, FOOT } from "@/design/foot";
 import { GlassButtons } from "@/design/glass";
+import { ChoiceLine, Group, Line, SwitchLine } from "@/design/group";
 import { Halves } from "@/design/halves";
 import { Haze } from "@/design/haze";
 import { Icon } from "@/design/icon";
@@ -150,6 +151,12 @@ export default function Pieces() {
         <OnOff title="On or off" value={isOn} onChange={setOn} />
         <Field label="Name" value={text} onChangeText={setText} error={text.length > 20 ? "Twenty letters at most" : undefined} />
       </View>
+      <Group title="A group" note="What its lines do, when their names do not say it all." hasIcons>
+        <ChoiceLine icon="eye" title="One of a few" among={{ one: "One half", other: "The other" }} chosen={half} onChange={setHalf} />
+        <SwitchLine icon="bell" title="On or off" isOn={isOn} onChange={setOn} />
+        <Line icon="question" title="Another page" value="Its value" onPress={nothing} />
+        <Line icon="bin" title="What cannot be undone" isDangerous isDeed onPress={nothing} />
+      </Group>
       <Deed icon="bin" title="Something to do, in a sheet" onPress={() => ask({ title: "Really?", detail: "The system asks.", yes: "Delete" }, () => say("Deleted"))} />
       <View style={styles.across}>
         <Eyes height={44} life="asked" />

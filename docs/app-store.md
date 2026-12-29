@@ -84,7 +84,7 @@ Encryption: only that of the system (HTTPS), hence `ITSAppUsesNonExemptEncryptio
 > Covers and 30-second previews come from the public API of Deezer.
 >
 > What people write for others is only a name and the titles of their playlists. The ideas and problems they send from the settings are only read by us. A filter refuses slurs; anyone can be reported or blocked from the three dots of their page; we
-> read the reports and suspend accounts. Accounts are deleted from Settings, "Delete my account".
+> read the reports and suspend accounts. Accounts are deleted from Settings, then one's own name at the top, "Delete my account".
 >
 > Signing in with Apple both opens an account and creates it. The name asked just after is the one that friends see: it is filled with the first name that Apple gives, and can be any other.
 

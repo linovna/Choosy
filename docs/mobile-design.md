@@ -352,7 +352,16 @@ of others that one follows come after one's own, under their name, rather than b
 
 **Groups.** "My groups" is on People, before the friends, the latest five with the way to all of them, and a way to make one: its people, then its name. [Its page](pages.md#group) has the look of a ranking: up to four of its faces in one circle, with its name, at the top left; then two sides, its rankings and its members. On the first, what is proposed stays low, so that the podiums of what they share show without scrolling; the way to propose is a word in its heading, and no large button competes with "Rank". On the second, "Invite" is at the bottom. The same is in the menu of each of its rankings. A person shows theirs on their page.
 
-**The settings.** My account, with a page of its own: the picture, the name, the email and the password, each changed on its own sheet. Then [Show the ratings](#what-changes-the-most), for guests as well, who sees my page, the networks, the [notifications](social-rules.md#what-a-phone-is-told) on their own page, with a switch for each kind ("My friends", "My music"; a guest only has the second), the people blocked, the language, for guests as well (that of the phone until another one is chosen, and the screens change at once), [ideas and help](pages.md#settings), each on its own sheet, signing out, and deleting the account, which asks for the password, or for Apple when there is [none](social-rules.md#signing-in-with-apple). The margin of the ratings is a setting of the site only.
+**The settings.** Lines that go together share one ground; each has a sign, and shows at its right what is chosen, so that the page is read without opening anything. A sentence stands under a group only when it says what a choice does. From top to bottom:
+
+- Me: my picture, my name and my email open my account. A guest has the button to create one instead, and neither of the next two.
+- Who sees my page, in the menu of the system, with what the choice does under it; and being suggested to others, unless nobody sees my page.
+- The people blocked, if any.
+- What this phone keeps: [Show the ratings](#what-changes-the-most); the [notifications](social-rules.md#what-a-phone-is-told), on their own page, with a switch for each kind ("My friends", "My music"; a guest only has the second); the language, that of the phone until another one is chosen, and the screens change at once.
+- How it works, [ideas and help](pages.md#settings), each on its own sheet, and the privacy page of the site.
+- Signing out.
+
+My account holds the picture, the name, the email, the password and the networks, each changed on its own sheet. Deleting it is there too, last, away from what one changes every day: it asks for the password, or for Apple when there is [none](social-rules.md#signing-in-with-apple). The margin of the ratings is a setting of the site only.
 
 ## What stays on the site
 

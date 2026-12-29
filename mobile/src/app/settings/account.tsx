@@ -1,17 +1,16 @@
 import { t } from "@choosy/shared/i18n";
+import { NETWORKS } from "@choosy/shared/networks";
 import { useMe } from "@choosy/shared/queries";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 import { LittleButton } from "@/design/button";
 import { Face } from "@/design/face";
-import { Icon } from "@/design/icon";
-import { Row } from "@/design/row";
+import { Group, Line } from "@/design/group";
 import { colors } from "@/design/theme";
 import { Over } from "@/pages/over";
 
-const next = <Icon name="next" size={20} color={colors.quiet} />;
-
-/** Who I am here, and how I sign in: each has its own sheet. */
+/** Who I am here, how I sign in, and where else I am found: each has its own sheet. */
 export default function Account() {
   const router = useRouter();
   const { data: me } = useMe();
@@ -25,11 +24,31 @@ export default function Account() {
         </Pressable>
         <LittleButton title={t("Change my picture")} kind="calm" onPress={picture} />
       </View>
-      <Row title={t("Name")} detail={me.username} after={next} onPress={() => router.push("/settings/name")} />
-      <Row title={t("Email")} detail={me.email} after={next} onPress={() => router.push("/settings/email")} />
-      <Row title={t("Password")} detail={t(me.has_password === false ? "None: you sign in with Apple" : "Change it")} after={next} onPress={() => router.push("/settings/password")} />
+      <Group>
+        <Line title={t("Name")} value={me.username} onPress={() => router.push("/settings/name")} />
+        <Line title={t("Email")} value={me.email} onPress={() => router.push("/settings/email")} />
+        <Line title={t("Password")} detail={me.has_password === false ? t("None: you sign in with Apple") : undefined} onPress={() => router.push("/settings/password")} />
+      </Group>
+      <Group title={t("Where to write to me")} note={t("Whoever can see your profile sees these too, and can write to you there.")} hasIcons>
+        {NETWORKS.map(({ key, label, logo }) => (
+          <Line
+            key={key}
+            before={
+              <Svg width={24} height={24} viewBox="0 0 24 24">
+                <Path d={logo} fill={colors.text} />
+              </Svg>
+            }
+            title={label}
+            value={me[key] ?? t("Add")}
+            onPress={() => router.push({ pathname: "/settings/network", params: { key } })}
+          />
+        ))}
+      </Group>
+      <Group>
+        <Line title={t("Delete my account")} isDangerous isDeed onPress={() => router.push("/settings/delete")} />
+      </Group>
     </Over>
   );
 }
 
-const styles = StyleSheet.create({ picture: { alignItems: "center", gap: 16, paddingTop: 14, paddingBottom: 24 } });
+const styles = StyleSheet.create({ picture: { alignItems: "center", gap: 16, paddingTop: 8, paddingBottom: 28 } });
