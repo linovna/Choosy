@@ -252,21 +252,22 @@ private struct Title: View {
   }
 }
 
-/// What it is about, and the note under it. Never on two lines: both get smaller together, then are cut.
+/// What it is about, and the note under it. Never on two lines: smaller, then cut. The note, small already, loses less than the title so that it
+/// can still be read, and is never the larger of the two.
 private struct Named: View {
   let subject: Subject
   let unit: CGFloat
 
   var body: some View {
     ViewThatFits(in: .horizontal) {
-      ForEach([1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7], id: \.self) { words(unit * $0) }
+      ForEach([1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7], id: \.self) { words(title: 16 * $0, note: min(13.5 * (0.6 + 0.4 * $0), 16 * $0)) }
     }
   }
 
-  private func words(_ unit: CGFloat) -> some View {
+  private func words(title: CGFloat, note: CGFloat) -> some View {
     VStack(alignment: .leading, spacing: 2 * unit) {
-      Text(subject.title).font(.system(size: 16 * unit, weight: .semibold)).foregroundStyle(Colours.text).lineLimit(1)
-      Note(subject.note, size: 13.5 * unit)
+      Text(subject.title).font(.system(size: title * unit, weight: .semibold)).foregroundStyle(Colours.text).lineLimit(1)
+      Note(subject.note, size: note * unit)
     }
   }
 }

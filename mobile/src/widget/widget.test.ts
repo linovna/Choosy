@@ -58,10 +58,10 @@ test("all its words are in the language of the app", () => {
   expect(others.map(({ heading, title }) => [heading, title])).toEqual([
     ["Trouve\nton top 5", "La finale"],
     ["Album\nde la semaine", "Album 1"],
-    ["Bientôt\nl’or", "Ranking 8"],
+    ["Bientôt l’or", "Ranking 8"],
     ["Mélange\nta musique", "Ton mix"],
     ["Trouve\nton top 5", "La finale"],
-    ["Un album\nà découvrir", "Album 5"],
+    ["À découvrir", "Album 5"],
   ]);
 });
 
@@ -73,7 +73,7 @@ test.each(["en", "fr"] as const)("its own words hold on two short lines, and a n
   const duel = shownOf({ playlists, ranking: playlists[0], pairs: [pair(1, 2)] }).shown.duels[0]!;
   speak("en");
   for (const { heading, small, label } of [duel, ...others]) {
-    expect(heading.split("\n")).toHaveLength(2);
+    expect(heading.split("\n").length).toBeLessThanOrEqual(2);
     heading.split("\n").forEach((line) => expect(line.length).toBeLessThanOrEqual(14));
     expect(`${small?.note} ${label}`).not.toContain("\n");
   }
