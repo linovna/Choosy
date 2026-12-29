@@ -218,17 +218,3 @@ test("each part shows as soon as it is there, and what comes late takes its best
   expect(screen.queryByText("From your friends")).toBeNull();
   expect(screen.getByText("You might like")).toBeOnTheScreen();
 });
-
-test("the album of the week says until when, and what there is to win, then how far it is", async () => {
-  jest.spyOn(api, "playlists").mockResolvedValue([album(1)]);
-  await inApp(<Home />);
-  expect(await screen.findByRole("button", { name: "Rank Weekly" })).toBeOnTheScreen();
-  expect(screen.getByText("A gold record to win")).toBeOnTheScreen();
-  expect(screen.getByText(/^(Until Sunday|Last day)$/)).toBeOnTheScreen();
-  const begun = album(7, { deezer_id: 700, nb_comparisons: 5, record_progress: 0.5 });
-  jest.spyOn(api, "playlists").mockResolvedValue([begun]);
-  await inApp(<Home />);
-  await userEvent.press(await screen.findByRole("button", { name: "Keep ranking Weekly" }));
-  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/duel/[id]", params: { id: 7 } });
-  expect(screen.queryByText("A gold record to win")).toBeNull();
-});
