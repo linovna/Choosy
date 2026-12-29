@@ -34,8 +34,6 @@ interface DeckProps {
   isAlone?: boolean;
   hasArtists: boolean;
   isHint?: boolean;
-  /** The very first song chosen, while its result shows: its name is said. */
-  chosen?: string | null;
   /** Where the eyes have room to come over the card: the side that they hear. */
   heard?: Side | null;
   /** Always the same function. */
@@ -55,7 +53,7 @@ function wayOut(outcome: LineAnswer | null): Place {
 }
 
 /** The pile of cards: the duel, the next one behind, and the last one as it leaves. */
-export function Deck({ size, height = size, isInside, line, isEmpty = false, isAlone = false, hasArtists, isHint, chosen, heard, onChoose }: DeckProps) {
+export function Deck({ size, height = size, isInside, line, isEmpty = false, isAlone = false, hasArtists, isHint, heard, onChoose }: DeckProps) {
   const { duel, behind, outcome } = { ...useLine(line), ...(isEmpty && { duel: undefined, behind: undefined }) };
   const drag = useSharedValue(0);
   const spot = useSharedValue({ x: 0.5, y: 0.5 });
@@ -203,7 +201,7 @@ export function Deck({ size, height = size, isInside, line, isEmpty = false, isA
             onChoose={onChoose}
           />
         ))}
-        <Says words={chosen ? t("You chose {title}", { title: chosen }) : isStrong ? t("Much better") : told === 1 ? nameOfThis : isFast ? t("Speed ×2") : null} isStrong={isStrong} />
+        <Says words={isStrong ? t("Much better") : told === 1 ? nameOfThis : isFast ? t("Speed ×2") : null} isStrong={isStrong} />
       </View>
     </GestureDetector>
   );

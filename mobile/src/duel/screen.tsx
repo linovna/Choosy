@@ -79,7 +79,7 @@ export function DuelScreen({ line, title, about, under, factOf = albumOf, hasArt
   const insets = useSafeAreaInsets();
   const { size, top } = useCardSize();
   const { duel, outcome, answers, isPaused, error } = useLine(line);
-  const { knows, chosen, choose } = useAnswers(line);
+  const { knows, choose } = useAnswers(line);
 
   // Under another screen, such as the ranking it opens, it waits as it is.
   const isFocused = useIsFocused();
@@ -126,7 +126,6 @@ export function DuelScreen({ line, title, about, under, factOf = albumOf, hasArt
               isEmpty={isPaused && !!over}
               hasArtists={hasArtists}
               isHint={!knows}
-              chosen={chosen}
               heard={hasRoom ? (isFocused && !over ? heard : null) : undefined}
               onChoose={choose}
             />

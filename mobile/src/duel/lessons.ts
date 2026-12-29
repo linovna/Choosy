@@ -15,8 +15,8 @@ function readNb() {
   return value === "yes" ? CONFIRMED : Number(value ?? 0);
 }
 let sinceLast = APART;
-/** The answer whose result stays: that of a duel, for every screen that shows it. */
-let confirmed: { id: number; title: string } | null = null;
+/** The duel whose result stays, for every screen that shows it. */
+let confirmed: number | null = null;
 
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
@@ -27,11 +27,11 @@ const subscribe = (listener: () => void) => {
 /** What the first duels teach, one thing at a time: which side was chosen, then the other answers and "much better", never close together. */
 export const lessons = {
   /** A song was just chosen. */
-  chose(id: number, title: string) {
+  chose(id: number) {
     sinceLast++;
     if (nb >= CONFIRMED) return;
     kept.setItemSync(LEARNT, String(++nb));
-    confirmed = { id, title };
+    confirmed = id;
     listeners.forEach((listener) => listener());
   },
   /** Whether something may be explained now. */

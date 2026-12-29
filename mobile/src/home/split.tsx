@@ -32,7 +32,7 @@ function SplitOf({ duel, playlist }: { duel: DividingDuel; playlist: Playlist })
   const [line] = useState(() => new SplitLine(duel, { ...duelTools, client: queries, outbox }));
   const { outcome } = useLine(line);
   const router = useRouter();
-  const { chosen, choose } = useAnswers(line);
+  const { choose } = useAnswers(line);
   const isShown = useIsShown();
   useSound(isShown);
   useEffect(() => line.open(), [line]);
@@ -50,7 +50,7 @@ function SplitOf({ duel, playlist }: { duel: DividingDuel; playlist: Playlist })
     <Part title={divisionTitle(duel)}>
       <Tile url={playlist.picture_med} style={styles.tile}>
         <View style={styles.deck}>
-          <Deck isAlone size={width} height={Math.round(width * SHAPE)} line={line} hasArtists={playlist.kind !== "album"} chosen={chosen} onChoose={choose} />
+          <Deck isAlone size={width} height={Math.round(width * SHAPE)} line={line} hasArtists={playlist.kind !== "album"} onChoose={choose} />
           {friends.length > 0 && (
             <Animated.View key={mine} entering={FadeIn.delay(220)} pointerEvents="none" accessible={false} style={[styles.faces, mine === "A" ? styles.low : styles.high]}>
               <Faces people={friends} size={46} around="#17141d" />

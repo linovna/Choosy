@@ -56,7 +56,7 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
   const id = playlist.playlist_id;
   const [line] = useState(() => lineOfHome(id));
   const { duel, behind, outcome, answers, error } = useLine(line);
-  const { knows, chosen, choose } = useAnswers(line);
+  const { knows, choose } = useAnswers(line);
   const isShown = useIsShown();
   const { width, height } = useShape();
   useSound(isShown);
@@ -73,13 +73,18 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
     if (isAnswered) router.push({ pathname: "/duel/[id]", params: { id } });
   }, [isAnswered, router, id]);
 
+  // What is above the card waits for its result to be seen: gone at once, the card would move while one looks at it.
+  const above = playlist.nb_comparisons > 0 || !isFirst ? "nothing" : knows ? "title" : "how";
+  const [shownAbove, setShownAbove] = useState(above);
+  if (shownAbove !== above && !outcome && !isAnswered) setShownAbove(above);
+
   const { record, next, progress } = recordOf(playlist);
   if (error && !duel) return null;
   const inside = (
     // Its colours are there until the covers are.
     <Tile url={playlist.picture_med} style={[styles.card, { width }]}>
       <View style={{ height }}>
-        {duel && <Deck isAlone isInside size={width} height={height} line={line} hasArtists={playlist.kind !== "album"} isHint={!knows} chosen={chosen} onChoose={choose} />}
+        {duel && <Deck isAlone isInside size={width} height={height} line={line} hasArtists={playlist.kind !== "album"} isHint={!knows} onChoose={choose} />}
       </View>
       <View accessibilityHint={t("Opens its ranking")} style={styles.low}>
         <Row
@@ -98,8 +103,8 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
     </Tile>
   );
   // Two songs and a seam say what it is, except the first time.
-  return playlist.nb_comparisons === 0 && isFirst ? <Part title={t("Your first duel")}>
-      {!knows && (
+  return shownAbove !== "nothing" ? <Part title={t("Your first duel")}>
+      {shownAbove === "how" && (
         <Words quiet style={styles.how}>
           {t("Tap to listen, swipe to choose")}
         </Words>

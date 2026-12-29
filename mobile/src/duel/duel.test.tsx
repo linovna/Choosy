@@ -65,12 +65,12 @@ test("a song chosen leaves for the server, the next duel comes, and the pause su
   expect(screen.getByText("Tap to listen, swipe to choose")).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
 
+  const at = Date.now();
   await choose("Song 2", "strong");
   await waitFor(() => expect(sent).toHaveBeenCalledWith(expect.objectContaining({ track_a_id: 1, track_b_id: 2, result: "B+" })));
-  // The very first time, it says which one.
-  expect(screen.getByText("You chose Song 2")).toBeOnTheScreen();
-  // The result goes by itself.
-  await waitFor(() => expect(screen.getByRole("button", { name: "Song 3" })).toBeOnTheScreen(), { timeout: 3000 });
+  // The result goes by itself: the very first ones leave time to see which side was chosen.
+  await waitFor(() => expect(screen.getByRole("button", { name: "Song 3" })).toBeOnTheScreen(), { timeout: 4000 });
+  expect(Date.now() - at).toBeGreaterThan(2000);
   expect(screen.queryByText("Tap to listen, swipe to choose")).toBeNull();
 
   const user = userEvent.setup();
@@ -94,9 +94,9 @@ test("the pause of a very first set is only a beginning: the album does not rest
 });
 
 /** Enough choices for something to be explained. */
-const playALot = () => [101, 102, 103, 104, 105].forEach((id) => lessons.chose(id, "A song"));
+const playALot = () => [101, 102, 103, 104, 105].forEach((id) => lessons.chose(id));
 
-test("the second “much better” says what it does, once", async () => {
+test("the second “much better” says what it does, and two others after it", async () => {
   jest.useFakeTimers();
   kept.setItemSync("strong-played", "0");
   playALot();
@@ -109,11 +109,14 @@ test("the second “much better” says what it does, once", async () => {
   lessons.told();
   await act(async () => strongTip.played());
   expect(screen.queryByText(words)).toBeNull();
+  for (let i = 0; i < 3; i++) {
+    playALot();
+    await act(async () => strongTip.played());
+    expect(screen.getByText(words)).toBeOnTheScreen();
+    await act(async () => jest.advanceTimersByTime(9000));
+    expect(screen.queryByText(words)).toBeNull();
+  }
   playALot();
-  await act(async () => strongTip.played());
-  expect(screen.getByText(words)).toBeOnTheScreen();
-  await act(async () => jest.advanceTimersByTime(9000));
-  expect(screen.queryByText(words)).toBeNull();
   await act(async () => strongTip.played());
   expect(screen.queryByText(words)).toBeNull();
   jest.useRealTimers();

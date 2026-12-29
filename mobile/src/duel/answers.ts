@@ -10,13 +10,10 @@ import { strongTip } from "@/duel/strong-tip";
 /** How long an answer stays on its card, in ms: the cover chosen becomes whole, or is struck, and leaves. The next swipe does not wait for it. */
 const RESULT = 280;
 const STRONG_RESULT = 560;
-/** The very first ones: time to see which cover is left, and to read its name. */
+/** The very first ones: time to see which cover is left, with its name. */
 const CONFIRMED_RESULT = 2400;
 
-/**
- * What a finger does to the duels of a line. `knows`: one has already chosen once, on this phone. `chosen`: the song of the
- * answer that is confirmed, one of the very first ones, while its result shows.
- */
+/** What a finger does to the duels of a line. `knows`: one has already chosen once, on this phone. */
 export function useAnswers(line: Answerable) {
   const { outcome } = useLine(line);
   const knows = useKnows();
@@ -25,8 +22,7 @@ export function useAnswers(line: Answerable) {
   // The result goes by itself.
   const verdict = outcome?.verdict;
   const answeredId = outcome?.duel.id;
-  const chosen = confirmed && confirmed.id === answeredId ? confirmed.title : null;
-  const isConfirmed = chosen !== null;
+  const isConfirmed = answeredId !== undefined && confirmed === answeredId;
   useEffect(() => {
     if (answeredId === undefined || !verdict) return;
     if (verdict === "D") return line.goOn();
@@ -39,12 +35,12 @@ export function useAnswers(line: Answerable) {
       if (!isStrong) feel.touch();
       const { duel } = line.get();
       const chosen = duel && [duel.track_a, duel.track_b][side]!.track.title;
-      if (duel && chosen) lessons.chose(duel.id, chosen);
+      if (duel) lessons.chose(duel.id);
       if (isStrong) strongTip.played();
       if (chosen) AccessibilityInfo.announceForAccessibility(isStrong ? t("{title}, much better", { title: chosen }) : chosen);
       line.decide(side ? (isStrong ? "B+" : "B") : isStrong ? "A+" : "A");
     },
     [line],
   );
-  return { knows, chosen, choose };
+  return { knows, choose };
 }

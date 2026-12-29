@@ -6,11 +6,12 @@ import { colors } from "@/design/theme";
 import { Words } from "@/design/words";
 
 /**
- * What to touch in the app of Deezer, as it was at the end of 2026: to send the link of one's profile, or to make this profile public. All of it
+ * What to touch in the app of Deezer, as it was at the end of 2026: to send the link of one's profile, or to make this profile public and copy its number, which is on the
+ * same page. "public again": the number is not needed any more. All of it
  * shows at once: one has to remember it there, and what goes by one step at a time would have them come back to look.
  * Drawn rather than photographed: a real screen shows someone, with their music and the people they write to.
  */
-export function DeezerSteps({ to }: { to: "link" | "public" }) {
+export function DeezerSteps({ to }: { to: "link" | "public" | "public again" }) {
   const isLink = to === "link";
   // Its settings do not have the same names on both.
   const account = Platform.OS === "ios" ? t("“Account” // in the settings of Deezer") : t("“Manage account” // in the settings of Deezer");
@@ -72,11 +73,16 @@ export function DeezerSteps({ to }: { to: "link" | "public" }) {
       ) : (
         <>
           <Line nb={3} words={account} />
-          <Line nb={4} words={t("Turn off “Switch to private mode”")}>
+          <Line nb={4} words={t("Turn off “private mode”")}>
             <View style={styles.switch}>
               <View style={styles.knob} />
             </View>
           </Line>
+          {to === "public" && (
+            <Line nb={5} words={t("Copy your “ID”")}>
+              <Icon name="copy" size={22} color={colors.quiet} />
+            </Line>
+          )}
         </>
       )}
     </View>

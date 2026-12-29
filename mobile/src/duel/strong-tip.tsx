@@ -12,6 +12,8 @@ import { lessons } from "@/duel/lessons";
 const PLAYED = "strong-played";
 /** The first one may be an accident, or a try. The second one is the time to say what it does. */
 const TOLD_AT = 2;
+/** How many times it is said, on this phone. */
+const MOST = 3;
 /** In ms: the duels go on meanwhile. */
 const STAYS = 8000;
 
@@ -23,10 +25,10 @@ function setDue(due: boolean) {
 }
 
 export const strongTip = {
-  /** One more "much better". Told once on this phone: at the next one, when something else was just explained. */
+  /** One more "much better". When something was just explained, it waits for another one. */
   played() {
     const times = Number(kept.getItemSync(PLAYED) ?? 0) + 1;
-    if (times > TOLD_AT || (times === TOLD_AT && !lessons.hasRoom())) return;
+    if (times >= TOLD_AT + MOST || (times >= TOLD_AT && !lessons.hasRoom())) return;
     kept.setItemSync(PLAYED, String(times));
     if (times < TOLD_AT) return;
     lessons.told();

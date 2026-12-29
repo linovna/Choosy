@@ -1,6 +1,7 @@
 import { api, type DeezerProfile } from "@choosy/shared/api";
 import { normalize } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
+import { deezerIdIn } from "@choosy/shared/kinds";
 import { deezerProfileQuery, meQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
@@ -57,6 +58,7 @@ export default function FromDeezer() {
 /**
  * Whose music: Deezer lets nobody sign in from another app any more, all there is is the link of a profile, which has to be public. That is asked
  * first, or one would do everything for nothing. Whoever does not know tries: a link that is refused is kept, and opened again once it can be.
+ * Whoever says that it is private does all of it in one visit: the number of the account is beside the setting to change.
  */
 function WhoAmI({ onDone, onBack }: { onDone: () => void; onBack?: () => void }) {
   const leave = useGoBack();
@@ -70,8 +72,8 @@ function WhoAmI({ onDone, onBack }: { onDone: () => void; onBack?: () => void })
       onError: (error) => {
         if (!(error instanceof PrivateProfile)) return;
         open.reset();
-        if (step === "public") return say(t("Deezer still says that it is private"));
         setRefused(text);
+        if (step === "public") return say(t("Deezer still says that it is private"));
         setStep("public");
       },
     });
@@ -85,13 +87,17 @@ function WhoAmI({ onDone, onBack }: { onDone: () => void; onBack?: () => void })
     );
   if (step === "public")
     return (
-      <Over title={t("Make your profile public")} onBack={refused ? () => setStep("link") : () => setStep("asked")}>
-        <MakePublic wasRefused={!!refused} isBusy={open.isPending} error={open.error} onDone={() => (refused ? bring(refused) : setStep("link"))} />
+      <Over title={t("Make your profile public")} onBack={() => (refused ? setStep("link") : setStep("asked"))}>
+        {refused ? (
+          <OpenAgain isBusy={open.isPending} error={open.error} onAgain={() => bring(refused)} />
+        ) : (
+          <GoAndPaste to="public" isBusy={open.isPending} error={open.error} onChange={open.reset} onPasted={bring} />
+        )}
       </Over>
     );
   return (
     <Over title={t("From Deezer")} onBack={onBack ?? (() => setStep("asked"))} endsAboveKeyboard>
-      <SendLink isBusy={open.isPending} error={open.error} onChange={open.reset} onLink={bring} />
+      <GoAndPaste to="link" isBusy={open.isPending} error={open.error} onChange={open.reset} onPasted={bring} />
     </Over>
   );
 }
@@ -105,62 +111,75 @@ const PrivateOrNot = () => (
   </View>
 );
 
-/** `wasRefused`: with a link that waits for it. */
-function MakePublic({ wasRefused, isBusy, error, onDone }: { wasRefused: boolean; isBusy: boolean; error: Error | null; onDone: () => void }) {
+/** What was already copied waits for the profile to be public: only that is left to do. */
+function OpenAgain({ isBusy, error, onAgain }: { isBusy: boolean; error: Error | null; onAgain: () => void }) {
   const [wentThere, setWentThere] = useState(false);
   return (
     <View style={styles.form}>
-      <Words quiet>{wasRefused ? t("Yours is private. Once it is public, Choosy opens it: your link is kept.") : t("In the app of Deezer. You can make it private again after.")}</Words>
+      <Words quiet>{t("Yours is private. Once it is public, Choosy opens it: nothing to copy again.")}</Words>
       <View style={styles.steps}>
-        <DeezerSteps to="public" />
+        <DeezerSteps to="public again" />
       </View>
       <Button title={t("Open Deezer")} icon="deezer" kind={wentThere ? "calm" : "main"} onPress={() => (openDeezerApp(), setWentThere(true))} />
-      <Button title={t("It is public now")} icon="check" kind={wentThere ? "main" : "calm"} isBusy={isBusy} onPress={onDone} />
+      <Button title={t("It is public now")} icon="check" kind={wentThere ? "main" : "calm"} isBusy={isBusy} onPress={onAgain} />
       {error && <Words style={styles.center}>{error.message}</Words>}
     </View>
   );
 }
 
-/** Sent from Deezer itself, the link opens Choosy again. Copied, it is pasted here: nothing to type, unless the phone does not let Choosy read it. */
-function SendLink({ isBusy, error, onChange, onLink }: { isBusy: boolean; error: Error | null; onChange: () => void; onLink: (link: string) => void }) {
+interface GoAndPasteProps {
+  to: "link" | "public";
+  isBusy: boolean;
+  error: Error | null;
+  onChange: () => void;
+  onPasted: (text: string) => void;
+}
+
+/**
+ * One visit to Deezer, and what was copied there: the link of a profile, or the number of the account. Nothing to type, unless the phone does
+ * not let Choosy read it. A link sent from Deezer itself opens Choosy again.
+ */
+function GoAndPaste({ to, isBusy, error, onChange, onPasted }: GoAndPasteProps) {
+  const isLink = to === "link";
   const [wentThere, setWentThere] = useState(false);
   const [isTyped, setTyped] = useState(false);
-  const [link, setLink] = useState("");
+  const [typed, setText] = useState("");
   const paste = async () => {
-    const text = await copiedLink();
-    if (text) return onLink(text);
+    const text = await (isLink ? copiedLink() : copiedLink((copied) => deezerIdIn(copied) !== undefined));
+    if (text) return onPasted(text);
     setTyped(true);
   };
+  const missing = isLink ? t("No link found. Copy the one of your profile on Deezer, or paste it here") : t("No number found. Copy the one of your account on Deezer, or paste it here");
   return (
     <View style={styles.form}>
-      <Words quiet>{t("Send the link of your profile to Choosy, from the app of Deezer.")}</Words>
+      <Words quiet>{isLink ? t("Send the link of your profile to Choosy, from the app of Deezer.") : t("In the app of Deezer. You can make it private again after.")}</Words>
       <View style={styles.steps}>
-        <DeezerSteps to="link" />
+        <DeezerSteps to={to} />
       </View>
       {/* The next thing to do is the one in colour. */}
       <Button title={t("Open Deezer")} icon="deezer" kind={wentThere || isTyped ? "calm" : "main"} onPress={() => (openDeezerApp(), setWentThere(true))} />
       {isTyped ? (
         <>
           <Field
-            label={t("Link of my profile")}
-            value={link}
+            label={isLink ? t("Link of my profile") : t("My Deezer ID")}
+            value={typed}
             onChangeText={(text) => {
               if (error) onChange();
-              setLink(text);
+              setText(text);
             }}
-            placeholder="https://link.deezer.com/s/…" // not shown
-            keyboardType="url"
+            placeholder={isLink ? "https://link.deezer.com/s/…" : "123456789"} // not shown
+            keyboardType={isLink ? "url" : "numbers-and-punctuation"}
             autoCapitalize="none"
             autoCorrect={false}
             returnKeyType="go"
-            onSubmitEditing={() => link.trim() && onLink(link)}
-            error={error?.message ?? (link ? undefined : t("No link found. Copy the one of your profile on Deezer, or paste it here"))}
+            onSubmitEditing={() => typed.trim() && onPasted(typed)}
+            error={error?.message ?? (typed ? undefined : missing)}
           />
-          <Button title={t("See my music")} isBusy={isBusy} isOff={!link.trim()} onPress={() => onLink(link)} />
+          <Button title={t("See my music")} isBusy={isBusy} isOff={!typed.trim()} onPress={() => onPasted(typed)} />
         </>
       ) : (
         <>
-          <Button title={t("Paste the link")} icon="link" kind={wentThere ? "main" : "calm"} isBusy={isBusy} onPress={() => void paste()} />
+          <Button title={isLink ? t("Paste the link") : t("Paste my ID")} icon={isLink ? "link" : "paste"} kind={wentThere ? "main" : "calm"} isBusy={isBusy} onPress={() => void paste()} />
           {error && <Words style={styles.center}>{error.message}</Words>}
         </>
       )}
