@@ -7,7 +7,7 @@ import { Words } from "@/design/words";
 import { Stage } from "@/duel/stage";
 import { beSomeone } from "@/music/bring";
 import { goHome } from "@/pages/go-home";
-import { isLink, useOpenLink } from "@/pages/from-link";
+import { isLink, PrivateProfile, useOpenLink } from "@/pages/from-link";
 import { t } from "@choosy/shared/i18n";
 
 /** What the share menu of another app sent: an album or a playlist of Deezer arrives ready to rank. */
@@ -20,6 +20,12 @@ export default function Shared() {
     // The server only opens a link for someone.
     if (link) void beSomeone().then(() => mutate(link), () => mutate(link));
   }, [link, mutate]);
+  // How to make it public, then the same link again.
+  useEffect(() => {
+    if (!(error instanceof PrivateProfile)) return;
+    goHome(router);
+    router.push({ pathname: "/deezer", params: { refused: error.link } });
+  }, [error, router]);
   const back = <Button title={t("Back to Choosy")} onPress={() => goHome(router)} />;
   if (!link) {
     return (

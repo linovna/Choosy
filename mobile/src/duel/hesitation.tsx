@@ -8,21 +8,24 @@ import { colors, soft } from "@/design/theme";
 import { Words } from "@/design/words";
 import { GOAL_HEIGHT } from "@/duel/goal";
 
-const TOLD = "hesitation-told";
+/** How many times it was told, on this phone. */
+const TOLD = "hesitations";
+const MOST = 3;
 /** In ms: long enough to have heard a bit of both songs. */
-const HESITATES = 12000;
+const HESITATES = 10000;
 
-/** Whether the other answers are to be explained: the first time that one stays in front of a duel, once on this phone, until it is answered. `duelId`: none while nothing is asked. */
+/** Whether the other answers are to be explained: the first few times that one stays in front of a duel, until it is answered. `duelId`: none while nothing is asked. */
 export function useHesitation(duelId: number | undefined) {
   const [told, setTold] = useState<number>();
   useEffect(() => {
-    if (duelId === undefined || kept.getItemSync(TOLD) !== null) return;
+    const times = Number(kept.getItemSync(TOLD) ?? 0);
+    if (duelId === undefined || duelId === told || times >= MOST) return;
     const timer = setTimeout(() => {
-      kept.setItemSync(TOLD, "yes");
+      kept.setItemSync(TOLD, String(times + 1));
       setTold(duelId);
     }, HESITATES);
     return () => clearTimeout(timer);
-  }, [duelId]);
+  }, [duelId, told]);
   return duelId !== undefined && told === duelId;
 }
 

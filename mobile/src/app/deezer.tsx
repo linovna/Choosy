@@ -3,6 +3,7 @@ import { normalize } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { deezerProfileQuery, meQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocalSearchParams } from "expo-router";
 import { useDeferredValue, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -10,15 +11,18 @@ import { ask } from "@/design/ask";
 import { Button } from "@/design/button";
 import { Field } from "@/design/field";
 import { Halves } from "@/design/halves";
+import { Icon } from "@/design/icon";
 import { say } from "@/design/message";
 import { Seek } from "@/design/seek";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { openDeezerApp } from "@/device/deezer";
 import { opensOn } from "@/music/deezer-opens";
-import { DeezerSteps } from "@/music/deezer-steps";
+import { DeezerSteps, Someone } from "@/music/deezer-steps";
 import { PickWall, type Pickable } from "@/music/pick-wall";
-import { copiedLink, useOpenLink } from "@/pages/from-link";
+import { copiedLink, PrivateProfile, useOpenLink } from "@/pages/from-link";
+import { useGoBack } from "@/pages/go-home";
+import { Question } from "@/first/question";
 import { Over, OVER_HEAD } from "@/pages/over";
 import { useSharedValue } from "react-native-reanimated";
 
@@ -51,60 +55,116 @@ export default function FromDeezer() {
 }
 
 /**
- * The link of a profile: Deezer lets nobody sign in from another app any more. One goes there to copy it, then comes back to paste it: nothing to
- * type, unless the phone does not let Choosy read what was copied.
+ * Whose music: Deezer lets nobody sign in from another app any more, all there is is the link of a profile, which has to be public. That is asked
+ * first, or one would do everything for nothing. Whoever does not know tries: a link that is refused is kept, and opened again once it can be.
  */
 function WhoAmI({ onDone, onBack }: { onDone: () => void; onBack?: () => void }) {
+  const leave = useGoBack();
+  const { refused: sent } = useLocalSearchParams<{ refused?: string }>();
+  const [refused, setRefused] = useState(sent);
+  const [step, setStep] = useState<"asked" | "public" | "link">(sent ? "public" : onBack ? "link" : "asked");
+  const open = useOpenLink();
+  const bring = (text: string) =>
+    open.mutate(text, {
+      onSuccess: onDone,
+      onError: (error) => {
+        if (!(error instanceof PrivateProfile)) return;
+        open.reset();
+        if (step === "public") return say(t("Deezer still says that it is private"));
+        setRefused(text);
+        setStep("public");
+      },
+    });
+  if (step === "asked")
+    return (
+      <Question title={t("Is your Deezer profile public?")} words={t("Choosy can see nothing of a private profile.")} picture={<PrivateOrNot />} onBack={leave}>
+        <Button title={t("Yes, it is public")} onPress={() => setStep("link")} />
+        <Button title={t("No, it is private")} kind="calm" onPress={() => setStep("public")} />
+        <Button title={t("I don’t know")} kind="plain" onPress={() => setStep("link")} />
+      </Question>
+    );
+  if (step === "public")
+    return (
+      <Over title={t("Make your profile public")} onBack={refused ? () => setStep("link") : () => setStep("asked")}>
+        <MakePublic wasRefused={!!refused} isBusy={open.isPending} error={open.error} onDone={() => (refused ? bring(refused) : setStep("link"))} />
+      </Over>
+    );
+  return (
+    <Over title={t("From Deezer")} onBack={onBack ?? (() => setStep("asked"))} endsAboveKeyboard>
+      <SendLink isBusy={open.isPending} error={open.error} onChange={open.reset} onLink={bring} />
+    </Over>
+  );
+}
+
+const PrivateOrNot = () => (
+  <View style={styles.profile}>
+    <Someone size={132} />
+    <View style={styles.lock}>
+      <Icon name="lock" size={28} />
+    </View>
+  </View>
+);
+
+/** `wasRefused`: with a link that waits for it. */
+function MakePublic({ wasRefused, isBusy, error, onDone }: { wasRefused: boolean; isBusy: boolean; error: Error | null; onDone: () => void }) {
+  const [wentThere, setWentThere] = useState(false);
+  return (
+    <View style={styles.form}>
+      <Words quiet>{wasRefused ? t("Yours is private. Once it is public, Choosy opens it: your link is kept.") : t("In the app of Deezer. You can make it private again after.")}</Words>
+      <View style={styles.steps}>
+        <DeezerSteps to="public" />
+      </View>
+      <Button title={t("Open Deezer")} icon="deezer" kind={wentThere ? "calm" : "main"} onPress={() => (openDeezerApp(), setWentThere(true))} />
+      <Button title={t("It is public now")} icon="check" kind={wentThere ? "main" : "calm"} isBusy={isBusy} onPress={onDone} />
+      {error && <Words style={styles.center}>{error.message}</Words>}
+    </View>
+  );
+}
+
+/** Sent from Deezer itself, the link opens Choosy again. Copied, it is pasted here: nothing to type, unless the phone does not let Choosy read it. */
+function SendLink({ isBusy, error, onChange, onLink }: { isBusy: boolean; error: Error | null; onChange: () => void; onLink: (link: string) => void }) {
   const [wentThere, setWentThere] = useState(false);
   const [isTyped, setTyped] = useState(false);
   const [link, setLink] = useState("");
-  const open = useOpenLink();
-  const bring = (text: string) => open.mutate(text, { onSuccess: onDone });
-  const go = () => {
-    openDeezerApp();
-    setWentThere(true);
-  };
   const paste = async () => {
     const text = await copiedLink();
-    if (text) return bring(text);
+    if (text) return onLink(text);
     setTyped(true);
   };
   return (
-    <Over title={t("From Deezer")} onBack={onBack} endsAboveKeyboard>
-      <View style={styles.form}>
-        <Words quiet>{t("Copy the link of your profile, then come back here.")}</Words>
-        <View style={styles.steps}>
-          <DeezerSteps />
-        </View>
-        {/* The next thing to do is the one in colour. */}
-        <Button title={t("Open Deezer")} icon="deezer" kind={wentThere || isTyped ? "calm" : "main"} onPress={go} />
-        {isTyped ? (
-          <>
-            <Field
-              label={t("Link of my profile")}
-              value={link}
-              onChangeText={(text) => {
-                if (open.error) open.reset();
-                setLink(text);
-              }}
-              placeholder="https://link.deezer.com/s/…" // not shown
-              keyboardType="url"
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="go"
-              onSubmitEditing={() => link.trim() && bring(link)}
-              error={open.error?.message ?? (link ? undefined : t("No link found. Copy the one of your profile on Deezer, or paste it here"))}
-            />
-            <Button title={t("See my music")} isBusy={open.isPending} isOff={!link.trim()} onPress={() => bring(link)} />
-          </>
-        ) : (
-          <>
-            <Button title={t("Paste the link")} icon="link" kind={wentThere ? "main" : "calm"} isBusy={open.isPending} onPress={() => void paste()} />
-            {open.error && <Words style={styles.center}>{open.error.message}</Words>}
-          </>
-        )}
+    <View style={styles.form}>
+      <Words quiet>{t("Send the link of your profile to Choosy, from the app of Deezer.")}</Words>
+      <View style={styles.steps}>
+        <DeezerSteps to="link" />
       </View>
-    </Over>
+      {/* The next thing to do is the one in colour. */}
+      <Button title={t("Open Deezer")} icon="deezer" kind={wentThere || isTyped ? "calm" : "main"} onPress={() => (openDeezerApp(), setWentThere(true))} />
+      {isTyped ? (
+        <>
+          <Field
+            label={t("Link of my profile")}
+            value={link}
+            onChangeText={(text) => {
+              if (error) onChange();
+              setLink(text);
+            }}
+            placeholder="https://link.deezer.com/s/…" // not shown
+            keyboardType="url"
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="go"
+            onSubmitEditing={() => link.trim() && onLink(link)}
+            error={error?.message ?? (link ? undefined : t("No link found. Copy the one of your profile on Deezer, or paste it here"))}
+          />
+          <Button title={t("See my music")} isBusy={isBusy} isOff={!link.trim()} onPress={() => onLink(link)} />
+        </>
+      ) : (
+        <>
+          <Button title={t("Paste the link")} icon="link" kind={wentThere ? "main" : "calm"} isBusy={isBusy} onPress={() => void paste()} />
+          {error && <Words style={styles.center}>{error.message}</Words>}
+        </>
+      )}
+    </View>
   );
 }
 
@@ -168,6 +228,11 @@ function Everything({ profile, onChange }: { profile: DeezerProfile; onChange: (
         footer={
           hasBoth && !needle ? (
             <View style={styles.more}>
+              {kind === "playlists" && (
+                <Words kind="small" quiet style={styles.center}>
+                  {t("One is missing? It must be private on Deezer.")}
+                </Words>
+              )}
               <Button title={kind === "albums" ? t("See my playlists") : t("See my albums")} kind="calm" onPress={() => setKind(kind === "albums" ? "playlists" : "albums")} />
             </View>
           ) : undefined
@@ -181,10 +246,12 @@ const styles = StyleSheet.create({
   form: { gap: 12, paddingHorizontal: SIDE },
   steps: { paddingTop: 16, paddingBottom: 20 },
   center: { textAlign: "center" },
+  profile: { borderRadius: 66, backgroundColor: colors.purple },
+  lock: { position: "absolute", right: -10, bottom: -6, width: 58, height: 58, borderRadius: 29, alignItems: "center", justifyContent: "center", backgroundColor: colors.raised, borderWidth: 5, borderColor: colors.page },
   wait: { padding: 40 },
   head: { gap: 16, paddingBottom: 16 },
   title: { gap: 4, paddingHorizontal: SIDE },
   seek: { marginHorizontal: SIDE },
-  more: { paddingTop: 28, paddingHorizontal: SIDE },
+  more: { gap: 18, paddingTop: 28, paddingHorizontal: SIDE },
   none: { padding: 30, textAlign: "center" },
 });

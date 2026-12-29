@@ -109,7 +109,7 @@ test("the second “much better” says what it does, once", async () => {
   jest.useRealTimers();
 });
 
-test("whoever stays in front of a duel learns what the other answers are for, once", async () => {
+test("whoever stays in front of a duel learns what the other answers are for, three times", async () => {
   jest.useFakeTimers();
   const Tip = ({ id }: { id?: number }) => (useHesitation(id) ? <Hesitation /> : null);
   const { rerender } = await inApp(<Tip id={1} />);
@@ -117,10 +117,18 @@ test("whoever stays in front of a duel learns what the other answers are for, on
   await rerender(<Tip id={2} />);
   await act(async () => jest.advanceTimersByTime(8000));
   expect(screen.queryByText("Can’t decide?")).toBeNull();
-  await act(async () => jest.advanceTimersByTime(5000));
+  await act(async () => jest.advanceTimersByTime(3000));
   expect(screen.getByText("Can’t decide?")).toBeOnTheScreen();
-  await rerender(<Tip id={3} />);
-  await act(async () => jest.advanceTimersByTime(20000));
+  // The same duel, longer still or seen again, counts once.
+  await act(async () => jest.advanceTimersByTime(30000));
+  for (const id of [3, 4]) {
+    await rerender(<Tip id={id} />);
+    expect(screen.queryByText("Can’t decide?")).toBeNull();
+    await act(async () => jest.advanceTimersByTime(11000));
+    expect(screen.getByText("Can’t decide?")).toBeOnTheScreen();
+  }
+  await rerender(<Tip id={5} />);
+  await act(async () => jest.advanceTimersByTime(30000));
   expect(screen.queryByText("Can’t decide?")).toBeNull();
   jest.useRealTimers();
 });

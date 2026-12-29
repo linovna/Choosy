@@ -11,7 +11,8 @@ import { Icon } from "@/design/icon";
 import { Part, Tile } from "@/design/part";
 import { Ring } from "@/design/progress";
 import { Row } from "@/design/row";
-import { colors } from "@/design/theme";
+import { colors, SIDE } from "@/design/theme";
+import { Words } from "@/design/words";
 import { useSound } from "@/device/player";
 import { useAnswers } from "@/duel/answers";
 import { Deck } from "@/duel/deck";
@@ -97,12 +98,20 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
     </Tile>
   );
   // Two songs and a seam say what it is, except the first time.
-  return playlist.nb_comparisons === 0 && isFirst ? <Part title={t("Your first duel")}>{inside}</Part> : <View style={styles.bare}>{inside}</View>;
+  return playlist.nb_comparisons === 0 && isFirst ? <Part title={t("Your first duel")}>
+      {!knows && (
+        <Words quiet style={styles.how}>
+          {t("Tap to listen, swipe to choose")}
+        </Words>
+      )}
+      {inside}
+    </Part> : <View style={styles.bare}>{inside}</View>;
 }
 
 const styles = StyleSheet.create({
   card: { alignSelf: "center" },
   toCome: { alignItems: "center", justifyContent: "center" },
+  how: { paddingHorizontal: SIDE, marginTop: -4, paddingBottom: 14 },
   // Lighter than the page, whatever the cover: a dark one would have no end.
   low: { backgroundColor: "rgba(255, 255, 255, 0.11)" },
   // As far from what comes before as a part with a heading.

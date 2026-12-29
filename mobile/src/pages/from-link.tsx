@@ -1,4 +1,5 @@
-import { api } from "@choosy/shared/api";
+import { isStatus } from "@choosy/shared/account";
+import { api, ApiError } from "@choosy/shared/api";
 import { t } from "@choosy/shared/i18n";
 import { deezerLinkIn } from "@choosy/shared/kinds";
 import { deezerProfileQuery, meQuery } from "@choosy/shared/queries";
@@ -23,6 +24,13 @@ export async function copiedLink(): Promise<string | null> {
   return isLink(text) ? text : null;
 }
 
+/** Nothing can be read of it, until it is made public on Deezer: the same `link` then works. */
+export class PrivateProfile extends ApiError {
+  constructor(message: string, readonly link: string) {
+    super(message, 404);
+  }
+}
+
 /**
  * Opens what a link leads to: the invitation of a friend, or on Deezer an album or a playlist to rank, or a profile to choose from.
  * `isFirst`: from a screen that is only a way there, which leaves.
@@ -41,7 +49,10 @@ export function useOpenLink({ isFirst = false } = {}) {
       }
       const { kind, deezer_id } = await api.openDeezerLink(deezerLinkIn(text) ?? text.trim());
       if (kind !== "profile") return void (await add.mutateAsync({ kind, id: deezer_id, title: "" }));
-      client.setQueryData(deezerProfileQuery.queryKey, await api.chooseDeezerProfile(deezer_id));
+      const profile = await api.chooseDeezerProfile(deezer_id).catch((error: Error) => {
+        throw isStatus(error, 404) ? new PrivateProfile(error.message, text) : error;
+      });
+      client.setQueryData(deezerProfileQuery.queryKey, profile);
       client.setQueryData(meQuery.queryKey, (me) => me && { ...me, deezer_profile_id: deezer_id });
       leave();
       router.navigate("/deezer");

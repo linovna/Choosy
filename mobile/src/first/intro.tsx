@@ -1,7 +1,6 @@
 import type { RecordName } from "@choosy/shared/api";
 import { percent } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
-import kept from "expo-sqlite/kv-store";
 import { useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -11,14 +10,8 @@ import { Face } from "@/design/face";
 import { Icon } from "@/design/icon";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
-import { FIRST_SONGS } from "@/first/first-line";
+import { FIRST_SONGS } from "@/first/songs";
 import { Record } from "@/records/record";
-
-const SEEN = "intro-seen";
-export const intro = {
-  isSeen: () => kept.getItemSync(SEEN) !== null,
-  seen: () => kept.setItemSync(SEEN, "yes"),
-};
 
 /** The room of a picture, in points: it is drawn for that, whatever the phone. */
 const PICTURE = { width: 300, height: 250 };
@@ -30,7 +23,7 @@ interface IntroPage {
   picture: ReactNode;
 }
 
-/** What Choosy is, before the first duel: what it makes, how, what comes of it, and with whom. */
+/** What Choosy is, before anything is asked: what it makes, how, what comes of it, and with whom. */
 const pages = (): IntroPage[] => [
   { title: t("Your music, ranked by you"), words: t("Choosy finds out which songs of your albums and playlists you really prefer."), picture: <Ranking /> },
   { title: t("Two songs, one choice"), words: t("Listen, then swipe towards the one you prefer. Duel after duel, your ranking makes itself."), picture: <Two /> },
@@ -38,7 +31,7 @@ const pages = (): IntroPage[] => [
   { title: t("Even better with friends"), words: t("Compare your rankings, find out who has the same taste, and which songs divide you."), picture: <Friends /> },
 ];
 
-/** Pages to turn with a finger or with the button, seen once on a phone. */
+/** Pages to turn with a finger or with the button. */
 export function Intro({ onDone, children }: { onDone: () => void; /** Under the button. */ children: ReactNode }) {
   const { width } = useWindowDimensions();
   const { top, bottom } = useSafeAreaInsets();
@@ -81,7 +74,7 @@ export function Intro({ onDone, children }: { onDone: () => void; /** Under the 
         ))}
       </View>
       <View style={SLIDE_FOOT}>
-        <Button title={isLast ? t("Try a first duel") : t("Next")} isDuel={isLast} onPress={next} />
+        <Button title={isLast ? t("Let’s go") : t("Next")} onPress={next} />
         {children}
       </View>
     </View>
@@ -144,14 +137,23 @@ function Two() {
   );
 }
 
-/** In the order one wins them, each larger than the one before: the last one is worth the most. */
-const WON: [RecordName, number][] = [["gold", 78], ["platinum", 98], ["diamond", 124]];
+/** In the order one wins them. */
+const WON: RecordName[] = ["gold", "platinum", "diamond"];
+const SLEEVE = 164;
+const DISC = 150;
+/** What shows of each one, beside the one before. */
+const OUT = 44;
+/** One ranking, and the records that come out of its sleeve, each further than the last. */
 function Records() {
   return (
-    <View style={styles.beside}>
-      {WON.map(([record, size]) => (
-        <Record key={record} record={record} skin="classic" size={size} />
+    <View style={styles.sleeve}>
+      {WON.map((record, i) => (
+        // The first one is in front.
+        <View key={record} style={[styles.disc, { left: SLEEVE - DISC + (i + 1) * OUT, zIndex: WON.length - i }]}>
+          <Record record={record} skin="classic" size={DISC} />
+        </View>
       ))}
+      <Cover url={FIRST_SONGS[1]!.cover} size={SLEEVE} corner={10} style={styles.front} />
     </View>
   );
 }
@@ -202,6 +204,9 @@ const styles = StyleSheet.create({
   left: { opacity: 0.4, transform: [{ rotate: "-7deg" }] },
   right: { marginLeft: -22, transform: [{ rotate: "5deg" }] },
   chosen: { position: "absolute", right: -10, bottom: -10, width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", backgroundColor: colors.purple },
+  sleeve: { width: SLEEVE + WON.length * OUT, height: SLEEVE, justifyContent: "center" },
+  disc: { position: "absolute", borderRadius: DISC, boxShadow: "0 0 14px rgba(0, 0, 0, 0.55)" },
+  front: { zIndex: 9, boxShadow: "0 0 18px rgba(0, 0, 0, 0.6)" },
   friends: { alignItems: "center", gap: 18 },
   over: { marginLeft: -18, borderRadius: 60, borderWidth: 4, borderColor: colors.page },
   score: { alignItems: "center", paddingVertical: 10, paddingHorizontal: 22, borderRadius: 20, backgroundColor: colors.card },

@@ -169,7 +169,7 @@ Lino's rule: a touch plays, a swipe chooses.
 
 On Home, the small card is swiped in the same way; a swipe anywhere else on the page still goes to the next one. With VoiceOver, a cover offers "Play" and "Choose" apart.
 
-**The duels are played in music.** One of the two songs starts by itself, with the first duel and with each one after it, in a mix, in the final and in the very first duels too. The side is drawn, since [the song heard first may have an advantage](ranking/answers.md). When it ends, the
+**The duels are played in music.** One of the two songs starts by itself, with the first duel and with each one after it, in a mix and in the final too. The side is drawn, since [the song heard first may have an advantage](ranking/answers.md). When it ends, the
 other one plays, back and forth. The song chosen goes on while its result shows, the other one stops at once; the next duel then brings its own, loaded ahead. A touch on the cover that plays stops it, and the next duels stay silent until a cover is touched again: headphones unplugged
 or a call count as that touch. A new session, an hour later, plays again. A song without an excerpt leaves its turn to the other one. Nothing starts by itself on the small card of Home, which nobody asked for, nor with VoiceOver, whose voice it would cover.
 
@@ -180,7 +180,7 @@ Touched, they play one of their moods, and now and then duck behind the card fir
 The screen stays on while a duel is there, since one listens without touching it; after ten minutes without a touch, the phone sleeps as usual.
 
 The name of the album or of the playlist, at the top, leads to its page, the whole one: a small arrow says so. When the duels were opened from that page, it goes back to it, and there is no arrow to leave beside it, which would do the same. In a mix, the title keeps its list, and the
-name under it opens the ranking. The first duels and the final have no such name.
+name under it opens the ranking. The final has no such name.
 
 "Much better" is felt in the cover itself: it is struck, rings of light leave the finger like the grooves of a record, and the title jumps.
 
@@ -190,7 +190,7 @@ What makes one want another one, without points nor a streak to keep:
 - **Each answer says what it changed**, from the first duel: the winner takes its place among its neighbours, under the card. It goes on while the next duel is already there.
 - **What is at stake is said before**: "First place at stake". Never which of the two is ahead, which would weigh on the choice.
 
-**The bottom of the duel.** Three round buttons, each with its sign and one word: "Undo", always in its place and pale when there is nothing to undo, "Equal" in the middle as between the two songs, and "Skip". The first time one stays long in front of a duel, a few words under the card say what these two are for, once on a phone.
+**The bottom of the duel.** Three round buttons, each with its sign and one word: "Undo", always in its place and pale when there is nothing to undo, "Equal" in the middle as between the two songs, and "Skip". The first three times that one stays ten seconds in front of a duel, a few words under the card say what these two are for.
 
 **Nobody waits.** The next two duels are ready behind the card, and the answers leave on their own: without a network, one goes on with those two, and nothing is lost. The result shows for a third of a second, twice as
 long for "much better", and a new swipe does not even wait for that.
@@ -326,14 +326,16 @@ answers: a widget knows no swipe, and a touch by mistake would count. On the loc
 **The mix.** It is the first of the rings at the top of Home, made of my own covers: always at the same place, one touch. Lower on the page, each kind of mix has the covers of its first four rankings in a row, so that one sees that there are several. Both are there from two rankings on. The duels start at once, each from another album, named under the title. The title opens the other kinds of mix, the same as [on
 the site](pages.md#mix). It ends on what it moved: how far each ranking is from its next record, and another mix. Now and then, one quiet line under it asks for [an idea](pages.md#mix).
 
-**The first minute.** Four short pages first, once on a phone, turned with a finger or a button, and "Skip": the ranking one gets, the duels that make it, the records, and friends last. Lino's decision, on 2026-12-29: without a word,
-people did not understand what the app was for. Then, before there is anything to put on a home page, a duel between two songs that everyone knows, without an account. Until one has chosen once, the card names the song that the finger goes to, and the first
-answer stays a moment longer with "You chose Levitating": nobody has to guess which side won. After a few, one question alone on its page: is your music on Deezer? It says there that only what is public can be seen. Yes opens the import; no, a wall of albums one knows by heart, to touch, not to type. One then arrives on Home, not in a duel: the albums picked are there, in the rings, those still being added pale until they are ready, each in its place, and "Your first duel" on the first one is the only thing to do. Music picked
-from Deezer arrives in the same way when there was none before; for whoever already has some, the first duel of what was added opens. For whoever comes back to the wall later, the way to Deezer is above it, in colour: at its end, nobody saw it. The
-account is only offered when there is something to keep: on the first record, on Me, and in the settings. The first duels are only a taste: nothing keeps them, and they do not change the albums of the wall, since three answers say too little of someone.
+**The first minute.** Four short pages first, turned with a finger or a button, and "Skip": the ranking one gets, the duels that make it, the records, and friends last. Lino's decision, on 2026-12-29: without a word, people did not understand what the app was for.
+Duels between songs that everyone knows used to follow; they went the same day, since the pages say what they showed, and one's own music comes sooner without them. Then one question alone on its page: is your music on Deezer? Yes opens the import; no, a wall of albums one knows
+by heart, to touch, not to type. One then arrives on Home, not in a duel: the albums picked are there, in the rings, those still being added pale until they are ready, each in its place, and "Your first duel" on the first one is the only thing to do, with one line that says how. Until
+one has chosen once, the card names the song that the finger goes to, and the first answer stays a moment longer with "You chose Levitating": nobody has to guess which side won. Music picked from Deezer arrives in the same way when there was none before; for whoever already has some,
+the first duel of what was added opens. For whoever comes back to the wall later, the way to Deezer is above it, in colour: at its end, nobody saw it. The account is only offered when there is something to keep: on the first record, on Me, and in the settings.
 
-**From Deezer.** Deezer only gives the link of a profile, so one goes there and comes back: a single drawing shows the four things to touch, one after the other, then "Open Deezer" and "Paste the link", the next one to use in colour. There is a field to fill
-only when the phone does not let the app read what was copied. What the profile holds is then one wall, with one choice at its top, playlists or albums: the playlists of others that one follows come after one's own, under their name, rather than behind a second choice.
+**From Deezer.** Deezer only gives the link of a profile, and only if this profile is public. That is asked before anything else, since nobody reads it beside a button: whoever has a private one sees where to open it, and whoever does not know goes on. A link that turns out to be private is
+kept, and opened again once it can be: nothing is done twice. What to touch in Deezer shows all at once, two drawings and two lines, and never one step after the other: one has to remember it there, and would come back to look. The shortest way does not come back at all: in the share
+menu of Deezer, Choosy takes the link itself. Else it is copied, and "Paste the link" is here; there is a field to fill only when the phone does not let the app read what was copied. What the profile holds is then one wall, with one choice at its top, playlists or albums: the playlists
+of others that one follows come after one's own, under their name, rather than behind a second choice.
 
 **Creating an account, and signing in.** The first real meeting with the eyes: large, in the middle, they stand on the edge of a panel and [keep company](brand/mascot.md#creating-an-account). The panel is at the bottom, under the thumb, as high as what it holds. The keyboard lifts it, and the eyes take the size that the room left allows: the question, its field and its button always stay in sight.
 

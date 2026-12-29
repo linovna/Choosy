@@ -26,7 +26,7 @@ export const home: French = {
   "Even better with friends": "Et avec tes amis ?",
   "Compare your rankings, find out who has the same taste, and which songs divide you.": "Compare vos classements : qui a les mêmes goûts que toi, et quels titres vous divisent ?",
   "the same taste": "les mêmes goûts",
-  "Try a first duel": "Essayer un premier duel",
+  "Let’s go": "C'est parti",
   "Which one do you prefer?": "Lequel préfères-tu ?",
   "Already on Choosy? <b>Sign in</b>": "Déjà sur Choosy ? <b>Se connecter</b>",
   "Which albums do you know by heart?": "Quels albums connais-tu par cœur ?",

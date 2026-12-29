@@ -13,7 +13,6 @@ import YourMusic from "@/app/your-music";
 import { outbox } from "@/device/outbox";
 import { queries } from "@/device/queries";
 import { Search } from "@/pages/search";
-import { FirstLine } from "@/first/first-line";
 import { Intro } from "@/first/intro";
 
 jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
@@ -23,7 +22,6 @@ jest.mock("@/design/held", () => ({ Held: ({ children }: { children: unknown }) 
 jest.mock("@/records/record", () => ({ Record: () => null }));
 jest.mock("@/ranking/over-time", () => ({ FIVE: [], OverTime: () => null }));
 jest.mock("@/ranking/track-by-track", () => ({ TrackByTrack: () => null }));
-jest.mock("@/duel/covers", () => ({ coverImage: async () => null }));
 jest.mock("@/device/deezer-preview", () => ({ previewFromDeezer: async () => null }));
 jest.mock("@/device/player", () => ({ player: { toggle: jest.fn(), stop: jest.fn(), getPlayingTrackId: () => null }, usePlayingTrackId: () => null, usePreviewStatus: () => "idle", useSound: jest.fn() }));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn() } }));
@@ -47,16 +45,7 @@ beforeEach(() => {
 // Else what it keeps for a week holds Jest.
 afterEach(() => queries.clear());
 
-test("the first duels go by themselves", () => {
-  const line = new FirstLine();
-  const first = line.get().duel!;
-  line.decide("A");
-  expect(line.get().outcome).not.toBeNull();
-  line.goOn();
-  expect(line.get().duel!.track_a.track.track_id).not.toBe(first.track_a.track.track_id);
-});
-
-test("the introduction ends with friends, then leaves its place to the duels, once", async () => {
+test("the introduction ends with friends, then asks where the music is", async () => {
   const done = jest.fn();
   await inApp(<Intro onDone={done}>{null}</Intro>);
   for (const title of ["Your music, ranked by you", "Two songs, one choice", "Win records"]) {
@@ -65,7 +54,7 @@ test("the introduction ends with friends, then leaves its place to the duels, on
   }
   expect(screen.getByRole("header", { name: "Even better with friends" })).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: "Skip" })).toBeNull();
-  await userEvent.press(screen.getByRole("button", { name: "Try a first duel" }));
+  await userEvent.press(screen.getByRole("button", { name: "Let’s go" }));
   expect(done).toHaveBeenCalledTimes(1);
 });
 
@@ -94,9 +83,34 @@ test("the link of a profile is copied on Deezer, then pasted with one button", a
   jest.spyOn(api, "chooseDeezerProfile").mockResolvedValue({ deezer_id: 5, name: "Nova", albums: [], playlists: [] } as never);
   jest.mocked(Clipboard.getStringAsync).mockResolvedValueOnce("Nova on Deezer https://link.deezer.com/s/abc");
   await inApp(<FromDeezer />);
+  await userEvent.press(await screen.findByRole("button", { name: "Yes, it is public" }));
   await userEvent.press(await screen.findByRole("button", { name: "Paste the link" }));
   await waitFor(() => expect(read).toHaveBeenCalledWith("https://link.deezer.com/s/abc"));
   await waitFor(() => expect(screen.getByRole("header", { name: "What do you want to rank?" })).toBeOnTheScreen());
+});
+
+test("whoever says that their profile is private learns how to open it first", async () => {
+  session.set("a-token");
+  jest.spyOn(api, "me").mockResolvedValue({ is_guest: true, user_id: 1, deezer_profile_id: null } as never);
+  await inApp(<FromDeezer />);
+  await userEvent.press(await screen.findByRole("button", { name: "No, it is private" }));
+  expect(screen.getByLabelText("4. Turn off “Private profile”")).toBeOnTheScreen();
+  await userEvent.press(screen.getByRole("button", { name: "It is public now" }));
+  expect(screen.getByRole("button", { name: "Paste the link" })).toBeOnTheScreen();
+});
+
+test("a private profile that was not said to be is kept, and opens once it is public", async () => {
+  session.set("a-token");
+  jest.spyOn(api, "me").mockResolvedValue({ is_guest: true, user_id: 1, deezer_profile_id: null } as never);
+  jest.spyOn(api, "openDeezerLink").mockResolvedValue({ kind: "profile", deezer_id: 5 } as never);
+  const choose = jest.spyOn(api, "chooseDeezerProfile").mockRejectedValueOnce(new ApiError("Private", 404)).mockResolvedValue({ deezer_id: 5, name: "Nova", albums: [], playlists: [] } as never);
+  jest.mocked(Clipboard.getStringAsync).mockResolvedValueOnce("https://link.deezer.com/s/abc");
+  await inApp(<FromDeezer />);
+  await userEvent.press(await screen.findByRole("button", { name: "I don’t know" }));
+  await userEvent.press(screen.getByRole("button", { name: "Paste the link" }));
+  await userEvent.press(await screen.findByRole("button", { name: "It is public now" }));
+  await waitFor(() => expect(screen.getByRole("header", { name: "What do you want to rank?" })).toBeOnTheScreen());
+  expect(choose).toHaveBeenCalledTimes(2);
 });
 
 test("a link that the phone does not let read can still be typed", async () => {
@@ -104,6 +118,7 @@ test("a link that the phone does not let read can still be typed", async () => {
   jest.spyOn(api, "me").mockResolvedValue({ is_guest: true, user_id: 1, deezer_profile_id: null } as never);
   jest.mocked(Clipboard.getStringAsync).mockResolvedValueOnce("");
   await inApp(<FromDeezer />);
+  await userEvent.press(await screen.findByRole("button", { name: "Yes, it is public" }));
   await userEvent.press(await screen.findByRole("button", { name: "Paste the link" }));
   expect(await screen.findByLabelText("Link of my profile")).toBeOnTheScreen();
 });

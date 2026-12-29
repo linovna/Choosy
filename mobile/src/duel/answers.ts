@@ -18,9 +18,9 @@ let isLearnt = kept.getItemSync(LEARNT) !== null;
 
 /**
  * What a finger does to the duels of a line. `knows`: one has already chosen once, on this phone. `chosen`: the song of that very first
- * answer, while its result shows. `isTaste`: duels that are not kept, from before one knows the app.
+ * answer, while its result shows.
  */
-export function useAnswers(line: Answerable, { isTaste = false } = {}) {
+export function useAnswers(line: Answerable) {
   const { outcome } = useLine(line);
   const [knows, setKnows] = useState(isLearnt);
   const [first, setFirst] = useState<{ id: number; title: string }>();
@@ -40,7 +40,7 @@ export function useAnswers(line: Answerable, { isTaste = false } = {}) {
   const choose = useCallback(
     (side: Side, isStrong: boolean) => {
       if (!isStrong) feel.touch();
-      if (isStrong && !isTaste) strongTip.played();
+      if (isStrong) strongTip.played();
       const { duel } = line.get();
       const chosen = duel && [duel.track_a, duel.track_b][side]!.track.title;
       if (!isLearnt) {
@@ -52,7 +52,7 @@ export function useAnswers(line: Answerable, { isTaste = false } = {}) {
       if (chosen) AccessibilityInfo.announceForAccessibility(isStrong ? t("{title}, much better", { title: chosen }) : chosen);
       line.decide(side ? (isStrong ? "B+" : "B") : isStrong ? "A+" : "A");
     },
-    [line, isTaste],
+    [line],
   );
   return { knows, chosen, choose };
 }
