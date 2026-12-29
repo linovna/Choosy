@@ -297,10 +297,11 @@ the person.
 **Me.** What I would show of myself. It starts as the page of someone else does, my picture and my name large at the top left, so that I know what others see. My music is not there: it has its own tab.
 
 - The picture changes with a touch; a small pencil says so. Under the name, one figure only, how many duels since when. In the glass, sharing my page, or a story of my favourites, and the settings.
-- My favourites: the number one large, in the light of its cover, and the four others under it, all in sight. A touch plays them. "Replay the final" is at the right of the title. As long as the final is closed, one line says how many rankings open it.
-- My records: the rarest six, each hung on its cover, which stays in sight: the skin says what I won, the cover on what. Then "See all 15". A touch takes one in the hand, as large as the screen: it leans under the finger, leads to its ranking,
+- My favourites: the number one large, in the light of its cover, and the four others under it, all in sight. A touch plays them, which a small sign says on the first. "Replay the final" is at the right of the title. As long as the final is closed, one line says how many rankings open it.
+- My records: the rarest six, each hung on its cover, which stays in sight: the skin says what I won, the cover on what, and its title is whole under it. The metal is not written: its colour says it, and the record in the hand names it. Then "See all 15". A touch takes one in the hand, as large as the screen: it leans under the finger, leads to its ranking,
   and changes its skin.
-- My skins: one card that says what they are for, and opens [them all](#what-changes-the-most). A row of them, drawn first, looked like the records a second time.
+- My skins: one card, with its name in it, that says what they are for, and opens [them all](#what-changes-the-most). It has no button of its own, since the whole of it is one. A row of them, drawn first, looked like the records a second time.
+- Skins just won are told right under my name, in the same line as on Home: the red dot led here, and what it is about must be in sight.
 - Without a record yet: the way to the first one, and nothing else but the skins just won, if there are some. Without an account, the button to create one is under the name, only once there are duels to keep.
 
 **The map of tastes.** The whole screen, opened on me and those around me rather than on everyone. The words about niche and mainstream come first, over the top of it, with the line where my friends are, and a button to share them. They leave as soon as a finger moves the map,

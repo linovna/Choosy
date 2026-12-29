@@ -2,7 +2,8 @@ import { areEyes, titleOfEyes } from "@choosy/shared/eyes/names";
 import { skinsQuery } from "@choosy/shared/queries";
 import { isKnown, ONE_OF_EACH, titleOfWorn } from "@choosy/shared/trophies/skins";
 import { useQuery } from "@tanstack/react-query";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { colors } from "@/design/theme";
 import { Words } from "@/design/words";
 import { Eyes } from "@/mascot/eyes";
 import { Record } from "@/records/record";
@@ -29,8 +30,25 @@ export function useTheirSkins(skins: string[]) {
   return { missing: known.filter(({ isMine }) => !isMine), both: known.filter(({ isMine }) => isMine) };
 }
 
+/** The way to some skins, and what they are to me: the whole card opens them. */
+export function SkinsCard({ names, title, detail, onPress }: { names: string[]; title: string; detail: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${detail}`} onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+      <View style={styles.words}>
+        <Words kind="heading" style={styles.title}>
+          {title}
+        </Words>
+        <Words kind="small" quiet>
+          {detail}
+        </Words>
+      </View>
+      <Fan names={names} />
+    </Pressable>
+  );
+}
+
 /** Three of them at most, as a hand of cards. */
-export function Fan({ names }: { names: string[] }) {
+function Fan({ names }: { names: string[] }) {
   const shown = names.slice(0, 3);
   return (
     <View style={styles.fan}>
@@ -68,6 +86,9 @@ export function SkinRow({ name, title, how }: { name: string; title: string; how
 }
 
 const styles = StyleSheet.create({
+  card: { flexDirection: "row", alignItems: "center", gap: 16, marginTop: 34, marginHorizontal: 16, paddingVertical: 18, paddingLeft: 20, paddingRight: 22, borderRadius: 26, backgroundColor: colors.card },
+  pressed: { transform: [{ scale: 0.98 }] },
+  title: { fontSize: 24, lineHeight: 28, paddingBottom: 2 },
   eyes: { alignItems: "center", justifyContent: "center" },
   fan: { width: 118, height: 102 },
   one: { position: "absolute" },

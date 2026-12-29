@@ -9,6 +9,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useRoom } from "@/design/room";
 import { Bars } from "@/design/bars";
 import { Cover } from "@/design/cover";
+import { Icon } from "@/design/icon";
 import { Part, Tile } from "@/design/part";
 import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
@@ -67,7 +68,7 @@ function First({ track, isMine }: { track: Track; isMine: boolean }) {
     <Tile url={track.cover_url} accessibilityLabel={t(isMine ? "My number one: {title}, {artist}" : "Your number one: {title}, {artist}", { title: track.title, artist: track.artist })} accessibilityHint={hint} onPress={toggle} style={styles.first}>
       <View>
         <Cover url={track.cover_url} size={128} corner={6} />
-        {isHeard && <Heard />}
+        {isHeard ? <Heard /> : <Plays />}
       </View>
       <View style={styles.words}>
         <Words kind="small" quiet>
@@ -90,10 +91,10 @@ function Other({ track, place, size }: { track: Track; place: number; size: numb
     <Pressable accessibilityRole="button" accessibilityLabel={`${place}. ${track.title}, ${track.artist}`} accessibilityHint={hint} onPress={toggle} style={({ pressed }) => [{ width: size }, pressed && styles.pressed]}>
       <Cover url={track.cover_url} size={size} corner={5} />
       {isHeard && <Heard top={size - 34} />}
+      <Words quiet maxFontSizeMultiplier={1.2} style={[styles.title, styles.place]}>
+        {place}
+      </Words>
       <Words numberOfLines={2} maxFontSizeMultiplier={1.2} style={styles.title}>
-        <Words quiet style={styles.title}>
-          {place}{" "}
-        </Words>
         {track.title}
       </Words>
     </Pressable>
@@ -106,12 +107,20 @@ const Heard = ({ top }: { top?: number }) => (
   </View>
 );
 
+/** Says once, on the largest, what a touch does to all of them. */
+const Plays = () => (
+  <View style={[styles.heard, { bottom: 8 }]}>
+    <Icon name="play" size={18} />
+  </View>
+);
+
 const styles = StyleSheet.create({
   first: { flexDirection: "row", alignItems: "center", gap: 18, padding: 14 },
   words: { flex: 1, minWidth: 0, gap: 4 },
   large: { fontSize: 27, lineHeight: 31, letterSpacing: -0.6 },
   others: { flexDirection: "row", gap: GAP, paddingTop: 14, paddingHorizontal: SIDE },
-  title: { paddingTop: 6, fontSize: 13.5, lineHeight: 17, fontWeight: "600" },
+  place: { paddingTop: 6 },
+  title: { fontSize: 13.5, lineHeight: 17, fontWeight: "600" },
   pressed: { opacity: 0.6 },
   heard: { position: "absolute", right: 8, padding: 6, borderRadius: 10, backgroundColor: "rgba(15, 13, 19, 0.7)" },
   closed: { paddingTop: 12, paddingHorizontal: SIDE },

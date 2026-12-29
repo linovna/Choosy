@@ -12,7 +12,7 @@ import { inApp } from "@/test/in-app";
 
 jest.mock("@/design/menu", () => ({ Menu: require("@/test/no-native").OpenMenu }));
 jest.mock("@/records/record", () => ({ Record: () => null }));
-jest.mock("@/records/skins", () => ({ Fan: () => null, useTheirSkins: () => undefined }));
+jest.mock("@/records/skins", () => ({ SkinsCard: () => null, useTheirSkins: () => undefined }));
 jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
 jest.mock("@/device/player", () => ({ player: { toggle: jest.fn() }, usePlayingTrackId: () => null, usePreviewStatus: () => "idle", useSound: jest.fn() }));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn() } }));

@@ -23,7 +23,7 @@ import type { Choice } from "@/design/menu";
 import { LargeName } from "@/design/large-name";
 import { Missing } from "@/design/missing";
 import { say } from "@/design/message";
-import { Part, Pill, Shelf } from "@/design/part";
+import { Part, Shelf } from "@/design/part";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { seenAs } from "@/device/ahead";
@@ -38,7 +38,7 @@ import { useTheirMusic, type Theirs } from "@/people/their-music";
 import { Together } from "@/people/together";
 import { recordsAmong, Wall } from "@/records/hung";
 import { Record } from "@/records/record";
-import { Fan, useTheirSkins } from "@/records/skins";
+import { SkinsCard, useTheirSkins } from "@/records/skins";
 
 /** Their records on this page: the page is about the two of us, and their music comes after. */
 const ON_PAGE = 3;
@@ -219,19 +219,12 @@ function Skins({ person, skins }: { person: Person; skins: string[] }) {
   if (!theirs || theirs.missing.length + theirs.both.length === 0) return null;
   const { missing, both } = theirs;
   return (
-    <Part title={t("Skins")}>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => router.push({ pathname: "/person/[code]/skins", params: { code: person.code } })}
-        style={({ pressed }) => [styles.skins, pressed && styles.shrunk]}
-      >
-        <Fan names={[...missing, ...both].map(({ name }) => name)} />
-        <View style={styles.beside}>
-          <Words>{missing.length > 0 ? t("{n} you don’t have yet", { n: missing.length }) : t("You have them all too")}</Words>
-          <Pill title={missing.length > 0 ? t("How to get them") : t("See all")} />
-        </View>
-      </Pressable>
-    </Part>
+    <SkinsCard
+      names={[...missing, ...both].map(({ name }) => name)}
+      title={t("Skins")}
+      detail={missing.length > 0 ? t("{n} you don’t have yet", { n: missing.length }) : t("You have them all too")}
+      onPress={() => router.push({ pathname: "/person/[code]/skins", params: { code: person.code } })}
+    />
   );
 }
 
@@ -271,12 +264,9 @@ const styles = StyleSheet.create({
   who: { flexDirection: "row", alignItems: "center", gap: 16, paddingTop: 10, paddingHorizontal: SIDE },
   name: { flex: 1, minWidth: 0, gap: 4 },
   ask: { paddingTop: 22, paddingHorizontal: 16 },
-  beside: { flex: 1, gap: 14 },
   favourite: { width: FAVOURITE },
   heard: { position: "absolute", top: FAVOURITE - 40, right: 10, padding: 8, borderRadius: 12, backgroundColor: "rgba(15, 13, 19, 0.7)" },
   song: { fontSize: 18, paddingTop: 9 },
-  skins: { flexDirection: "row", alignItems: "center", gap: 22, marginHorizontal: 16, paddingVertical: 20, paddingHorizontal: 22, borderRadius: 26, backgroundColor: colors.card },
-  shrunk: { transform: [{ scale: 0.98 }] },
   pressed: { opacity: 0.6 },
   line: { gap: GAP, paddingHorizontal: SIDE, paddingBottom: 14 },
   badge: { position: "absolute", right: 5, bottom: 5, padding: 3, backgroundColor: "rgba(15, 13, 19, 0.85)" },

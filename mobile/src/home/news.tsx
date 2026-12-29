@@ -10,13 +10,13 @@ import { useAnswer } from "@/invite/asked";
 import { SkinPictures, useOpenNew } from "@/records/new-skins";
 
 /** Someone waits for me, or I won something, in one line: the only one, above the rest. */
-export function News({ news, onOpen }: { news: HomeNews; onOpen: () => void }) {
+export function News({ news, onOpen }: { news: HomeNews; onOpen?: () => void }) {
   const router = useRouter();
   const ask = useAnswer(news.kind === "ask" ? news.latest : undefined);
   const openNew = useOpenNew();
   const { title, detail } = sayNews(news);
   const open = () => {
-    onOpen();
+    onOpen?.();
     if (news.kind === "skin") openNew(news.names);
     else if (news.kind === "answer") {
       const { token, people } = news.latest;
