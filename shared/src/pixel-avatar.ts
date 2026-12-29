@@ -1,5 +1,5 @@
 /**
- * Avatars drawn from a few words: "waves.emerald.42" is a motif, its colours and a number that places it. Only that is
+ * Avatars drawn from a few words: "waves.mint.42" is a motif, its colours and a number that places it. Only that is
  * stored. A motif is a smooth shade over the circle; it becomes pixel art once each pixel has to take one colour or
  * another, by ordered dithering, as the first computers did.
  */
@@ -16,7 +16,6 @@ export const PALETTES = {
   gold: ["#8a4b00", "#ffd84d"],
   lemon: ["#1f7a4d", "#fff06a"],
   lime: ["#2f6400", "#c9f53a"],
-  emerald: ["#006b3a", "#00e599"],
   mint: ["#0f5c56", "#a5ffd6"],
   lagoon: ["#5b2be0", "#22e0c8"],
   ice: ["#1f5fd0", "#d6f5ff"],
@@ -27,14 +26,12 @@ export const PALETTES = {
   rose: ["#8f1159", "#ff9ccb"],
   peach: ["#d13b5e", "#ffd0a1"],
   mono: ["#3d3a44", "#f4f2f7"],
-  volcano: ["#3a0b2e", "#e8352f", "#ffc21a"],
   sunset: ["#5a1aa6", "#ff4d6d", "#ffc857"],
   sorbet: ["#d42c6a", "#ff9a5a", "#fff0a8"],
   forest: ["#0f4034", "#4fa35a", "#f3e58f"],
   aurora: ["#12306e", "#12b5a6", "#d4ff70"],
   reef: ["#123a8c", "#19b8d8", "#ffe29a"],
   dusk: ["#1b1b5e", "#8a4bd6", "#ffa98f"],
-  neon: ["#1a1066", "#ff2fc8", "#35f0ff"],
   berry: ["#4b1178", "#e0287f", "#ffb7c9"],
 } as const;
 
@@ -149,7 +146,7 @@ export const randomDesign = (random: Random = Math.random): Design => ({
 
 export const writeDesign = ({ motif, palette, seed }: Design) => `${motif}.${palette}.${seed}`;
 
-/** The drawing that a code stands for, whoever typed it: "waves.emerald.42". */
+/** The drawing that a code stands for, whoever typed it: "waves.mint.42". */
 export function readDesign(code: string): Design | null {
   const [, motif = "", palette = "", seed] = /^([a-z]+)\.([a-z]+)\.(\d{1,4})$/.exec(code.trim().toLowerCase()) ?? [];
   if (!Object.hasOwn(MOTIFS, motif) || !Object.hasOwn(PALETTES, palette)) return null;

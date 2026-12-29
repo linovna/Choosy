@@ -1,10 +1,10 @@
-import { useMutation } from "@tanstack/react-query";
 import { ChevronDownIcon, PencilIcon } from "lucide-react";
 import { useCallback, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/avatar";
 import { ChangePasswordField } from "@/components/change-password";
 import { PictureEditor } from "@/components/picture-editor";
+import { useMyChange } from "@choosy/shared/changes";
 import { useDrawing } from "@choosy/shared/use-drawing";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
@@ -76,24 +76,23 @@ function EditAccountDialog({ user, start, ...dialog }: { user: User; start: Star
   const saveAccount = useProfileMutation(() =>
     api.updateMe({ username: username.trim(), ...(newEmail && { email: email.trim(), current_password: password }) }),
   );
-  const savePicture = useProfileMutation(() => api.chooseAvatar(picture.code));
-  const save = useMutation({
-    mutationFn: async () => {
-      // The account first: it is the one that may be refused, and then nothing is saved.
-      if (renamed) await saveAccount.mutateAsync();
-      if (picture.isChanged) await savePicture.mutateAsync();
-    },
-  });
+  const change = useMyChange();
   // On a phone, what unfolds is under the picture, out of sight.
   const showFields = useCallback((fields: HTMLDivElement | null) => {
     if (fields && !window.matchMedia("(min-width: 48rem)").matches) fields.scrollIntoView({ behavior: "smooth" });
   }, []);
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    save.mutate(undefined, {
+    const close = () => {
+      if (picture.isChanged) change({ avatar_design: picture.code });
+      dialog.onOpenChange(false);
+    };
+    if (!renamed) return close();
+    // The account first: the server may refuse it, and then nothing is saved.
+    saveAccount.mutate(undefined, {
       onSuccess: () => {
-        dialog.onOpenChange(false);
-        toast.success(t(renamed ? "Account saved" : "Picture saved"));
+        close();
+        toast.success(t("Account saved"));
       },
     });
   };
@@ -109,7 +108,7 @@ function EditAccountDialog({ user, start, ...dialog }: { user: User; start: Star
             size="sm"
             aria-expanded={whole}
             onClick={() => {
-              save.reset();
+              saveAccount.reset();
               setWhole(!whole);
             }}
           >
@@ -149,9 +148,9 @@ function EditAccountDialog({ user, start, ...dialog }: { user: User; start: Star
         )}
         {/* On a phone, it stays in sight while the picture changes, with what went wrong. */}
         <div className="sticky -bottom-6 -mx-6 -mb-6 flex flex-col gap-3 bg-popover px-6 pt-3 pb-6 md:static md:col-span-full md:m-0 md:p-0">
-          {save.error && <ErrorText>{save.error.message}</ErrorText>}
+          {saveAccount.error && <ErrorText>{saveAccount.error.message}</ErrorText>}
           <DialogFooter>
-            <Button type="submit" busy={save.isPending} disabled={!(renamed || picture.isChanged) || (whole && !username.trim())}>
+            <Button type="submit" busy={saveAccount.isPending} disabled={!(renamed || picture.isChanged) || (whole && !username.trim())}>
               {t("Save")}
             </Button>
           </DialogFooter>

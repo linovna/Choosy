@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
+import math
 import random
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from datetime import UTC, datetime, timedelta
 from itertools import zip_longest
 
-from fastapi import HTTPException, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, union_all
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -18,19 +18,24 @@ from app.core.ranking import COMPARABLE_FROM
 from app.models.album import Album
 from app.models.album_ranking import AlbumRanking as SavedRanking
 from app.models.app_user import AppUser
-from app.models.featured import Featured
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
 from app.schemas.albums import AlbumPublic, AlbumRanking, AlbumTrackPublic
 from app.schemas.tracks import TrackPublic
-from app.services.access import accessible_to, counted_for_everyone, ranked_by_friends
-from app.services.activity_service import today
+from app.services.access import counted_for_everyone, ranked_by_friends
+from app.services.catalog_service import ImportIssues, get_album
 from app.services.common_ranking import CommonTrack, common_ranking_of_rows
 from app.services.deezer_service import DeezerService
+from app.services.put_away_service import put_away
 from app.services.rating_service import TrackRating, count_favourites, tie_groups
 
 MAX_RESULTS = 24
+# What the page of the search shows before a word: a draw of those that many people rank, and of all the others.
+MOST_RANKED = 200
+DRAWN_AMONG_MOST_RANKED = 20
+# Neighbours in the draw always come together: a few of them, in several places.
+PLACES_DRAWN, DRAWN_AT_EACH = 5, 2
 # Up to this many people, the common ranking of an album is computed at each visit: each can see what they change in it.
 # Beyond, nobody could, and the last one computed is shown until it is this old.
 COMPUTED_FOR_EACH_VISIT = 200
@@ -42,7 +47,7 @@ MOST_PEOPLE = 5000
 class AlbumService:
     def search(self, db: Session, *, viewer: AppUser, text: str) -> list[AlbumPublic]:
         """
-        The albums with every word in their title or artist, the most ranked first; all of them without any word.
+        The albums with every word in their title or artist, the most ranked first.
         Only those that someone ranks in public, or a friend: the others would reveal that a hidden ranking exists.
         """
         friends = self._friends(db, viewer)
@@ -62,6 +67,37 @@ class AlbumService:
             key=lambda a: (-a.nb_people, -friends.get(a.album_id, 0), a.plain_title, a.album_id),
         )
         return [self._public(a, friends) for a in best[:MAX_RESULTS]]
+
+    def discover(self, db: Session, *, viewer: AppUser) -> list[AlbumPublic]:
+        """
+        Another draw each time, without what the viewer has or put away: mostly among the most ranked albums, those that
+        more people rank coming more often, then among all that are here. An album can be here because someone only
+        looked at it: showing it tells nothing of a hidden ranking.
+        """
+        theirs = select(Playlist.album_id).where(Playlist.user_id == viewer.user_id, Playlist.album_id.is_not(None))
+        is_new = Album.album_id.not_in(theirs), Album.album_id.not_in(put_away(viewer.user_id, "album"))
+        most_ranked = db.execute(
+            select(Album.album_id, Album.nb_people)
+            .where(Album.nb_people > 0, *is_new)
+            .order_by(Album.nb_people.desc())
+            .limit(MOST_RANKED)
+        ).all()
+        # Twice as many people do not make it twice as frequent: the same few would always be there.
+        drawn = sorted(most_ranked, key=lambda a: random.random() ** (1 / math.sqrt(a.nb_people)), reverse=True)
+        places = [
+            select(Album.album_id)
+            .where(Album.lot >= random.random(), *is_new)
+            .order_by(Album.lot)
+            .limit(DRAWN_AT_EACH)
+            .subquery()
+            for _ in range(PLACES_DRAWN)
+        ]
+        ids = {a.album_id for a in drawn[:DRAWN_AMONG_MOST_RANKED]}
+        ids.update(db.scalars(union_all(*(select(place.c.album_id) for place in places))))
+        friends = self._friends(db, viewer, among=ids)
+        albums = [self._public(a, friends) for a in db.scalars(select(Album).where(Album.album_id.in_(ids)))]
+        random.shuffle(albums)
+        return albums
 
     def search_deezer(self, db: Session, *, viewer: AppUser, text: str, deezer: DeezerService) -> list[AlbumPublic]:
         db.commit()  # gives the connection back while Deezer answers
@@ -87,17 +123,24 @@ class AlbumService:
             for album_id, a in found.items()
         ]
 
-    def get_ranking(self, db: Session, *, viewer: AppUser, album_id: int) -> AlbumRanking:
-        # Someone can still come from their own ranking, or from that of a friend, when it does not count.
-        known = select(Playlist.playlist_id).where(
-            Playlist.album_id == album_id,
-            or_(counted_for_everyone(), accessible_to(viewer.user_id), ranked_by_friends(viewer)),
-        )
+    def get_ranking(
+        self,
+        db: Session,
+        *,
+        viewer: AppUser,
+        album_id: int,
+        deezer: DeezerService,
+        count_opening: Callable[[], None] = lambda: None,
+    ) -> AlbumRanking:
+        """
+        Any album of Deezer: one that is not here yet is taken from there, with its tracks, and goes with the cleanup if
+        nobody ranks it. The answer is the same when only hidden rankings exist: it tells nothing of them.
+        ``count_opening``: called before Deezer is asked. Raises when it is too many.
+        """
         album = db.get(Album, album_id)
-        # Shown to everyone on Home: that it is here tells nothing of anyone.
-        featured = select(Featured.day).where(Featured.album_id == album_id, Featured.day <= today())
-        if not album or (db.scalar(known.limit(1)) is None and db.scalar(featured.limit(1)) is None):
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nobody has ranked this album yet")
+        if not album or not album.tracks:
+            count_opening()
+            album = get_album(db, album_id, deezer=deezer, issues=ImportIssues())
 
         common = self.common(db, album)
         # The sort keeps the order of the album between equal scores.

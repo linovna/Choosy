@@ -1,6 +1,6 @@
-import { api, type Person } from "@choosy/shared/api";
+import type { Person } from "@choosy/shared/api";
+import { useFriendship } from "@choosy/shared/changes";
 import { t } from "@choosy/shared/i18n";
-import { useFriendsMutation } from "@choosy/shared/queries";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { LittleButton } from "@/design/button";
@@ -16,13 +16,15 @@ import { ahead } from "@/device/ahead";
 /** Someone who waits for my answer. */
 function useRequest(person: Person) {
   const router = useRouter();
-  const accept = useFriendsMutation(api.acceptFriend);
-  const decline = useFriendsMutation(api.removeFriend);
-  const failed = { onError: ({ message }: Error) => say(message) };
-  const { user_id, username, code } = person;
+  const { accept, remove } = useFriendship();
+  const { username, code } = person;
+  const welcome = () => {
+    accept(person);
+    say(t("{name} is your friend", { name: username }));
+  };
   return {
-    accept: { label: t("Accept {name}", { name: username }), isBusy: accept.isPending, onPress: () => accept.mutate(user_id, { ...failed, onSuccess: () => say(t("{name} is your friend", { name: username })) }) },
-    decline: { label: t("Decline {name}", { name: username }), isBusy: decline.isPending, onPress: () => decline.mutate(user_id, failed) },
+    accept: { label: t("Accept {name}", { name: username }), onPress: welcome },
+    decline: { label: t("Decline {name}", { name: username }), onPress: () => remove(person) },
     row: { title: username, detail: t("Wants to be your friend"), onPressIn: () => ahead.person(person), onPress: () => router.push({ pathname: "/person/[code]", params: { code } }) },
   };
 }

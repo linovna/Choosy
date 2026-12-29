@@ -7,6 +7,10 @@ and [why these ones](../../docs/adr/013-rust-module.md).
 |---|---|---|
 | `rating_service.refit`, `refit_pair` | `refitted` | `Fit`, in `src/ratings.rs`: the ratings, from the duels |
 | `common_ranking.common_ranking` | `agreed` | `agree`, in `src/common_ranking.rs`: what everyone thinks of an album |
+| `taste_model.learn`, `place` | `solved` | `src/vectors.rs`: the vector of each person and each track |
+| `compatibility_service.compare_all` | `likenesses` | `alike`, in `src/compatibility.rs`: how alike one person and many others are. `compare`, in Python, has the same formulas with every detail: change both, a test compares them |
+| `division_service.divisions` | `divided` | `find`, in `src/divisions.rs`: who prefers which of two songs, for each pair |
+| `names.closenesses` | the same name | `src/names.rs`: which names answer what is typed |
 | `taste_map.expected_link`, `neighbours` | the same names | `src/neighbours.rs`: who is close to whom, one person at a time, without a table of everyone against everyone |
 | `taste_map.draw` | `moved` | `settle_down`, in `src/taste_map.rs`, and `Grid`, in `src/grid.rs`: the [map of tastes](../../docs/ranking/vectors.md#the-map) |
 
@@ -48,6 +52,6 @@ The CI also runs `cargo fmt --check` and `cargo clippy`, the linter.
 ## Change it
 
 The settings stay in Python, which sends them: `SETTINGS` in `rating_service.py`, whose names are those of the `struct`. The tests stay in Python too, and must
-hold whatever you change to go faster: `test_rating.py`, `test_common_ranking.py`, and `test_taste_model.py`, which compares one step of the map with the
+hold whatever you change to go faster: `test_rating.py`, `test_common_ranking.py`, `test_compatibility.py`, `test_home.py`, `test_social.py`, and `test_taste_model.py`, which compares one step of the map with the
 formula, everyone against everyone.
 In the main folder, `docker compose up -d --build backend` puts the change in the app.

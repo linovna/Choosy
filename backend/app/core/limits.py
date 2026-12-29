@@ -34,6 +34,8 @@ PASSWORD = Limit("password", person={MINUTE: 20, DAY: 100})
 
 # Enough for all that one choice can hold (`MAX_PICKS` in `deezer-profile.tsx`), with a few retries.
 IMPORT = Limit("import", person={MINUTE: 30, DAY: 200}, guest={MINUTE: 30, DAY: 60}, address={DAY: 1500})
+# An album that is not here yet, to see its songs: they are saved until the cleanup. A playlist counts too.
+OPENED_ALBUM = Limit("open-album", person={MINUTE: 30, DAY: 300}, guest={MINUTE: 20, DAY: 100}, address={DAY: 2000})
 # In the playlists imported: each song is one more row, and the database is small.
 IMPORTED_SONGS = Limit("imported-songs", person={DAY: 30_000}, guest={DAY: 10_000}, address={DAY: 200_000})
 # Requests to Deezer for the imports of everyone together. Once spent, the searches and the previews go on.

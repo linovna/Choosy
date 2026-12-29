@@ -30,7 +30,7 @@ import { Tooltip, TooltipLines } from "@/components/ui/tooltip";
 import { HiddenSign } from "@/components/visibility";
 import { Perch } from "@/components/visits";
 import { ComesIn, WhoseRanking } from "@/components/whose-ranking";
-import { ApiError, type Playlist, type RankedTrack } from "@choosy/shared/api";
+import type { Playlist, RankedTrack } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@choosy/shared/cover-size";
 import { formatPlaylistDuration, percent } from "@choosy/shared/format";
@@ -162,7 +162,6 @@ function Views({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[]
 function EveryoneView({ subject, base }: { subject: Subject; base: string }) {
   const { data, error, refetch } = useQuery(albumQuery(subject.music.deezer_id));
   if (data) return <CommonRanking album={data} subject={subject} base={base} />;
-  if (error instanceof ApiError && error.status === 404) return <p className="py-12 text-center text-muted-foreground">{t("Nobody shows a ranking of this album yet.")}</p>;
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   return <TracksSkeleton />;
 }

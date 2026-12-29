@@ -122,6 +122,7 @@ def test_no_page_reads_the_rankings_of_everyone(client, auth, deezer, playlist_i
         "/suggestions",
         "/home/today",
         "/albums?q=album",
+        "/albums/discover",
         "/albums/7",
         "/friends/together?kind=album&deezer_id=7",
         "/friends/together/history?kind=album&deezer_id=7",

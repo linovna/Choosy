@@ -30,7 +30,7 @@ What the [app](mobile-design.md) has, the site has too, in its own way, except w
 Signed out, every other path leads to the landing page. On large screens, a side bar gives access to the
 search, [all one's music](#your-music), the albums, the playlists, the friends, the collection, the import and the account; on small ones, a top bar, which leaves as the page goes down and comes back as soon
 as it goes up. The account menu has the profile, the settings and signing out, and what the top bar has no room for: friends and
-collection. A red dot, with a number from two on, says that someone waits for me: next to Home and to Friends on
+collection. A purple dot, never a number, says that [skins just won](#collection) wait in the collection: next to it and, on small screens, on the account button when nobody waits for me. A red dot, with a number from two on, says that someone waits for me: next to Home and to Friends on
 large screens; on small ones, in one place, the account button, whose menu then begins with who answered me, and has a dot on Friends for the requests and for what friends ask me to rank.
 
 In the side bar, the pages are written in white, larger than the music under them. One's music is recognised by its covers, which are large; the title is small and white, with the artist, or the
@@ -117,12 +117,13 @@ Right after any new account, one question: do you want to see the rating of each
 ## Home
 
 What to do now, in few covers: everything one has is in [Your music](#your-music). It chooses rather than shows everything: one large
-invitation, one or two next to it, what is under way, then all that has something to say, the most useful at the moment first, [as in the app](mobile-design.md#what-changes-the-most). The logo, top left, is lively here as on the landing page, unless bigger eyes are there (below).
+invitation, one or two next to it, what is under way, then all that has something to say, the most useful at the moment first, [as in the app](mobile-design.md#what-changes-the-most). The top
+waits for nothing but my rankings. Under it, the parts come together when the server is quick; otherwise each shows once it is there, a late one under the others: nothing that is read moves. The logo, top left, is lively here as on the landing page, unless bigger eyes are there (below).
 
 - **At the top, one piece of news**, only when there is one, in one line: a friend who [ranked what one sent them](#invitation), without the score, which is for the page it leads to; else those who ask to be friends;
   else what friends ask to rank. Seen on two visits without a touch, or touched once, a kind is not shown again until something newer of its kind comes (`shared/src/home-news.ts`). A [red dot](#ui-specifications) says
   the first one from the other pages, as long as it is shown there.
-  Without any, the skins just earned, until the [collection](#collection) is opened; the end of a dose names them too.
+  Else the skins just won, guests included: the name of the only one, or how many, and a touch opens the [collection](#collection) where they are. The end of a dose or of a mix and a record won name them too, but eyes that are about to take the whole window, or just did on this visit, are not said twice at once.
 - **Large, the first thing to do**, with the only purple button of the page: the [mix](#mix). A [final](#final) never played, or left halfway,
   takes its place, and the mix goes next to it. With a single thing to rank, there is nothing to mix: it is that one.
 - **Next to it**; below on a phone, and in a narrow window when there are two things:
@@ -200,7 +201,7 @@ bury the home page and the profile, and take the quota of Deezer from everyone.
   those they follow. The search counts what it finds under each badge.
 - Nothing is picked at first. Twenty at a time at most, told once reached. What is already in "Your music" is dimmed and cannot
   be picked. Singles, empty playlists and albums that left Deezer are left out.
-- "Start ranking" imports them one by one, says how far it is, then opens the first duel, like the first albums.
+- "Start ranking" imports them a few at once, says how far it is, then opens the first duel, like the first albums.
 - The profile is remembered, to come back without its link; "Change" takes another, "Forget" erases it. Only its id is kept, and
   [nobody else sees it](social-rules.md#what-a-profile-shows).
 - A private profile shows nothing: the message says to make it public on Deezer, or to paste the link of an album.
@@ -327,13 +328,13 @@ Where the tracks that stand out most in all one's rankings meet ([rules](ranking
 One field for everything: an album, to see how everyone ranks it or to be the first, a person, or one's own music. On small screens, the magnifier of the top bar opens it.
 
 - A link of Deezer pasted there opens the import with it, and the link of an invitation opens that invitation.
-- Before typing: what was opened from here lately, forgotten when signing out, then the most ranked albums. While typing: up to three of one's own rankings and three people, then the albums ranked on Choosy whose title or artist has every word.
+- Before typing: what was opened from here lately, forgotten when signing out, then "To discover": albums drawn among all those that are on Choosy, the most ranked more often than the others, others each time. None is already in my music, nor put away: one comes here for something new. "See more" draws others. While typing: up to three of one's own rankings and three people, then the albums ranked on Choosy whose title or artist has every word.
 - All the other albums follow by themselves once the typing stops, or at once with Enter. They come from Deezer, which the
   page does not mention: where an album comes from is not the visitor's concern. Never at each letter, since the quota is
   shared by everyone.
 - "All", "Albums", "My music", "People" and "Groups", above what is found, keep one kind only, and show more of it.
-- A ranked album says by how many people, or friends when it does not count for everyone yet, and its text opens its common ranking. Any other says "Not ranked yet".
-- An album already in my music has a small tick on its cover, and nothing about its progress.
+- A ranked album says by how many people, or friends when it does not count for everyone yet, and its text opens its common ranking. Any other says "Not ranked yet", and its text opens the same page, with its songs.
+- An album already in my music only shows among one's own rankings. With "Albums", it is with the others, a small tick on its cover and nothing about its progress.
 - The search is in the address, so that Back finds it again.
 
 ## Album, by everyone
@@ -350,8 +351,8 @@ The tracks of an album as [everyone ranks them](ranking-rules.md#common-ranking-
 - The bracket of the ties.
 - "Deezer" beside the button to rank it, as on a [playlist](#playlist).
 - A track that too few people ranked is at the end, in grey, with a dash instead of a place.
-- While too few people rank the album, the tracks are in the order of the album, without any score, and a line says how many
-  people it takes.
+- While too few people rank the album, or nobody, the tracks are in the order of the album, without any score, and a line says how many
+  people it takes. Any album of Deezer has this page: its songs come from there the first time someone opens it.
 - As a list, compared with mine, or [track by track](#track-by-track).
 - "Friends", when there is one: [the ranking they make together](#around-the-ranking), even of an album that I do not rank.
 - A friend who [asks me to rank it](social-rules.md#asking-a-friend) is named at the top.
@@ -517,7 +518,7 @@ What [people rank together](social-rules.md#groups), friends or not.
 - The tab of the groups: a tile each, with the covers of what they rank together, the name, the faces, and what waits for my duels. "New group" is the last tile.
 - Its page: up to four of its faces in one circle, its name, how many members, "Join" for a visitor, then two tabs.
 - "Rankings" opens first:
-  - "Rank together": what was proposed, by whom or how many ranked it, with "Rank" beside it. "Propose" shows my music first, without what the group has, and any other album once it is searched, the same in every group. When nothing is proposed, one card says what it is for.
+  - "Rank together": what was proposed, by whom or how many ranked it, with "Rank" beside it. A touch opens the page of its ranking: until two members rank it enough, mine, or its songs in the order of the album or of the playlist. "Propose" shows my music first, without what the group has, and any other album once it is searched, the same in every group. When nothing is proposed, one card says what it is for.
   - "Rankings": what at least two members rank, the most shared first, each as a card with its first three songs and the faces of who made it. A few of them, with the way to all on a page of their own.
   - That page looks like my own music: as covers or as a list, the first song under each title, in the order of the most shared, the title or the artist, all of them or only those that I ranked or did not, albums and playlists apart.
   - Each one opens the ranking, with the same views and the same comparison with mine as that of ["Friends"](#around-the-ranking), and the way to my own duels.
@@ -593,8 +594,8 @@ Skins (`/collection`), where it opens, with a dot on the tab while some are new:
   Those set off together, side by side or as the pointer runs over several covers, do the same, except the cards.
 - A diamond does more, whatever its skin, since it is hard to earn: it swells and glows, a light split as by a prism crosses it, sparks
   fly, and the facets of the cut stone and of the disco ball flash. On the wall, it also sparkles on its own.
-- "Yours": first "One of each", a [different skin on each record](ranking-rules.md#skins), once there are two to mix. A touch wears another one, at once, on every record that has no skin of its own. Under its name, the feat that earned it, to look back on. Those earned since the last visit are marked "New".
-- Both go from the easiest skin to the hardest. "To find": the outline of each other skin, and what earns it. No count and no progress: nothing here is late.
+- "Yours": first "One of each", a [different skin on each record](ranking-rules.md#skins), once there are two to mix. A touch wears another one, at once, on every record that has no skin of its own. Under its name, the feat that earned it, to look back on. Those earned since the last visit are marked "New", and come right after it.
+- The rest of both goes from the easiest skin to the hardest. "To find": the outline of each other skin, and what earns it. No count and no progress: nothing here is late.
 - A ranking shows the skin of the person it belongs to: the one chosen for it, or else the one they wear; theirs on their profile and
   on their rankings, one's own elsewhere.
 - Guests collect too, and keep everything with their account.
@@ -648,7 +649,7 @@ another password, which signs out the other devices.
 
 Everyone has an avatar without asking: a drawing in pixel art that goes with the account and never changes by itself. To change it: a
 pattern, colours, or "Surprise me", which draws everything at random, the place of the pattern included. The drawing has a code,
-"waves.emerald.42", to keep or send: of two icons beside "Surprise me", one copies it and the other pastes
+"waves.mint.42", to keep or send: of two icons beside "Surprise me", one copies it and the other pastes
 one, which brings its drawing back. A bubble shows the code for a moment, or says that no avatar has it. In the app, patterns and colours are two tabs; the site shows both. There is no photo of people:
 the drawings are the look of Choosy, their colours make the gradients of the app, and nobody has to check what is sent. A guest has a
 drawing, and changes it once they have an account.

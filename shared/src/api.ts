@@ -1078,6 +1078,8 @@ export const api = {
   register: (body: { email: string; password: string }) =>
     request<Token>("POST", "/auth/register", body),
   login: (body: { email: string; password: string }) => signIn("/auth/login", body),
+  /** The server and its database sleep when nobody comes, and take seconds to wake up. Asked before they are needed; nobody waits for it. */
+  wake: () => void request<null>("POST", "/auth/wake").catch(() => undefined),
   demoStatus: () => request<{ enabled: boolean; test_accounts?: string[] }>("GET", "/auth/demo"),
   startDemo: () => request<Token>("POST", "/auth/demo"),
   /** For the mobile app: with nothing to rank yet, and kept as long as they come back. */
@@ -1113,6 +1115,8 @@ export const api = {
   searchSongs: (q: string) => request<SongFound[]>("GET", `/playlists/songs?q=${encodeURIComponent(q)}`),
   playlist: (id: number) => request<Playlist>("GET", `/playlists/${id}`),
   playlistTracks: (id: number) => request<RankedTrack[]>("GET", `/playlists/${id}/tracks`),
+  /** Those of any public playlist of Deezer, in its order, whether I rank it or not. */
+  songsInOrder: (deezerId: number) => request<Track[]>("GET", `/playlists/deezer/${deezerId}`),
   importPlaylist: (link: string, overwrite: boolean) =>
     request<ImportReport>("POST", "/playlists/import", { link, overwrite }),
   updatePlaylist: (id: number, body: { title?: string; cover_url?: string | null; is_hidden?: boolean; record_skin?: string | null }) =>
@@ -1123,6 +1127,8 @@ export const api = {
   removeTrack: (id: number, trackId: number) => request<Playlist>("DELETE", `/playlists/${id}/tracks/${trackId}`),
 
   /** Among the albums ranked here. */
+  /** Others each time. */
+  discoverAlbums: () => request<Album[]>("GET", "/albums/discover"),
   searchAlbums: (q: string) => request<Album[]>("GET", `/albums?q=${encodeURIComponent(q)}`),
   /** Among all those of Deezer, whose quota is shared by everyone: once the typing stops, not at each letter. */
   searchDeezer: (q: string) => request<Album[]>("GET", `/albums/deezer?q=${encodeURIComponent(q)}`),

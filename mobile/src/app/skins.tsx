@@ -1,10 +1,12 @@
 import type { Skin } from "@choosy/shared/api";
+import { areEyes } from "@choosy/shared/eyes/names";
 import { phrase, t } from "@choosy/shared/i18n";
 import { skinsQuery } from "@choosy/shared/queries";
 import { ONE_OF_EACH, someOf, type SkinName } from "@choosy/shared/trophies/skins";
-import { EACH_ITS_OWN, useWardrobe, useWorn, type SkinKind } from "@choosy/shared/wardrobe";
+import { EACH_ITS_OWN, useNewSkins, useWardrobe, useWorn, type SkinKind } from "@choosy/shared/wardrobe";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
+import { useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { Pressable, StyleSheet, View, type FlatList } from "react-native";
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
@@ -14,7 +16,6 @@ import { useInRoom, useRoom } from "@/design/room";
 import { Halves } from "@/design/halves";
 import { Icon } from "@/design/icon";
 import { Missing } from "@/design/missing";
-import { say } from "@/design/message";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
@@ -29,7 +30,8 @@ const GAP = 10;
 
 /** What I wear, large, then all I have, to try on with a touch, then what is left to find. Never how many: nothing here is late. */
 export default function MySkins() {
-  const [kind, setKind] = useState<SkinKind>("records");
+  const { kind: asked } = useLocalSearchParams<{ kind?: SkinKind }>();
+  const [kind, setKind] = useState<SkinKind>(asked === "eyes" ? "eyes" : "records");
   return <Wardrobe key={kind} kind={kind} onKind={setKind} />;
 }
 
@@ -39,7 +41,11 @@ function Wardrobe({ kind, onKind }: { kind: SkinKind; onKind: (kind: SkinKind) =
   const inRoom = useInRoom();
   const { mine, canMix, toFind, fresh } = useWardrobe(kind);
   const asked = useQuery(skinsQuery);
-  const { worn, wear } = useWorn(kind, say);
+  const { names } = useNewSkins({ isOnlyTold: true });
+  // Those of this half are in sight.
+  const other = kind === "eyes" ? "records" : "eyes";
+  const isNewThere = names.some((name) => areEyes(name) === (other === "eyes"));
+  const { worn, wear } = useWorn(kind);
   const list = useRef<FlatList<Skin>>(null);
   const scrolled = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler(({ contentOffset }) => scrolled.set(contentOffset.y));
@@ -63,7 +69,7 @@ function Wardrobe({ kind, onKind }: { kind: SkinKind; onKind: (kind: SkinKind) =
             <Words kind="title" style={styles.title}>
               {t("My skins")}
             </Words>
-            <Halves among={{ records: t(KINDS.records), eyes: t(KINDS.eyes) }} value={kind} onChange={onKind} />
+            <Halves among={{ records: t(KINDS.records), eyes: t(KINDS.eyes) }} value={kind} fresh={isNewThere ? [other] : []} onChange={onKind} />
             <View style={styles.worn}>
               {kind === "eyes" ? <Eyes height={132} skin={worn} life="lively" /> : <Three skins={isMixed ? someOf(found, 3) : [worn, worn, worn] as SkinName[]} />}
               <View accessibilityLiveRegion="polite" style={styles.named}>

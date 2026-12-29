@@ -1,15 +1,17 @@
-import { keepPreviousData, QueryClient, queryOptions, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
-import { useMemo, useSyncExternalStore } from "react";
-import { api, ApiError, session, type DeezerKind, type GroupPage, type AdminDays, type AdminFigureName, type Comparison, type Friends, type HiddenProfile, type InviteAsks, type Playlist, type Profile, type ProfilePlaylist, type PutAway, type RankedTrack, type User } from "./api";
+import { keepPreviousData, MutationCache, QueryClient, queryOptions, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { useSyncExternalStore } from "react";
+import { api, ApiError, session, type DeezerKind, type GroupPage, type AdminDays, type AdminFigureName, type Friends, type Playlist, type Profile, type User } from "./api";
+import { t } from "./i18n";
 import { idsOf, isTired, useHomeMemory } from "./home-memory";
-import type { IsAway } from "./friends";
 
 /**
+ * `say`: how the app says that a small change failed: changes.ts.
  * `gcTime`: how long what no page shows is kept. By default, longer than a long run of duels, which no list outlives on
  * screen: back from it, the lists are there at once.
  */
-export function createQueryClient(gcTime = 60 * 60_000) {
+export function createQueryClient(say: (words: string) => void, gcTime = 60 * 60_000) {
   return new QueryClient({
+    mutationCache: new MutationCache({ onError: ({ message }, _change, _before, { meta }) => meta?.saysFailure && say(t("Not saved. {why}", { why: message })) }),
     defaultOptions: {
       queries: {
         staleTime: 30_000,
@@ -51,6 +53,8 @@ export const homeTodayQuery = (day = new Date().toISOString().slice(0, 10)) => q
 export const weeksQuery = queryOptions({ queryKey: ["weeks"], queryFn: () => api.weeks(), staleTime: 60 * 60_000 });
 export const moreFromArtistQuery = queryOptions({ queryKey: ["more-from-artist"], queryFn: () => api.moreFromArtist(), staleTime: 60 * 60_000, retry: false });
 export const albumQuery = (id: number) => queryOptions({ queryKey: ["albums", id], queryFn: () => api.album(id) });
+/** A playlist that I do not rank. It may have to come from Deezer: not at each visit. */
+export const songsInOrderQuery = (deezerId: number) => queryOptions({ queryKey: ["songs-in-order", deezerId], queryFn: () => api.songsInOrder(deezerId), staleTime: 60 * 60_000 });
 /** Of my friends and me. My next duel changes it, and so may one of theirs at any time. */
 export const togetherQuery = (kind: Playlist["kind"], deezerId: number) =>
   queryOptions({ queryKey: ["together", kind, deezerId], queryFn: () => api.together(kind, deezerId), staleTime: 0 });
@@ -166,67 +170,11 @@ export function useWaiting(): { answers: number; people: number } | undefined {
   return { answers: isTired(looks.answer, idsOf(news)) ? 0 : news.reduce((sum, { people }) => sum + people.length, 0), people: friends.received.length + asks.received.length + invites.length };
 }
 
-/** Each change answers with the new lists. */
-export function useAsksMutation<TVariables>(mutationFn: (variables: TVariables) => Promise<InviteAsks>) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn,
-    onSuccess: (asks) => put(client, asksQuery.queryKey, () => asks),
-    // It may have changed since: they ranked it, or are no longer a friend.
-    onError: () => client.invalidateQueries({ queryKey: asksQuery.queryKey }),
-  });
-}
-
 /** What friends ranked lately; undefined until it is known. Guests have no friends. */
 export function useFriendActivity() {
   const { data: me } = useMe();
   const { data, isError } = useQuery({ ...friendActivityQuery, enabled: me !== undefined && !me.is_guest });
   return me?.is_guest || isError ? [] : data;
-}
-
-const keyOfAway = ({ kind, target_id, friend_id }: PutAway) => `${kind} ${target_id} ${friend_id}`;
-
-/**
- * What I no longer want to be suggested: gone at once wherever it shows, and back as fast. `isKnown`: before, something put away could show
- * for an instant. Once it failed, everything shows.
- */
-export function usePutAway(onError?: (error: Error) => void) {
-  const client = useQueryClient();
-  const { queryKey } = putAwayQuery;
-  const { data, isFetched } = useQuery({ ...putAwayQuery, enabled: useIsSignedIn() });
-  const isAway = useMemo((): IsAway => {
-    const away = new Set(data?.map(keyOfAway));
-    return (kind, target_id, friend_id = 0) => away.has(keyOfAway({ kind, target_id, friend_id }));
-  }, [data]);
-  const change = (what: PutAway, isBack: boolean) =>
-    put<PutAway[]>(client, queryKey, (old = []) => [...old.filter((one) => keyOfAway(one) !== keyOfAway(what)), ...(isBack ? [] : [what])]);
-  // The answer to one of several quick touches knows nothing of the next ones.
-  const isLast = () => client.isMutating({ mutationKey: queryKey }) === 1;
-  const { mutate } = useMutation({
-    mutationKey: queryKey,
-    scope: { id: "put-away" },
-    mutationFn: ({ what, isBack }: { what: PutAway; isBack: boolean }) => (isBack ? api.removePutAway(what) : api.addPutAway(what)),
-    onMutate: ({ what, isBack }) => change(what, isBack),
-    onSuccess: async (list) => {
-      if (isLast()) await put(client, queryKey, () => list);
-    },
-    onError: async (error, { what, isBack }) => {
-      await change(what, !isBack);
-      onError?.(error);
-    },
-    onSettled: (_list, error) => {
-      if (!isLast()) return;
-      if (error) void client.invalidateQueries({ queryKey });
-      // What the server suggests in its place.
-      for (const { queryKey } of [suggestionsQuery, similarPeopleQuery, friendActivityQuery, toRankQuery, { queryKey: HOME_TODAY }]) void client.invalidateQueries({ queryKey });
-    },
-  });
-  return {
-    isAway,
-    isKnown: data !== undefined || isFetched,
-    putAway: (what: PutAway) => mutate({ what, isBack: false }),
-    bringBack: (what: PutAway) => mutate({ what, isBack: true }),
-  };
 }
 
 /** Friend requests waiting for an answer. */
@@ -236,7 +184,8 @@ export function usePendingRequests() {
   return data?.received.length ?? 0;
 }
 
-const listed = (client: QueryClient, id: number) =>
+/** One of my playlists, as the list gives it. */
+export const listed = (client: QueryClient, id: number) =>
   client.getQueryData(playlistsQuery.queryKey)?.find((p) => p.playlist_id === id);
 
 /** A playlist; at once when the list has it. The list gives the same data, role included, and it ages with it. */
@@ -260,25 +209,13 @@ export function prefetchPlaylist(client: QueryClient, { playlist_id: id, nb_comp
 }
 
 /** Replaces what is known by what the server has just answered. */
-async function put<T>(client: QueryClient, queryKey: QueryKey, change: (old: T | undefined) => T | undefined) {
+export async function put<T>(client: QueryClient, queryKey: QueryKey, change: (old: T | undefined) => T | undefined) {
   // A reload already on its way would bring the old state back.
   await client.cancelQueries({ queryKey, exact: true });
   client.setQueryData<T>(queryKey, change);
 }
 
-/**
- * Changes a part of what is known, which stays as old as it was. If it was out of date, or being loaded again, it still
- * has to be: the answer says nothing of the rest.
- */
-async function patch<T>(client: QueryClient, queryKey: QueryKey, change: (old: T) => T) {
-  const before = client.getQueryState<T>(queryKey);
-  if (!before) return;
-  await client.cancelQueries({ queryKey, exact: true });
-  client.setQueryData<T>(queryKey, (old) => old && change(old), { updatedAt: before.dataUpdatedAt });
-  if (before.isInvalidated || before.fetchStatus !== "idle") void client.invalidateQueries({ queryKey, exact: true });
-}
-
-/** Without `patch`: `usePlaylistMutation` always loads the list again. */
+/** `usePlaylistMutation` always loads the list again. */
 const putInList = (client: QueryClient, change: (list: Playlist[]) => Playlist[]) =>
   put<Playlist[]>(client, playlistsQuery.queryKey, (list) => list && change(list));
 
@@ -288,13 +225,6 @@ export const keep = {
     Promise.all([
       put(client, playlistQuery(playlist.playlist_id).queryKey, () => playlist),
       putInList(client, (list) => list.map((p) => (p.playlist_id === playlist.playlist_id ? playlist : p))),
-    ]),
-  withoutTrack: (client: QueryClient, playlist: Playlist, trackId: number) =>
-    Promise.all([
-      patch<RankedTrack[]>(client, tracksQuery(playlist.playlist_id).queryKey, (rows) => rows.filter((r) => r.track.track_id !== trackId)),
-      client.invalidateQueries({ queryKey: tracksQuery(playlist.playlist_id).queryKey, predicate: ({ queryKey }) => queryKey.length > 3 }),
-      client.invalidateQueries({ queryKey: historyQuery(playlist.playlist_id).queryKey }),
-      keep.playlist(client, playlist),
     ]),
   newTracks: (client: QueryClient, playlist: Playlist) =>
     Promise.all([
@@ -341,7 +271,7 @@ export function relationIn({ friends, received, sent }: Friends, id: number): Pr
   return has(friends) ? "friends" : has(received) ? "received" : has(sent) ? "sent" : "none";
 }
 
-/** A change of what others see of me: every list of people may show it. */
+/** A change of my account that waits for the server, which may refuse it. Every list of people may show it. */
 export function useProfileMutation<TVariables = void>(mutationFn: (variables: TVariables) => Promise<User>) {
   const client = useQueryClient();
   return useMutation({
@@ -353,13 +283,7 @@ export function useProfileMutation<TVariables = void>(mutationFn: (variables: TV
   });
 }
 
-/** Not joining: what is left of the invitations. */
-export function usePutGroupInviteAway() {
-  const client = useQueryClient();
-  return useMutation({ mutationFn: (code: string) => api.putGroupInviteAway(code), onSuccess: (left) => put(client, groupInvitesQuery.queryKey, () => left) });
-}
-
-/** A change of a group: who is in it, its name, what it ranks, or the group itself. Null: I am no longer in it, or it ended. */
+/** A change of a group that waits for the server: its name, being in it, or the group itself. Null: I am no longer in it, or it ended. */
 export function useGroupMutation<TVariables = void>(mutationFn: (variables: TVariables) => Promise<GroupPage | null>) {
   const client = useQueryClient();
   return useMutation({
@@ -375,31 +299,4 @@ export function useGroupMutation<TVariables = void>(mutationFn: (variables: TVar
 /** Someone goes to Deezer to listen. Never in the way: at worst, it is not counted. */
 export function goesToDeezer(kind: DeezerKind) {
   if (session.get() !== null) api.openedDeezer(kind).catch(() => {});
-}
-
-/** A change among friends: each one answers with the new lists. */
-export function useFriendsMutation<TVariables>(mutationFn: (variables: TVariables) => Promise<Friends>) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn,
-    onSuccess: (friends) => {
-      client.setQueryData(friendsQuery.queryKey, friends);
-      // At once, or the button would offer the same thing again until the profile is reloaded.
-      client.setQueriesData<Profile | HiddenProfile | ProfilePlaylist[] | Comparison | null>({ queryKey: ["profile"] }, (old) =>
-        old && "relation" in old && old.relation !== "self" ? { ...old, relation: relationIn(friends, old.user.user_id) } : old,
-      );
-      void client.invalidateQueries({ queryKey: ["suggestions"] });
-      void client.invalidateQueries({ queryKey: toRankQuery.queryKey });
-      void client.invalidateQueries({ queryKey: ["similar-people"] });
-      void client.invalidateQueries({ queryKey: HOME_TODAY });
-      void client.invalidateQueries({ queryKey: ["friend-rankings"] });
-      void client.invalidateQueries({ queryKey: ["together"] });
-      void client.invalidateQueries({ queryKey: asksQuery.queryKey });
-      void client.invalidateQueries({ queryKey: groupInvitesQuery.queryKey });
-      void client.invalidateQueries({ queryKey: friendActivityQuery.queryKey });
-      void client.invalidateQueries({ queryKey: friendTastesQuery.queryKey });
-      void client.invalidateQueries({ queryKey: ["albums"], predicate: ({ queryKey }) => queryKey[1] !== "deezer" });
-      void client.invalidateQueries({ queryKey: ["profile"] });
-    },
-  });
 }

@@ -1,7 +1,8 @@
-import { api, type Person, type Playlist } from "@choosy/shared/api";
+import type { Person, Playlist } from "@choosy/shared/api";
+import { useAskChange } from "@choosy/shared/changes";
 import { chosenNames } from "@choosy/shared/groups";
 import { t } from "@choosy/shared/i18n";
-import { friendRankingsQuery, groupsQuery, inviteLinkQuery, useAsks, useAsksMutation, useMe, usePlaylist } from "@choosy/shared/queries";
+import { friendRankingsQuery, groupsQuery, inviteLinkQuery, useAsks, useMe, usePlaylist } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
@@ -74,13 +75,7 @@ function ToAsk({ playlist, choice, onLink, onGroup, onWith }: ToAskProps) {
   const { data: theirs } = useQuery(friendRankingsQuery(kind, deezer_id));
   const showStories = useRankingStories(playlist);
   const asks = useAsks();
-  const ask = useAsksMutation(async (friends: Person[]) => {
-    // One after the other: each answers with the whole list.
-    let all = await api.askToRank(id, friends[0]!.user_id);
-    for (const friend of friends.slice(1)) all = await api.askToRank(id, friend.user_id);
-    return all;
-  });
-  const takeBack = useAsksMutation((friend: Person) => api.takeBackAsk(id, friend.user_id));
+  const { ask, takeBack } = useAskChange(id);
   const [hasAsked, setAsked] = useState(false);
   const { permission, ask: askNotices } = useNotices();
   const { friends, chosen, clear } = choice;
@@ -90,13 +85,20 @@ function ToAsk({ playlist, choice, onLink, onGroup, onWith }: ToAskProps) {
   const ranks = ({ user_id }: Person) => answered.has(user_id) || theirs.some((r) => r.user_id === user_id);
   const wasAsked = ({ user_id }: Person) => asks.sent.some((a) => a.playlist_id === id && a.user_id === user_id);
   const toAsk = chosen.filter((friend) => !ranks(friend) && !wasAsked(friend));
-  const failed = { onError: ({ message }: Error) => say(message) };
   const see = (friend: Person) => {
     goBack(router);
     if (link && answered.has(friend.user_id)) router.push({ pathname: "/reveal/[token]", params: { token: link.token, person: friend.user_id } });
     else router.push({ pathname: "/ranking/[id]", params: { id, with: friend.user_id } });
   };
-  const askThem = () => ask.mutate(toAsk, { ...failed, onSuccess: () => { setAsked(true); clear(); } });
+  const askThem = () => {
+    ask(toAsk);
+    setAsked(true);
+    clear();
+  };
+  const askNoMore = (friend: Person) => {
+    takeBack(friend);
+    clear();
+  };
   const [one, ...others] = chosen;
 
   return (
@@ -126,16 +128,16 @@ function ToAsk({ playlist, choice, onLink, onGroup, onWith }: ToAskProps) {
             </View>
             {toAsk.length > 0 && (
               <View style={styles.half}>
-                <Button title={toAsk.length < chosen.length ? `${t("Ask")} (${toAsk.length})` : t("Ask")} isOff={!!error} isBusy={ask.isPending} onPress={askThem} />
+                <Button title={toAsk.length < chosen.length ? `${t("Ask")} (${toAsk.length})` : t("Ask")} isOff={!!error} onPress={askThem} />
               </View>
             )}
           </View>
         ) : ranks(one) ? (
           <Button title={t("See their ranking")} onPress={() => see(one)} />
         ) : wasAsked(one) ? (
-          <Button title={t("Take back what you asked")} kind="calm" isBusy={takeBack.isPending} onPress={() => takeBack.mutate(one, { ...failed, onSuccess: clear })} />
+          <Button title={t("Take back what you asked")} kind="calm" onPress={() => askNoMore(one)} />
         ) : (
-          <Button title={t("Ask {names}", { names: chosenNames(chosen) })} isOff={!!error} isBusy={ask.isPending} onPress={askThem} />
+          <Button title={t("Ask {names}", { names: chosenNames(chosen) })} isOff={!!error} onPress={askThem} />
         )}
       </View>
       {hasAsked && permission === "unasked" && <Deed icon="bell" title={t("Tell me when they answer")} onPress={() => void askNotices().then((agreed) => agreed && say(t("You will know at once. The rest is in the settings")))} />}

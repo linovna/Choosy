@@ -7,15 +7,18 @@ import { Icon } from "@/design/icon";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { useAnswer } from "@/invite/asked";
+import { SkinPictures, useOpenNew } from "@/records/new-skins";
 
-/** Someone waits for me, in one line: the only one, above the rest. */
+/** Someone waits for me, or I won something, in one line: the only one, above the rest. */
 export function News({ news, onOpen }: { news: HomeNews; onOpen: () => void }) {
   const router = useRouter();
   const ask = useAnswer(news.kind === "ask" ? news.latest : undefined);
+  const openNew = useOpenNew();
   const { title, detail } = sayNews(news);
   const open = () => {
     onOpen();
-    if (news.kind === "answer") {
+    if (news.kind === "skin") openNew(news.names);
+    else if (news.kind === "answer") {
       const { token, people } = news.latest;
       if (people[0]) router.push({ pathname: "/reveal/[token]", params: { token, person: people[0].user_id } });
     } else if (news.kind === "request") {
@@ -26,15 +29,17 @@ export function News({ news, onOpen }: { news: HomeNews; onOpen: () => void }) {
     else ask?.answer();
   };
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${detail}`} onPress={open} style={({ pressed }) => [styles.line, pressed && styles.pressed]}>
-      <Faces people={news.people.slice(0, 3)} size={44} />
+    <Pressable accessibilityRole="button" accessibilityLabel={detail ? `${title}. ${detail}` : title} onPress={open} style={({ pressed }) => [styles.line, pressed && styles.pressed]}>
+      {news.kind === "skin" ? <SkinPictures names={news.names} size={44} /> : <Faces people={news.people.slice(0, 3)} size={44} />}
       <View style={styles.words}>
         <Words kind="strong" numberOfLines={1}>
           {title}
         </Words>
-        <Words kind="small" quiet numberOfLines={1}>
-          {detail}
-        </Words>
+        {detail && (
+          <Words kind="small" quiet numberOfLines={1}>
+            {detail}
+          </Words>
+        )}
       </View>
       {news.picture && <Cover url={news.picture} size={44} />}
       <Icon name="next" size={20} color={colors.quiet} />

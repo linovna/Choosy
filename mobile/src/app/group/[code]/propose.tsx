@@ -1,6 +1,7 @@
-import { api, type GroupPage } from "@choosy/shared/api";
+import type { GroupPage } from "@choosy/shared/api";
+import { useGroupChange } from "@choosy/shared/changes";
 import { t } from "@choosy/shared/i18n";
-import { groupQuery, useGroupMutation } from "@choosy/shared/queries";
+import { groupQuery, useMe } from "@choosy/shared/queries";
 import { useToPropose, type ToPropose } from "@choosy/shared/to-propose";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -9,7 +10,6 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-
 import { Apart } from "@/design/apart";
 import { Cover } from "@/design/cover";
 import { Icon } from "@/design/icon";
-import { say } from "@/design/message";
 import { Round } from "@/design/round";
 import { Seek } from "@/design/seek";
 import { StepHead } from "@/design/step-head";
@@ -29,7 +29,12 @@ function Albums({ group }: { group: GroupPage }) {
   const router = useRouter();
   const [typed, setTyped] = useState<string | null>(null);
   const { found, isComing, error } = useToPropose(group, typed ?? "");
-  const propose = useGroupMutation(({ music }: ToPropose) => api.proposeToGroup(group.code, music));
+  const { data: me } = useMe();
+  const change = useGroupChange(group.code);
+  const propose = (music: ToPropose) => {
+    change({ propose: music, by: me ?? null });
+    goBack(router);
+  };
   return (
     <View style={styles.sheet}>
       {typed === null ? (
@@ -76,9 +81,9 @@ function Albums({ group }: { group: GroupPage }) {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={item.isThere ? `${item.title}, ${t("Already in the group")}` : item.title}
-              disabled={propose.isPending || item.isThere}
-              onPress={() => propose.mutate(item, { onSuccess: () => goBack(router), onError: (failure) => say(failure.message) })}
-              style={({ pressed }) => [styles.one, (pressed || item.isThere || (propose.isPending && propose.variables.key === item.key)) && styles.pale]}
+              disabled={item.isThere}
+              onPress={() => propose(item)}
+              style={({ pressed }) => [styles.one, (pressed || item.isThere) && styles.pale]}
             >
               <Cover url={item.picture_med} size={SIZE} corner={6} />
               <Words kind="strong" numberOfLines={1} style={styles.title}>

@@ -94,7 +94,7 @@ describe("what my own music says", () => {
     await go("background");
     await waitFor(() => expect(Notifications.scheduleNotificationAsync).toHaveBeenCalled());
     const { content, trigger } = jest.mocked(Notifications.scheduleNotificationAsync).mock.calls[0]![0] as { content: object; trigger: { hour: number } };
-    expect(content).toMatchObject({ title: "2 duels to gold", data: { path: "/playlists/7/duel" } });
+    expect(content).toMatchObject({ title: "4 duels to gold", data: { path: "/playlists/7/duel" } });
     expect(trigger).toMatchObject({ type: "calendar" });
     expect(trigger.hour).toBeGreaterThanOrEqual(9);
     expect(trigger.hour).toBeLessThan(21);

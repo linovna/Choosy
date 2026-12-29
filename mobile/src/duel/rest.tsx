@@ -16,6 +16,7 @@ import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { Stage } from "@/duel/stage";
 import { Eyes, type EyesHandle } from "@/mascot/eyes";
+import { NewSkins } from "@/records/new-skins";
 
 const GAP = 14;
 
@@ -57,6 +58,7 @@ export function Rest({ playlist, onKeepGoing }: { playlist: Playlist; onKeepGoin
         {t("Fresh ears choose better.")}
         {first && ` ${t("Your number one so far: {title}.", { title: first })}`}
       </Words>
+      <NewSkins />
       <View style={styles.others}>
         {others?.length === 0 && <Button title={t("Rank another album")} kind="calm" onPress={toSearch} />}
         {others?.map((other) => (

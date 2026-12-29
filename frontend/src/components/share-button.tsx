@@ -1,8 +1,8 @@
+import { useAskChange, useProposeTo } from "@choosy/shared/changes";
 import { useQuery } from "@tanstack/react-query";
 import { ImageIcon, LinkIcon, MessageCircleHeartIcon, PlusIcon, ShareIcon, UsersIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { toast } from "sonner";
 import { AvatarCircle } from "@/components/avatar";
 import { Cover } from "@/components/cover";
 import { FriendPicker, useClosestFriends } from "@/components/friend-picker";
@@ -17,12 +17,12 @@ import { StoryView } from "@/components/story-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, ErrorText } from "@/components/ui/dialog";
 import { SwitchField } from "@/components/ui/switch";
-import { api, type GroupCard, type InviteAsks, type Person, type Playlist } from "@choosy/shared/api";
+import type { GroupCard, Person, Playlist } from "@choosy/shared/api";
 import { plural, tn } from "@choosy/shared/format";
 import { chosenNames } from "@choosy/shared/groups";
 import { groupPath, hasShareMenu, invitePath, inviteText, inviteUrl } from "@/lib/invites";
 import { dressOf } from "@choosy/shared/trophies/skins";
-import { friendRankingsQuery, groupsProposedQuery, groupsQuery, inviteLinkQuery, tracksQuery, useAsks, useAsksMutation, useGroupMutation, useMe } from "@choosy/shared/queries";
+import { friendRankingsQuery, groupsProposedQuery, groupsQuery, inviteLinkQuery, tracksQuery, useAsks, useMe } from "@choosy/shared/queries";
 import { useStoryLink } from "@/lib/ranking-stories";
 
 interface ShareButtonProps {
@@ -167,13 +167,8 @@ function Who({ playlist, friends, chosen, onChange, onLeave, onGroup, ways }: Wh
   const { data: link, error } = useQuery(inviteLinkQuery(id, true));
   const { data: rankings } = useQuery(friendRankingsQuery(kind, deezer_id));
   const asks = useAsks();
-  const ask = useAsksMutation(async (people: Person[]) => {
-    let all: InviteAsks | undefined;
-    for (const { user_id } of people) all = await api.askToRank(id, user_id);
-    return all!;
-  });
-  const takeBack = useAsksMutation((userId: number) => api.takeBackAsk(id, userId));
-  const done = { onError: (failure: Error) => toast.error(failure.message), onSuccess: () => onChange([]) };
+  const { ask, takeBack } = useAskChange(id);
+  const done = () => onChange([]);
   const theirs = (friend: Person) => {
     const ranking = rankings?.find((r) => r.user_id === friend.user_id);
     if (ranking) return `/playlists/${ranking.playlist_id}`;
@@ -182,7 +177,7 @@ function Who({ playlist, friends, chosen, onChange, onLeave, onGroup, ways }: Wh
   const wasAsked = (friend: Person) => asks?.sent.some((a) => a.playlist_id === id && a.user_id === friend.user_id) ?? false;
   const toAsk = chosen.filter((friend) => !theirs(friend) && !wasAsked(friend));
   const askThem = (
-    <Button size="lg" busy={ask.isPending} disabled={!asks || !rankings} onClick={() => ask.mutate(toAsk, done)}>
+    <Button size="lg" disabled={!asks || !rankings} onClick={() => { ask(toAsk); done(); }}>
       {chosen.length > 1 && toAsk.length === chosen.length ? t("Ask") : t("Ask {names}", { names: chosenNames(toAsk) })}
     </Button>
   );
@@ -212,7 +207,7 @@ function Who({ playlist, friends, chosen, onChange, onLeave, onGroup, ways }: Wh
             {t("See their ranking")}
           </Link>
         ) : wasAsked(one) ? (
-          <Button size="lg" variant="secondary" busy={takeBack.isPending} onClick={() => takeBack.mutate(one.user_id, done)}>
+          <Button size="lg" variant="secondary" onClick={() => { takeBack(one); done(); }}>
             {t("Take back what you asked")}
           </Button>
         ) : (
@@ -263,9 +258,9 @@ function SendLink({ playlist }: { playlist: Playlist }) {
 }
 
 /** My groups: one touch proposes it. Then a new one, which starts with it. */
-function ToGroups({ playlist: { kind, deezer_id, playlist_id }, groups, onNew }: { playlist: Playlist; groups: GroupCard[]; onNew: () => void }) {
-  const { data: codes } = useQuery(groupsProposedQuery(kind, deezer_id));
-  const propose = useGroupMutation((code: string) => api.proposeToGroup(code, { playlist_id }));
+function ToGroups({ playlist, groups, onNew }: { playlist: Playlist; groups: GroupCard[]; onNew: () => void }) {
+  const { data: codes } = useQuery(groupsProposedQuery(playlist.kind, playlist.deezer_id));
+  const propose = useProposeTo(playlist);
   const row = "-mx-3 flex w-[calc(100%+1.5rem)] items-center gap-3 rounded-2xl px-3 py-2 text-left transition-colors hover:not-disabled:bg-foreground/10";
   return (
     <ul className="-my-1 -mr-6 max-h-[60dvh] overflow-y-auto pr-6 pl-3 -ml-3">
@@ -273,7 +268,7 @@ function ToGroups({ playlist: { kind, deezer_id, playlist_id }, groups, onNew }:
         const isProposed = codes?.includes(code) ?? false;
         return (
           <li key={code}>
-            <button type="button" disabled={!codes || isProposed || propose.isPending} onClick={() => propose.mutate(code, { onError: (error) => toast.error(error.message) })} className={row}>
+            <button type="button" disabled={!codes || isProposed} onClick={() => propose(code)} className={row}>
               <AvatarCircle people={people} className="size-12" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{name}</span>

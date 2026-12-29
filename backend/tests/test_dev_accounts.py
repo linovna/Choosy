@@ -1,9 +1,11 @@
 import pytest
-from conftest import code_of, deezer_track
+from conftest import code_of, deezer_track, fake_deezer
 from sqlalchemy import select
+from sqlalchemy.orm import sessionmaker
 from test_api import API
 
 from app.core.config import get_settings
+from app.db import session
 from app.models import AppUser
 
 
@@ -14,6 +16,10 @@ def test_mode(monkeypatch):
 
 @pytest.fixture
 def deezer(deezer, monkeypatch):
+    return with_long_lists(deezer, monkeypatch)
+
+
+def with_long_lists(deezer, monkeypatch):
     """Albums and playlists that have nothing in common, and are long enough to compare people."""
 
     def tracks(source_id):
@@ -26,6 +32,29 @@ def deezer(deezer, monkeypatch):
     monkeypatch.setattr(deezer, "get_album", album)
     monkeypatch.setattr(deezer, "get_tracks", tracks)
     return deezer
+
+
+@pytest.fixture(scope="session")
+def filled(engine, empty_tables, visitor) -> bytes | None:
+    """The database once Alice came in, which creates all the accounts and their seven hundred duels: once is enough."""
+    if empty_tables is None:
+        return None
+    connection = engine.raw_connection().driver_connection
+    connection.deserialize(empty_tables)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(session, "SessionLocal", sessionmaker(bind=engine, autoflush=False))
+        patch.setattr(get_settings(), "test_mode", True)
+        with_long_lists(fake_deezer(patch), patch)
+        headers_of(visitor, "Alice")
+    return connection.serialize()
+
+
+@pytest.fixture
+def accounts(client, deezer, test_mode, engine, filled) -> None:
+    if filled is None:
+        headers_of(client, "Alice")
+    else:
+        engine.raw_connection().driver_connection.deserialize(filled)
 
 
 def sign_in(client, name="Alice"):
@@ -45,7 +74,7 @@ def test_without_the_test_mode_nobody_enters(client, deezer, session_factory):
         assert db.scalars(select(AppUser)).all() == []
 
 
-def test_the_test_accounts_are_ready_to_use(client, deezer, test_mode):
+def test_the_test_accounts_are_ready_to_use(client, accounts):
     assert client.get(f"{API}/auth/demo").json()["test_accounts"] == ["Alice", "Bob"]
     for name, nb_friends in (("Alice", 12), ("Bob", 5)):
         headers = headers_of(client, name)
@@ -64,7 +93,7 @@ def test_the_test_accounts_are_ready_to_use(client, deezer, test_mode):
         assert sign_in(client, name).status_code == 404, "no button, no way in"
 
 
-def test_the_test_accounts_have_people_to_meet(client, deezer, test_mode):
+def test_the_test_accounts_have_people_to_meet(client, accounts):
     headers = headers_of(client, "Alice")
 
     def get(path):
@@ -85,7 +114,7 @@ def test_the_test_accounts_have_people_to_meet(client, deezer, test_mode):
     assert [p["username"] for p in ours["people"]][0] == "Alice" and len(ours["people"]) == 3
 
 
-def test_alice_has_every_record_and_bob_a_collection_to_open(client, deezer, test_mode):
+def test_alice_has_every_record_and_bob_a_collection_to_open(client, accounts):
     def skins(name):
         shown = client.get(f"{API}/skins", headers=headers_of(client, name)).json()
         return {s["name"] for s in shown if s["is_earned"]}, {s["name"] for s in shown if s.get("is_new")}
@@ -103,7 +132,7 @@ def test_alice_has_every_record_and_bob_a_collection_to_open(client, deezer, tes
     assert (final["rankings_needed"], final["is_decided"]) == (0, False), "ready to play"
 
 
-def test_the_friends_of_alice_have_every_degree_of_compatibility(client, deezer, test_mode):
+def test_the_friends_of_alice_have_every_degree_of_compatibility(client, accounts):
     headers = headers_of(client, "Alice")
 
     def score(name):
@@ -117,7 +146,7 @@ def test_the_friends_of_alice_have_every_degree_of_compatibility(client, deezer,
     assert score("Marius") is None, "nothing in common"
 
 
-def test_a_test_account_is_created_once_and_again_when_deleted(client, deezer, test_mode, session_factory):
+def test_a_test_account_is_created_once_and_again_when_deleted(client, accounts, session_factory):
     def ids():
         with session_factory() as db:
             return dict(db.execute(select(AppUser.username, AppUser.user_id)).all())
@@ -135,7 +164,7 @@ def test_a_test_account_is_created_once_and_again_when_deleted(client, deezer, t
     assert len(client.get(f"{API}/friends", headers=headers).json()["friends"]) == 12
 
 
-def test_a_test_account_that_changed_its_address_leaves_room_for_another(client, deezer, test_mode):
+def test_a_test_account_that_changed_its_address_leaves_room_for_another(client, accounts):
     headers = headers_of(client, "Alice")
     change = {"email": "alice@example.com", "current_password": "password"}
     assert client.patch(f"{API}/users/me", json=change, headers=headers).status_code == 200

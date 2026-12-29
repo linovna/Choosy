@@ -4,7 +4,7 @@ from sqlalchemy import select
 from test_accounts import delete_account
 from test_api import API, import_playlist, play
 
-from app.core.names import closeness
+from app.core.names import closenesses
 from app.models import Comparison
 
 
@@ -55,10 +55,13 @@ def found(client, auth, text) -> list[str]:
         ("duopnt", "dupont", 4),
         ("marc", "dupont", None),
         ("dupontel", "dupont", None),
+        ("elo", "Élodie", 1),
+        ("bob", "Le_Bob", 2),
+        ("elo", "é", None),
     ],
 )
 def test_closeness_of_names(typed, name, expected):
-    assert closeness(typed, name) == expected
+    assert closenesses(typed, [name]) == [expected]
 
 
 def test_people_are_found_by_a_close_name_without_asking_them(client, auth, max_auth):

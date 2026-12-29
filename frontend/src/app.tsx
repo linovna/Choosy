@@ -2,7 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Analytics, type BeforeSendEvent } from "@vercel/analytics/react";
 import { useCallback, useEffect, useState } from "react";
 import { RouterProvider, type createBrowserRouter } from "react-router";
-import { Toaster } from "sonner";
+import { toast, Toaster } from "sonner";
 import { session } from "@choosy/shared/api";
 import { onLanguage, useLanguage } from "@choosy/shared/i18n";
 import "@/lib/device";
@@ -17,7 +17,7 @@ interface AppProps {
 
 export function App({ router, onReady }: AppProps) {
   // While the landing page is drawn in advance, nothing is thrown away: the build would wait for that moment before it ends.
-  const [client] = useState(() => createQueryClient(typeof window === "undefined" ? Infinity : undefined));
+  const [client] = useState(() => createQueryClient(toast.error, typeof window === "undefined" ? Infinity : undefined));
 
   // Nothing of an account stays in memory for the next one.
   useEffect(

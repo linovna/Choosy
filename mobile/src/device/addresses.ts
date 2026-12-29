@@ -18,6 +18,7 @@ const SCREENS: [RegExp, (part: string) => string][] = [
   [/^\/friends\/add$/, () => "/find"],
   [/^\/friends\/map$/, () => "/map"],
   [/^\/collection\/records$/, () => "/records"],
+  [/^\/collection\/eyes$/, () => "/skins?kind=eyes"],
   [/^\/collection(?:\/\w+)?$/, () => "/skins"],
   [/^\/how-it-works(?:\/\w+)?$/, () => "/how-it-works"],
   // What the share menu of another app gave: `expo-sharing` opens this one with it.

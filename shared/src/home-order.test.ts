@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { homeOrder, idleDaysOf, type HomeFacts } from "./home-order";
+import { homeOrder, homeOrderSoFar, idleDaysOf, type HomeFacts } from "./home-order";
 
 const ALL: HomeFacts = {
   split: { isVoted: false },
@@ -45,4 +45,19 @@ test("someone who comes back finds something new first", () => {
   expect(homeOrder({ ...ALL, idleDays: 10 })[0]).toBe("like");
   expect(idleDaysOf([{ last_duel_at: "2026-12-01T00:00:00Z" }, { last_duel_at: null }], Date.parse("2026-12-11T00:00:00Z"))).toBe(10);
   expect(idleDaysOf([])).toBe(0);
+});
+
+test("what comes late goes under what is already there, and moves nothing", () => {
+  const facts = { idleDays: 0, isWeekDone: false };
+  const first = homeOrderSoFar({ ...facts, friends: { nb: 1 }, mixes: {} });
+  expect(first).toEqual(["friends", "mixes"]);
+  expect(homeOrderSoFar({ ...facts, friends: { nb: 1 }, mixes: {}, group: {}, split: { isVoted: false }, artist: {} }, first)).toEqual(["friends", "mixes", "group", "split", "artist"]);
+  // What has nothing left to say keeps its place: the page draws nothing there.
+  expect(homeOrder({ ...facts, day: { isHeard: false } }, first)).toEqual(["friends", "mixes", "day"]);
+});
+
+test("the friends' duel waits as long as something may still come above it", () => {
+  const facts = { split: { isVoted: false }, idleDays: 0, isWeekDone: false };
+  expect(homeOrderSoFar(facts)).toEqual([]);
+  expect(homeOrderSoFar({ ...facts, clearest: {} })).toEqual(["clearest", "split"]);
 });

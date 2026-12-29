@@ -50,6 +50,7 @@ export function Enter({ isNew: comesForNew, ...cameBy }: { isNew: boolean } & Ca
   const company = useCompany(eyes);
   const comesAlong = useComesAlong();
   const { data: demo } = useQuery(demoQuery);
+  useEffect(() => api.wake(), []);
 
   const go = (to: Step, moved: "forward" | "back" = "forward") => {
     setBack(moved === "back");

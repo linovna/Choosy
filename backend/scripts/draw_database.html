@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The database of Choosy</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@800&family=Geist:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0f0d13;--ink:#fdfcfe;--soft:#a9a6aa;--card:#1b191f;--up:#29272e;--line:#7d7688;--text:#c78bff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Geist,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+h1,h2{font-family:"Bricolage Grotesque",Geist,sans-serif;font-weight:800;letter-spacing:-.02em;margin:0}
+button,input{font:inherit;color:inherit;border:0}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:16px 20px 12px}
+h1{font-size:26px;line-height:1.1;margin-right:auto}
+#find{position:relative;width:min(270px,100%)}
+#q{width:100%;height:44px;border-radius:22px;background:var(--up);padding:0 18px;font-size:16px}
+#q::placeholder{color:var(--soft)}
+#hits{position:absolute;z-index:5;top:50px;left:0;right:0;background:var(--up);border-radius:18px;padding:6px;box-shadow:0 14px 40px #000a;max-height:330px;overflow:auto}
+#hits:empty{display:none}
+#hits button{display:block;width:100%;min-height:44px;text-align:left;background:none;border-radius:12px;padding:6px 12px}
+#hits button:hover,#hits button:focus{background:#ffffff14}#hits span{color:var(--soft)}
+nav{display:flex;gap:8px;overflow-x:auto;padding:0 20px 14px;scrollbar-width:none}
+nav button,#mode{flex:none;height:44px;border-radius:22px;padding:0 17px;background:var(--up);font-weight:600}
+#mode[hidden]{display:none}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+nav i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:8px}
+main{position:relative;flex:1;overflow:hidden;touch-action:none;cursor:grab;background:radial-gradient(#ffffff0d 1px,transparent 1.4px) 0 0/26px 26px;border-top:1px solid #ffffff14}
+main.held{cursor:grabbing}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+#world svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.zone{position:absolute;border-radius:26px;background:color-mix(in srgb,var(--c) 7%,#14121a)}.zone h2{padding:18px 26px 0;font-size:25px;line-height:1.1;color:color-mix(in srgb,var(--c) 55%,#fff)}
+.big g{stroke:#8d8698}g.cross{display:none}.on g.cross.lit{display:inline}
+.t{position:absolute;width:264px;background:var(--card);border-radius:12px;padding:0;text-align:left;box-shadow:0 0 0 1px #ffffff1c;overflow:hidden;user-select:none;transition:opacity .15s}
+.t b{display:flex;align-items:center;height:36px;padding:0 12px;font-size:15px;font-weight:600;background:color-mix(in srgb,var(--c) 24%,var(--card));color:color-mix(in srgb,var(--c) 45%,#fff)}
+.t span{display:flex;align-items:center;gap:8px;height:24px;padding:0 12px;font-size:13px}
+.t span:nth-of-type(odd){background:#ffffff06}
+.t em{flex:none;width:26px;font-style:normal;font-size:11px;font-weight:600;color:var(--soft)}
+.t .P em{color:#ffd166}.t .F em{color:var(--text)}
+.t u{text-decoration:none;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t small{font-size:12px;color:var(--soft)}
+.t .more{color:var(--soft);font-size:12px}
+.t:hover{box-shadow:0 0 0 2px var(--c)}
+.t.me{box-shadow:0 0 0 3px var(--c)}
+.on .t{opacity:.22}.on .t.near{opacity:1}
+g{stroke:var(--line);fill:none;stroke-width:1.6;transition:opacity .15s}
+g text{stroke:none;fill:#c9c4d1;font:500 12px Geist,sans-serif}
+.big g circle{fill:#1b1822}g rect{stroke:none;fill:var(--bg)}g circle{fill:var(--bg)}
+g.free .way{stroke-dasharray:5 5}
+.on g{opacity:.1}.on g.lit{opacity:1;stroke:var(--ink);stroke-width:2.2}.on g.lit text{fill:var(--ink)}
+.big g text,.big g rect{display:none}.big.on g.lit text,.big.on g.lit rect{display:inline}
+#tools{position:absolute;left:16px;bottom:16px;display:flex;gap:8px;align-items:center}
+#tools button{height:44px;min-width:44px;border-radius:22px;background:var(--up);font-weight:600;padding:0 14px;box-shadow:0 4px 16px #0008}
+#key{position:absolute;right:16px;bottom:16px;display:flex;gap:16px;font-size:13px;color:var(--soft);background:var(--bg);border-radius:12px;padding:6px 12px;pointer-events:none}
+#key span{display:flex;gap:7px;align-items:center}
+aside{position:absolute;top:0;right:0;bottom:0;width:370px;background:#201d26;overflow:auto;padding:22px 22px 30px;touch-action:pan-y;cursor:auto;box-shadow:-14px 0 44px #0009;overscroll-behavior:contain}
+aside[hidden]{display:none}
+aside h2{font-size:26px;line-height:1.1;padding-right:52px;overflow-wrap:anywhere}
+aside p{margin:8px 0 20px;color:#d6d2dc}
+aside h3{font-size:15px;font-weight:600;margin:22px 0 6px}
+#x{position:absolute;right:16px;top:14px;width:44px;height:44px;border-radius:50%;background:var(--up)}
+aside ul{list-style:none;margin:0;padding:0}
+#cols li{padding:7px 0;border-bottom:1px solid #ffffff12;display:grid;grid-template-columns:1fr auto;gap:0 10px;font-size:14px}
+#cols i{font-style:normal;font-size:13px;color:var(--soft)}
+#cols div{grid-column:1/-1;font-size:13px;color:var(--soft)}
+#cols em{font-style:normal;font-size:12px;font-weight:600;margin-left:7px;color:var(--text)}#cols .P{color:#ffd166}
+#ties button{display:block;width:100%;text-align:left;min-height:44px;padding:8px 12px;margin:0 0 6px;border-radius:12px;background:var(--up);font-size:14px}
+#ties button:hover{background:#3a3642}#ties strong{font-weight:600}#ties small{display:block;font-size:13px;color:var(--soft)}
+#wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);padding:24px;text-align:center}
+#wait[hidden]{display:none}
+@media(max-width:760px){header{padding:14px 16px 10px}h1{font-size:23px;width:100%}#find{flex:1}nav{padding:0 16px 12px}#key{display:none}aside{top:auto;left:0;width:auto;height:56%;border-radius:22px 22px 0 0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><h1>The database of Choosy</h1>
+<div id="find"><input id="q" type="search" placeholder="Search" aria-label="Search a table or a column" autocomplete="off"><div id="hits"></div></div>
+<button id="mode" aria-pressed="false">All the columns</button></header>
+<nav aria-label="Themes"></nav>
+<main><div id="world"></div><div id="wait">Drawing…</div>
+<div id="tools"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="fit">See all</button></div>
+<div id="key"><span><svg width="34" height="14"><g><path d="M0 7H34M34 1L22 7L34 13"/><circle cx="17" cy="7" r="4"/></g></svg>several, or none</span><span><svg width="34" height="14"><g><path d="M0 7H34M20 1V13M26 1V13"/></g></svg>only one</span><span><svg width="34" height="14"><g><path d="M0 7H34M27 1V13"/><circle cx="18" cy="7" r="4"/></g></svg>one, or none</span></div>
+<aside hidden aria-live="polite"><button id="x" aria-label="Close">✕</button><h2></h2><p></p><h3>Links</h3><div id="ties"></div><h3 id="nb"></h3><ul id="cols"></ul></aside></main>
+<script src="https://cdn.jsdelivr.net/npm/elkjs@0.9.3/lib/elk.bundled.js"></script>
+<script>{
+const T=/*TABLES*/,L=/*LINKS*/,Z=/*THEMES*/;
+const C={rankings:"#a238ff",people:"#ff7ac6",groups:"#38d6b0",invitations:"#ff9f45",tastes:"#ffd84d",days:"#5aa9ff"};
+const $=s=>document.querySelector(s),main=$("main"),world=$("#world"),side=$("aside"),W=264,H=36,R=24;
+const names=Object.keys(T);
+let view="rankings",all=false,chosen=null,at={x:0,y:0,k:1},size={w:1,h:1},turn=0,spots={};
+// A theme shows its own tables, and those that they lean on.
+const own=z=>names.filter(n=>z==="all"||T[n].z===z);
+const shown=z=>{const mine=own(z);return[...new Set([...mine,...L.filter(l=>mine.includes(l[2])).map(l=>l[0])])]};
+const linksOf=z=>{const s=shown(z),mine=own(z);return L.filter(l=>s.includes(l[0])&&mine.includes(l[2]))};
+const rows=(n,z)=>{
+  const guest=z!=="all"&&T[n].z!==z,used=new Set(linksOf(z).flatMap(l=>l[0]===n?[l[1]]:l[2]===n?[l[3]]:[]));
+  if(z==="all")return T[n].c.filter(c=>used.has(c[0]));
+  return all&&!guest?T[n].c:T[n].c.filter(c=>guest?used.has(c[0])||c[2].includes("P"):/[PFU]/.test(c[2])||used.has(c[0]));
+};
+document.querySelector("nav").innerHTML=[["all","All"],...Object.entries(Z)].map(([z,n])=>`<button data-z="${z}" aria-pressed="false">${z==="all"?"":`<i style="--c:${C[z]}"></i>`}${n}</button>`).join("");
+const PLAN=[["people"],["rankings","tastes","days"],["groups","invitations"]];
+// Everything at once: each theme drawn alone in its frame, side by side. What links two themes shows with the table chosen.
+async function drawAll(){
+  const mine=++turn,parts=await Promise.all(Object.keys(Z).map(async z=>{const ts=own(z);return[z,await lay(ts,L.filter(l=>ts.includes(l[0])&&ts.includes(l[2])),"all")]}));
+  if(mine!==turn)return;
+  const by=Object.fromEntries(parts),pad=26,top=62,gap=44;let x=0,w=0,h=0,lines="",cards="",frames="";spots={};
+  for(const col of PLAN){
+    let y=0,wide=Math.max(...col.map(z=>by[z].w));
+    for(const z of col){const p=by[z],X=x+pad,Y=y+top;
+      frames+=`<div class="zone" style="--c:${C[z]};left:${x}px;top:${y}px;width:${wide+2*pad}px;height:${p.h+top+pad}px"><h2>${Z[z]}</h2></div>`;
+      for(const n in p.spots)spots[n]={...p.spots[n],x:p.spots[n].x+X,y:p.spots[n].y+Y};
+      lines+=`<svg style="left:${X}px;top:${Y}px" width="${p.w}" height="${p.h}">${p.lines}</svg>`;cards+=p.cards(X,Y);y+=p.h+top+pad+gap}
+    x+=wide+2*pad+gap;h=Math.max(h,y-gap)}
+  size={w:x-gap,h};
+  const inner=new Set(Object.keys(Z).flatMap(z=>L.filter(l=>T[l[0]].z===z&&T[l[2]].z===z)));
+  const cross=L.filter(l=>!inner.has(l)).map(l=>{
+    const a=spots[l[0]],b=spots[l[2]],row=(n,c)=>spots[n].y+H+R*(rows(n,"all").findIndex(q=>q[0]===c)+.5),ya=row(l[0],l[1]),yb=row(l[2],l[3]);
+    const right=a.x<b.x,xa=right?a.x+W:a.x,xb=right?b.x:b.x+W,m=Math.max(60,Math.abs(xb-xa)/2),d=right?1:-1;
+    return`<g class="cross" data-i="${L.indexOf(l)}"><path class="way" d="M${xa} ${ya}C${xa+m*d} ${ya} ${xb-m*d} ${yb} ${xb} ${yb}"/>${ends(l,{x:xa,y:ya},{x:xb,y:yb},d)}</g>`}).join("");
+  world.className="big";world.innerHTML=frames+lines+cards+`<svg class="over" width="${size.w}" height="${size.h}">${cross}</svg>`;
+  $("#wait").hidden=true;light();fit()}
+const ends=(l,a,b,d=1)=>(l[6]?`<path d="M${a.x+7*d} ${a.y-6}v12"/><circle cx="${a.x+15*d}" cy="${a.y}" r="4"/>`:`<path d="M${a.x+6*d} ${a.y-6}v12M${a.x+11*d} ${a.y-6}v12"/>`)+(l[5]?`<path d="M${b.x-7*d} ${b.y-6}v12"/><circle cx="${b.x-15*d}" cy="${b.y}" r="4"/>`:`<path d="M${b.x} ${b.y-6}L${b.x-11*d} ${b.y}L${b.x} ${b.y+6}"/><circle cx="${b.x-16*d}" cy="${b.y}" r="4"/>`);
+async function draw(keep){
+  if(view==="all")return drawAll();
+  const mine=++turn,p=await lay(shown(view),linksOf(view),view);
+  if(mine!==turn)return;
+  size={w:p.w,h:p.h};spots=p.spots;world.className="";
+  world.innerHTML=`<svg width="${p.w}" height="${p.h}">${p.lines}</svg>`+p.cards(0,0);
+  $("#wait").hidden=true;light();if(!keep)fit();else if(chosen)centre(chosen);
+}
+async function lay(tables,ls,z){
+  const elk=new ELK(),r=Object.fromEntries(tables.map(n=>[n,rows(n,z)]));
+  const rest=n=>T[n].c.length-r[n].length,high=n=>H+R*r[n].length+(rest(n)&&z!=="all"?R:4);
+  const yOf=(n,c)=>H+R*(r[n].findIndex(x=>x[0]===c)+.5);
+  const ports=n=>[...new Map(ls.flatMap(l=>[l[0]===n?[`${n}.${l[1]}.R`,{c:l[1],x:W,s:"EAST"}]:null,l[2]===n?[`${n}.${l[3]}.L`,{c:l[3],x:0,s:"WEST"}]:null].filter(Boolean)))].map(([id,p])=>({id,x:p.x,y:yOf(n,p.c),width:0,height:0,layoutOptions:{"elk.port.side":p.s}}));
+  const tied=new Set(ls.flatMap(l=>[l[0],l[2]]));
+  const g=await elk.layout({id:"root",layoutOptions:{"elk.algorithm":"layered","elk.direction":"RIGHT","elk.edgeRouting":"ORTHOGONAL","elk.layered.spacing.nodeNodeBetweenLayers":"64","elk.spacing.nodeNode":"26","elk.layered.spacing.edgeNodeBetweenLayers":"30","elk.layered.spacing.edgeEdgeBetweenLayers":"13","elk.spacing.edgeNode":"20","elk.spacing.edgeEdge":"13","elk.layered.nodePlacement.strategy":"NETWORK_SIMPLEX","elk.layered.nodePlacement.favorStraightEdges":"true","elk.layered.crossingMinimization.thoroughness":"40","elk.spacing.componentComponent":"40","elk.aspectRatio":"1.7"},
+    children:tables.filter(n=>tied.has(n)).map(n=>({id:n,width:W,height:high(n),ports:ports(n),layoutOptions:{"elk.portConstraints":"FIXED_POS"}})),
+    edges:ls.map((l,i)=>({id:"e"+i,sources:[`${l[0]}.${l[1]}.R`],targets:[`${l[2]}.${l[3]}.L`],labels:z==="all"?[]:[{id:"l"+i,text:l[4],width:l[4].length*6.6+10,height:18,layoutOptions:{"elk.edgeLabels.inline":"true"}}]}))});
+  const spots=Object.fromEntries(g.children.map(c=>[c.id,c]));
+  // Those without any link go below, side by side.
+  const alone=tables.filter(n=>!tied.has(n));
+  if(alone.length){if(!tied.size)g.width=g.height=0;
+    const each=W+26,across=Math.max(2,Math.floor((g.width+26)/each)); let y=g.height?g.height+20:12;
+    for(let i=0;i<alone.length;i+=across){const line=alone.slice(i,i+across);line.forEach((n,j)=>spots[n]={x:12+j*each,y,width:W,height:high(n)});y+=Math.max(...line.map(high))+26}
+    g.height=y-14;g.width=Math.max(g.width,Math.min(across,alone.length)*each-2)}
+  const lines=g.edges.map((e,i)=>{
+    const l=ls[i],s=e.sections[0],p=[s.startPoint,...s.bendPoints||[],s.endPoint],a=p[0],b=p[p.length-1];
+    let d=`M${a.x} ${a.y}`;
+    for(let j=1;j<p.length;j++){const q=p[j],n=p[j+1],o=p[j-1];if(!n){d+=`L${q.x} ${q.y}`;break}
+      const c=Math.min(8,Math.hypot(q.x-o.x,q.y-o.y)/2,Math.hypot(n.x-q.x,n.y-q.y)/2),u=(m)=>{const h=Math.hypot(m.x-q.x,m.y-q.y)||1;return`${q.x+(m.x-q.x)/h*c} ${q.y+(m.y-q.y)/h*c}`};d+=`L${u(o)}Q${q.x} ${q.y} ${u(n)}`}
+    const t=e.labels?.[0],word=t&&t.x!==undefined?`<rect x="${t.x}" y="${t.y}" width="${t.width}" height="${t.height}"/><text x="${t.x+t.width/2}" y="${t.y+13}" text-anchor="middle">${l[4]}</text>`:"";
+    return`<g data-i="${L.indexOf(l)}" class="${l[7]==="LOOSE"?"free":""}"><path class="way" d="${d}"/>${ends(l,a,b)}${word}</g>`}).join("");
+  return{w:g.width,h:g.height,spots,lines,cards:(X,Y)=>tables.map(n=>`<button class="t" data-t="${n}" style="--c:${C[T[n].z]};left:${spots[n].x+X}px;top:${spots[n].y+Y}px;height:${high(n)}px"><b>${n}</b>${r[n].map(c=>`<span class="${c[2].includes("P")?"P":c[2].includes("F")?"F":""}"><em>${c[2].includes("P")?"PK":c[2].includes("F")?"FK":c[2].includes("U")?"UQ":""}</em><u>${c[0]}</u><small>${c[1]}${c[2].includes("N")?"?":""}</small></span>`).join("")}${rest(n)&&z!=="all"?`<span class="more"><em></em>and ${rest(n)} more</span>`:""}</button>`).join("")};
+}
+const put=()=>world.style.transform=`translate(${at.x}px,${at.y}px) scale(${at.k})`;
+const room=()=>{const wide=innerWidth>760,open=!side.hidden;return{w:main.clientWidth-(open&&wide?370:0),h:main.clientHeight-(open&&!wide?main.clientHeight*.56:0)}};
+function fit(){const r=room(),k=Math.min(1.15,(r.w-48)/size.w,(r.h-(innerWidth>760?84:80))/size.h);at.k=Math.max(k,.12);at.x=(r.w-size.w*at.k)/2;at.y=Math.max(20,(r.h-64-size.h*at.k)/2+8);put()}
+function zoom(f,x=room().w/2,y=room().h/2){const k=Math.min(2.4,Math.max(.12,at.k*f));at.x=x-(x-at.x)*k/at.k;at.y=y-(y-at.y)*k/at.k;at.k=k;put()}
+function centre(n){const s=spots[n];if(!s)return;const r=room();at.k=Math.max(at.k,.75);at.x=r.w/2-(s.x+s.width/2)*at.k;at.y=r.h/2-(s.y+Math.min(s.height,r.h/at.k)/2)*at.k;put()}
+function light(){
+  const near=new Set([chosen]);
+  world.querySelectorAll("g").forEach(g=>{const l=L[g.dataset.i],lit=chosen&&(l[0]===chosen||l[2]===chosen);g.classList.toggle("lit",!!lit);if(lit){near.add(l[0]);near.add(l[2])}});
+  world.classList.toggle("on",!!chosen);
+  world.querySelectorAll(".t").forEach(b=>{b.classList.toggle("near",near.has(b.dataset.t));b.classList.toggle("me",b.dataset.t===chosen)});
+}
+const gone={CASCADE:"Goes with",["SET NULL"]:"Stays, without this link, after",LOOSE:"Not a foreign key to"};
+function choose(n){
+  chosen=n;side.hidden=!n;light();if(!n)return;
+  const t=T[n];side.style.setProperty("--c",C[t.z]);
+  side.querySelector("h2").textContent=n;side.querySelector("p").textContent=t.d;
+  const up=L.filter(l=>l[2]===n),down=L.filter(l=>l[0]===n);
+  const end=l=>l[7]&&gone[l[7]]?`<small>${gone[l[7]]} ${l[0]}</small>`:"";
+  $("#ties").innerHTML=[...up,...down].map(l=>`<button data-go="${l[0]===n?l[2]:l[0]}"><strong>${l[0]}</strong> ${l[4]} → <strong>${l[2]}</strong><small>${l[5]?"Only one":"Several"}, by ${l[3]}</small>${end(l)}</button>`).join("")||`<small>None: this table stands alone.</small>`;
+  $("#nb").textContent=`${t.c.length} columns`;
+  $("#cols").innerHTML=t.c.map(c=>`<li><span>${c[0]}${c[2].includes("P")?'<em class="P">key</em>':""}${c[2].includes("U")?"<em>unique</em>":""}${c[2].includes("F")?`<em>→ ${L.find(l=>l[2]===n&&l[3]===c[0])?.[0]??"link"}</em>`:""}</span><i>${c[1]}</i>${c[3]||c[2].includes("N")?`<div>${[c[3],c[2].includes("N")&&!/nullable|null /.test(c[3])?"nullable":""].filter(Boolean).join(", ")}</div>`:""}</li>`).join("");
+  side.scrollTop=0;
+}
+function go(z,n){view=z;$("#mode").hidden=z==="all";chosen=null;side.hidden=true;document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.z===z));draw().then(()=>{if(n){choose(n);centre(n)}});if(location.hash.slice(1)!==z)history.replaceState(null,"","#"+z)}
+const reach=n=>spots[n]?(choose(n),centre(n)):go(T[n].z,n);
+$("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(b.dataset.z)});
+$("#mode").addEventListener("click",()=>{all=!all;$("#mode").textContent=all?"Keys only":"All the columns";$("#mode").setAttribute("aria-pressed",all);draw(!!chosen)});
+$("#in").onclick=()=>zoom(1.3);$("#out").onclick=()=>zoom(1/1.3);$("#fit").onclick=fit;$("#x").onclick=()=>choose(null);
+$("#ties").addEventListener("click",e=>{const b=e.target.closest("button");if(b)reach(b.dataset.go)});
+const q=$("#q"),hits=$("#hits");
+q.addEventListener("input",()=>{const w=q.value.trim().toLowerCase();hits.innerHTML=!w?"":[...names.filter(n=>n.includes(w)).map(n=>[n,""]),...names.flatMap(n=>T[n].c.filter(c=>c[0].includes(w)||c[3].toLowerCase().includes(w)).map(c=>[n,c[0]]))].slice(0,30).map(([n,c])=>`<button data-go="${n}">${n}${c?` <span>${c}</span>`:""}</button>`).join("")||`<button disabled><span>Nothing by that name</span></button>`});
+q.addEventListener("keydown",e=>{if(e.key==="Enter")hits.querySelector("[data-go]")?.click()});
+hits.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;hits.innerHTML="";q.value="";q.blur();reach(b.dataset.go)});
+addEventListener("keydown",e=>{if(e.key==="Escape"){hits.innerHTML="";choose(null)}});
+const down=new Map();let moved=0,gap=0;
+main.addEventListener("pointerdown",e=>{if(e.target.closest("aside,#tools"))return;down.set(e.pointerId,e);moved=0;gap=0});
+addEventListener("pointermove",e=>{
+  const o=down.get(e.pointerId);if(!o)return;
+  const box=main.getBoundingClientRect();
+  if(down.size===1){at.x+=e.clientX-o.clientX;at.y+=e.clientY-o.clientY;moved+=Math.abs(e.clientX-o.clientX)+Math.abs(e.clientY-o.clientY);if(moved>4)main.classList.add("held")}
+  down.set(e.pointerId,e);
+  if(down.size===2){const[a,b]=[...down.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);moved=99;if(gap)zoom(d/gap,(a.clientX+b.clientX)/2-box.left,(a.clientY+b.clientY)/2-box.top);gap=d}
+  put()});
+const up=e=>{down.delete(e.pointerId);gap=0;main.classList.remove("held")};
+addEventListener("pointerup",up);addEventListener("pointercancel",up);
+world.addEventListener("click",e=>{if(moved>6)return;const b=e.target.closest(".t");choose(b&&b.dataset.t!==chosen?b.dataset.t:null)});
+main.addEventListener("click",e=>{if(e.target===main&&moved<=6)choose(null)});
+main.addEventListener("wheel",e=>{if(e.target.closest("aside"))return;e.preventDefault();const b=main.getBoundingClientRect();if(e.ctrlKey||e.metaKey||!e.deltaX&&Math.abs(e.deltaY)>=100)zoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0016)),e.clientX-b.left,e.clientY-b.top);else{at.x-=e.deltaX;at.y-=e.deltaY;put()}},{passive:false});
+addEventListener("resize",()=>chosen?centre(chosen):fit());
+addEventListener("hashchange",()=>{const z=location.hash.slice(1);if((Z[z]||z==="all")&&z!==view)go(z)});
+if(typeof ELK==="undefined")$("#wait").textContent="The drawing needs a connection: reload the page.";
+else{const z=location.hash.slice(1);go(Z[z]||z==="all"?z:"rankings")}
+}</script></body></html>

@@ -20,7 +20,6 @@ from app.models.invite_ask import InviteAsk
 from app.models.playlist import Playlist
 from app.models.playlist_cover import PlaylistCover
 from app.models.playlist_track import PlaylistTrack
-from app.models.playlist_voice import PlaylistVoice
 from app.models.put_away import PutAway
 from app.models.rate_limit import RateLimit
 from app.models.report import Report
@@ -57,7 +56,6 @@ __all__ = [
     "Playlist",
     "PlaylistCover",
     "PlaylistTrack",
-    "PlaylistVoice",
     "PutAway",
     "RateLimit",
     "Report",

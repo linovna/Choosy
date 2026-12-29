@@ -9,6 +9,7 @@ export const duel: French = {
   "Left one is much better": "Celui de gauche est bien mieux",
   "Right one is much better": "Celui de droite est bien mieux",
   "This one": "Celui-ci",
+  "Speed ×2": "Vitesse ×2",
   "Choose": "Choisir",
   "Choose this one": "Choisir ce titre",
   "Can't choose // a button": "Égalité",
@@ -101,7 +102,7 @@ export const duel: French = {
   "Finish your final": "Finir ta finale",
   "Meet the challengers": "Voir les challengers",
   "New challengers": "Nouveaux challengers",
-  "{n} songs want a place among your favourites.": ["Un titre veut une place parmi tes préférés.", "{n} titres veulent une place parmi tes préférés."],
+  "{n} songs aim for your top 5.": ["Un titre vise ton top 5.", "{n} titres visent ton top 5."],
   "{n} songs stand out in your rankings. Which ones are your favourites?": "{n} titres sortent du lot dans tes classements. Lesquels sont tes préférés ?",
   "Your final is not open yet": "Ta finale n'est pas encore ouverte",
   "Rank {albums}: the songs that <how>stand out most</how> will meet here.": "Classe {albums} : les titres qui <how>sortent le plus du lot</how> s'affronteront ici.",
@@ -113,4 +114,5 @@ export const duel: French = {
   "Your five favourites": "Tes cinq préférés",
   "See my page": "Voir ma page",
   "See your profile": "Voir ton profil",
+  "{nth} song of the album": "{nth} titre de l’album",
 };

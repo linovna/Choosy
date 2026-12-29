@@ -70,7 +70,7 @@ Names follow shadcn, so its recipes work unchanged.
 | `primary-shade`, `primary-deep` | the reflection at the bottom of the eyes; nothing else |
 | `primary-text` | purple **text**: lighter, readable on every surface |
 | `destructive`, `success` | deletion and errors; rating gains |
-| `waits` | the number of people who wait for me, and nothing else |
+| `waits` | the number of people who wait for me, and nothing else: a dot for something to discover is `primary` |
 | `line-1` to `line-6` | curves of a chart, in this order, always with the title next to the colour; the first two are me and the other person in a comparison; never anything else |
 | `region-1` to `region-8` | the wheel that the regions of the map of tastes take their colours from: muted, one colour for each region, at equal distances around the wheel, whatever their number; always with names of artists on them; never anything else |
 | `gold`, `platinum`, `diamond` | the [records](ranking-rules.md#records) of finished rankings; nothing else: they stay a reward. Their skins have their own shades of each (`shared/src/trophies/draw.ts`): whatever the drawing, one must tell gold, platinum and diamond apart at 24 pixels |
@@ -86,6 +86,7 @@ Names follow shadcn, so its recipes work unchanged.
 
 - Hover lightens the surface, press scales the button down slightly, focus shows the `ring` outline.
 - A button whose action is running shows a spinner, ignores clicks and keeps the focus.
+- A small change shows at once, and the server is told behind; if it fails, what there was comes back, with a line that says so ([what waits instead](mobile-design.md#it-answers-at-once)).
 - Every list has a loading skeleton, an empty state that says what to do, and an error with "Try again".
 - Actions shown on hover are always visible on touch screens. One exception: the cover that starts a duel (`RankCover`), whose sign would
   hide the picture.

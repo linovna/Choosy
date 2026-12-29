@@ -298,7 +298,7 @@ def by(session_factory, artist: str, album_id: int, *songs: int) -> None:
         db.commit()
 
 
-def test_a_song_that_nobody_here_ranks(client, auth, song_of_the_day):
+def test_a_song_that_nobody_here_ranks(client, auth, song_of_the_day, deezer):
     song_of_the_day(103)
     song = home(client, auth)["day_song"]
     assert song["track"]["track_id"] == 103

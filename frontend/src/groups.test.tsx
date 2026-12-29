@@ -278,3 +278,18 @@ test("the page of a ranking has a tab for each group that ranks it", async () =>
   await waitFor(() => expect(router.state.location.pathname).toBe("/playlists/1/groups/coloc"));
   expect(await screen.findByText("Song 2")).toBeInTheDocument();
 });
+
+test("what is proposed opens on its songs, in the order of the playlist", async () => {
+  const theirs = { ...discovery, kind: "playlist" as const, title: "Road trip", artist: null, by: max, nb_people: 0, is_ranked: false, can_remove: false };
+  fakeApi({
+    ...base,
+    "GET /groups/coloc": () => group({ proposed: [theirs], rankings: [] }),
+    "GET /groups/coloc/ranking": () => ({ people: [], nb_people: 0, tracks: [] }),
+    "GET /playlists/deezer/302127": () => [2, 1].map((id) => ({ ...track(id), title: `Song ${id}` })),
+  });
+  renderApp("/groups/coloc");
+  await userEvent.click(await screen.findByRole("link", { name: "Road trip" }));
+  expect(await screen.findByText("The songs are in the order of the playlist")).toBeInTheDocument();
+  expect(screen.getAllByRole("button", { name: /^Song \d/ }).map((b) => b.textContent)).toEqual([expect.stringContaining("Song 2"), expect.stringContaining("Song 1")]);
+  expect(screen.getByRole("button", { name: "Rank it" })).toBeInTheDocument();
+});

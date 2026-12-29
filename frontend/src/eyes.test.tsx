@@ -111,5 +111,31 @@ test("eyes just earned take the whole window once, and are worn from there", asy
   renderApp("/");
   await screen.findAllByRole("link", { name: /Road trip/ });
   expect(screen.queryByRole("heading", { name: "Lava lamp" })).not.toBeInTheDocument();
+  // Worn, they were seen.
+  expect(screen.queryByRole("link", { name: /^New eyes\s*Lava lamp$/ })).not.toBeInTheDocument();
+  vi.unstubAllGlobals();
+});
+
+test("eyes left for later are not said twice at once: a line tells them on the next visit", async () => {
+  localStorage.clear();
+  session.set("token");
+  fakeApi({
+    "GET /users/me": () => ({ ...lea, user_id: 2 }),
+    "GET /playlists": () => [playlist({ playlist_id: 1, title: "Road trip" })],
+    "GET /friends": () => ({ friends: [], received: [], sent: [] }),
+    "GET /groups/invites": () => [],
+    "GET /invites": () => [],
+    "GET /invites/asks": () => ({ received: [], sent: [] }),
+    "GET /skins": () => [skin("eyes", { how: null }), skin("eyes-lava", { is_new: true })],
+  });
+  renderApp("/");
+  await userEvent.click(await screen.findByRole("button", { name: "Not now" }, { timeout: 4000 }));
+  await screen.findAllByRole("link", { name: /Road trip/ });
+  expect(screen.queryByRole("link", { name: /^New eyes\s*Lava lamp$/ })).not.toBeInTheDocument();
+  // A dot says where they are, in the side bar and on the account of a small screen.
+  expect(screen.getAllByRole("img", { name: "New eyes: Lava lamp" })).toHaveLength(2);
+  cleanup();
+  renderApp("/");
+  expect(await screen.findByRole("link", { name: /^New eyes\s*Lava lamp$/ })).toHaveAttribute("href", "/collection/eyes");
   vi.unstubAllGlobals();
 });

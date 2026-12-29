@@ -5,7 +5,7 @@ import { duelsToNext } from "@choosy/shared/next-up";
 import { recordOf } from "@choosy/shared/ranking";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Cover } from "@/design/cover";
 import { Icon } from "@/design/icon";
 import { Part, Tile } from "@/design/part";
@@ -22,12 +22,31 @@ import { useIsShown } from "@/pages/pager";
 const AROUND = 16;
 /** Wider than it is high: its music is under it, in the same card. */
 const SHAPE = 0.76;
+/** What it is about, at its bottom. */
+const UNDER = 66;
 
 function lineOfHome(playlistId: number) {
   const line = lineOf(rankingLine(playlistId));
   const waiting = line.get().duel ? undefined : waitingDuel.of(playlistId);
   if (waiting) line.first({ ...waiting, to: { playlist_id: playlistId } });
   return line;
+}
+
+function useShape() {
+  const width = Math.min(useWindowDimensions().width, 480) - 2 * AROUND;
+  return { width, height: Math.round(width * SHAPE) };
+}
+
+/** Its place, while the first album picked is being added. */
+export function NextDuelToCome({ cover }: { cover: string | null | undefined }) {
+  const { width, height } = useShape();
+  return (
+    <Part title={t("Your first duel")}>
+      <Tile url={cover} style={[styles.card, styles.toCome, { width, height: height + UNDER }]}>
+        <ActivityIndicator color={colors.text} />
+      </Tile>
+    </Part>
+  );
 }
 
 /** The same duel in a card, which says at its bottom what it is about. The first answer counts, and the rest goes on over the whole screen, with the duels that are ready here. */
@@ -38,8 +57,7 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
   const { duel, behind, outcome, answers, error } = useLine(line);
   const { knows, choose } = useAnswers(line);
   const isShown = useIsShown();
-  const width = Math.min(useWindowDimensions().width, 480) - 2 * AROUND;
-  const height = Math.round(width * SHAPE);
+  const { width, height } = useShape();
   useSound(isShown);
   // One duel is no session: no pause before it.
   useEffect(() => (isShown ? line.open(true) : undefined), [isShown, line]);
@@ -62,7 +80,7 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
       <View style={{ height }}>
         {duel && <Deck isAlone isInside size={width} height={height} line={line} hasArtists={playlist.kind !== "album"} isHint={!knows} onChoose={choose} />}
       </View>
-      <View accessibilityHint={t("Opens its duels")} style={styles.low}>
+      <View accessibilityHint={t("Opens its ranking")} style={styles.low}>
         <Row
           isOver
           before={
@@ -73,7 +91,7 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
           title={playlist.title}
           detail={next && duelsToNext(playlist)}
           after={<Icon name="next" size={20} color={colors.text} />}
-          onPress={() => router.push({ pathname: "/duel/[id]", params: { id } })}
+          onPress={() => router.push({ pathname: "/ranking/[id]", params: { id } })}
         />
       </View>
     </Tile>
@@ -84,6 +102,7 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
 
 const styles = StyleSheet.create({
   card: { alignSelf: "center" },
+  toCome: { alignItems: "center", justifyContent: "center" },
   // Lighter than the page, whatever the cover: a dark one would have no end.
   low: { backgroundColor: "rgba(255, 255, 255, 0.11)" },
   // As far from what comes before as a part with a heading.

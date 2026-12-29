@@ -1,7 +1,7 @@
-import { api } from "@choosy/shared/api";
 import { areEyes, titleOfEyes, type EyesName } from "@choosy/shared/eyes/names";
 import { t } from "@choosy/shared/i18n";
-import { skinsQuery, useProfileMutation } from "@choosy/shared/queries";
+import { skinsQuery } from "@choosy/shared/queries";
+import { useWorn } from "@choosy/shared/wardrobe";
 import { useQuery } from "@tanstack/react-query";
 import kept from "expo-sqlite/kv-store";
 import { useEffect, useRef, useState } from "react";
@@ -34,7 +34,11 @@ export function useEyesWon(isAsked: boolean) {
 
 /** Rarer than any record. */
 export function EyesWon({ eyes, how, done }: NonNullable<ReturnType<typeof useEyesWon>>) {
-  const { mutate: wear, isPending } = useProfileMutation(api.chooseSkin);
+  const { wear } = useWorn("eyes");
+  const wearThem = () => {
+    wear(eyes);
+    done();
+  };
   const drawing = useRef<EyesHandle>(null);
   useEffect(() => {
     feel.win();
@@ -46,7 +50,7 @@ export function EyesWon({ eyes, how, done }: NonNullable<ReturnType<typeof useEy
     <Stage
       actions={
         <>
-          <Button title={t("Wear them")} isBusy={isPending} onPress={() => wear(eyes, { onSuccess: done })} />
+          <Button title={t("Wear them")} onPress={wearThem} />
           <Button title={t("Not now")} kind="plain" onPress={done} />
         </>
       }

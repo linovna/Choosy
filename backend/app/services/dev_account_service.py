@@ -307,8 +307,8 @@ class DevAccountService:
             comparison = db.get(Comparison, comparison_id)
             comparison.created_at = moment
             if comparison.result != SKIPPED:
-                activity_service.played(db, user_id=comparison.user_id, duels=-1)
-                activity_service.played(db, user_id=comparison.user_id, day=activity_service.day_of(moment))
+                activity_service.played(db, user_id=user_id, duels=-1)
+                activity_service.played(db, user_id=user_id, day=activity_service.day_of(moment))
         playlist.created_at = first_duel - timedelta(minutes=5)
         playlist.period_started_at = first_duel
         db.commit()

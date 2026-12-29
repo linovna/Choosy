@@ -4,6 +4,8 @@ Rank the songs of an album or a playlist by answering one question over and over
 do you prefer?* Each answer updates the ratings, and the list sorts itself from favourite to
 least favourite.
 
+**New here?** [The guide](docs/guide.md) explains in ten minutes, without code, how it all works.
+
 - **Rank** by clicking, swiping or with the arrow keys, with a 30-second preview of each song.
 - **Import** any album or public playlist from Deezer, or pick among those of your own Deezer profile. Tracks that cannot be imported are listed with the reason.
 - **Albums first**: everyone ranks the same ones, so friends can compare. Playlists work the same way.
@@ -78,12 +80,24 @@ docker compose -f docker-compose.prod.yml up -d --build
 
 ## Checks
 
-In a Python virtual environment:
+Once, to install them:
 
 ```bash
-cd backend  && pip install -r requirements-dev.txt ./native && ruff check . && ruff format --check . && pytest
-npm ci && npm run lint && npm test && npm run build    # frontend, shared and mobile, from the root
+python3.12 -m venv backend/.venv && (cd backend && .venv/bin/pip install -r requirements-dev.txt ./native)
+npm ci
 ```
+
+Then, from the root:
+
+```bash
+npm run check             # what changed since dev: linters, types, and only the tests that it concerns
+npm run check -- --all    # everything, before a release. The CI does it too
+```
+
+A test runs again when a function or a file that it used has changed. What passed is remembered for a week, by all the worktrees of the
+computer: the first time, everything runs. `--help` says how to give another Python, or another branch than `dev`. How a test is
+chosen, and what would escape: [`scripts/check.mjs`](scripts/check.mjs) and
+[`backend/tests/only_changed.py`](backend/tests/only_changed.py).
 
 `./native` needs [Rust](https://rustup.rs); without it, [take the module from Docker](backend/native/README.md#install-it).
 
@@ -97,7 +111,7 @@ The [CI](.github/workflows/ci.yml) runs them on every pull request, and the migr
 | `frontend/` | React app: `pages/`, `components/`, `lib/` (audio player, drawings, what only a browser has) |
 | `mobile/` | iPhone app, in progress ([plan](docs/mobile-plan.md)): `app/` (routes), `pages/`, `design/` (pieces of the screens), `device/` (what only a phone has), `records/` |
 | `shared/` | logic without a browser, for the site and the mobile app: API client, queries, duels, rules, drawings of the records |
-| `docs/` | specification: product, ranking and social rules, pages, design system, decision records |
+| `docs/` | specification: product, ranking and social rules, pages, design system, decision records, and [the database](docs/database.html), to open in a browser |
 | `CLAUDE.md` | rules for the AI coding agents, and where each piece of information lives |
 
 ## How it was built
@@ -136,7 +150,7 @@ The page that explains the calculations to the users, and its parts with the for
 The vectors of tastes and the map of everyone (December 2026) are my idea, as a way to learn how such systems scale; so is
 sending the map in parts, as the maps of the world do. Claude Code
 chose the method, measured it on simulated people and wrote it. The study is in [`docs/ranking/vectors.md`](docs/ranking/vectors.md).
-Rewriting the slowest part of it in Rust, to learn that language, is my wish; Claude Code wrote it. The calculation of the ratings followed: Claude Code measured what was worth moving, and wrote it too.
+Rewriting the slowest part of it in Rust, to learn that language, is my wish; Claude Code wrote it. The calculation of the ratings followed, then, when I asked where else Rust would help, those that compare many people: Claude Code measured what was worth moving, and wrote it too.
 
 The mobile app (December 2026, in progress) is my idea. Claude Code proposed the technologies and drew the screens, which I had reworked until they suited me, and writes the code.
 

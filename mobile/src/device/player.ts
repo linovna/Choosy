@@ -1,9 +1,11 @@
 import { PreviewPlayer, usePreviewOf, usePreviewStatusOf, type Sound } from "@choosy/shared/player";
 import { freshPreview } from "@choosy/shared/previews";
-import { clearPreloadedSource, createAudioPlayer, preload, setAudioModeAsync, type AudioPlayer, type AudioStatus } from "expo-audio";
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer, type AudioStatus } from "expo-audio";
 import { useEffect, useSyncExternalStore } from "react";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 import { previewFromDeezer } from "@/device/deezer-preview";
+import { measure } from "@/device/loudness";
+import { loadAhead, nearest, whole } from "@/device/songs-ahead";
 
 /** Without an answer after this long, in ms, the link is as good as broken. */
 const TIMEOUT = 8000;
@@ -28,11 +30,11 @@ function phoneSound() {
   let turn = 0;
   /** Whoever waits for the sound to be heard. */
   let waiting: { done: () => void; fail: (error: Error) => void } | undefined;
+  /** Whether something on screen follows the sound. */
+  let isMeasured = false;
   let ramp: ReturnType<typeof setInterval> | undefined;
   /** The last song is going silent: the next one waits for it. */
   let quieting: Promise<void> | undefined;
-  /** Loaded ahead, and not played yet. */
-  let ready: string | undefined;
 
   /** Instead of what was playing in another app. This alone cuts nothing. */
   const setLoud = async (loud: boolean) => {
@@ -101,6 +103,8 @@ function phoneSound() {
     if (!audio) {
       audio = createAudioPlayer(null, { updateInterval: 200, keepAudioSessionActive: true });
       audio.addListener("playbackStatusUpdate", listen);
+      audio.addListener("audioSampleUpdate", measure);
+      if (isMeasured) audio.setAudioSamplingEnabled(true);
     }
     return audio;
   };
@@ -124,10 +128,10 @@ function phoneSound() {
       const mine = ++turn;
       if (quieting) await quieting;
       if (isLoud !== isAsked) await setLoud(isAsked);
+      const uri = url && (await nearest(url));
       if (mine !== turn) return;
       const audio = made();
-      if (url === ready) ready = undefined;
-      if (url) audio.replace({ uri: url });
+      if (uri) audio.replace({ uri });
       else if (isOver) void audio.seekTo(0);
       isOver = false;
       isWanted = true;
@@ -141,30 +145,35 @@ function phoneSound() {
           then();
         };
         const timer = setTimeout(() => waiting?.fail(new Error("Nothing was heard.")), TIMEOUT); // not shown
+        // It takes too long to come by itself, and is there after all.
+        if (url && uri === url) {
+          void whole(url).then((file) => {
+            if (!file || mine !== turn || isHeard) return;
+            audio.replace({ uri: file });
+            audio.play();
+          });
+        }
         waiting = { done: () => end(resolve), fail: (error) => end(() => reject(error)) };
         audio.play();
       });
     },
     pause,
     setFast: (fast: boolean) => {
+      if (rate === (fast ? 2 : 1)) return;
       rate = fast ? 2 : 1;
       audio?.setPlaybackRate(rate, "high");
     },
     tell: (told: Parameters<Sound["tell"]>[0]) => void (events = told),
+    // Android asks for the microphone before it says what it plays itself: not for that.
+    measure: (isOn: boolean) => {
+      isMeasured = isOn && Platform.OS === "ios";
+      if (audio?.isAudioSamplingSupported) audio.setAudioSamplingEnabled(isMeasured);
+    },
     asked: () => void (isAsked = true),
     forget: () => void (isAsked = false),
-    /** So that it starts at once, once it is played. One at a time. */
-    prepare: (url: string) => {
-      if (url === ready) return;
-      if (ready) void clearPreloadedSource({ uri: ready }).catch(ignored);
-      ready = url;
-      void preload({ uri: url }).catch(ignored);
-    },
     release: () => {
       pause();
       isAsked = false;
-      if (ready) void clearPreloadedSource({ uri: ready }).catch(ignored);
-      ready = undefined;
       const last = audio;
       audio = undefined;
       if (!last) return;
@@ -182,7 +191,8 @@ class PhonePlayer extends PreviewPlayer {
     sound.asked();
     super.toggle(trackId, url);
   }
-  prepare = sound.prepare;
+  /** So that it starts at once, once it is played. */
+  prepare = loadAhead;
 }
 export const player = new PhonePlayer(sound, (trackId) => freshPreview(trackId, previewFromDeezer));
 
@@ -204,6 +214,15 @@ export function useSound(isHere = true) {
       sound.release();
     };
   }, [isHere]);
+}
+
+/** While something on screen follows the sound itself: see `loudness.ts`. */
+export function useMeasured(isOn: boolean) {
+  useEffect(() => {
+    if (!isOn) return;
+    sound.measure(true);
+    return () => sound.measure(false);
+  }, [isOn]);
 }
 
 export const usePreview = (trackId: number) => usePreviewOf(player, trackId);

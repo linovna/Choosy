@@ -57,7 +57,6 @@ export const home: French = {
 
   // What to play now.
   "Your first duel": "Ton premier duel",
-  "Opens its duels": "Ouvre ses duels",
   "about {duels}": "environ {duels}",
   "<wide>{percent} ranked, </wide>about {duels}": "<wide>{percent} classé, </wide>environ {duels}",
   "Only {duels}": "{duels}",
@@ -74,8 +73,6 @@ export const home: French = {
   "Play // the final": "Jouer",
   "A new challenger": "Un nouveau challenger",
   "Rank {albums} to play the final of your favourite songs.": "Classe {albums} pour jouer la finale de tes titres préférés.",
-  "Until Sunday": "D'ici dimanche",
-  "{artist}, until Sunday": "{artist}, jusqu'à dimanche",
   "A new one comes on Monday.": "Le prochain arrive lundi.",
   "Your favourite: <b>{title}</b>": "Ton préféré : <b>{title}</b>",
   "Everyone’s: <b>{title}</b>": "Celui de tous : <b>{title}</b>",
@@ -121,8 +118,6 @@ export const home: French = {
   "{n} friends rank it": ["{n} ami le classe", "{n} amis le classent"],
   "Your clearest favourite": "Ton préféré le plus net",
   "Far ahead of the {n} other songs of {title}": ["Loin devant l'autre titre de {title}", "Loin devant les {n} autres titres de {title}"],
-  "New skin: {name}": "Nouveau skin : {name}",
-  "{n} new skins": ["{n} nouveau skin", "{n} nouveaux skins"],
   "That’s all for now": "C'est tout pour l'instant",
 
   // The notices that the phone writes, and the widget.

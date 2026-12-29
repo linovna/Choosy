@@ -1,5 +1,6 @@
 import type { Playlist } from "@choosy/shared/api";
 import { useLine, type DuelLine } from "@choosy/shared/duel-line";
+import { normalize } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { useIsFocused, useRouter } from "expo-router";
 import { useNavigationState } from "expo-router/react-navigation";
@@ -15,10 +16,12 @@ import { Haze } from "@/design/haze";
 import { Icon, type IconName } from "@/design/icon";
 import { colors, spring } from "@/design/theme";
 import { Words } from "@/design/words";
+import { useAwake } from "@/device/awake";
 import { feel } from "@/device/feel";
-import { useSound } from "@/device/player";
+import { usePlayingTrackId, useSound } from "@/device/player";
 import { useAnswers } from "@/duel/answers";
 import { Deck } from "@/duel/deck";
+import { Fact, type FactOf } from "@/duel/fact";
 import { Climb, GOAL_HEIGHT, useClimb } from "@/duel/goal";
 import { useMusic } from "@/duel/music";
 import { goBack, useGoBack } from "@/pages/go-home";
@@ -35,6 +38,13 @@ export const UPPER = { paddingTop: 22, marginTop: -22 };
 /** Under the card: what it changed, and the other answers. */
 const REST = 240;
 
+/** What the eyes need between the title and the card, in points. */
+const EYES_ROOM = 34;
+
+/** On its own, a song is best known by its album; one that has the name of its album says nothing more. */
+const albumOf: FactOf = ({ title, album }) => (plain(album) === plain(title) ? null : album);
+const plain = (text: string) => normalize(text.replace(/\s*[([].*$/, ""));
+
 /** The place of a card, square, on this screen. */
 export function useCardSize() {
   const { width, height } = useWindowDimensions();
@@ -50,6 +60,8 @@ interface ScreenProps {
   about?: ReactNode;
   /** Under the card, except while the last answer changes the ranking there. */
   under: ReactNode;
+  /** What is said of a song while it is heard. */
+  factOf?: FactOf;
   hasArtists: boolean;
   /** Behind everything. */
   cover: string | null | undefined;
@@ -60,7 +72,7 @@ interface ScreenProps {
 }
 
 /** The duels over the whole screen, wherever they come from. */
-export function DuelScreen({ line, title, about, under, hasArtists, cover, isTitleBack = false, over }: ScreenProps) {
+export function DuelScreen({ line, title, about, under, factOf = albumOf, hasArtists, cover, isTitleBack = false, over }: ScreenProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { size, top } = useCardSize();
@@ -72,8 +84,15 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, isTit
   useSound(isFocused);
   useEffect(() => (isFocused ? line.open() : undefined), [isFocused, line]);
   useMusic(line, isFocused && !over);
+  const stay = useAwake(isFocused && !over);
 
   const climb = useClimb(answers);
+
+  const playing = usePlayingTrackId();
+  const heard = duel?.track_a.track.track_id === playing ? 0 : duel?.track_b.track.track_id === playing ? 1 : null;
+  const song = heard === null ? null : [duel!.track_a.track, duel!.track_b.track][heard]!;
+  const fact = song && !outcome ? factOf(song) : null;
+  const hasRoom = top - insets.top - HEAD > EYES_ROOM;
 
   const leave = useGoBack();
   const pulled = useSharedValue(0);
@@ -92,7 +111,7 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, isTit
   const second = knows ? about : t("Tap to listen, swipe to choose");
   return (
     <GestureDetector gesture={pull}>
-      <Animated.View style={[styles.all, place]}>
+      <Animated.View style={[styles.all, place]} onTouchStart={stay}>
         <Haze url={cover} />
         <View pointerEvents="box-none" style={[styles.free, { left: insets.left, right: insets.right }]}>
           <View style={[styles.deck, { top, width: size, height: size, marginLeft: -size / 2 }]}>
@@ -102,6 +121,7 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, isTit
               isEmpty={isPaused && !!over}
               hasArtists={hasArtists}
               isHint={!knows}
+              heard={hasRoom ? (isFocused && !over ? heard : null) : undefined}
               onChoose={choose}
             />
             {waits && <ActivityIndicator size="large" style={StyleSheet.absoluteFill} />}
@@ -114,6 +134,7 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, isTit
           </View>
           <View style={[styles.under, { top: top + size + 18, width: size, marginLeft: -size / 2 }]} pointerEvents="none">
             {duel && (climb ? <Climb key={climb.of} {...climb} /> : under)}
+            {fact && !climb && <Fact key={song!.track_id} words={fact} />}
           </View>
           <Low bottom={Math.max(insets.bottom - 4, 16)}>
             <Round icon="undo" name={t("Undo")} isOff={answers.length === 0} isDim={answers.length === 0} onPress={() => (feel.touch(), line.undo())} />

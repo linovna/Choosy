@@ -18,8 +18,12 @@ export function Badge({ count }: { count: number }) {
   );
 }
 
+/** Something to discover, and nobody waits: another colour, never a number. */
+export const NewDot = () => <View pointerEvents="none" style={[styles.dot, styles.new]} />;
+
 const styles = StyleSheet.create({
   dot: { position: "absolute", top: -2, left: 18, width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: colors.waits },
+  new: { backgroundColor: colors.purple },
   badge: { position: "absolute", top: -6, left: 14, minWidth: SIZE, height: SIZE, paddingHorizontal: 5, borderRadius: SIZE / 2, alignItems: "center", justifyContent: "center", backgroundColor: colors.waits },
   count: { fontSize: 11.5, lineHeight: 14, fontWeight: "700" },
 });

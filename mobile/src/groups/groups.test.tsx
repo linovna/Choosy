@@ -255,6 +255,17 @@ test("the ranking of a group opens for someone who is not in it", async () => {
   expect(screen.getByRole("button", { name: "Rank it too" })).toBeOnTheScreen();
 });
 
+test("a playlist proposed opens on its songs in order, until two of them rank it", async () => {
+  mockParams = { code: "g", kind: "playlist", id: "70" };
+  jest.spyOn(api, "group").mockResolvedValue({ ...GROUP, rankings: [], proposed: [{ ...ALBUM, kind: "playlist", by: null, nb_people: 1, is_ranked: false, can_remove: false }] as never });
+  jest.spyOn(api, "groupRanking").mockResolvedValue({ people: [], nb_people: 0, tracks: [] });
+  const inOrder = jest.spyOn(api, "songsInOrder").mockResolvedValue([2, 1].map((track_id) => ({ track_id, title: `Song ${track_id}`, artist: "Someone", album: "", duration_sec: 0, preview_url: null, cover_url: null })));
+  await inApp(<GroupRanking />);
+  await waitFor(() => expect(screen.getAllByRole("button", { name: /^Song/ }).map((b) => b.props.accessibilityLabel)).toEqual(["Song 2 Someone", "Song 1 Someone"]));
+  expect(inOrder).toHaveBeenCalledWith(70);
+  expect(screen.getByText("The songs are in the order of the playlist")).toBeOnTheScreen();
+});
+
 test("in French, a group counts its members and says what leaving means", async () => {
   speak("fr", FRENCH);
   jest.spyOn(api, "group").mockResolvedValue({ ...GROUP, name: "Amis", nb_people: 4 });

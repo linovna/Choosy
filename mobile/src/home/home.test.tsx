@@ -62,6 +62,17 @@ test("what is under way comes first, and what friends ranked leads to theirs nex
   expect(mockPush).toHaveBeenCalledWith({ pathname: "/ranking/[id]", params: { id: 1, with: 2 } });
 });
 
+test("skins just won are told in one line, to a guest too, which opens where they are", async () => {
+  jest.spyOn(api, "me").mockResolvedValue({ user_id: 1, username: "Guest", is_guest: true, record_skin: null, eyes_skin: null } as never);
+  jest.spyOn(api, "playlists").mockResolvedValue([album(1)]);
+  const skins = jest.spyOn(api, "skins").mockResolvedValue(["doughnut", "eyes-lava"].map((name) => ({ name, how: null, is_earned: true, is_new: true })));
+  await inApp(<Home />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "2 new skins" })).toBeOnTheScreen());
+  await userEvent.press(screen.getByRole("button", { name: "2 new skins" }));
+  expect(mockPush).toHaveBeenCalledWith({ pathname: "/skins", params: { kind: "eyes" } });
+  skins.mockRestore();
+});
+
 test("someone new only sees what has something to say", async () => {
   jest.spyOn(api, "me").mockResolvedValue({ user_id: 1, username: "Guest", is_guest: true } as never);
   jest.spyOn(api, "playlists").mockResolvedValue([]);
@@ -168,12 +179,14 @@ test("a final that opens meanwhile does not push what is being read", async () =
   const client = testClient();
   await inApp(<Home />, client);
   await waitFor(() => expect(client.getQueryData(finalQuery.queryKey)).toEqual(closed));
+  // Known, then told to the page, just after.
+  await act(() => new Promise<void>((done) => setTimeout(done, 0)));
   await act(async () => void client.setQueryData(finalQuery.queryKey, { ...closed, rankings_needed: 0, finalists: [{ track: song(21), playlist_id: 1, playlist_title: "Album 1", is_settled: false }] }));
   expect(screen.queryByText("The final")).toBeNull();
   final.mockRestore();
 });
 
-test("the albums of an artist wait for the next visit when they come late, not to push what is being read", async () => {
+test("the albums of an artist show as soon as they are there, without holding back the rest", async () => {
   const albums = [61, 62, 63].map((album_id) => ({ album_id, title: `Album ${album_id}`, artist: "Someone", nb_tracks: 10, picture_med: null, picture_big: null, reason: null }));
   jest.spyOn(api, "playlists").mockResolvedValue([album(1, { nb_comparisons: 5 })]);
   jest.spyOn(api, "homeToday").mockResolvedValue({ ...NOTHING_TODAY, song: loved });
@@ -181,6 +194,26 @@ test("the albums of an artist wait for the next visit when they come late, not t
   jest.spyOn(api, "moreFromArtist").mockReturnValue(new Promise((resolve) => (give = resolve)) as never);
   await inApp(<Home />);
   await waitFor(() => expect(screen.getByText(/loves this one/)).toBeOnTheScreen());
-  await act(async () => give({ artist: "Someone", albums }));
   expect(screen.queryByText("More from Someone")).toBeNull();
+  await act(async () => give({ artist: "Someone", albums }));
+  await waitFor(() => expect(screen.getByText("More from Someone")).toBeOnTheScreen());
+});
+
+test("each part shows as soon as it is there, and what comes late takes its best place at the top of the page", async () => {
+  jest.spyOn(api, "playlists").mockResolvedValue([album(1, { deezer_id: FIRST_ALBUMS[0]!.id, title: FIRST_ALBUMS[0]!.title, artist: FIRST_ALBUMS[0]!.artist, nb_comparisons: 5 })]);
+  jest.spyOn(api, "friendActivity").mockResolvedValue([{ kind: "album", deezer_id: 50, title: "Album 50", artist: "Someone", picture_med: null, picture_big: null, playlist_id: 90, friends: [lina], nb_friends: 1, compatibility: null }]);
+  let give: (today: HomeToday) => void = () => undefined;
+  jest.spyOn(api, "homeToday").mockReturnValue(new Promise((resolve) => (give = resolve)));
+  await inApp(<Home />);
+  await waitFor(() => expect(screen.getByText("From your friends")).toBeOnTheScreen());
+  expect(screen.getByLabelText("Loading")).toBeOnTheScreen();
+  // What must not repeat the others waits for them.
+  expect(screen.queryByText("You might like")).toBeNull();
+  await act(async () => give({ ...NOTHING_TODAY, song: loved, day_song: { track: song(31), album_id: 60, title: "Discovery", friend: null, friend_place: null, my_place: null, like_title: null, like_place: null } }));
+  await waitFor(() => expect(screen.getByText("Song of the day")).toBeOnTheScreen());
+  expect(screen.queryByLabelText("Loading")).toBeNull();
+  // Not read yet: the song of my friend takes the place of the news about the same album.
+  expect(screen.getByText("Lina loves this one")).toBeOnTheScreen();
+  expect(screen.queryByText("From your friends")).toBeNull();
+  expect(screen.getByText("You might like")).toBeOnTheScreen();
 });

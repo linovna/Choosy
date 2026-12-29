@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
 import { Haze } from "@/design/haze";
@@ -89,7 +90,24 @@ export function Pill({ title }: { title: string }) {
   );
 }
 
+/** The place of a part whose title is not known yet. */
+export function PartToCome() {
+  return (
+    <View style={styles.part} accessibilityLabel={t("Loading")} accessible>
+      <View style={styles.titleToCome} />
+      <View style={styles.coversToCome}>
+        {[0, 1, 2].map((i) => (
+          <View key={i} style={styles.coverToCome} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  titleToCome: { width: 150, height: 22, marginHorizontal: SIDE, borderRadius: 11, backgroundColor: colors.raised },
+  coversToCome: { flexDirection: "row", gap: 12, paddingHorizontal: SIDE, overflow: "hidden" },
+  coverToCome: { width: 150, height: 150, borderRadius: TILE_CORNER, backgroundColor: colors.raised },
   part: { paddingTop: 34 },
   head: { flexDirection: "row", alignItems: "baseline", gap: 12, paddingHorizontal: SIDE, paddingBottom: 12 },
   level: { alignItems: "center" },

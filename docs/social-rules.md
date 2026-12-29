@@ -133,6 +133,8 @@ false hurry, and nothing that the app would like rather than the person. It spea
 the app, where the system always writes the number, as long as "My friends" is on in the settings. It goes as each one is answered or seen, never by itself. A friend who ranked the same album, or anything about my own music, waits for
 nothing and has none: red only means that someone is there.
 
+**Skins just won** stay in the app: they are won while playing, so a notice of the phone would tell what one is about to see. One line on Home, when nobody waits for me, and a purple dot on Me, or on the collection of the site, lead to them until they are seen.
+
 **My music**, planned by the phone itself when the app is left, cancelled when it is opened:
 
 - A final to play, a record ten duels away at most, or the album of the week when a friend ranked it or its artist is one of mine. Without anything of the kind, nothing.
@@ -211,7 +213,7 @@ Everyone as a dot, close to those whose taste is close ([how](ranking/vectors.md
 - It counts the rankings anyone may see: album not hidden, on a `public` profile.
 - An album that many people rank has its ranking [renewed every hour](ranking/everyone.md#with-many-people).
 - It says how many people rank it, never who: only [friends](#friends-who-rank-the-same-music) are named. A playlist says how many too, counted the same way.
-- An album that nobody ranks in public, nor any friend, is not found on Choosy: its presence would reveal that someone hides a ranking. Those that Home [shows to everyone](ranking-rules.md#the-album-of-the-week), or has shown, are always found.
+- An album that nobody ranks in public, nor any friend, is not among those the search finds on Choosy: its presence would reveal that someone hides a ranking. It may be among those drawn before a word is typed, which says nothing of anyone: opening the page of an album is enough to bring it there. Its page opens as that of any album of Deezer, and says the same whether someone hides one or not.
 - Guests see it but do not count. Their duels count, past ones included, once they create an account.
 
 ## Friends who rank the same music

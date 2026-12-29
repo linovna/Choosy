@@ -17,6 +17,7 @@ import { Stage } from "@/duel/stage";
 import { IdeaInvitation } from "@/feedback/idea-invitation";
 import { Eyes } from "@/mascot/eyes";
 import { goBack } from "@/pages/go-home";
+import { NewSkins } from "@/records/new-skins";
 
 const SHOWN = 4;
 
@@ -41,6 +42,7 @@ export function MixOver({ answers, onAnother }: { answers: MixAnswer[]; onAnothe
       <Words quiet style={styles.words}>
         {t("{duels}, from {rankings}", { duels: plural(answers.length, "duel"), rankings: plural(rankings.length, "ranking") })}
       </Words>
+      <NewSkins />
       <View style={styles.rankings}>
         {rankings.slice(0, SHOWN).map(({ after, duels }) => {
           const { record, next, progress } = recordOf(after);

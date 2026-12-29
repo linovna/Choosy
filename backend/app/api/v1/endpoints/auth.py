@@ -1,4 +1,5 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -69,6 +70,12 @@ def sign_in_with_apple(
     return AppleEntered(
         access_token=token_of(entered.user), guest_came_along=entered.guest_came_along, is_new=entered.is_new
     )
+
+
+@router.post("/wake", status_code=status.HTTP_204_NO_CONTENT)
+def wake(db: Session = Depends(get_db)) -> None:
+    """Asked by a first page before it needs anything: the server and its database sleep when nobody comes."""
+    db.execute(select(1))
 
 
 @router.get("/demo", response_model=DemoStatus)

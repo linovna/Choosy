@@ -188,6 +188,9 @@ over, then platinum, then diamond. Each one takes twice as many duels as the one
 
 - The gold one says that the order is mostly right, but the ratings are still far from the real ones. The next ones say how much
   closer they came: [what each is worth](ranking/README.md#what-each-record-is-worth). Even a diamond does not mean a perfect ranking.
+- **How many duels are left** is an estimate, since the next pairs depend on the answers. A duel counts for two tracks, but at the end it often opposes one that
+  still needs duels to one that has enough, and counts for one only. With `missing` duels over all the tracks, about (`missing` + the smaller of `missing` and a third of the tracks) / 2 are left:
+  in simulated rankings, within one duel or two of the truth, where `missing` / 2 said 2 when 3 or 4 were left, and up to 7.
 - The track that played least decides. A track added to a playlist takes the record back, until it has caught up.
 - A record stays when a [new year](#over-the-years) opens: the duels were played.
 

@@ -4,11 +4,13 @@ import { BigMascot } from "@/components/mascot";
 import { PageHead } from "@/components/page-head";
 import { RecordDisc } from "@/components/ranking-badge";
 import { Tab, Tabs } from "@/components/ui/tabs";
+import { NewDot } from "@/components/waiting";
 import { areEyes } from "@choosy/shared/eyes/names";
 import { t } from "@choosy/shared/i18n";
 import { skinsQuery, useMe } from "@choosy/shared/queries";
 import { RECORD_NAMES } from "@choosy/shared/ranking";
 import { isKnown, ONE_OF_EACH, someOf, titleOfWorn, wornOf } from "@choosy/shared/trophies/skins";
+import { useNewSkins } from "@choosy/shared/wardrobe";
 
 const EYES = "/collection/eyes";
 const RECORDS = "/collection/records";
@@ -18,8 +20,7 @@ export function CollectionPage() {
   const { pathname } = useLocation();
   const onRecords = pathname === RECORDS;
   const onEyes = pathname === EYES;
-  const { data: skins } = useQuery(skinsQuery);
-  const hasNew = (isMine: (name: string) => boolean) => skins?.some((skin) => skin.is_new && isMine(skin.name));
+  const { names } = useNewSkins();
   return (
     <>
       <title>{t("{page} · Choosy", { page: t("Collection") })}</title>
@@ -29,11 +30,11 @@ export function CollectionPage() {
           <Tabs label={t("Collection")}>
             <Tab to="/collection" active={!onRecords && !onEyes}>
               {t("Skins")}
-              {(onRecords || onEyes) && hasNew(isKnown) && <NewDot />}
+              {(onRecords || onEyes) && names.some(isKnown) && <NewDot className="mb-2 ml-1 size-2" />}
             </Tab>
             <Tab to={EYES} active={onEyes}>
               {t("Eyes")}
-              {!onEyes && hasNew(areEyes) && <NewDot />}
+              {!onEyes && names.some(areEyes) && <NewDot className="mb-2 ml-1 size-2" />}
             </Tab>
             <Tab to={RECORDS} active={onRecords}>
               {t("Records")}
@@ -48,11 +49,6 @@ export function CollectionPage() {
       <Outlet />
     </>
   );
-}
-
-/** Something to discover on another tab. */
-function NewDot() {
-  return <span role="img" aria-label={t("New")} className="mb-2 ml-1 inline-block size-2 rounded-full bg-primary" />;
 }
 
 /** The records in the skin worn, the one place where they are large enough to see every detail. */

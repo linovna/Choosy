@@ -6,7 +6,7 @@ const partsOf = (colour: string) => [1, 3, 5].map((at) => parseInt(colour.slice(
 
 test("someone has the colours of their drawing, never too bright for white words", () => {
   expect(coloursOf(drawn("ocean"))[0]).toBe("#0b2f9c");
-  expect(coloursOf(drawn("sunset"))).toHaveLength(3);
+  expect(coloursOf(drawn("berry"))).toHaveLength(3);
   for (const palette of PALETTE_NAMES)
     for (const [red, green, blue] of coloursOf(drawn(palette)).map(partsOf)) expect(0.3 * red + 0.59 * green + 0.11 * blue).toBeLessThan(137);
 });

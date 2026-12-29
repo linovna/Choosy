@@ -1,6 +1,7 @@
-import { api, type GroupMusic, type Playlist } from "@choosy/shared/api";
+import type { GroupProposed, GroupRanked, Playlist } from "@choosy/shared/api";
+import { useGroupChange } from "@choosy/shared/changes";
 import { t } from "@choosy/shared/i18n";
-import { groupQuery, useGroupMutation, useMe } from "@choosy/shared/queries";
+import { groupQuery, useMe } from "@choosy/shared/queries";
 import { keyOfGroup, useVersions, versionOfGroup } from "@choosy/shared/versions";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
@@ -9,7 +10,6 @@ import { Button } from "@/design/button";
 import { Cover } from "@/design/cover";
 import { Foot } from "@/design/foot";
 import type { Choice } from "@/design/menu";
-import { say } from "@/design/message";
 import { Missing } from "@/design/missing";
 import { useInviteTo } from "@/groups/links";
 import { useRankIt } from "@/music/rank-it";
@@ -25,11 +25,11 @@ export default function GroupRanking() {
   const known = useQuery(groupQuery(code));
   const group = known.data;
   const invite = useInviteTo(group);
-  const withdraw = useGroupMutation(() => api.withdrawFromGroup(code, kind, id));
+  const change = useGroupChange(code);
   const isIt = (m: { kind: string; deezer_id: number }) => m.kind === kind && m.deezer_id === id;
   const proposed = group?.proposed.find(isIt);
   // Once it is no longer proposed, the page that is open still says what it is about.
-  const [last, setLast] = useState<GroupMusic>();
+  const [last, setLast] = useState<GroupRanked | GroupProposed>();
   const shown = group?.rankings.find(isIt) ?? proposed ?? last;
   if (shown && shown !== last) setLast(shown);
   const { mine, rank, isBusy } = useRankIt({ kind, deezer_id: id, title: shown?.title ?? "" });
@@ -42,7 +42,7 @@ export default function GroupRanking() {
   const picture = shown.picture_big ?? shown.picture_med;
   const choices: Choice[] = [
     ...(group.role && !group.is_full ? [{ title: t("Invite"), symbol: "person.badge.plus", onPress: invite } satisfies Choice] : []),
-    ...(proposed?.can_remove ? [{ title: t("Stop proposing it"), symbol: "minus.circle", onPress: () => withdraw.mutate(undefined, { onError: ({ message }) => say(message) }) } satisfies Choice] : []),
+    ...(proposed?.can_remove ? [{ title: t("Stop proposing it"), symbol: "minus.circle", onPress: () => change({ withdraw: { kind, deezer_id: id } }) } satisfies Choice] : []),
   ];
   return (
     <RankingPage
@@ -54,13 +54,14 @@ export default function GroupRanking() {
         <TopOf title={title} by={artist} sleeve={<Cover url={picture} size={COVER} corner={6} />} />
       }
       versions={versions}
-      startsOn={keyOfGroup(code)}
+      // Before two of them rank it enough, mine or the songs in their order: never an empty page.
+      startsOn={group.rankings.some(isIt) ? keyOfGroup(code) : undefined}
       isOfGroup
       choices={choices}
       none={t("Two members have to rank enough of the same songs first")}
       foot={
         <Foot>
-          <Button title={!mine ? t("Rank it too") : mine.nb_comparisons > 0 ? t("Keep ranking") : t("Rank it")} isDuel isBusy={isBusy} onPress={rank} />
+          <Button title={mine ? (mine.nb_comparisons > 0 ? t("Keep ranking") : t("Rank it")) : shown.nb_people > 0 ? t("Rank it too") : t("Rank it")} isDuel isBusy={isBusy} onPress={rank} />
         </Foot>
       }
     />

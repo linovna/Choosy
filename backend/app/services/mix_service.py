@@ -28,7 +28,7 @@ from app.core.ranking import (
 from app.models.album import Album
 from app.models.comparison import Comparison
 from app.models.playlist import Playlist
-from app.services.access import accessible_to
+from app.services.access import accessible_to, played_by
 
 MixKind = Literal["classic", "records", "forgotten", "new"]
 
@@ -76,12 +76,13 @@ class Source:
 
     @property
     def duels_left(self) -> float | None:
-        """About how many before its next record; None with the last one."""
+        """About how many before its next record, as the apps say it (`duelsLeft`); None with the last one."""
         until = min((rounds for rounds in RECORDS.values() if rounds > self.nb_rounds), default=None)
         if until is None:
             return None
         since = RECORDS.get(record_of(self.nb_rounds) or "", 0)
-        return (1 - self.record_progress) * (until - since) * self.nb_tracks / 2
+        missing = (1 - self.record_progress) * (until - since) * self.nb_tracks
+        return (missing + min(missing, self.nb_tracks / 3)) / 2
 
     @property
     def near(self) -> float:
@@ -233,7 +234,7 @@ class MixService:
         now = datetime.now(UTC)
         recent = db.execute(
             select(Comparison.playlist_id, Comparison.created_at, Comparison.comparison_id, Comparison.result)
-            .where(Comparison.user_id == user_id, Comparison.created_at > now - SESSION_MAX_AGE)
+            .where(played_by(user_id), Comparison.created_at > now - SESSION_MAX_AGE)
             .order_by(Comparison.created_at.desc(), Comparison.comparison_id.desc())
         )
         played: list[int] = []
@@ -247,7 +248,7 @@ class MixService:
             counted[playlist_id] += result != "S"
             later, first_id = _aware(created_at), comparison_id
 
-        is_before = Comparison.user_id == user_id, true() if first_id is None else Comparison.comparison_id < first_id
+        is_before = played_by(user_id), true() if first_id is None else Comparison.comparison_id < first_id
         day = func.date(Comparison.created_at)
         visits = db.scalars(select(day).where(*is_before).distinct().order_by(day.desc()).limit(LAST_VISITS))
         patience = patience_of([d if isinstance(d, date) else date.fromisoformat(d) for d in visits])

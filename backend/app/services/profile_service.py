@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session
 
 from app.core.ranking import PODIUM_FROM, record_of
 from app.models.app_user import AppUser
-from app.models.comparison import Comparison
 from app.models.playlist import Playlist
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.track import Track
@@ -54,8 +53,8 @@ class ProfileService:
         nb_friends, nb_comparisons = db.execute(
             select(
                 select(func.count()).select_from(friends_of(person.user_id).subquery()).scalar_subquery(),
-                select(func.count())
-                .where(Comparison.user_id == person.user_id, Comparison.result != "S")
+                select(func.coalesce(func.sum(Playlist.nb_comparisons), 0))
+                .where(Playlist.user_id == person.user_id)
                 .scalar_subquery(),
             )
         ).one()

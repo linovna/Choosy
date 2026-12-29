@@ -1,6 +1,5 @@
 import os
 import time
-from contextlib import contextmanager
 
 os.environ["DATABASE_URL"] = "sqlite+pysqlite:///:memory:"
 os.environ["JWT_SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256"
@@ -9,6 +8,8 @@ os.environ["MIN_PEOPLE_FOR_COMMON_SCORES"] = "5"
 os.environ["TEST_MODE"] = ""
 
 import bcrypt
+import httpx
+import only_changed  # before the application, whose start it watches
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
@@ -16,22 +17,50 @@ from sqlalchemy import create_engine, event, func, select, text, update
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.db import session
 from app.db.base import Base
-from app.db.session import get_db
 from app.main import app
 from app.models import Album, AppUser, DeezerPlaylist, Playlist
-from app.services import demo_service, featured_service, figures_service, preview_service
+from app.services import (
+    apple_service,
+    deezer_service,
+    demo_service,
+    featured_service,
+    figures_service,
+    preview_service,
+    push_service,
+    visits_service,
+)
 from app.services.deezer_service import DeezerService
 
 # An empty database, whose tables are deleted: the same tests then run on PostgreSQL.
 POSTGRES_URL = os.getenv("TEST_DATABASE_URL")
 
 
+def pytest_addoption(parser) -> None:
+    parser.addoption("--changed", action="store_true", help="leave out the tests that already passed on the same code")
+
+
+def pytest_configure(config) -> None:
+    config.addinivalue_line("markers", "whole: looks at the whole application, so --changed never leaves it out")
+    if only_what_changed(config):
+        config.pluginmanager.register(only_changed.OnlyChanged(config), "only_changed")
+    else:
+        only_changed.watch.stop()
+
+
+def only_what_changed(config) -> bool:
+    # On PostgreSQL, the results are not those of SQLite.
+    return config.option.changed and not POSTGRES_URL
+
+
 def pytest_xdist_auto_num_workers(config) -> int:
-    """Four processes for the whole suite, as several sessions work on the same computer. None for chosen tests,
+    """Four processes for the whole suite, unless `npm run check` found more room. None for a few tests,
     over before the processes start, nor on PostgreSQL, where the tests share one database."""
     chosen = config.option.file_or_dir or config.option.keyword
-    return 0 if POSTGRES_URL or chosen else min(4, os.cpu_count() or 1)
+    is_short = chosen or (only_what_changed(config) and only_changed.has_few_left(not config.option.markexpr))
+    allowed = int(os.getenv("PYTEST_XDIST_AUTO_NUM_WORKERS", "4"))  # What `npm run check` leaves to this part.
+    return 0 if POSTGRES_URL or is_short else min(allowed, os.cpu_count() or 1)
 
 
 _gensalt = bcrypt.gensalt
@@ -128,6 +157,19 @@ class FakeDeezer:
         self.calls.append(kind)
 
 
+@pytest.fixture(scope="session", autouse=True)
+def no_network():
+    """A test that forgets to fake a service fails at once, instead of using the quota of Deezer."""
+
+    def refuse(request: httpx.Request) -> httpx.Response:
+        raise AssertionError(f"A test asks the real {request.url.host}")
+
+    with pytest.MonkeyPatch.context() as patch:
+        for service in (apple_service, deezer_service, push_service, visits_service):
+            patch.setattr(service, "_http", httpx.Client(transport=httpx.MockTransport(refuse)))
+        yield
+
+
 @pytest.fixture(autouse=True)
 def prepares(monkeypatch):
     """The music of Home is not taken from Deezer in the background, except by the tests that call what this gives."""
@@ -139,6 +181,10 @@ def prepares(monkeypatch):
 
 @pytest.fixture
 def deezer(monkeypatch) -> FakeDeezer:
+    return fake_deezer(monkeypatch)
+
+
+def fake_deezer(monkeypatch) -> FakeDeezer:
     fake = FakeDeezer()
     demo_service._demo_cache.clear()
     demo_service._demo_failures.clear()
@@ -222,17 +268,20 @@ def refresh_figures(db) -> None:
     figures_service.tracks_changed(db, Playlist.playlist_id > 0)
 
 
-@pytest.fixture
-def client(session_factory):
-    def override():
-        with session_factory() as db:
-            yield db
-
-    app.dependency_overrides[get_db] = override
-    # Entered, the client keeps one event loop for all its requests instead of starting one for each.
+@pytest.fixture(scope="session")
+def visitor():
+    """One for all the tests: each start of the application makes FastAPI look at every route again, which is slow.
+    Entered, the client also keeps one event loop for all its requests."""
     with TestClient(app) as client:
         yield client
-    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client(session_factory, visitor, monkeypatch) -> TestClient:
+    # Not `dependency_overrides`, with which FastAPI looks at what a route depends on again at each request.
+    monkeypatch.setattr(session, "SessionLocal", session_factory)
+    visitor.cookies.clear()
+    return visitor
 
 
 def sign_up(client: TestClient, name: str) -> dict[str, str]:
@@ -241,7 +290,7 @@ def sign_up(client: TestClient, name: str) -> dict[str, str]:
     assert res.status_code == 201, res.text
     headers = {"Authorization": f"Bearer {res.json()['access_token']}"}
     # Sign-up gives a random name: the tests need a known one, even "admin", which nobody can choose.
-    with contextmanager(app.dependency_overrides[get_db])() as db:
+    with session.SessionLocal() as db:
         db.execute(update(AppUser).where(AppUser.email == email.lower()).values(username=name))
         db.commit()
     return headers
@@ -249,7 +298,7 @@ def sign_up(client: TestClient, name: str) -> dict[str, str]:
 
 def code_of(name: str) -> str:
     """What the address of this person's profile ends with. One person a name, in most tests."""
-    with contextmanager(app.dependency_overrides[get_db])() as db:
+    with session.SessionLocal() as db:
         return db.scalar(select(AppUser.code).where(AppUser.username == name)) or "nobody"
 
 

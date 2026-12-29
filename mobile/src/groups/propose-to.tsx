@@ -1,14 +1,14 @@
-import { api, type GroupCard, type Playlist } from "@choosy/shared/api";
+import type { GroupCard, Playlist } from "@choosy/shared/api";
+import { useProposeTo } from "@choosy/shared/changes";
 import { plural } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
-import { groupsProposedQuery, groupsQuery, useGroupMutation } from "@choosy/shared/queries";
+import { groupsProposedQuery, groupsQuery } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { Apart } from "@/design/apart";
 import { Circle } from "@/design/face";
 import { Icon } from "@/design/icon";
-import { say } from "@/design/message";
 import { Row } from "@/design/row";
 import { StepHead } from "@/design/step-head";
 import { colors } from "@/design/theme";
@@ -20,10 +20,10 @@ export function ProposeTo({ playlist, onNew, onBack }: { playlist: Playlist; onN
   const router = useRouter();
   const { data: groups = [] } = useQuery(groupsQuery);
   const { data: has } = useQuery(groupsProposedQuery(playlist.kind, playlist.deezer_id));
-  const propose = useGroupMutation((group: GroupCard) => api.proposeToGroup(group.code, { playlist_id: playlist.playlist_id }));
+  const propose = useProposeTo(playlist);
   const touch = (group: GroupCard) => {
-    if (!has || propose.isPending) return;
-    if (!has.includes(group.code)) return propose.mutate(group, { onError: ({ message }) => say(message) });
+    if (!has) return;
+    if (!has.includes(group.code)) return propose(group.code);
     goBack(router);
     router.push({ pathname: "/group/[code]", params: { code: group.code } });
   };
@@ -38,7 +38,7 @@ export function ProposeTo({ playlist, onNew, onBack }: { playlist: Playlist; onN
               before={<Circle people={group.people} size={54} />}
               title={group.name}
               detail={plural(group.nb_people, "member")}
-              after={has?.includes(group.code) ? <Words quiet>{t("Proposed")}</Words> : propose.isPending && propose.variables.code === group.code ? <ActivityIndicator color={colors.quiet} /> : undefined}
+              after={has?.includes(group.code) ? <Words quiet>{t("Proposed")}</Words> : undefined}
               onPress={() => touch(group)}
             />
           ))}

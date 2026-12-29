@@ -32,7 +32,7 @@ from app.models.playlist import Playlist
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.user_skin import UserSkin
 from app.schemas.skins import SkinPublic
-from app.services.access import accessible_to, ranked_by_friends
+from app.services.access import accessible_to, played_by, ranked_by_friends
 from app.services.friend_service import friends_of
 from app.services.playlist_service import PlaylistService
 
@@ -161,7 +161,7 @@ class SkinService:
 
     @staticmethod
     def _feats(db: Session, user_id: int, zone: tzinfo = UTC) -> Feats:
-        mine = Comparison.user_id == user_id
+        mine = played_by(user_id)
         # By quarter of an hour, since no time zone is finer: far fewer rows than duels.
         quarter = [extract(part, Comparison.created_at).cast(Integer) for part in ("year", "month", "day", "hour")]
         quarter.append(extract("minute", Comparison.created_at).cast(Integer) // 15)

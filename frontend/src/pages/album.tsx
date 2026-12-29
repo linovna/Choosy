@@ -1,9 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { DiscIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { DuelIcon } from "@/components/brand";
-import { EmptyState, ErrorState, Skeleton } from "@/components/feedback";
+import { ErrorState, Skeleton } from "@/components/feedback";
 import { FriendFaces } from "@/components/friend-faces";
 import { Halo } from "@/components/halo";
 import { Cover } from "@/components/cover";
@@ -16,7 +15,7 @@ import { AskedHere } from "@/components/new-answers";
 import { TrackList } from "@/components/track-list";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tab, Tabs } from "@/components/ui/tabs";
-import { ApiError, type AlbumRanking } from "@choosy/shared/api";
+import type { AlbumRanking } from "@choosy/shared/api";
 import { t } from "@choosy/shared/i18n";
 import { albumQuery, groupsAboutQuery } from "@choosy/shared/queries";
 import { useMyAlbum } from "@/lib/use-my-album";
@@ -25,7 +24,7 @@ import { useMyAlbum } from "@/lib/use-my-album";
 export function AlbumPage() {
   const id = Number(useParams().albumId);
   const { data: album, error, refetch } = useQuery(albumQuery(id));
-  const { mine, start, isStarting } = useMyAlbum(id);
+  const { mine } = useMyAlbum(id);
   const music = useMemo(() => ({ kind: "album" as const, deezer_id: id }), [id]);
   const subject = { music, mine };
   const together = useTogether(subject);
@@ -36,21 +35,6 @@ export function AlbumPage() {
   const rival = useRival(subject, "us");
   const [corner, setCorner] = useState<HTMLElement | null>(null);
 
-  if (error instanceof ApiError && error.status === 404) {
-    return (
-      <EmptyState
-        icon={<DiscIcon />}
-        title={t("No ranking to show")}
-        action={
-          <Button onClick={start} busy={isStarting}>
-            {t("Rank this album")}
-          </Button>
-        }
-      >
-        {t("Nobody shows a ranking of this album yet.")}
-      </EmptyState>
-    );
-  }
   if (error && !album) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!album) return <AlbumSkeleton />;
 

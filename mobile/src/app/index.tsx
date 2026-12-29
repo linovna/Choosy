@@ -14,7 +14,7 @@ const PAGES: PageOf[] = [
   { id: "Music", title: phrase("Music"), icon: "music", Page: memo(Music) },
   { id: "Search", title: phrase("Search // a page"), icon: "search", Page: memo(Search) },
   { id: "People", title: phrase("People // a page"), icon: "people", waits: "people", Page: memo(People) },
-  { id: "Me", title: phrase("Me"), icon: null, Page: memo(Me) },
+  { id: "Me", title: phrase("Me"), icon: null, hasSkins: true, Page: memo(Me) },
 ];
 
 export default function Pages() {

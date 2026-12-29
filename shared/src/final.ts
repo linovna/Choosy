@@ -22,7 +22,7 @@ export const titleOf = (final: Final) => (challengersOf(final).length > 0 ? t("N
 /** What is at stake, in one sentence. */
 export function describe(final: Final): string {
   const newcomers = challengersOf(final).length;
-  if (newcomers > 0) return tn(newcomers, "A song wants a place among your favourites.", "{n} songs want a place among your favourites.");
+  if (newcomers > 0) return tn(newcomers, "A song aims for your top 5.", "{n} songs aim for your top 5.");
   return t("{n} songs stand out in your rankings. Which ones are your favourites?", { n: final.finalists.length });
 }
 

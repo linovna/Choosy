@@ -37,6 +37,8 @@ class TasteSpace(Base):
 
 
 class TasteTrack(Base):
+    """The place of a song on the map of tastes."""
+
     __tablename__ = "taste_track"
     __table_args__ = (Index("idx_taste_track_space_id", "space_id"),)
 
@@ -50,7 +52,8 @@ class TasteTrack(Base):
 
 
 class TastePerson(Base):
-    """Only what they show to everyone is in it: someone who closes their profile or hides a ranking leaves at once."""
+    """The place of someone on the map of tastes. Only what they show to everyone is in it: someone who closes their
+    profile or hides a ranking leaves at once."""
 
     __tablename__ = "taste_person"
     __table_args__ = (

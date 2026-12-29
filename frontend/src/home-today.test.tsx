@@ -9,6 +9,8 @@ const trip = playlist({ nb_comparisons: 9 });
 const duel: DividingDuel = { playlist_id: 1, track_a: contender(11), track_b: contender(12), friends_a: [chloe], friends_b: [bob, hugo], share_a: null, chosen: null, comparison_id: null };
 const song: LovedSong = { friend: chloe, track: track(21), playlist_id: 90, kind: "album", deezer_id: 50, title: "Ctrl" };
 
+const NOTHING: HomeToday = { duel: null, song: null, day_song: null, group: null };
+
 function open(today: HomeToday, over: Parameters<typeof fakeApi>[0] = {}) {
   const calls = fakeApi({
     "GET /users/me": () => ({ ...person(1, "lea"), email: "lea@example.com", is_guest: false }),
@@ -82,4 +84,24 @@ test("the song of the day and the ranking of a group say what they have to do wi
   expect(lately.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["1Song 412", "6Song 423", "7Song 43"]);
   expect(lately.getByText("Bob and Hugo played this week")).toBeInTheDocument();
   expect(lately.getByRole("link", { name: "The ranking of Discovery" })).toHaveAttribute("href", "/groups/colocs/album/60");
+});
+
+test("a slow answer holds back neither the top of the page nor the other parts, and goes under them", async () => {
+  let give: (today: HomeToday) => void = () => undefined;
+  let find: (found: object) => void = () => undefined;
+  open(NOTHING, {
+    "GET /home/today": () => new Promise((resolve) => (give = resolve)),
+    "GET /suggestions": () => new Promise((resolve) => (find = resolve)),
+    "GET /friends/activity": () => [{ kind: "album", deezer_id: 50, title: "Ctrl", artist: "SZA", picture_med: null, picture_big: null, playlist_id: 90, friends: [chloe], nb_friends: 1, compatibility: null }],
+  });
+  expect(await screen.findByRole("region", { name: "From your friends" })).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "Something new" })).toBeNull();
+  give({ ...NOTHING, song, group: null, day_song: { track: track(31), album_id: 60, title: "Discovery", friend: null, friend_place: null, my_place: null, like_title: null, like_place: null } });
+  await screen.findByRole("region", { name: "Song of the day" });
+  find({ to_start: [], albums: [], mixes: [] });
+  await screen.findByRole("region", { name: "Something new" });
+  const names = screen.getAllByRole("region").map((part) => part.getAttribute("aria-label"));
+  expect(names.filter((name) => ["From your friends", "Song of the day", "Something new"].includes(name!))).toEqual(["From your friends", "Song of the day", "Something new"]);
+  // Its album is above already.
+  expect(names).not.toContain("Chloe loves this one");
 });

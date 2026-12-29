@@ -50,6 +50,19 @@ What a person waits for is the whole request that saves an answer, here with a P
 So albums gain nothing one can feel. Long playlists ranked by several people do. The rest is the
 database, 14 to 18 statements, and the objects that SQLAlchemy builds for every track.
 
+What compares many people followed on 2026-12-29. Milliseconds, on made-up people, albums of 15 tracks, without the database:
+
+| | Python | Rust |
+| --- | --- | --- |
+| How alike I am with 100 people, 10 albums each | 125 | 1.8 |
+| The same with 200 people, 30 albums each | 891 | 10 |
+| The duel that divides 20 friends, on 20 albums | 6.6 | 3.0 |
+| The same for 100 friends, on 50 albums | 64 | 21 |
+| Who answers to a name, among 15,000 people | 29 | 5 |
+| The same among 100,000 | 191 | 35 |
+
+The database then still reads every name: beyond, the search needs an index, not a faster loop.
+
 ## One answer, one call
 
 One call stores the answer, refits its two tracks and returns the next duel with the figures of the playlist: at most 14

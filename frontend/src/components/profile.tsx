@@ -1,8 +1,8 @@
+import { useFriendship } from "@choosy/shared/changes";
 import { useQuery } from "@tanstack/react-query";
 import { CheckIcon, ChevronRightIcon, LinkIcon, LockIcon, ShareIcon, UserCheckIcon, UserPlusIcon, XIcon } from "lucide-react";
 import { memo, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
-import { toast } from "sonner";
 import privateProfile from "@/assets/illustrations/private-profile.svg";
 import { Avatar } from "@/components/avatar";
 import { CompatibilityCard, CompatibilityPanel, FewSongs } from "@/components/comparison";
@@ -26,7 +26,7 @@ import { StoryDialog } from "@/components/story-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { HiddenSign } from "@/components/visibility";
-import { api, type HiddenProfile, type Person, type Profile, type ProfilePlaylist, type Track } from "@choosy/shared/api";
+import type { HiddenProfile, Person, Profile, ProfilePlaylist, Track } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { hasShareMenu } from "@/lib/invites";
 import { thumbnail } from "@choosy/shared/cover-size";
@@ -34,7 +34,7 @@ import { compact, exact, percent } from "@choosy/shared/format";
 import { phrase, t } from "@choosy/shared/i18n";
 import { authorOf } from "@choosy/shared/kinds";
 import { profilePath } from "@choosy/shared/profile-path";
-import { profileQuery, useFriendsMutation, useMe } from "@choosy/shared/queries";
+import { profileQuery, useMe } from "@choosy/shared/queries";
 import { favouritesStory } from "@choosy/shared/story";
 
 /** Albums first, as everywhere (ADR-008). */
@@ -258,29 +258,26 @@ function Stat({ label, value }: { label: string; value: number }) {
 
 /** What is left to do to be friends. */
 function FriendButton({ profile: { user, relation } }: { profile: Profile | HiddenProfile }) {
-  const onError = (error: Error) => toast.error(error.message);
-  const add = useFriendsMutation(api.addFriend);
-  const accept = useFriendsMutation(api.acceptFriend);
-  const cancel = useFriendsMutation(api.removeFriend);
+  const { ask, accept, remove } = useFriendship();
   switch (relation) {
     case "self":
     case "friends":
       return null;
     case "none":
       return (
-        <Button busy={add.isPending} onClick={() => add.mutate(user.code, { onError })}>
+        <Button onClick={() => ask(user)}>
           <UserPlusIcon /> {t("Add friend")}
         </Button>
       );
     case "received":
       return (
-        <Button busy={accept.isPending} onClick={() => accept.mutate(user.user_id, { onError })}>
+        <Button onClick={() => accept(user)}>
           <CheckIcon /> {t("Accept")}
         </Button>
       );
     case "sent":
       return (
-        <Button variant="secondary" busy={cancel.isPending} onClick={() => cancel.mutate(user.user_id, { onError })}>
+        <Button variant="secondary" onClick={() => remove(user)}>
           <XIcon /> {t("Cancel request")}
         </Button>
       );

@@ -5,6 +5,7 @@ import { profilePath } from "@choosy/shared/profile-path";
 import { playlistsQuery, profileQuery, skinsQuery, useMe } from "@choosy/shared/queries";
 import { favouritesStory } from "@choosy/shared/story";
 import { isKnown } from "@choosy/shared/trophies/skins";
+import { useNewSkins } from "@choosy/shared/wardrobe";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
@@ -23,6 +24,7 @@ import { MyFavourites } from "@/me/favourites";
 import { FirstRecord } from "@/me/first-record";
 import { Page } from "@/pages/page";
 import { recordsAmong, Wall } from "@/records/hung";
+import { useOpenNew } from "@/records/new-skins";
 import { Fan } from "@/records/skins";
 import { useShowStory } from "@/story/show";
 
@@ -44,6 +46,7 @@ export function Me() {
   // Whoever has no account has no page, only rankings.
   const duels = me?.is_guest ? playlists?.reduce((sum, p) => sum + p.nb_comparisons, 0) : profile?.nb_comparisons;
   const played = plural(duels ?? 0, "duel");
+  const { names: skins } = useNewSkins({ isOnlyTold: true });
   const show = useShowStory();
   const favourites = profile?.favourites ?? [];
   const ways = me && favourites.length > 0 && [
@@ -74,6 +77,8 @@ export function Me() {
         </View>
       )}
       {playlists && records.length === 0 && <FirstRecord playlists={playlists} />}
+      {/* Some are won before any record. */}
+      {playlists && records.length === 0 && skins.length > 0 && <Skins />}
       {records.length > 0 && (
         <>
           {profile && <MyFavourites songs={profile.favourites} />}
@@ -113,19 +118,21 @@ function Records({ all, skin }: { all: Playlist[]; skin: string | null | undefin
 
 /** What they are for, and the way to all of them. */
 function Skins() {
-  const router = useRouter();
-  const { data: skins } = useQuery(skinsQuery);
+  const { names } = useNewSkins({ isOnlyTold: true });
+  const open = useOpenNew();
+  // Home has just asked for them, as the app opens: once is enough.
+  const { data: skins } = useQuery({ ...skinsQuery, staleTime: 30_000 });
   if (!skins) return null;
-  const isNew = skins.some((skin) => skin.is_new);
-  const mine = skins.filter((skin) => skin.is_earned && skin.name !== "classic" && isKnown(skin.name)).sort((a, b) => Number(b.is_new) - Number(a.is_new));
+  const found = skins.filter(({ name, is_earned }) => is_earned && name !== "classic" && isKnown(name)).map(({ name }) => name);
+  const mine = [...names, ...found.filter((name) => !names.includes(name))];
   // With nothing found yet, what there is to find.
-  const shown = mine.length >= 3 ? mine : [...mine, ...skins.filter((skin) => !skin.is_earned && isKnown(skin.name))];
+  const shown = mine.length >= 3 ? mine : [...mine, ...skins.filter((skin) => !skin.is_earned && isKnown(skin.name)).map(({ name }) => name)];
   return (
     <Part title={t("My skins")}>
-      <Pressable accessibilityRole="button" onPress={() => router.push("/skins")} style={({ pressed }) => [styles.skins, pressed && styles.shrunk]}>
-        <Fan names={shown.map(({ name }) => name)} />
+      <Pressable accessibilityRole="button" onPress={() => open(names)} style={({ pressed }) => [styles.skins, pressed && styles.shrunk]}>
+        <Fan names={shown} />
         <View style={styles.beside}>
-          <Words>{isNew ? t("You found new ones") : t("Give your records another look")}</Words>
+          <Words>{names.length > 0 ? t("You found new ones") : t("Give your records another look")}</Words>
           <Pill title={t("See my skins")} />
         </View>
       </Pressable>

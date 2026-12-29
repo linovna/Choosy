@@ -13,7 +13,7 @@ from test_api import guest as visitor
 from test_invites import ALBUM, call_me, comparison, open_as_guest, ranked, send, token  # noqa: F401  (fixtures)
 
 from app.core.config import get_settings
-from app.models import AppUser, Comparison, FinalComparison, InviteAnswer, Playlist, PlaylistVoice, UserSkin
+from app.models import AppUser, Comparison, FinalComparison, InviteAnswer, Playlist, UserSkin
 from app.services.guest_service import GuestService
 
 LINK, OTHER = "https://www.deezer.com/playlist/12345", "https://www.deezer.com/playlist/999"
@@ -56,8 +56,6 @@ def test_music_that_the_account_does_not_rank_moves_as_it_is(client, auth, deeze
     # Their duels are those of the account: the last one can be undone, and one more goes with them.
     last = answer(client, auth, mine, 101, 104)
     assert undo(client, auth, last) == 200
-    with session_factory() as db:
-        assert db.scalar(select(func.count()).select_from(PlaylistVoice)) == 1
 
 
 def test_the_duels_of_music_both_rank_join(client, auth, deezer, playlist_id, phone, session_factory):
@@ -85,7 +83,7 @@ def test_the_duels_of_music_both_rank_join(client, auth, deezer, playlist_id, ph
     with session_factory() as db:
         duels = db.scalars(select(Comparison).order_by(Comparison.comparison_id)).all()
         assert [d.result for d in duels] == ["A", "A+", "A", "S", "D"]
-        assert len({(d.user_id, d.voice_id) for d in duels}) == 1
+        assert len({d.playlist_id for d in duels}) == 1
     same = sign_up(client, "max")
     copy = import_as(client, same)
     for a, b, result in ((101, 102, "A"), (101, 103, "A+"), (104, 101, "A"), (104, 103, "D")):

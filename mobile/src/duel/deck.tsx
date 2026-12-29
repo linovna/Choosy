@@ -16,6 +16,8 @@ const HESITATES = 8;
 /** A quick flick is enough: this far, in points, and this fast, in points a second. */
 const FLICK = 30;
 const FAST = 500;
+/** From there, in ms, the finger holds the cover rather than touching it. */
+const HOLDS = 350;
 /** How long a card takes to leave. */
 const LEAVES = 380;
 
@@ -32,6 +34,8 @@ interface DeckProps {
   isAlone?: boolean;
   hasArtists: boolean;
   isHint?: boolean;
+  /** Where the eyes have room to come over the card: the side that they hear. */
+  heard?: Side | null;
   /** Always the same function. */
   onChoose: (side: Side, isStrong: boolean) => void;
 }
@@ -49,13 +53,14 @@ function wayOut(outcome: LineAnswer | null): Place {
 }
 
 /** The pile of cards: the duel, the next one behind, and the last one as it leaves. */
-export function Deck({ size, height = size, isInside, line, isEmpty = false, isAlone = false, hasArtists, isHint, onChoose }: DeckProps) {
+export function Deck({ size, height = size, isInside, line, isEmpty = false, isAlone = false, hasArtists, isHint, heard, onChoose }: DeckProps) {
   const { duel, behind, outcome } = { ...useLine(line), ...(isEmpty && { duel: undefined, behind: undefined }) };
   const drag = useSharedValue(0);
   const spot = useSharedValue({ x: 0.5, y: 0.5 });
   /** 0: nothing yet. 1: chosen. 2: much better. */
   const step = useSharedValue(0);
   const [told, setTold] = useState<0 | 1 | 2>(0);
+  const [isFast, setFast] = useState(false);
 
   // A card that was on top and no longer is leaves. After "Undo", it waits behind again, or its duel is back as another card.
   const [leaving, setLeaving] = useState<Leaving[]>([]);
@@ -81,6 +86,21 @@ export function Deck({ size, height = size, isInside, line, isEmpty = false, isA
     feel.touch();
     player.toggle(track_id, preview_url);
   }, [line]);
+
+  /** The music goes twice as fast while a finger holds the cover, whichever side. Without any, that of this side starts. */
+  const hold = useCallback((side: Side | null) => {
+    setFast(side !== null);
+    player.setFast(side !== null);
+    if (side === null) return;
+    const { status } = player.getState();
+    if (status === "playing" || status === "loading") feel.touch();
+    else listen(side);
+  }, [listen]);
+  useEffect(() => () => player.setFast(false), []);
+
+  /** How many times the eyes were touched. */
+  const [pokes, setPokes] = useState(0);
+  const poke = useCallback(() => setPokes((n) => n + 1), []);
 
   // The same from one drawing to the next: another one would cut the swipe that goes on.
   const gesture = useMemo(() => {
@@ -126,14 +146,34 @@ export function Deck({ size, height = size, isInside, line, isEmpty = false, isA
         scheduleOnRN(show, 0);
       });
     const tap = Gesture.Tap()
-      .maxDuration(600)
+      .maxDuration(HOLDS)
       .maxDistance(HESITATES)
       .onEnd(({ x, y }) => {
+        // Nothing is above the card but the eyes.
+        if (y < 0) {
+          scheduleOnRN(poke);
+          return;
+        }
         spot.set({ x: x / size, y: y / height });
         scheduleOnRN(touch, x > size / 2 ? 1 : 0);
       });
-    return Gesture.Race(swipe, tap);
-  }, [size, height, line, listen, onChoose, drag, spot, step]);
+    const press = Gesture.LongPress()
+      .minDuration(HOLDS)
+      .maxDistance(HESITATES)
+      .onStart(({ x }) => {
+        scheduleOnRN(hold, x > size / 2 ? 1 : 0);
+      });
+    // A finger that rests moves a little, and `press` stops there: only this one knows when it leaves.
+    const lift = Gesture.Manual()
+      .onTouchesUp((_, state) => {
+        state.fail();
+      })
+      .onFinalize(() => {
+        scheduleOnRN(hold, null);
+      });
+    // Once the good part is found, the same finger chooses.
+    return Gesture.Simultaneous(lift, press, Gesture.Race(swipe, tap));
+  }, [size, height, line, listen, hold, poke, onChoose, drag, spot, step]);
 
   const cards = [...(behind && !isAlone ? [{ duel: behind, place: "behind" as Place, outcome: null }] : []), ...(duel ? [{ duel, place: "now" as Place, outcome }] : []), ...leaving];
   const { verdict } = outcome ?? {};
@@ -152,11 +192,12 @@ export function Deck({ size, height = size, isInside, line, isEmpty = false, isA
             spot={spot}
             hasArtists={hasArtists}
             isHint={isHint && card.place === "now"}
+            eyes={heard === undefined || card.place === "behind" ? undefined : { heard: card.place === "now" ? heard : null, pokes }}
             onListen={listen}
             onChoose={onChoose}
           />
         ))}
-        <Says words={isStrong ? t("Much better") : told === 1 ? t("This one") : null} isStrong={isStrong} />
+        <Says words={isStrong ? t("Much better") : told === 1 ? t("This one") : isFast ? t("Speed ×2") : null} isStrong={isStrong} />
       </View>
     </GestureDetector>
   );

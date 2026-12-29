@@ -173,12 +173,13 @@ fix it in the same change. If that is a product choice, ask.
 
 ## Before you finish
 
-Checks are what takes the most time in a session, so run each one once:
+Checks are what takes the most time in a session:
 
 - While you work, run only the tests of what you change: `pytest tests/test_x.py`, `npx vitest run src/x.test.tsx`
-  from `frontend/` or `shared/`.
-- Once the work is finished, run the checks of the README for the sides you changed. Run them again only if you, or a
-  merge of `dev`, changed the code since.
+  from `frontend/` or `shared/`, `npx jest src/x` from `mobile/`.
+- Once the work is finished, `npm run check` from the root: it only runs what your branch changed and what never passed on this code.
+  Do not run the whole suites by hand. After a correction or a merge of `dev`, run it again: it only takes up what that changed.
+- Before a release, the CI runs everything.
 - Wait for a page or a server with a condition (`waitFor`, `curl --retry`), not a fixed `sleep`.
 
 Also look at the changed screens in a browser. If a change to the API does not show: `docker compose restart backend`.

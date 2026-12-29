@@ -7,12 +7,12 @@ database whose tables get deleted, they run there instead, along with those on s
 ## Data model
 
 The models in `app/models` are the schema; the CI checks that the migrations match them. A change to a column updates
-this diagram in the same commit.
+this diagram in the same commit, then `python -m scripts.draw_database` redraws [`docs/database.html`](../docs/database.html), the same thing
+to explore in a browser: by theme, table by table, with a search.
 
 ```mermaid
 erDiagram
     app_user ||--o{ playlist : owns
-    app_user |o--o{ comparison : plays
     app_user ||--o{ friendship : "is in"
     app_user ||--o{ block : "blocks, is blocked"
     app_user ||--o{ report : "sends, receives"
@@ -38,11 +38,19 @@ erDiagram
     playlist ||--o{ comparison : "is ranked by"
     app_user ||--o{ final_comparison : "plays in their final"
     track ||--o{ playlist_track : "is rated in"
-    track ||--o{ comparison : "meets another in"
+    playlist_track ||--o{ comparison : "meets another in"
+    track ||--o{ final_comparison : "meets another in"
     taste_space ||--o{ taste_person : places
     taste_space ||--o{ taste_track : places
     app_user ||--o| taste_person : "may be"
     track ||--o| taste_track : "may be"
+    people_group ||--o{ people_group_member : has
+    app_user ||--o{ people_group_member : "is in"
+    people_group ||--o{ people_group_music : "is to rank"
+    app_user |o--o{ people_group_music : proposes
+    people_group ||--o{ people_group_invite : "is joined by"
+    app_user ||--o{ people_group_invite : "receives, sends"
+    app_user ||--o| home_day : "has on Home"
 
     app_user {
         int user_id PK
@@ -51,17 +59,19 @@ erDiagram
         text email UK
         text password_hash
         text avatar_design "nullable"
+        text instagram "nullable"
+        text tiktok "nullable"
+        text snapchat "nullable"
         text record_skin "nullable"
+        text eyes_skin "nullable"
         timestamptz last_login_at "nullable"
         boolean is_active
         boolean is_suggested
         text visibility "private, friends or public"
         boolean is_guest
-        boolean was_guest "before the account"
         date joined_on "null for a guest"
-        text instagram "nullable"
-        text tiktok "nullable"
-        text snapchat "nullable"
+        boolean was_guest "before the account"
+        bigint deezer_profile_id "nullable"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -75,6 +85,7 @@ erDiagram
         int user_id PK, FK
         date day PK
         int nb_duels
+        boolean has_come "counted in origin"
     }
     past_day {
         date day PK
@@ -86,6 +97,17 @@ erDiagram
         int duels
         int links_opened
         int links_answered
+    }
+    origin {
+        date day PK
+        text kind PK "country, app or site"
+        text name PK
+        int people
+    }
+    deezer_opening {
+        date day PK
+        text kind PK "album, playlist or track"
+        int times
     }
     friendship {
         int user_low_id PK, FK
@@ -152,6 +174,13 @@ erDiagram
         bigint album_id
         text album
         text cover_url "nullable"
+        boolean is_planned "by an administrator"
+    }
+    home_day {
+        int user_id PK, FK
+        date day
+        jsonb duel "nullable"
+        jsonb song "nullable"
     }
     album_ranking {
         bigint album_id PK, FK
@@ -162,13 +191,14 @@ erDiagram
         bigint album_id PK "Deezer id"
         text title
         text artist
+        text plain_title "for the search"
+        text plain_artist "for the search"
         date release_date "nullable"
         text cover_med "nullable"
         text cover_big "nullable"
         timestamptz synced_at
-        text plain_title "for the search"
-        text plain_artist "for the search"
         int nb_people "whose ranking is counted"
+        float lot "0 to 1, by chance, to draw some"
     }
     deezer_playlist {
         bigint deezer_playlist_id PK "Deezer id"
@@ -199,13 +229,22 @@ erDiagram
         text picture_big "nullable"
         text cover_url "chosen by the owner, nullable"
         boolean is_hidden
+        text record_skin "nullable"
+        text mixed_skin "of One of each, nullable"
+        timestamptz created_at
+        timestamptz synced_at
         int nb_comparisons
         float placement_progress
         int nb_rounds
         float record_progress
         boolean is_counted "by the common ranking"
-        timestamptz created_at
-        timestamptz synced_at
+        int since_refit "duels since"
+        float spread "of the ratings, in points"
+        float strong_gap "what much better means for its owner"
+        float draw_gap "what equal means for its owner"
+        float repeat "0 to 1, how much the same answer counts again"
+        timestamptz period_started_at "nullable"
+        int put_away_up_to "last duel before the period"
     }
     playlist_cover {
         int playlist_id PK, FK
@@ -250,23 +289,60 @@ erDiagram
     invite_answer {
         text token PK, FK
         int user_id PK, FK
-        text name "of a guest"
+        text name "of a guest, nullable"
         timestamptz started_at
         timestamptz answered_at "null until they see the result"
-        timestamptz seen_at "by the sender"
+        timestamptz seen_at "by the sender, nullable"
     }
     invite_ask {
         text token PK, FK
         int user_id PK, FK "the friend"
         timestamptz asked_at
-        timestamptz taken_back_at "by the sender"
-        timestamptz put_away_at "by the friend"
+        timestamptz taken_back_at "by the sender, nullable"
+        timestamptz put_away_at "by the friend, nullable"
+    }
+    people_group {
+        int group_id PK
+        text code UK "ends its address"
+        text name
+        text plain_name "for the search"
+        boolean is_open "anyone finds it"
+        timestamptz created_at
+    }
+    people_group_member {
+        int group_id PK, FK
+        int user_id PK, FK
+        timestamptz joined_at
+        boolean is_manager
+        timestamptz removed_at "by a manager, nullable"
+    }
+    people_group_music {
+        int group_id PK, FK
+        text kind PK "album or playlist"
+        bigint deezer_id PK "maybe not in album"
+        text title
+        text artist "nullable"
+        text picture_med "nullable"
+        text picture_big "nullable"
+        int proposed_by_id FK "nullable"
+        timestamptz proposed_at
+    }
+    people_group_invite {
+        int group_id PK, FK
+        int user_id PK, FK "the friend"
+        int invited_by_id PK, FK "the sender"
+        timestamptz invited_at
+        timestamptz taken_back_at "nullable"
+        timestamptz put_away_at "by the friend, nullable"
     }
     playlist_track {
         int playlist_id PK, FK
         bigint track_id PK, FK
         int position
         float elo_rating
+        float doubt "of the rating, in points"
+        float start_rating "of the period, nullable"
+        float start_doubt "of the period, nullable"
         int matches_played
         int wins
         int losses
@@ -276,14 +352,25 @@ erDiagram
     comparison {
         int comparison_id PK
         int playlist_id FK
-        int user_id FK "null once the account is deleted"
-        bigint track_a_id FK
-        bigint track_b_id FK
-        text result "A, B or D"
+        bigint track_a_id FK "of this playlist"
+        bigint track_b_id FK "of this playlist"
+        text result "A+, A, D, B, B+, or S for skipped"
+        text first_heard "A or B, nullable"
+        text key "unique in the playlist: sent twice, it counts once, nullable"
         float rating_a_before
         float rating_b_before
         float rating_a_after
         float rating_b_after
+        timestamptz created_at
+    }
+    final_comparison {
+        int comparison_id PK
+        int user_id FK
+        bigint track_a_id FK
+        bigint track_b_id FK
+        text result "as in comparison"
+        text key "unique for the person, nullable"
+        boolean is_last "ended the final"
         timestamptz created_at
     }
 ```
@@ -368,6 +455,7 @@ Read the generated file before committing it.
 
 ## The part in Rust
 
-[`native/`](native/README.md) holds the slowest calculations: the ratings, the common ranking of an album, the neighbours and the steps of the map of tastes.
+[`native/`](native/README.md) holds the slowest calculations: the ratings, the common ranking of an album, the vectors, the neighbours and the steps of the map of tastes,
+how alike many people are, the duel that divides them, the search of names.
 Python keeps the settings, the rules and the database around them. Docker compiles it with the image and Vercel during the build.
 The app does not start without it.

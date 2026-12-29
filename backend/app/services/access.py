@@ -6,6 +6,7 @@ from sqlalchemy import ColumnElement, and_, false, or_, select
 from sqlalchemy.orm import InstrumentedAttribute, aliased
 
 from app.models.app_user import AppUser
+from app.models.comparison import Comparison
 from app.models.group import Group, GroupInvite, GroupMember
 from app.models.invite import Invite
 from app.models.invite_ask import InviteAsk
@@ -16,6 +17,11 @@ from app.services.friend_service import blocked_with, friends_of
 def accessible_to(user_id: int) -> ColumnElement[bool]:
     """The playlists someone ranks: their own, and no others."""
     return Playlist.user_id == user_id
+
+
+def played_by(user_id: int) -> ColumnElement[bool]:
+    """The duels someone played: those of their rankings, where nobody else plays."""
+    return Comparison.playlist_id.in_(select(Playlist.playlist_id).where(accessible_to(user_id)))
 
 
 def open_to(viewer: AppUser) -> ColumnElement[bool]:
@@ -99,8 +105,10 @@ def ranked_by_friends(viewer: AppUser) -> ColumnElement[bool]:
     A hidden one stays out.
     """
     return and_(
-        Playlist.user_id.in_(friends_of(viewer.user_id)),
-        Playlist.user.has(open_to(viewer)),
+        # From the friends: `Playlist.user.has` would have the database go through all the accounts.
+        Playlist.user_id.in_(
+            select(AppUser.user_id).where(AppUser.user_id.in_(friends_of(viewer.user_id)), open_to(viewer))
+        ),
         Playlist.is_hidden.is_(False),
         Playlist.nb_comparisons > 0,
     )

@@ -1,9 +1,9 @@
 import type { Contender, Verdict } from "@choosy/shared/api";
 import { coverUrl } from "@choosy/shared/cover-size";
 import { drawn, EMPTY, isChosenHeard, type Answerable, type LineDuel, type LineState } from "@choosy/shared/duel-line";
-import { withPreviews } from "@choosy/shared/previews";
 import { previewFromDeezer } from "@/device/deezer-preview";
 import { player } from "@/device/player";
+import { openTheWay } from "@/device/songs-ahead";
 import { coverImage } from "@/duel/covers";
 
 /** On Deezer, as is its album, which is among those offered next. */
@@ -37,13 +37,16 @@ const contender = ({ id, title, artist, cover }: FirstSong): Contender => ({
   matches_played: 0,
 });
 
-/** All of them can be heard: when Deezer says nothing, the network has only just woken up. */
-async function heard(duel: LineDuel, tries = 3): Promise<LineDuel> {
-  const known = await withPreviews(duel, previewFromDeezer);
-  if (tries === 1 || known.track_a.track.preview_url || known.track_b.track.preview_url) return known;
-  await new Promise((resolve) => setTimeout(resolve, 1000));
-  return heard(duel, tries - 1);
+/** All of them can be heard: when Deezer says nothing, the network has only just woken up, and it is asked again a second after the last time. */
+async function linkOf(id: number, tries = 3): Promise<string | null> {
+  const asked = Date.now();
+  const url = await previewFromDeezer(id);
+  if (url !== null || tries === 1) return url;
+  await new Promise((resolve) => setTimeout(resolve, 1000 - (Date.now() - asked)));
+  return linkOf(id, tries - 1);
 }
+
+const SIDES = ["track_a", "track_b"] as const;
 
 /** The duels of the first opening: before an account, and before anything is asked of our server. They are not kept. */
 export class FirstLine implements Answerable {
@@ -55,13 +58,23 @@ export class FirstLine implements Answerable {
 
   constructor() {
     this.set({});
-    this.duels.forEach((duel, i) => {
-      void Promise.all([duel.track_a, duel.track_b].map(({ track }) => coverImage(track.cover_url!))).catch(() => undefined);
-      void heard(duel).then((known) => {
-        this.duels = this.duels.map((d) => (d.id === i ? { ...known, isAudible: true } : d));
-        this.set({});
-      });
-    });
+    openTheWay();
+    for (const duel of this.duels) {
+      void Promise.all(SIDES.map((side) => coverImage(duel[side].track.cover_url!))).catch(() => undefined);
+      let left = SIDES.length;
+      // The music does not wait for the song that comes after.
+      SIDES.forEach((side, i) => void linkOf(duel[side].track.track_id).then((url) => {
+        const isFirst = i === duel.starts && !!url;
+        // The others wait until it is heard.
+        if (isFirst && duel.id === this.duels[0]?.id) player.prepare(url);
+        this.know(duel.id, side, url, --left === 0 || isFirst);
+      }));
+    }
+  }
+
+  private know(id: number, side: (typeof SIDES)[number], url: string | null, isAudible: boolean) {
+    this.duels = this.duels.map((d) => (d.id === id ? { ...d, [side]: { ...d[side], track: { ...d[side].track, preview_url: url || null } }, isAudible: d.isAudible || isAudible } : d));
+    this.set({});
   }
 
   get = () => this.state;

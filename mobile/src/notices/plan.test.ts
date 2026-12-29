@@ -77,7 +77,7 @@ describe("what my music has to say", () => {
 
   test("a record a few duels away, as it was left", () => {
     const [first, ...others] = said([album(1, { record_progress: 0.7 }), album(2), album(3, { record_progress: 0.1 })]);
-    expect(first).toMatchObject({ key: "record-2-gold", path: "/playlists/2/duel", ways: [{ title: "2 duels to gold", body: "That is where you left Album 2." }, expect.anything(), expect.anything()] });
+    expect(first).toMatchObject({ key: "record-2-gold", path: "/playlists/2/duel", ways: [{ title: "4 duels to gold", body: "That is where you left Album 2." }, expect.anything(), expect.anything()] });
     expect(others.map((n) => n.key)).toEqual(["record-1-gold"]);
   });
 
@@ -98,9 +98,9 @@ describe("what my music has to say", () => {
     const [record, ofTheWeek] = said([album(2)], { friends: [friend] }).map((n) => n.ways);
     speak("en");
     expect(record).toEqual([
-      { title: "2 duels avant l’or", body: "C’est là que tu as laissé Album 2." },
-      { title: "Bientôt l’or pour Album 2", body: "Il ne reste que 2 duels." },
-      { title: "Deux titres. Un choix.", body: "Encore 2 duels avant l’or pour Album 2." },
+      { title: "4 duels avant l’or", body: "C’est là que tu as laissé Album 2." },
+      { title: "Bientôt l’or pour Album 2", body: "Il ne reste que 4 duels." },
+      { title: "Deux titres. Un choix.", body: "Encore 4 duels avant l’or pour Album 2." },
     ]);
     expect(ofTheWeek![0]).toEqual({ title: `Album de la semaine\u202f: ${week.title}`, body: "Quelqu’un parmi tes amis l’a classé. Et toi\u202f?" });
   });

@@ -124,7 +124,7 @@ describe("a change shows what the server answered, and reloads only the list", (
       await userEvent.click(screen.getByRole("button", { name: "Remove Song 2" }));
       await confirm("Remove");
     });
-    expect(requests).toEqual(["DELETE /playlists/1/tracks/2", "GET /playlists"]);
+    expect(requests).toEqual(["DELETE /playlists/1/tracks/2", "GET /playlists/1/tracks", "GET /playlists"]);
     expect(screen.queryByText("Song 2")).not.toBeInTheDocument();
     expect(screen.getByText("2 tracks", { exact: false })).toBeInTheDocument();
   });
@@ -141,7 +141,8 @@ describe("a change shows what the server answered, and reloads only the list", (
       await menu("Delete");
       await confirm("Delete");
     });
-    expect(requests).toEqual(["DELETE /playlists/1", "GET /playlists", "GET /suggestions"]);
+    // It was the only one: Home then has nothing to suggest from.
+    expect(requests).toEqual(["DELETE /playlists/1", "GET /playlists"]);
     expect(router.state.location.pathname).toBe("/");
     expect(screen.getByText("Road trip deleted")).toBeInTheDocument();
   });
@@ -225,10 +226,9 @@ describe("a change made while something else moves", () => {
     renderApp("/playlists/1");
     await userEvent.click(await screen.findByRole("button", { name: "Remove Song 2" }));
     await confirm("Remove");
-    // The dialog waits for the answer, unless it is closed.
-    await userEvent.keyboard("{Escape}");
+    // Before the server answers.
+    await waitFor(() => expect(screen.queryByText("Song 2")).not.toBeInTheDocument());
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
-    expect(screen.getByText("Song 2")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Remove Song 3" }));
     await confirm("Remove");
     await act(() => wait(800));

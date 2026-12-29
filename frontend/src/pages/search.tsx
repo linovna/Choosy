@@ -9,14 +9,16 @@ import { ErrorState, Skeleton } from "@/components/feedback";
 import { GroupList } from "@/components/groups";
 import { PageHead } from "@/components/page-head";
 import { PersonRow } from "@/components/person-row";
+import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import type { Album } from "@choosy/shared/api";
 import { invitePath } from "@/lib/invites";
 import { remember, useRecent } from "@/lib/recent";
 import { thumbnail } from "@choosy/shared/cover-size";
+import { useDiscover } from "@choosy/shared/discover";
 import { phrase, t } from "@choosy/shared/i18n";
 import { authorOf, deezerLinkIn, inviteIn } from "@choosy/shared/kinds";
-import { searched } from "@choosy/shared/music-list";
+import { myAlbums, searched } from "@choosy/shared/music-list";
 import { albumSearchQuery, deezerSearchQuery, groupSearchQuery, peopleSearchQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 
 const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 md:grid-cols-4 xl:grid-cols-6";
@@ -77,10 +79,15 @@ export function SearchPage() {
   const { data: me } = useMe();
   const { openImport } = useShell();
   const navigate = useNavigate();
-  const here = useQuery({ ...albumSearchQuery(q), placeholderData: keepPreviousData });
+  const here = useQuery({ ...albumSearchQuery(q), enabled: q !== "", placeholderData: keepPreviousData });
   const deezer = useQuery({ ...deezerSearchQuery(asked), enabled: asked !== "" });
-  const known = new Set(here.data?.map((album) => album.album_id));
-  const others = asked === q ? deezer.data?.filter((album) => !known.has(album.album_id)) : undefined;
+  const { data: playlists } = useQuery(playlistsQuery);
+  // One comes for something new, and mine are above. Asked for albums only, all are there.
+  const mine = only === "albums" && q !== "" ? new Map() : myAlbums(playlists);
+  const ranked = here.data?.filter((album) => !mine.has(album.album_id));
+  const known = new Set(ranked?.map((album) => album.album_id));
+  const isMineOnly = [...(here.data ?? []), ...(deezer.data ?? [])].some((album) => mine.has(album.album_id));
+  const others = asked === q ? deezer.data?.filter((album) => !known.has(album.album_id) && !mine.has(album.album_id)) : undefined;
 
   return (
     <>
@@ -116,19 +123,19 @@ export function SearchPage() {
         </div>
       )}
       {q === "" ? <Lately /> : only !== "albums" && <Known q={q} only={only} />}
-      {q !== "" && only !== "all" && only !== "albums" ? null : here.error && !here.data ? (
+      {q === "" ? (
+        <Discover />
+      ) : only !== "all" && only !== "albums" ? null : here.error && !here.data ? (
         <ErrorState error={here.error} onRetry={() => void here.refetch()} />
-      ) : !here.data ? (
+      ) : !ranked ? (
         <Loading />
       ) : (
         <>
-          {here.data.length > 0 && <Results title={q ? t("Ranked on Choosy") : t("Most ranked")} albums={here.data} />}
-          {q === "" ? (
-            here.data.length === 0 && <p className="text-muted-foreground">{t("No album has been ranked yet. Look for one to be the first.")}</p>
-          ) : asked === q && deezer.error ? (
+          {ranked.length > 0 && <Results title={t("Ranked on Choosy")} albums={ranked} />}
+          {asked === q && deezer.error ? (
             <ErrorState error={deezer.error} onRetry={() => void deezer.refetch()} />
           ) : others?.length === 0 ? (
-            known.size === 0 && <p className="text-muted-foreground">{t("No album matches “{text}”.", { text: q })}</p>
+            known.size === 0 && !isMineOnly && <p className="text-muted-foreground">{t("No album matches “{text}”.", { text: q })}</p>
           ) : (
             (others || asked === q || q.length >= DEEZER_MIN_LENGTH) && <Results title={known.size > 0 ? t("More albums") : t("Albums")} albums={others} />
           )}
@@ -212,9 +219,11 @@ function Known({ q, only }: { q: string; only: Scope }) {
 /** What was opened from here lately. */
 function Lately() {
   const recent = useRecent();
-  const albums = recent.flatMap((r) => ("album" in r ? [r.album] : []));
+  const { data: playlists } = useQuery(playlistsQuery);
+  const mine = myAlbums(playlists);
+  const albums = recent.flatMap((r) => ("album" in r && !mine.has(r.album.album_id) ? [r.album] : []));
   const people = recent.flatMap((r) => ("person" in r ? [r.person] : []));
-  if (recent.length === 0) return null;
+  if (albums.length + people.length === 0) return null;
   return (
     <section aria-label={t("Lately")} className="mb-12">
       <h2 className="mb-5 text-2xl">{t("Lately")}</h2>
@@ -231,6 +240,23 @@ function Lately() {
         ))}
       </ul>
     </section>
+  );
+}
+
+/** Albums of Choosy, others each time one comes back after a while. */
+function Discover() {
+  const { albums, error, isAll, isAdding, renew, addMore } = useDiscover();
+  if (error && !albums) return <ErrorState error={error} onRetry={() => void renew()} />;
+  if (albums?.length === 0) return null;
+  return (
+    <>
+      <Results title={t("To discover")} albums={albums} />
+      {albums && !isAll && (
+        <Button variant="secondary" busy={isAdding} onClick={addMore} className="mx-auto mb-12 flex">
+          {t("See more")}
+        </Button>
+      )}
+    </>
   );
 }
 

@@ -4,6 +4,9 @@ Ratings of two people are not on the same scale. So what someone thinks of a tra
 how far it is from the mean, in standard deviations. +1 is clearly loved, 0 is ordinary, -1 is left behind. A place
 would say less: between the 4th and the 8th of an album there is sometimes nothing, sometimes a gulf. The reasons
 and the measures are in docs/ranking/compatibility.md.
+
+`compare` gives every detail about two people. A list of people only shows a few of them: `compare_all` finds these for
+everyone at once in Rust, `native/src/compatibility.rs`, by the same formulas. A change here goes there too.
 """
 
 from __future__ import annotations
@@ -12,6 +15,9 @@ import math
 import statistics
 from collections.abc import Hashable, Iterable, Mapping
 from dataclasses import dataclass
+from typing import TypeVar
+
+import choosy_native  # compiled from native/, see its README
 
 from app.services.rating_service import TrackRating
 
@@ -25,6 +31,10 @@ SURE_FROM = 18
 CLEAR = 0.25
 # The same for the gap between two opinions.
 CLEAR_GAP = 0.5
+
+Ratings = Mapping[int, TrackRating]
+Person = TypeVar("Person", bound=Hashable)
+Key = TypeVar("Key", bound=Hashable)
 
 
 @dataclass(frozen=True)
@@ -151,6 +161,36 @@ def compare(
         rankings=sorted(scored, key=lambda r: -r.score),
         tracks=list(clearest.values()),
     )
+
+
+@dataclass(frozen=True)
+class Likeness:
+    """What a list of people shows of a `Compatibility`."""
+
+    score: float
+    loved: int | None
+    """The track that both love most."""
+    least: Hashable
+    """The ranking on which they agree least."""
+    least_score: float
+
+
+def compare_all(mine: Mapping[Key, Ratings], people: Mapping[Person, Mapping[Key, Ratings]]) -> dict[Person, Likeness]:
+    """With each person, from the ratings of their rankings, by the same names as mine. Those without enough in common
+    are left out."""
+    keys = list(mine)
+    places = {key: place for place, key in enumerate(keys)}
+    found = choosy_native.likenesses(
+        [mine[key] for key in keys],
+        [[(places[key], ratings) for key, ratings in theirs.items() if key in places] for theirs in people.values()],
+        limits={"min_tracks": MIN_TRACKS, "prior_tracks": PRIOR_TRACKS, "clear": CLEAR},
+    )
+    return {
+        person: Likeness(score, loved, keys[place], least)
+        for person, likeness in zip(people, found, strict=True)
+        if likeness
+        for score, loved, (place, least) in [likeness]
+    }
 
 
 def opinions(ratings: Mapping[int, TrackRating]) -> dict[int, Opinion]:

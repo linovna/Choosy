@@ -8,17 +8,20 @@ import { inApp } from "@/test/in-app";
 import { lineOf } from "@/duel/lines";
 import { showNumbers } from "@/device/numbers";
 import { DuelCard } from "@/duel/card";
-import { Climb } from "@/duel/goal";
+import { Climb, climbOf } from "@/duel/goal";
 import Duel from "@/app/duel/[id]";
 
 // Drawn by the graphics card, or heard.
 jest.mock("@/duel/picture", () => ({ CardPicture: () => null, cornerOf: () => 30 }));
 jest.mock("@/duel/covers", () => ({ coverImage: async () => null, useCoverImage: () => null }));
 jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
+jest.mock("@/records/record", () => ({ Record: () => null }));
 jest.mock("@/records/record-in-hand", () => ({ RecordInHand: () => null }));
 jest.mock("@/device/player", () => ({
-  player: { toggle: jest.fn(), stop: jest.fn(), play: jest.fn(), prepare: jest.fn(), subscribe: () => () => undefined, onEnded: () => () => undefined, getState: () => ({ trackId: null, status: "idle" }), getPlayingTrackId: () => null },
+  player: { setFast: jest.fn(), toggle: jest.fn(), stop: jest.fn(), play: jest.fn(), prepare: jest.fn(), subscribe: () => () => undefined, onEnded: () => () => undefined, getState: () => ({ trackId: null, status: "idle" }), getPlayingTrackId: () => null },
   usePreviewStatus: () => "idle",
+  usePlayingTrackId: () => null,
+  useMeasured: jest.fn(),
   useSound: jest.fn(),
 }));
 jest.mock("@/story/draw", () => ({ drawChallenge: async () => "file:///record.jpg" }));
@@ -107,6 +110,13 @@ test("for who likes figures, the climb says the places and the points", async ()
   await act(async () => undefined);
 });
 
+test("after Equal too, the places show if the answer moved a song", () => {
+  const at = (track_id: number, place: number, place_before: number, rating_before: number, elo_rating: number) => ({ ...song(track_id), place, place_before, rating_before, elo_rating, matches_played: 4 });
+  const after = (...first: [number, number, number, number]) => ({ verdict: "D", change: { move: { track_id: 1, around: [at(1, ...first), at(2, 3, 1, 1010, 1001), at(3, 1, 2, 1005, 1005)] } } }) as unknown as Parameters<typeof climbOf>[0];
+  expect(climbOf(after(2, 3, 990, 1003))).toMatchObject({ winner: 1, rose: 1, up: 1, points: 13 });
+  expect(climbOf(after(2, 2, 1000, 1000))).toBeNull();
+});
+
 test("in French, what is left before the record, the answers, and what the last one changed", async () => {
   const change = (up: number, points: number) => ({ up, points, winner: 1, rose: Math.max(0, up), rows: [{ ...song(1), place: 2, place_before: 2 + up, rating_before: 1000 }] });
   speak("fr", FRENCH);
@@ -118,7 +128,7 @@ test("in French, what is left before the record, the answers, and what the last 
       <Climb {...change(-2, -1)} />
     </>,
   );
-  await waitFor(() => expect(screen.getByText("16 duels avant l’or")).toBeOnTheScreen());
+  await waitFor(() => expect(screen.getByText("17 duels avant l’or")).toBeOnTheScreen());
   for (const name of ["Annuler", "Égalité", "Passer"]) expect(screen.getByRole("button", { name })).toBeOnTheScreen();
   expect(screen.getByLabelText("Song 1 est maintenant numéro 2. 1 place gagnée, 15 points de plus")).toBeOnTheScreen();
   expect(screen.getByLabelText("Song 1 est maintenant numéro 2. 2 places perdues, 1 point de moins")).toBeOnTheScreen();

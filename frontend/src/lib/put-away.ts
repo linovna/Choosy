@@ -1,11 +1,11 @@
 import { t } from "@choosy/shared/i18n";
 import { toast } from "sonner";
 import type { PutAway } from "@choosy/shared/api";
-import { usePutAway } from "@choosy/shared/queries";
+import { usePutAway } from "@choosy/shared/changes";
 
 /** What I no longer want to be suggested. `dismiss` asks nothing first: for a while, one press brings it back. */
 export function useDismiss() {
-  const { isAway, isKnown, putAway, bringBack } = usePutAway((error) => toast.error(error.message));
+  const { isAway, isKnown, putAway, bringBack } = usePutAway();
   const dismiss = (kind: PutAway["kind"], target_id: number, friend_id = 0) => {
     const what = { kind, target_id, friend_id };
     putAway(what);

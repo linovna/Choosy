@@ -11,6 +11,7 @@ const base = {
   "GET /friends": () => ({ friends: [], received: [], sent: [] }),
   "GET /playlists": () => [],
   "GET /albums": () => [album()],
+  "GET /albums/discover": () => [album()],
 };
 const ranking = (over = {}) => ({
   ...album(),
@@ -28,7 +29,7 @@ test("typing finds the ranked albums, then all the others once it stops", async 
   const calls = fakeApi({ ...base, "GET /albums/deezer": () => [album(), homework] });
   const asked = () => calls.filter((c) => c.key === "GET /albums/deezer").length;
   renderApp("/albums");
-  expect(await screen.findByRole("region", { name: "Most ranked" })).toBeInTheDocument();
+  expect(await screen.findByRole("region", { name: "To discover" })).toBeInTheDocument();
 
   await userEvent.type(screen.getByRole("searchbox"), "daft punk");
   const here = within(await screen.findByRole("region", { name: "Ranked on Choosy" }));
@@ -42,18 +43,34 @@ test("typing finds the ranked albums, then all the others once it stops", async 
 
   // Back to the start: nothing is left of the search, and one letter is not worth asking Deezer.
   await userEvent.clear(screen.getByRole("searchbox"));
-  expect(await screen.findByRole("region", { name: "Most ranked" })).toBeInTheDocument();
-  expect(screen.queryByRole("region", { name: "More albums" })).not.toBeInTheDocument();
+  expect(await screen.findByRole("region", { name: "To discover" })).toBeInTheDocument();
+  expect(screen.queryByText("Not ranked yet")).not.toBeInTheDocument();
   await userEvent.type(screen.getByRole("searchbox"), "d");
   await new Promise((done) => setTimeout(done, 1000));
   expect(asked()).toBe(1);
+});
+
+test("an album I have is not shown as something new, except when only albums are asked for", async () => {
+  const mine = playlist({ playlist_id: 3, kind: "album", deezer_id: 302127, title: "Discovery", role: "owner" });
+  fakeApi({ ...base, "GET /playlists": () => [mine], "GET /albums": () => [album(), homework], "GET /albums/discover": () => [album(), homework], "GET /albums/deezer": () => [album(), homework] });
+  renderApp("/albums");
+  const ranked = within(await screen.findByRole("region", { name: "To discover" }));
+  expect(await ranked.findByText("Homework")).toBeInTheDocument();
+  await waitFor(() => expect(ranked.queryByText("Discovery")).not.toBeInTheDocument());
+
+  await userEvent.type(screen.getByRole("searchbox"), "d");
+  const known = within(await screen.findByRole("region", { name: "In your music" }));
+  expect(known.getByText("Discovery")).toBeInTheDocument();
+  expect(within(await screen.findByRole("region", { name: "Ranked on Choosy" })).queryByText("Discovery")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Albums" }));
+  expect(within(await screen.findByRole("region", { name: "Ranked on Choosy" })).getByText("Discovery")).toBeInTheDocument();
 });
 
 test("an album only a friend ranks opens, with their face", async () => {
   fakeApi({
     ...base,
     "GET /friends": () => ({ friends: [{ user_id: 2, code: "maxcode", username: "max", avatar_design: null, record_skin: null }], received: [], sent: [] }),
-    "GET /albums": () => [album({ nb_people: 0, nb_friends: 1 })],
+    "GET /albums/discover": () => [album({ nb_people: 0, nb_friends: 1 })],
     "GET /albums/302127": () => ranking({ nb_people: 0, nb_friends: 1 }),
     "GET /friends/rankings": () => [{ user_id: 2, code: "maxcode", username: "max", avatar_design: null, record_skin: null, playlist_id: 8, nb_comparisons: 3, placement_progress: 0.2 }],
   });
@@ -62,6 +79,19 @@ test("an album only a friend ranks opens, with their face", async () => {
   await userEvent.click(screen.getByRole("link", { name: "Discovery" }));
   expect(await screen.findByText("1 friend ranked it")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "max's ranking" })).toHaveAttribute("href", "/playlists/8");
+});
+
+test("more albums come after the first ones, until all have been shown", async () => {
+  const draws = [[album()], [album(), homework], [homework]];
+  const calls = fakeApi({ ...base, "GET /albums/discover": () => draws.shift() ?? [] });
+  renderApp("/albums");
+  const drawn = within(await screen.findByRole("region", { name: "To discover" }));
+  await userEvent.click(await screen.findByRole("button", { name: "See more" }));
+  expect(await drawn.findByText("Homework")).toBeInTheDocument();
+  expect(drawn.getAllByRole("link").map((link) => link.textContent)).toEqual(["Discovery", "Homework"]);
+  await userEvent.click(screen.getByRole("button", { name: "See more" }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "See more" })).not.toBeInTheDocument());
+  expect(calls.filter((c) => c.key === "GET /albums/discover")).toHaveLength(3);
 });
 
 test("nothing anywhere says so", async () => {
@@ -148,10 +178,16 @@ test("too few people: the tracks, without any score", async () => {
   expect(await screen.findByRole("link", { name: "Your ranking" })).toHaveAttribute("href", "/playlists/2");
 });
 
-test("an album without any public ranking", async () => {
-  fakeApi({ ...base, "GET /albums/9": () => Response.json({ detail: "Nobody has ranked this album yet" }, { status: 404 }) });
-  renderApp("/albums/9");
-  expect(await screen.findByRole("heading", { name: "No ranking to show" })).toBeInTheDocument();
+test("an album that nobody ranks opens on its songs", async () => {
+  fakeApi({
+    ...base,
+    "GET /albums/deezer": () => [homework],
+    "GET /albums/7": () => ranking({ album_id: 7, title: "Homework", nb_people: 0, tracks: [{ track: track(1), score: null, tie_group: null }] }),
+  });
+  renderApp("/albums?q=homework");
+  await userEvent.click(await screen.findByRole("link", { name: "Homework" }, { timeout: 3000 }));
+  expect(await screen.findByText("Song 1")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Rank this album" })).toBeInTheDocument();
 });
 
 test("the search shows one kind of result only, kept in the address", async () => {

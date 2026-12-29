@@ -74,6 +74,8 @@ export function useMusic(line: Answerable, isOn: boolean) {
       const { duel } = line.get();
       if (isGone || duel?.id !== starting) return;
       const songs = songsOf(duel);
+      // The one that starts, then the one that a finger will want to compare it with.
+      songs.forEach((song) => player.prepare(song.preview_url!));
       // A finger was faster.
       const { trackId, status } = player.getState();
       if ((status === "playing" || status === "loading") && songs.some((song) => song.track_id === trackId)) return;

@@ -386,7 +386,7 @@ def refitted(session_factory) -> dict[int, float]:
     """The ratings that the duels of the database give, from scratch."""
     with session_factory() as db:
         tallies = [
-            Tally(c.voice_id, c.track_a_id, c.track_b_id, ANSWERS[c.result])
+            Tally(c.playlist_id, c.track_a_id, c.track_b_id, ANSWERS[c.result])
             for c in db.scalars(select(Comparison).where(Comparison.result != "S"))
         ]
         ranking_ = Ranking({track_id: TrackRating() for track_id in db.scalars(select(Track.track_id))})

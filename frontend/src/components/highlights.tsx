@@ -146,7 +146,7 @@ function WeeklyAlbum({ album, friends, isAlone }: { album: FeaturedMusic; friend
         ) : isRanked ? (
           t("A new one comes on Monday.")
         ) : (
-          t("{artist}, until Sunday", { artist: album.artist })
+          album.artist
         )
       }
       action={

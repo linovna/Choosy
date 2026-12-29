@@ -12,7 +12,7 @@ import { Icon } from "@/design/icon";
 import { colors } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
-import { isEmpty, useStartWith } from "@/music/bring";
+import { beReady, isEmpty, useStartWith } from "@/music/bring";
 import { keyOf, type Pick } from "@/music/coming";
 
 export interface Pickable extends Pick {
@@ -54,6 +54,7 @@ export function PickWall({ items, most, hasNames = false, header, footer, empty 
   const toggle = useCallback(
     (item: Pickable) => {
       feel.touch();
+      beReady();
       reset();
       setPicks((all) => (all.some((p) => keyOf(p) === keyOf(item)) ? all.filter((p) => keyOf(p) !== keyOf(item)) : [...all, item]));
     },

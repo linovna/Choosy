@@ -108,7 +108,7 @@ export function RecordWon({ playlist, record, onClose }: RecordWonProps) {
               <p className="line-clamp-2 max-w-xl text-xl font-semibold sm:text-2xl">{playlist.title}</p>
               <Dialog.Description className="mt-1 text-muted-foreground">{t("Every track has played {n} duels.", { n: rounds })}</Dialog.Description>
             </motion.div>
-            <NewSkins className="mt-1" />
+            <NewSkins beforeEyes className="mt-1" />
           </div>
           {/* Over the record, which stays behind for after. */}
           <motion.div {...appears(TEXT_AT + 0.35)} className="relative flex flex-wrap items-center justify-center gap-3">

@@ -1,3 +1,4 @@
+import { useGroupChange } from "@choosy/shared/changes";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeftIcon, ChevronDownIcon, EllipsisIcon, LinkIcon, LogOutIcon, PencilIcon, PlusIcon, ShareIcon, ShieldIcon, ShieldOffIcon, Trash2Icon, UserPlusIcon, UsersIcon, XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -230,7 +231,7 @@ function Invite({ group }: { group: Group }) {
   const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState<Person[]>([]);
   const friends = useClosestFriends();
-  const invite = useGroupMutation((people: Person[]) => api.inviteToGroup(group.code, people.map((p) => p.user_id)));
+  const send = useGroupChange(group.code);
   if (!me) return null;
   const isIn = new Set(group.members.map((m) => m.user_id));
   const waits = new Map(group.waiting.map((p) => [p.user_id, waitingText(p)]));
@@ -248,7 +249,7 @@ function Invite({ group }: { group: Group }) {
       <Dialog open={open} onOpenChange={change} title={t("Invite to {group}", { group: group.name })}>
         {others.length > 0 && <FriendPicker friends={others} chosen={chosen} onChange={setChosen} stateOf={(p) => (waits.get(p.user_id))} isOff={(p) => waits.has(p.user_id)} />}
         {chosen.length > 0 ? (
-          <Button size="lg" busy={invite.isPending} onClick={() => invite.mutate(chosen, { onSuccess: () => setChosen([]), onError: (error) => toast.error(error.message) })}>
+          <Button size="lg" onClick={() => { send({ invite: chosen }); setChosen([]); }}>
             {t("Invite {names}", { names: chosenNames(chosen) })}
           </Button>
         ) : (
@@ -328,9 +329,7 @@ function GroupMenu({ group }: { group: Group }) {
 function Members({ group }: { group: Group }) {
   const { data: me } = useMe();
   const [leaving, setLeaving] = useState<Member | null>(null);
-  const takeBack = useGroupMutation((userId: number) => api.takeBackGroupInvite(group.code, userId));
-  const remove = useGroupMutation((userId: number) => api.removeMember(group.code, userId));
-  const setManager = useGroupMutation((member: Member) => api.setManager(group.code, member.user_id, !member.is_manager));
+  const change = useGroupChange(group.code);
   const { data: tastes, isPending: comparing } = useQuery({ ...friendTastesQuery, enabled: me?.is_guest === false });
   const scoreOf = (member: Member) => tastes?.find((taste) => taste.user_id === member.user_id)?.compatibility ?? null;
   const [params, setParams] = useSearchParams();
@@ -353,10 +352,10 @@ function Members({ group }: { group: Group }) {
             const score = scoreOf(member);
             const alike = score !== null && <Compatible score={score} />;
             const { canName, canUnname, canRemove } = powersOver(group, member, isMe);
-            const manage = () => setManager.mutate(member, { onError: (error) => toast.error(error.message) });
+            const manage = () => change({ member, isManager: !member.is_manager, isMe });
             const more = (canName || canUnname || canRemove) && (
               <Menu>
-                <MenuTrigger render={<Button variant="ghost" size="icon-sm" busy={setManager.isPending && setManager.variables?.user_id === member.user_id} />} aria-label={t("Options for {name}", { name: member.username })}>
+                <MenuTrigger render={<Button variant="ghost" size="icon-sm" />} aria-label={t("Options for {name}", { name: member.username })}>
                   <EllipsisIcon />
                 </MenuTrigger>
                 <MenuContent className="max-w-72">
@@ -406,9 +405,8 @@ function Members({ group }: { group: Group }) {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  busy={takeBack.isPending && takeBack.variables === person.user_id}
                   aria-label={t("Take back the invitation of {name}", { name: person.username })}
-                  onClick={() => takeBack.mutate(person.user_id, { onError: (error) => toast.error(error.message) })}
+                  onClick={() => change({ takeBack: person.user_id })}
                 >
                   <XIcon />
                 </Button>
@@ -425,9 +423,10 @@ function Members({ group }: { group: Group }) {
         title={t("Remove {name}?", { name: leaving?.username ?? "" })}
         description={t("Their duels no longer count, and the link won’t let them in again. They are not told.")}
         confirmLabel={t("Remove")}
-        busy={remove.isPending}
-        error={remove.error?.message}
-        onConfirm={() => leaving && remove.mutate(leaving.user_id, { onSuccess: () => setLeaving(null) })}
+        onConfirm={() => {
+          if (leaving) change({ remove: leaving.user_id });
+          setLeaving(null);
+        }}
       />
     </section>
   );
@@ -484,16 +483,18 @@ function Proposed({ group, music, mine }: { group: Group; music: GroupProposed; 
   const navigate = useNavigate();
   const from = { state: { from: groupPagePath(group.code) } };
   const { start, isStarting } = useStartRanking(music, ({ playlist_id }) => void navigate(`/playlists/${playlist_id}/duel`, from));
-  const withdraw = useGroupMutation(() => api.withdrawFromGroup(group.code, music.kind, music.deezer_id));
+  const change = useGroupChange(group.code);
   return (
     <li className={cn(CARD, "flex items-center gap-4")}>
       <Halo src={thumbnail(music.picture_med)} opacity={0.45} className="-z-10 saturate-150" />
       <Cover src={music.picture_med} className="size-22 shrink-0" />
       <div className="min-w-0 flex-1">
-        <p className={cn("truncate font-semibold", music.can_remove && "pr-6")}>{music.title}</p>
+        <Link to={groupMusicPath(group.code, music)} className={cn("block truncate font-semibold after:absolute after:inset-0 after:rounded-3xl", music.can_remove && "pr-6")}>
+          {music.title}
+        </Link>
         <p className="truncate text-sm text-foreground/75">{proposedLine(music, group, me?.user_id)}</p>
         {!music.is_ranked && (
-          <Button size="sm" className="mt-2" busy={isStarting} aria-label={`${t("Rank it")}, ${music.title}`} onClick={() => (mine ? void navigate(`/playlists/${mine.playlist_id}/duel`, from) : start())}>
+          <Button size="sm" className="relative z-10 mt-2" busy={isStarting} aria-label={`${t("Rank it")}, ${music.title}`} onClick={() => (mine ? void navigate(`/playlists/${mine.playlist_id}/duel`, from) : start())}>
             {t("Rank it")}
           </Button>
         )}
@@ -502,10 +503,9 @@ function Proposed({ group, music, mine }: { group: Group; music: GroupProposed; 
         <Button
           variant="ghost"
           size="icon-sm"
-          className="absolute top-2 right-2"
-          busy={withdraw.isPending}
+          className="absolute top-2 right-2 z-10"
           aria-label={`${t("Stop proposing it")}, ${music.title}`}
-          onClick={() => withdraw.mutate(undefined, { onError: (error) => toast.error(error.message) })}
+          onClick={() => change({ withdraw: music })}
         >
           <XIcon />
         </Button>
@@ -518,7 +518,12 @@ function Proposed({ group, music, mine }: { group: Group; music: GroupProposed; 
 function ToPropose({ group, onDone }: { group: Group; onDone: () => void }) {
   const [typed, setTyped] = useState("");
   const { found, isComing, error } = useToPropose(group, typed);
-  const propose = useGroupMutation(({ music }: Proposable) => api.proposeToGroup(group.code, music));
+  const { data: me } = useMe();
+  const change = useGroupChange(group.code);
+  const propose = (music: Proposable) => {
+    change({ propose: music, by: me ?? null });
+    onDone();
+  };
   return (
     <>
       <SearchField label={t("Search an album")} placeholder={t("Search an album")} value={typed} onChange={setTyped} maxLength={100} autoComplete="off" />
@@ -529,8 +534,8 @@ function ToPropose({ group, onDone }: { group: Group; onDone: () => void }) {
             <li key={one.key} className="min-w-0">
               <button
                 type="button"
-                disabled={propose.isPending || one.isThere}
-                onClick={() => propose.mutate(one, { onSuccess: onDone, onError: (failure) => toast.error(failure.message) })}
+                disabled={one.isThere}
+                onClick={() => propose(one)}
                 className="block w-full rounded-cover text-left transition hover:brightness-115 disabled:opacity-60"
               >
                 <Cover src={one.picture_med} className="w-full" />
@@ -740,8 +745,9 @@ export function GroupMusicPage() {
   if (isGone(error)) return <GroupGone />;
   if (error && !group) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!group) return <Skeleton className="h-72 rounded-3xl" />;
-  const music = group.rankings.find((m) => m.kind === kind && m.deezer_id === Number(deezerId));
-  // Too few of them rank it now.
+  const isIt = (m: GroupMusic) => m.kind === kind && m.deezer_id === Number(deezerId);
+  const music = group.rankings.find(isIt) ?? group.proposed.find(isIt);
+  // Too few of them rank it now, and nobody proposes it.
   if (!music) return <Navigate to={groupPagePath(code)} replace />;
   return (
     <>
@@ -764,7 +770,7 @@ export function GroupMusicPage() {
   );
 }
 
-function MusicTogether({ group, music, path }: { group: Group; music: GroupMusic; path: string }) {
+function MusicTogether({ group, music, path }: { group: Group; music: GroupRanked | GroupProposed; path: string }) {
   const { data: playlists } = useQuery(playlistsQuery);
   const [corner, setCorner] = useState<HTMLElement | null>(null);
   const mine = playlists?.find((p) => p.role === "owner" && p.kind === music.kind && p.deezer_id === music.deezer_id);
@@ -782,13 +788,13 @@ function MusicTogether({ group, music, path }: { group: Group; music: GroupMusic
 }
 
 /** What I do for this ranking: my duels. */
-function ToMine({ music, mine, path }: { music: GroupMusic; mine: Playlist | undefined; path: string }) {
+function ToMine({ music, mine, path }: { music: GroupRanked | GroupProposed; mine: Playlist | undefined; path: string }) {
   const navigate = useNavigate();
   const { start, isStarting } = useStartRanking(music, ({ playlist_id }) => void navigate(`/playlists/${playlist_id}/duel`, { state: { from: path } }));
   if (!mine)
     return (
       <Button busy={isStarting} onClick={start}>
-        <DuelIcon className="size-6" /> {t("Rank it too")}
+        <DuelIcon className="size-6" /> {music.nb_people > 0 ? t("Rank it too") : t("Rank it")}
       </Button>
     );
   return (

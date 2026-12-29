@@ -12,9 +12,9 @@ import type { RatingHistory, TogetherRanking } from "@choosy/shared/api";
 import { allOf, plural } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { profilePath } from "@choosy/shared/profile-path";
-import { friendRankingsQuery, friendsQuery, groupHistoryQuery, groupRankingQuery, togetherHistoryQuery, togetherQuery, useMe } from "@choosy/shared/queries";
+import { friendRankingsQuery, friendsQuery, groupHistoryQuery, groupRankingQuery, playlistsQuery, togetherHistoryQuery, togetherQuery, tracksQuery, useMe } from "@choosy/shared/queries";
 import { PODIUM_FROM } from "@choosy/shared/ranking";
-import { keyOfGroup, type Version } from "@choosy/shared/versions";
+import { keyOfGroup, useSongs, useVersions, type Version } from "@choosy/shared/versions";
 
 const FACES = 5;
 
@@ -49,11 +49,41 @@ export function GroupTogether({ code, name, subject, title, path, corner }: Omit
   const rival = useRival(subject, keyOfGroup(code));
   if (error && !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!data) return <Skeleton className="h-72" />;
-  if (data.tracks.length === 0) return <p className="max-w-md py-6 text-muted-foreground">{t("The ranking of the group appears once two members have ranked enough of the same songs.")}</p>;
+  if (data.tracks.length === 0)
+    return (
+      <>
+        <p className="mb-4 text-sm text-muted-foreground">{t("The ranking of the group appears once two members have ranked enough of the same songs.")}</p>
+        <Mine subject={subject} />
+      </>
+    );
   return (
     <Together subject={subject} title={title} path={path} together={data} corner={corner} group={{ code, name }}>
       <TrackList subject={subject} tracks={data.tracks} search="" hasPodium rival={rival} />
     </Together>
+  );
+}
+
+/** What a song has without any duel, for a list of rankings. */
+const NOT_RANKED = { doubt: 0, tie_group: null, one_in: null, wins: 0, losses: 0, draws: 0 };
+
+/** Until there is a ranking of the group: mine, or the songs in the order of the album or of the playlist. */
+function Mine({ subject }: { subject: Subject }) {
+  const { music, mine } = subject;
+  // Not before it is known that I have none: the songs may have to come from Deezer.
+  const { isPending } = useQuery(playlistsQuery);
+  const me = useVersions(music, mine).find((v) => v.key === "me");
+  const ranked = useQuery({ ...tracksQuery(mine?.playlist_id ?? 0), enabled: mine !== undefined });
+  const inOrder = useSongs(isPending || mine ? undefined : me);
+  const { error, refetch } = mine ? ranked : inOrder;
+  const tracks = mine ? ranked.data : inOrder.data?.map((song) => ({ ...NOT_RANKED, ...song }));
+  if (error && !tracks) return <ErrorState error={error} onRetry={() => void refetch()} />;
+  if (!tracks) return <Skeleton className="h-72" />;
+  return (
+    <>
+      {me && <h2 className="text-lg">{me.title}</h2>}
+      {me?.isUnranked && <p className="mb-3 text-sm text-muted-foreground">{me.told}</p>}
+      <TrackList subject={subject} tracks={tracks} search="" hasPodium={false} rival={undefined} />
+    </>
   );
 }
 

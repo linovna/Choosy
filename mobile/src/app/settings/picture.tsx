@@ -1,8 +1,9 @@
 import { COLOURINGS, MOTIFS } from "@choosy/shared/account-picture";
-import { api, type User } from "@choosy/shared/api";
+import type { User } from "@choosy/shared/api";
+import { useMyChange } from "@choosy/shared/changes";
 import { t } from "@choosy/shared/i18n";
 import { MOTIF_NAMES, PALETTE_NAMES, PALETTES, randomDesign, writeDesign, type Design } from "@choosy/shared/pixel-avatar";
-import { useMe, useProfileMutation } from "@choosy/shared/queries";
+import { useMe } from "@choosy/shared/queries";
 import { useDrawing } from "@choosy/shared/use-drawing";
 import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
@@ -37,7 +38,11 @@ function Draw({ me }: { me: User }) {
   const width = useRoom();
   const { design, code, isChanged, draw: change, said, copied, paste } = useDrawing(me);
   const [shown, setShown] = useState<"pattern" | "colours">("pattern");
-  const save = useProfileMutation(() => api.chooseAvatar(code));
+  const changeMe = useMyChange();
+  const save = () => {
+    changeMe({ avatar_design: code });
+    goBack(router);
+  };
   const draw = (to: Partial<Design>) => {
     feel.touch();
     change(to);
@@ -97,8 +102,7 @@ function Draw({ me }: { me: User }) {
           </View>
         )}
       </View>
-      {save.error && <Words style={styles.error}>{save.error.message}</Words>}
-      <Button title={t("Save")} isBusy={save.isPending} isOff={!isChanged} onPress={() => save.mutate(undefined, { onSuccess: () => goBack(router) })} />
+      <Button title={t("Save")} isOff={!isChanged} onPress={save} />
     </FormSheet>
   );
 }
@@ -145,5 +149,4 @@ const styles = StyleSheet.create({
   choice: { alignItems: "center", justifyContent: "center", borderWidth: 2.5, borderColor: "transparent" },
   on: { borderColor: colors.text },
   stripes: { flexDirection: "row", borderRadius: 99, overflow: "hidden", transform: [{ rotate: "45deg" }] },
-  error: { color: colors.danger },
 });

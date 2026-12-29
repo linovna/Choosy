@@ -11,7 +11,8 @@ import { soft, TITLE_FONT } from "@/design/theme";
 import { Words } from "@/design/words";
 import { usePreviewStatus } from "@/device/player";
 import { useCoverImage } from "@/duel/covers";
-import { CardPicture, cornerOf } from "@/duel/picture";
+import { ListeningEyes } from "@/duel/listening-eyes";
+import { CardPicture, cornerOf, LEAN } from "@/duel/picture";
 
 export type Side = 0 | 1;
 /** `now`: on top, one can choose. `behind`: waits. Otherwise it leaves, towards the song chosen, or up when none was. */
@@ -24,6 +25,11 @@ export const STRONG = 160;
 const WHOLE = 190;
 /** What the finger moves the seam by, in % of the width. */
 const PUSHED = 34;
+/** Where the seam goes, in % of the width, for a card pulled this far, in points. */
+const pushedBy = (x: number) => {
+  "worklet";
+  return -Math.max(-1, Math.min(1, x / WHOLE)) * PUSHED;
+};
 const SLIP = 12;
 
 /** Around the titles, in points: their place in the corner, the sign of the song that is heard, the artist under them. */
@@ -57,11 +63,13 @@ interface CardProps {
   hasArtists: boolean;
   /** Shows once how to choose. */
   isHint?: boolean;
+  /** Where the eyes have room over it: the side that they hear, and how many times they were touched. */
+  eyes?: { heard: Side | null; pokes: number };
   onListen: (side: Side) => void;
   onChoose: (side: Side, isStrong: boolean) => void;
 }
 
-export function DuelCard({ duel, size, height = size, isInside = false, place, outcome, drag, spot, hasArtists, isHint = false, onListen, onChoose }: CardProps) {
+export function DuelCard({ duel, size, height = size, isInside = false, place, outcome, drag, spot, hasArtists, isHint = false, eyes, onListen, onChoose }: CardProps) {
   const sides = [duel.track_a, duel.track_b] as const;
   const covers: [ReturnType<typeof useCoverImage>, ReturnType<typeof useCoverImage>] = [useCoverImage(sides[0].track.cover_url), useCoverImage(sides[1].track.cover_url)];
   const heard = [usePreviewStatus(sides[0].track.track_id), usePreviewStatus(sides[1].track.track_id)].map((status) => status === "playing" || status === "loading");
@@ -86,7 +94,7 @@ export function DuelCard({ duel, size, height = size, isInside = false, place, o
   const x = useDerivedValue(() => (isLoose.value ? own.value : drag.value * Math.max(0, Math.min(1, front.value))));
   const seamWon = useSharedValue(50);
   const isWon = useSharedValue(false);
-  const seam = useDerivedValue(() => (isWon.value ? seamWon.value : 50 - Math.max(-1, Math.min(1, x.value / WHOLE)) * PUSHED));
+  const seam = useDerivedValue(() => (isWon.value ? seamWon.value : 50 + pushedBy(x.value)));
   const slip = useSharedValue(place === "behind" ? 0 : SLIP);
   /** Which song is heard: the light is on it. */
   const lit = [useSharedValue(1), useSharedValue(1)] as const;
@@ -114,6 +122,9 @@ export function DuelCard({ duel, size, height = size, isInside = false, place, o
   const colour: [SharedValue<number>, SharedValue<number>] = [useDerivedValue(colourOf(0)), useDerivedValue(colourOf(1))];
   const zoom: [SharedValue<number>, SharedValue<number>] = [useDerivedValue(zoomOf(0)), useDerivedValue(zoomOf(1))];
 
+  /** Where the seam meets the top edge, in % of the width: between the two songs. */
+  const over = useDerivedValue(() => 50 + (isFlipped ? -LEAN : LEAN) + pushedBy(x.value));
+
   // Its place in the pile.
   const isLeaving = place !== "now" && place !== "behind";
   useEffect(() => {
@@ -135,7 +146,7 @@ export function DuelCard({ duel, size, height = size, isInside = false, place, o
   useEffect(() => {
     if (won === null) return;
     own.set(drag.get());
-    seamWon.set(50 - Math.max(-1, Math.min(1, drag.get() / WHOLE)) * PUSHED);
+    seamWon.set(50 + pushedBy(drag.get()));
     isLoose.set(true);
     isWon.set(true);
     drag.set(0);
@@ -193,12 +204,14 @@ export function DuelCard({ duel, size, height = size, isInside = false, place, o
   return (
     <Animated.View
       style={[styles.card, { width: size, height, borderRadius: corner }, !isInside && styles.lifted, moved]}
-      pointerEvents="none"
+      pointerEvents="box-none"
       accessibilityElementsHidden={place !== "now" || outcome !== null}
       importantForAccessibility={place === "now" && !outcome ? "auto" : "no-hide-descendants"}
     >
+      {/* Before the picture, so behind it. */}
+      {eyes && <ListeningEyes {...eyes} isChosen={place !== "now" || outcome !== null} won={won} size={size} over={over} />}
       <CardPicture size={size} height={height} isInside={isInside} covers={covers} isFlipped={isFlipped} look={{ seam, slip, light, colour, zoom, ring, spot }} />
-      <Animated.View style={[StyleSheet.absoluteFill, words]}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, words]}>
         {sides.map(({ track }, i) => (
           <Title
             key={i}

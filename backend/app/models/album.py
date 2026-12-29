@@ -1,6 +1,8 @@
+import random
 from datetime import date, datetime
 
 from sqlalchemy import BigInteger, Date, DateTime, Index, Integer, Text, func, text
+from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from app.core.names import plain
@@ -16,6 +18,7 @@ class Album(Base):
         # The most ranked albums, first or among those found by a word.
         Index("idx_album_nb_people", text("nb_people DESC"), postgresql_where=text("nb_people > 0")),
         Index("idx_album_plain_artist", "plain_artist"),
+        Index("idx_album_lot", "lot"),
     )
 
     # The Deezer id, as for the tracks.
@@ -35,6 +38,8 @@ class Album(Base):
 
     # The rankings that count for everyone, one per person: kept by `figures_service`.
     nb_people: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    # From 0 to 1, by chance and for good: some albums are drawn among all without reading all of them.
+    lot: Mapped[float] = mapped_column(DOUBLE_PRECISION, nullable=False, default=random.random)
 
     tracks: Mapped[list[Track]] = relationship(order_by=Track.album_position)
 
