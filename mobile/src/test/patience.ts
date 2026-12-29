@@ -17,3 +17,8 @@ timeoutManager.setTimeoutProvider({
   setInterval: (then, ms) => setInterval(then, ms) as unknown as NodeJS.Timeout,
   clearInterval: (timer) => clearInterval(timer),
 });
+
+// A finger stays down for 130 ms in each touch of `userEvent`: the time of a third of the tests. No screen looks at it.
+jest.mock("@testing-library/react-native/dist/user-event/utils/wait", () => ({
+  wait: ({ advanceTimers }: { advanceTimers: (ms: number) => Promise<void> | void }) => Promise.all([new Promise<void>((done) => setTimeout(done, 0)), advanceTimers(0)]),
+}));

@@ -1,6 +1,7 @@
 """The ranking of an album that friends make together."""
 
 import random
+from itertools import combinations
 
 import pytest
 from conftest import deezer_track, sign_up
@@ -9,6 +10,9 @@ from test_api import API, guest, import_playlist
 from test_profiles import befriend, hide, show_to
 from test_social import my_id
 
+from app.db import session
+from app.models import Playlist
+from app.services.matchup_service import MatchupService
 from app.services.rating_service import Ranking, TrackRating
 from app.services.together_service import history_of
 
@@ -21,11 +25,12 @@ TRACKS = range(1, 7)
 def rank(client, headers, best_first, rounds=3, ref=ALBUM) -> int:
     """Every pair, ``rounds`` times, always answered by the order of ``best_first``."""
     playlist_id = import_playlist(client, headers, ref=ref).json()["playlist"]["playlist_id"]
-    for _ in range(rounds):
-        for i, better in enumerate(best_first):
-            for worse in best_first[i + 1 :]:
-                body = {"playlist_id": playlist_id, "track_a_id": better, "track_b_id": worse, "result": "A"}
-                assert client.post(f"{API}/matchups/result", json=body, headers=headers).status_code == 200
+    # Thousands of duels: without the requests, whose own tests are in test_api.py, they take a third of the time.
+    with session.SessionLocal() as db:
+        duel = {"user_id": db.get(Playlist, playlist_id).user_id, "playlist_id": playlist_id, "result": "A"}
+        for _ in range(rounds):
+            for better, worse in combinations(best_first, 2):
+                MatchupService().submit_result(db, **duel, track_a_id=better, track_b_id=worse)
     return playlist_id
 
 

@@ -55,7 +55,7 @@ def only_what_changed(config) -> bool:
 
 
 def pytest_xdist_auto_num_workers(config) -> int:
-    """Four processes for the whole suite, as several sessions work on the same computer. None for a few tests,
+    """Four processes for the whole suite, unless `npm run check` found more room. None for a few tests,
     over before the processes start, nor on PostgreSQL, where the tests share one database."""
     chosen = config.option.file_or_dir or config.option.keyword
     is_short = chosen or (only_what_changed(config) and only_changed.has_few_left())
@@ -181,6 +181,10 @@ def prepares(monkeypatch):
 
 @pytest.fixture
 def deezer(monkeypatch) -> FakeDeezer:
+    return fake_deezer(monkeypatch)
+
+
+def fake_deezer(monkeypatch) -> FakeDeezer:
     fake = FakeDeezer()
     demo_service._demo_cache.clear()
     demo_service._demo_failures.clear()

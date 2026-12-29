@@ -9,11 +9,11 @@ import "@/device/connect";
 
 const PHONE = { frame: { x: 0, y: 0, width: 402, height: 874 }, insets: { top: 62, right: 0, bottom: 34, left: 0 } };
 
-/** What was done is otherwise forgotten after five minutes, which Jest would wait for. */
+/** What was done is otherwise forgotten after five minutes, which Jest would wait for. What fails is asked again as in the app, at once. */
 export function testClient() {
   const client = createQueryClient(say, Infinity);
-  const { mutations, ...options } = client.getDefaultOptions();
-  client.setDefaultOptions({ ...options, mutations: { ...mutations, gcTime: Infinity } });
+  const { mutations, queries, ...options } = client.getDefaultOptions();
+  client.setDefaultOptions({ ...options, queries: { ...queries, retryDelay: 0 }, mutations: { ...mutations, gcTime: Infinity } });
   return client;
 }
 

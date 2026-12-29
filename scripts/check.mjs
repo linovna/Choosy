@@ -13,8 +13,9 @@ import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, globSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
+import { cpus, tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
 import { parseArgs } from "node:util";
 
 const ROOT = resolve(import.meta.dirname, "..");
@@ -31,8 +32,7 @@ const { values: options } = parseArgs({
     all: { type: "boolean", default: false },
     since: { type: "string" },
     python: { type: "string" },
-    // Several sessions work on the same computer.
-    workers: { type: "string", default: "4" },
+    workers: { type: "string" },
     help: { type: "boolean", short: "h", default: false },
   },
 });
@@ -42,10 +42,20 @@ if (options.help) {
   --all             everything, whatever changed
   --since <commit>  what changed since that commit, instead of dev
   --python <path>   the Python to use, or $CHOOSY_PYTHON. Without it, backend/.venv, then that of the main folder
-  --workers <n>     how many processes at once, 4 by default`);
+  --workers <n>     how many processes at once, instead of what the computer has free`);
   process.exit();
 }
-const WORKERS = Math.max(1, Number(options.workers) || 4);
+
+/** The cores that nobody uses now, as several sessions work on the same computer. Two are left to its owner, but four are always taken. */
+async function freeCores() {
+  const times = () => cpus().map(({ times }) => ({ idle: times.idle, all: Object.values(times).reduce((a, b) => a + b) }));
+  const before = times();
+  await wait(400);
+  const idle = times().map(({ idle, all }, i) => (idle - before[i].idle) / Math.max(1, all - before[i].all));
+  const free = Math.floor(idle.reduce((a, b) => a + b, 0));
+  return Math.max(Math.min(4, idle.length), Math.min(free, idle.length - 2));
+}
+const WORKERS = Number(options.workers) > 0 ? Math.floor(Number(options.workers)) : await freeCores();
 
 const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
 const at = (path) => join(ROOT, path);
@@ -155,6 +165,9 @@ function settingOf(side) {
   return hash(process.version, readFileSync(installed), ...files.flatMap((path) => [path, readFileSync(at(path))]));
 }
 
+/** The seconds that each suite takes to one process: what shares the processes between them. About right is enough. */
+const WORK = { backend: 80, simulations: 35, frontend: 65, mobile: 30, shared: 5 };
+
 const failureOf = (file) => file.message || file.assertionResults.flatMap((one) => one.failureMessages).join("\n\n");
 
 /** The tests of a package, with Vitest or Jest, which say the same things in the same form. */
@@ -176,7 +189,7 @@ function testsOf(side, name, tool) {
   return {
     name,
     cwd: side,
-    isHeavy: chosen.length > 4,
+    work: (WORK[side] * chosen.length) / every.length,
     command: commands[tool],
     env: options.all ? {} : { CHOOSY_NOTES: notes },
     read(code, output) {
@@ -223,7 +236,7 @@ function partsOfPython() {
     const simulations = isChanged(/^backend\/(simulations\/|app\/core\/ranking|app\/services\/(rating|matchmaking)_service)/) ? ["-m", ""] : [];
     const tests = [...simulations, ...(options.all ? [] : ["--changed"])];
     parts.push(
-      { name: "backend tests", cwd: "backend", isHeavy: true, command: () => [program, "-m", "pytest", "-q", "--no-header", "--disable-warnings", "--tb=short", ...tests], says: lastLine, env: (workers) => ({ PYTEST_XDIST_AUTO_NUM_WORKERS: workers }) },
+      { name: "backend tests", cwd: "backend", work: WORK.backend + (simulations.length ? WORK.simulations : 0), command: () => [program, "-m", "pytest", "-q", "--no-header", "--disable-warnings", "--tb=short", ...tests], says: lastLine, env: (workers) => ({ PYTEST_XDIST_AUTO_NUM_WORKERS: workers }) },
       { name: "backend lint", cwd: "backend", command: () => [program, "-m", "ruff", "check", "."] },
       { name: "backend format", cwd: "backend", command: () => [program, "-m", "ruff", "format", "--check", "."] },
     );
@@ -325,19 +338,21 @@ for (const part of parts) {
   }
 }
 
-const waiting = parts.filter((part) => part.command).sort((a, b) => Boolean(b.isHeavy) - Boolean(a.isHeavy));
-const nbHeavy = waiting.filter((part) => part.isHeavy).length;
-const share = nbHeavy > 1 ? Math.max(1, Math.floor(WORKERS / 2)) : Math.max(1, WORKERS - (waiting.length > 1 ? 1 : 0));
+const work = ({ work = 0 }) => work;
+const waiting = parts.filter((part) => part.command).sort((a, b) => work(b) - work(a));
+const whole = waiting.reduce((sum, part) => sum + work(part), 0);
+/** The longest suites start together and end together, instead of the last one going on alone with a part of the computer. */
+const placesOf = (part) => Math.max(1, Math.round((WORKERS * work(part)) / Math.max(whole, 1)));
 let free = WORKERS;
 const running = new Set();
 while (waiting.length || running.size) {
-  const next = waiting.findIndex((part) => (part.isHeavy ? share : 1) <= free);
+  const next = waiting.findIndex((part) => placesOf(part) <= free);
   if (next < 0 || !waiting.length) {
     await Promise.race(running);
     continue;
   }
   const [part] = waiting.splice(next, 1);
-  const places = part.isHeavy ? share : 1;
+  const places = placesOf(part);
   free -= places;
   const one = run(part, places).then(() => {
     free += places;
