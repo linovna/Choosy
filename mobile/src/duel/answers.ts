@@ -35,8 +35,9 @@ export function useAnswers(line: Answerable, { isWhole = false } = {}) {
       if (!isStrong) feel.touch();
       const { duel } = line.get();
       const chosen = duel && [duel.track_a, duel.track_b][side]!.track.title;
-      if (duel) lessons.chose(duel.id, isWhole);
+      // Before this answer counts: nothing is explained while it is confirmed.
       if (isStrong) strongTip.played();
+      if (duel) lessons.chose(duel.id, isWhole);
       if (chosen) AccessibilityInfo.announceForAccessibility(isStrong ? t("{title}, much better", { title: chosen }) : chosen);
       line.decide(side ? (isStrong ? "B+" : "B") : isStrong ? "A+" : "A");
     },

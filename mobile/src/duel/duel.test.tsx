@@ -4,7 +4,6 @@ import { rankingLine } from "@choosy/shared/duel-line";
 import { FRENCH } from "@choosy/shared/fr/french";
 import { speak } from "@choosy/shared/i18n";
 import { doses } from "@choosy/shared/doses";
-import kept from "expo-sqlite/kv-store";
 import { makeMutable } from "react-native-reanimated";
 import { inApp } from "@/test/in-app";
 import { lineOf } from "@/duel/lines";
@@ -78,6 +77,9 @@ test("a song chosen leaves for the server, the next duel comes, and the pause su
   await waitFor(() => expect(screen.getByText("Let An album rest")).toBeOnTheScreen(), { timeout: 3000 });
   await user.press(screen.getByRole("button", { name: "Keep going" }));
   await waitFor(() => expect(screen.getByRole("button", { name: "Song 5" })).toBeOnTheScreen());
+  // The second one is confirmed too: a long swipe is not explained meanwhile.
+  await choose("Song 6", "strong");
+  expect(screen.queryByText(/^A long swipe puts this song far above/)).toBeNull();
   await act(async () => undefined);
 });
 
@@ -96,15 +98,12 @@ test("the pause of a very first set is only a beginning: the album does not rest
 /** Enough choices for something to be explained. */
 const playALot = () => [101, 102, 103, 104, 105].forEach((id) => lessons.chose(id, true));
 
-test("the second “much better” says what it does, and two others after it", async () => {
+test("“much better” says what it does, three times", async () => {
   jest.useFakeTimers();
-  kept.setItemSync("strong-played", "0");
   playALot();
   const Tip = () => (useStrongTip() ? <StrongTip /> : null);
   await inApp(<Tip />);
   const words = /^A long swipe puts this song far above/;
-  await act(async () => strongTip.played());
-  expect(screen.queryByText(words)).toBeNull();
   // Something else was just explained: it waits for the next one.
   lessons.told();
   await act(async () => strongTip.played());

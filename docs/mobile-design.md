@@ -163,7 +163,7 @@ Lino's rule: a touch plays, a swipe chooses.
 | touch a cover | plays it, or stops it; never chooses |
 | hold a cover, either side | the song being heard goes twice as fast until the finger leaves, "Speed ×2" says so; the same finger can then choose |
 | swipe towards a song | the seam follows the finger, the other song goes dark; let go past "This one", or with a quick flick, it is chosen |
-| swipe further | much better. The second time in duels that count, a few words under the card say what it does and how far to swipe, once on a phone (`mobile/src/duel/strong-tip.tsx`) |
+| swipe further | much better. The first three times, a few words under the card say what it does and how far to swipe (`mobile/src/duel/strong-tip.tsx`) |
 | move up | nothing in the duel; scrolls Home |
 | pull down from anywhere, or the arrow | leaves: the screen follows the finger and shows the page it came from. The same for a record won, a pause and the end of a mix |
 
@@ -192,7 +192,7 @@ What makes one want another one, without points nor a streak to keep:
 
 **The bottom of the duel.** Three round buttons, each with its sign and one word: "Undo", always in its place and pale when there is nothing to undo, "Equal" in the middle as between the two songs, and "Skip". The first three times that one stays ten seconds in front of a duel, a few words under the card say what these two are for.
 
-**One thing to learn at a time.** The first two answers over the whole screen are confirmed, not that of the small card of Home, which leaves for the duels, and nothing else is explained meanwhile. Then what "Equal" and "Skip" are for, and what a "much better" does, three times from the second one on, are never told less than three choices apart: what comes too early waits for its next occasion.
+**One thing to learn at a time.** The first two answers over the whole screen are confirmed, not that of the small card of Home, which leaves for the duels, and nothing else is explained meanwhile. Then what "Equal" and "Skip" are for, and what a "much better" does, the first three times one makes it, are never told less than three choices apart: what comes too early waits for its next occasion.
 
 **Nobody waits.** The next two duels are ready behind the card, and the answers leave on their own: without a network, one goes on with those two, and nothing is lost. The result shows for a third of a second, twice as
 long for "much better", and a new swipe does not even wait for that.
