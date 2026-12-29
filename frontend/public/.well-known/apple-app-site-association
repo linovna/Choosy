@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["J73D3J3VLB.app.choosy.mobile"],
+        "components": [{ "/": "/i/*" }, { "/": "/g/*" }, { "/": "/u/*" }, { "/": "/albums/*" }]
+      }
+    ]
+  }
+}
