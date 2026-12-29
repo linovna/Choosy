@@ -5,6 +5,7 @@ import { t } from "@choosy/shared/i18n";
 import { useMe } from "@choosy/shared/queries";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
+import { useEffect } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Face } from "@/design/face";
 import { Fade } from "@/design/fade";
@@ -16,6 +17,7 @@ import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
 import { player, usePreview, useSound } from "@/device/player";
 import { pictureAt } from "@/device/site";
+import { AFTER_PAGE } from "@/duel/music";
 import { useIsShown } from "@/pages/pager";
 
 const PLAY = 64;
@@ -25,7 +27,14 @@ export function DaySong({ song }: { song: SongOfTheDay }) {
   const router = useRouter();
   const { data: me } = useMe();
   const { track, album_id, title, friend } = song;
-  useSound(useIsShown());
+  const isShown = useIsShown();
+  useSound(isShown);
+  const id = track.track_id;
+  useEffect(() => {
+    if (!isShown) return;
+    const timer = setTimeout(() => player.prepareLast({ track_id: id, preview_url: null }), AFTER_PAGE);
+    return () => clearTimeout(timer);
+  }, [isShown, id]);
   const { status, progress } = usePreview(track.track_id);
   const isOn = status === "playing" || status === "loading";
   const listen = () => {

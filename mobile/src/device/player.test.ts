@@ -201,6 +201,28 @@ test("a song that could not be loaded does not hold the next one", async () => {
   expect(mockAudio.replace).toHaveBeenLastCalledWith({ uri: "file:///26.mp3" });
 });
 
+test("the song of the day is loaded after all the others, gives way to those that come, and stays", async () => {
+  const urls = () => mockDownload.mock.calls.map(([url]) => url);
+  mockDownload.mockClear();
+  const loads = mockDownload.getMockImplementation()!;
+  // On its way, it leaves the network to a duel.
+  mockDownload.mockImplementation((url) => (url.endsWith("/40.mp3") ? new Promise(() => undefined) : loads(url)));
+  player.prepareLast(song(40));
+  player.prepare([song(41), song(42)]);
+  for (let n = 0; n < 3; n++) await later(0);
+  expect(urls()).toEqual([41, 42, 40].map((n) => `https://p.test/${n}.mp3`));
+  mockDownload.mockImplementation(loads);
+  player.prepare([song(43)]);
+  expect(mockDownload.mock.calls[2]![2]!.signal.aborted).toBe(true);
+  for (let n = 0; n < 3; n++) await later(0);
+  expect(urls().slice(3)).toEqual([43, 40].map((n) => `https://p.test/${n}.mp3`));
+  player.prepare([44, 45, 46, 47, 48, 49].map((n) => song(n)));
+  for (let n = 0; n < 8; n++) await later(0);
+  void player.play(40, "https://p.test/40.mp3");
+  await asked();
+  expect(mockAudio.replace).toHaveBeenLastCalledWith({ uri: "file:///40.mp3" });
+});
+
 test("the speed stays from one preview to the next", async () => {
   player.setFast(true);
   void player.play(2, "https://p.test/2.mp3");

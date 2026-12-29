@@ -5,7 +5,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { AppState, Platform } from "react-native";
 import { previewFromDeezer } from "@/device/deezer-preview";
 import { measure } from "@/device/loudness";
-import { fileOf, hold, loadAhead } from "@/device/songs-ahead";
+import { fileOf, hold, loadAhead, loadLast } from "@/device/songs-ahead";
 
 /** Without a sound after this long, in ms, the link is as good as broken. A slow network may need 10 s: asked again, the song would start over. */
 const TIMEOUT = 20_000;
@@ -196,6 +196,8 @@ class PhonePlayer extends PreviewPlayer {
   }
   /** So that they start at once, once they are played. */
   prepare = loadAhead;
+  /** Once nothing else is left to load. */
+  prepareLast = loadLast;
 }
 export const player = new PhonePlayer(sound, (trackId) => freshPreview(trackId, previewFromDeezer));
 

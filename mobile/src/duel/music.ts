@@ -28,9 +28,9 @@ function loadSongs(line: Answerable) {
 }
 
 /** In ms: the page has first what it shows. */
-const AFTER_PAGE = 1500;
+export const AFTER_PAGE = 1500;
 
-/** On a page that only shows a duel: the song that would start it, then that of the next one, are there before one opens them. */
+/** On a page that only shows a duel: its two songs, which a finger may play there, then the one that starts the next duel, are there before one asks for them. */
 export function useMusicAhead(line: Answerable, isOn: boolean) {
   const { duel, behind, outcome } = useLine(line);
   const isKnown = isOn && !outcome && !!duel?.isAudible;
@@ -39,7 +39,7 @@ export function useMusicAhead(line: Answerable, isOn: boolean) {
     if (!isKnown) return;
     const timer = setTimeout(() => {
       const { duel, behind } = line.get();
-      if (!isQuiet()) player.prepare([duel, behind].flatMap((one) => (one?.isAudible ? songsOf(one).slice(0, 1) : [])));
+      if (!isQuiet()) player.prepare([...(duel ? songsOf(duel) : []), ...(behind?.isAudible ? songsOf(behind).slice(0, 1) : [])]);
     }, AFTER_PAGE);
     return () => clearTimeout(timer);
   }, [isKnown, duel?.id, next, line]);
