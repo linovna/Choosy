@@ -64,4 +64,6 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci
-      - run: npm run check -- --all --no-backend  # linters, types, tests and build of the site, the app and shared, side by side
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

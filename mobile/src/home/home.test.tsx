@@ -186,7 +186,7 @@ test("a final that opens meanwhile does not push what is being read", async () =
   final.mockRestore();
 });
 
-test("the albums of an artist wait for the next visit when they come late, not to push what is being read", async () => {
+test("the albums of an artist show as soon as they are there, without holding back the rest", async () => {
   const albums = [61, 62, 63].map((album_id) => ({ album_id, title: `Album ${album_id}`, artist: "Someone", nb_tracks: 10, picture_med: null, picture_big: null, reason: null }));
   jest.spyOn(api, "playlists").mockResolvedValue([album(1, { nb_comparisons: 5 })]);
   jest.spyOn(api, "homeToday").mockResolvedValue({ ...NOTHING_TODAY, song: loved });
@@ -194,8 +194,9 @@ test("the albums of an artist wait for the next visit when they come late, not t
   jest.spyOn(api, "moreFromArtist").mockReturnValue(new Promise((resolve) => (give = resolve)) as never);
   await inApp(<Home />);
   await waitFor(() => expect(screen.getByText(/loves this one/)).toBeOnTheScreen());
-  await act(async () => give({ artist: "Someone", albums }));
   expect(screen.queryByText("More from Someone")).toBeNull();
+  await act(async () => give({ artist: "Someone", albums }));
+  await waitFor(() => expect(screen.getByText("More from Someone")).toBeOnTheScreen());
 });
 
 test("each part shows as soon as it is there, and what comes late takes its best place at the top of the page", async () => {

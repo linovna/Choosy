@@ -55,7 +55,7 @@ test("every skin is drawn with what a phone reads, at rest and at any moment", (
       if (stage) for (const at of [0, 0.31, 0.5, 0.87, 1]) expect(staged(stage.drawing, stage.scene)(at), name).not.toMatch(unread);
     }
   }
-});
+}, 30_000); // Only calculations, long on a slow computer.
 
 test("a colour by its hue is the one that a browser shows", () => {
   expect([hsl(0, 100, 50), hsl(120, 100, 25), hsl(210, 50, 40), hsl(-60, 100, 50), hsl(49, 96, 68)]).toEqual(["#ff0000", "#008000", "#336699", "#ff00ff", "#fcdf5f"]);

@@ -31,7 +31,6 @@ const { values: options } = parseArgs({
   options: {
     all: { type: "boolean", default: false },
     since: { type: "string" },
-    "no-backend": { type: "boolean", default: false },
     python: { type: "string" },
     workers: { type: "string" },
     help: { type: "boolean", short: "h", default: false },
@@ -42,7 +41,6 @@ if (options.help) {
 
   --all             everything, whatever changed
   --since <commit>  what changed since that commit, instead of dev
-  --no-backend      only the site, the app and what they share, as one of the two jobs of the CI does
   --python <path>   the Python to use, or $CHOOSY_PYTHON. Without it, backend/.venv, then that of the main folder
   --workers <n>     how many processes at once, instead of what the computer has free`);
   process.exit();
@@ -330,7 +328,7 @@ function run(part, workers) {
   });
 }
 
-const parts = [...(options["no-backend"] ? [] : partsOfPython()), ...partsOfTypeScript()];
+const parts = [...partsOfPython(), ...partsOfTypeScript()];
 if (!parts.length) console.log(`Nothing to check${changed?.length ? " in what changed" : `: nothing changed since ${options.since ?? "dev"}`}.`);
 for (const part of parts) {
   if (part.skipped) tell(part, "-", part.skipped);
@@ -366,6 +364,6 @@ while (waiting.length || running.size) {
 }
 
 if (changed === null ? !options.all : false) console.log("The branch dev is not here: everything was checked.");
-if (concerns.backend && !options["no-backend"] && isChanged(/^backend\/(alembic|app\/models)\//)) console.log("Not checked here: the migrations, on PostgreSQL. The CI does it.");
+if (concerns.backend && isChanged(/^backend\/(alembic|app\/models)\//)) console.log("Not checked here: the migrations, on PostgreSQL. The CI does it.");
 if (parts.length) console.log(`${failures ? `${failures} failed` : "All fine"} in ${seconds(Date.now() - started)}${asleep ? `, of which the computer slept ${seconds(asleep)}` : ""}`);
 process.exitCode = failures ? 1 : 0;
