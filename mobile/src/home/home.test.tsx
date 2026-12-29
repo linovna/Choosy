@@ -52,8 +52,9 @@ test("what is under way comes first, and what friends ranked leads to theirs nex
   jest.spyOn(api, "playlists").mockResolvedValue([album(1, { nb_comparisons: 5, placement_progress: 0.2 }), near]);
   jest.spyOn(api, "friendActivity").mockResolvedValue([{ kind: "album", deezer_id: 1, title: "Album 1", artist: "Someone", picture_med: null, picture_big: null, playlist_id: 9, friends: [lina], nb_friends: 1, compatibility: 0.834 }]);
   await inApp(<Home />);
-  await waitFor(() => expect(screen.getByText("Lina ranked Album 1")).toBeOnTheScreen());
-  expect(screen.getByText("83% alike on it")).toBeOnTheScreen();
+  await waitFor(() => expect(screen.getByRole("button", { name: "Lina ranked Album 1, 83% alike on it" })).toBeOnTheScreen());
+  expect(screen.getByText("Lina · 83% alike on it")).toBeOnTheScreen();
+  expect(screen.getByText("Your next duel")).toBeOnTheScreen();
   await waitFor(() => expect(screen.getByText("Lina ranked it")).toBeOnTheScreen());
   // The closest to its record.
   expect(screen.getByText(`${duelsLeft(near)} duels to gold`)).toBeOnTheScreen();

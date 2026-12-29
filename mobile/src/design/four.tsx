@@ -9,17 +9,29 @@ interface FourProps {
   corner?: number;
 }
 
-/** Four covers in the place of one: a mix. With fewer, they come back. */
+/** Four covers in the place of one: a mix. With fewer, some are taller, cut at their sides: twice the same would look like a mistake. */
 export function Four({ music, size, corner = 8 }: FourProps) {
-  // Two face each other from corner to corner, rather than one above itself.
-  const order = music.length === 2 ? [0, 1, 1, 0] : [0, 1, 2, 3];
+  const shown = music.slice(0, 4);
+  const half = size / 2;
+  // Two share it by the middle; of three, the first one has a whole side.
+  const isTall = (i: number) => shown.length === 2 || (shown.length === 3 && i === 0);
   return (
     <View style={[styles.all, { width: size, height: size, borderRadius: corner }]}>
-      {order.map((n, i) => (
-        <Cover key={i} url={music[n % music.length]?.picture_med ?? null} size={size / 2} corner={0} />
-      ))}
+      {shown.map(({ playlist_id, picture_big, picture_med }, i) =>
+        isTall(i) ? (
+          <View key={playlist_id} style={[styles.tall, { width: half, height: size }]}>
+            <Cover url={size > 84 ? (picture_big ?? picture_med) : picture_med} size={size} corner={0} style={{ marginLeft: -half / 2 }} />
+          </View>
+        ) : (
+          <Cover key={playlist_id} url={picture_med} size={shown.length === 1 ? size : half} corner={0} />
+        ),
+      )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({ all: { flexDirection: "row", flexWrap: "wrap", overflow: "hidden", backgroundColor: colors.raised } });
+const styles = StyleSheet.create({
+  // From top to bottom, then to the right: a tall one leaves a whole column to the others.
+  all: { flexDirection: "column", flexWrap: "wrap", overflow: "hidden", backgroundColor: colors.raised },
+  tall: { overflow: "hidden" },
+});

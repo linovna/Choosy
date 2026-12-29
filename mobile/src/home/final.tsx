@@ -21,8 +21,11 @@ export function FinalDoor({ final }: { final: Final }) {
   if (!isWaiting(final)) return null;
   const players = playersOf(final);
   const isNew = final.is_decided;
-  const across = players.length < 4 ? players.length : 4;
-  const shown = players.slice(0, Math.floor(players.length / across) * across).slice(0, 12);
+  // Several songs may come from the same album, whose cover is there once.
+  const covers = [...new Set(players.map(({ track }) => track.cover_url))];
+  const across = Math.min(covers.length, 4);
+  const shown = covers.slice(0, Math.floor(covers.length / across) * across).slice(0, 12);
+  const isAlone = shown.length === 1;
   const wide = width - 2 * MARGIN;
   const size = wide / across;
   const one = players.length === 1 ? players[0] : undefined;
@@ -30,9 +33,9 @@ export function FinalDoor({ final }: { final: Final }) {
   return (
     <Part title={t("The final")} note={isNew ? plural(players.length, "new song", "new songs") : plural(players.length, "song")}>
       <View style={styles.card}>
-        <View accessible={false} style={[styles.covers, one && { height: wide * 0.62 }]}>
-          {shown.map(({ track }) => (
-            <Cover key={track.track_id} url={track.cover_url} size={size} corner={0} style={one && { marginTop: -wide * 0.19 }} />
+        <View accessible={false} style={[styles.covers, isAlone && { height: wide * 0.62 }]}>
+          {shown.map((url) => (
+            <Cover key={url} url={url} size={size} corner={0} style={isAlone && { marginTop: -wide * 0.19 }} />
           ))}
         </View>
         <View style={styles.low}>
@@ -55,5 +58,5 @@ const styles = StyleSheet.create({
   card: { marginHorizontal: MARGIN, borderRadius: TILE_CORNER, overflow: "hidden", backgroundColor: colors.card },
   covers: { flexDirection: "row", flexWrap: "wrap", overflow: "hidden" },
   low: { padding: 20, paddingTop: 18, gap: 16 },
-  question: { fontSize: 28, lineHeight: 32 },
+  question: { fontSize: 24, lineHeight: 28, letterSpacing: -0.6 },
 });

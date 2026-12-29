@@ -48,7 +48,8 @@ export function Button({ title, label = title, onPress, kind = "main", isDuel = 
 }
 
 interface LittleButtonProps extends Pick<ButtonProps, "title" | "label" | "onPress" | "isBusy"> {
-  kind?: "main" | "calm";
+  /** `white`: the one thing to do, over a picture. */
+  kind?: "main" | "white" | "calm";
   /** Already done: it can only be undone. */
   isQuiet?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -66,7 +67,7 @@ export function LittleButton({ title, label = title, onPress, kind = "main", isB
       onPress={onPress}
       style={({ pressed }) => [styles.little, styles[kind], pressed && styles.pressed, style]}
     >
-      <Words maxFontSizeMultiplier={1.2} style={[styles.littleWords, (isQuiet || isBusy) && styles.quietly]}>
+      <Words maxFontSizeMultiplier={1.2} style={[styles.littleWords, kind === "white" && styles.dark, (isQuiet || isBusy) && kind !== "white" && styles.quietly]}>
         {title}
       </Words>
     </Pressable>

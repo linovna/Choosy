@@ -62,6 +62,8 @@ export function Shelf({ gap = 14, children }: { gap?: number; children: ReactNod
 }
 
 export const TILE_CORNER = 26;
+/** The bottom of a tile, under a sharp picture. Lighter than the page, whatever the cover: a dark one would have no end. */
+export const LOW = "rgba(255, 255, 255, 0.11)";
 
 /** A block with the colours of a cover: the whole of it opens something, unless it holds something to do. */
 export function Tile({ url, onPress, style, children, ...rest }: Omit<PressableProps, "style" | "children"> & { url: string | null | undefined; style?: StyleProp<ViewStyle>; children: ReactNode }) {
@@ -110,7 +112,7 @@ export function PartToCome() {
 const styles = StyleSheet.create({
   titleToCome: { width: 150, height: 22, marginHorizontal: SIDE, borderRadius: 11, backgroundColor: colors.raised },
   coversToCome: { flexDirection: "row", gap: 12, paddingHorizontal: SIDE, overflow: "hidden" },
-  coverToCome: { width: 150, height: 150, borderRadius: TILE_CORNER, backgroundColor: colors.raised },
+  coverToCome: { width: 150, height: 150, borderRadius: 8, backgroundColor: colors.raised },
   part: { paddingTop: 34 },
   head: { flexDirection: "row", alignItems: "baseline", gap: 12, paddingHorizontal: SIDE, paddingBottom: 12 },
   level: { alignItems: "center" },

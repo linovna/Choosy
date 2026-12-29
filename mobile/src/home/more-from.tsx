@@ -12,7 +12,7 @@ export function MoreFrom({ artist, albums, onPutAway }: { artist: string; albums
     <Part title={t("More from {artist}", { artist })}>
       <Shelf>
         {albums.map((album) => (
-          <Suggested key={album.album_id} album={album} onPutAway={() => onPutAway(album.album_id)} />
+          <Suggested key={album.album_id} album={album} hasArtist={false} onPutAway={() => onPutAway(album.album_id)} />
         ))}
       </Shelf>
     </Part>
