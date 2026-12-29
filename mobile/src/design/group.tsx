@@ -1,4 +1,4 @@
-import { Children, useState, type ReactNode } from "react";
+import { Children, isValidElement, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Switch, View } from "react-native";
 import { Icon, type IconName } from "@/design/icon";
 import { Menu, type Choice } from "@/design/menu";
@@ -33,7 +33,8 @@ export function Group({ title, note, hasIcons = false, children }: GroupProps) {
       )}
       <View style={styles.ground}>
         {Children.toArray(children).map((line, i) => (
-          <View key={i}>
+          // Its own key, not its place: a line that comes later would make those under it anew, and lose a press on them.
+          <View key={isValidElement(line) ? line.key : i}>
             {i > 0 && <View style={[styles.mark, hasIcons && styles.afterIcons]} />}
             {line}
           </View>

@@ -1,6 +1,7 @@
 import { api, session } from "@choosy/shared/api";
 import { speak, useLanguage } from "@choosy/shared/i18n";
-import { screen, userEvent, waitFor } from "@testing-library/react-native";
+import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
+import * as Notifications from "expo-notifications";
 import * as native from "react-native";
 import Settings from "@/app/settings";
 import Account from "@/app/settings/account";
@@ -35,6 +36,18 @@ test("a guest chooses the language, and the screen says it at once", async () =>
   expect(native.Settings.set).toHaveBeenCalledWith({ AppleLanguages: ["fr", "en-US"] });
   expect(screen.getByRole("button", { name: "J’en ai déjà un" })).toBeOnTheScreen();
   expect(screen.queryByLabelText(/^Qui voit ma page/)).toBeNull();
+});
+
+test("a line that comes later leaves the others as they are: a press on them is not lost", async () => {
+  let answer: (permission: object) => void = () => undefined;
+  jest.mocked(Notifications.getPermissionsAsync).mockReturnValueOnce(new Promise((done) => (answer = done)) as never);
+  await show({ is_guest: true });
+  const french = await screen.findByRole("menuitem", { name: "Français" });
+  expect(screen.queryByLabelText("Notifications, Off")).toBeNull();
+  await act(async () => answer({ granted: false, canAskAgain: true }));
+  expect(await screen.findByLabelText("Notifications, Off")).toBeOnTheScreen();
+  await userEvent.press(french);
+  expect(await screen.findByLabelText("Langue, Français")).toBeOnTheScreen();
 });
 
 test("someone with an account finds their settings in French", async () => {
