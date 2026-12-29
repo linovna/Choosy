@@ -94,7 +94,7 @@ test("the pause of a very first set is only a beginning: the album does not rest
 });
 
 /** Enough choices for something to be explained. */
-const playALot = () => [101, 102, 103, 104, 105].forEach((id) => lessons.chose(id));
+const playALot = () => [101, 102, 103, 104, 105].forEach((id) => lessons.chose(id, true));
 
 test("the second “much better” says what it does, and two others after it", async () => {
   jest.useFakeTimers();
