@@ -315,11 +315,14 @@ their page. Pulled down, they go. The map never shows only the void above or und
 **The stories.** The same images as [on the site](pages.md#stories), drawn by the phone. The button is where there is something to show: at the top right of a record in the hand, of the answers to a link, of an agreement just revealed, of the five favourites and of the map; in the sheet that invites, for a
 ranking. The image takes the screen, with one button under it that opens the menu of the phone; the link is copied along. A challenge after a record carries the picture of the record.
 
-**The widget.** On the home screen of the phone, small or medium: the next duel, on the same music as the one of Home, its card as large as it can be. A touch opens that very duel, first in line, the app closed or open. The medium one adds the question, the music and how far the next record is. It never plays nor
-answers: a widget knows no swipe, and a touch by mistake would count. On the lock screen, a ring: how many duels are left before the next record.
+**The widget.** On the home screen of the phone, small or medium: one thing to do, which changes through the day. One turn out of two, the next duel, on the same music as the one of Home. Between two duels, one of these: the album of the week until its record is won, my mix, an album to discover;
+and, coming back twice as often, a final that waits, or a record ten duels away at most. A touch opens exactly what is shown, the app closed or open: that very duel, first in line. On the lock screen, a ring: how many duels are left before the next record.
 
-- It lives without the app: five duels take turns, a new one every three hours, and the app renews them when it opens, after duels and when one leaves it. A duel answered is not shown again.
+- The small one is the picture, from edge to edge, with its words over it. In the medium one the picture is as large as it can be without touching the edges, on a plain ground: the words read as well beside any cover. What it is about is at the top, large; at the bottom the title and a line, never on two lines each, then how far the record is.
+- It never plays nor answers: a widget knows no swipe, and a touch by mistake would count. Its only button gives another discovery, without opening the app (from iOS 17).
+- It lives without the app: a new turn every three hours, by the clock, with five duels and five discoveries. The app renews them when it opens, after duels and when one leaves it. A duel answered is not shown again.
 - With nothing to rank, the album of the week, which changes by itself on Monday for four weeks. Signed out, nothing of the account stays: the eyes, the question, and a way in.
+- What friends did is not there yet: the app would have to be opened to know it.
 - It speaks the language of the app; signed out, and where one chooses a widget, that of the phone.
 - Dark, as the app. When the phone gives a tint or glass to its widgets, the ground goes away and the covers keep their colours.
 

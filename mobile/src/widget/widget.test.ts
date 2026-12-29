@@ -1,10 +1,10 @@
-import type { FeaturedMusic, Pair, Playlist } from "@choosy/shared/api";
+import type { FeaturedMusic, Final, Pair, Playlist, Suggestions } from "@choosy/shared/api";
 import { FRENCH } from "@choosy/shared/fr/french";
 import { speak } from "@choosy/shared/i18n";
 import "@/device/connect";
 import { outbox } from "@/device/outbox";
 import { ready } from "@/widget/ready";
-import { apart, rankingFor, shownOf } from "@/widget/shown";
+import { apart, rankingFor, shownOf, type Known } from "@/widget/shown";
 
 const COVER = "https://cdn-images.dzcdn.net/images/cover/abc/500x500-000000-80-0-0.jpg";
 const ranking = (playlist_id: number, over: Partial<Playlist> = {}) =>
@@ -13,6 +13,12 @@ const song = (track_id: number, cover_url: string | null = COVER) => ({ track: {
 const pair = (a: number, b: number): Pair => ({ track_a: song(a), track_b: song(b) });
 const never = () => false;
 const week = (id: number, day: string): FeaturedMusic => ({ day, deezer_id: id, title: `Album ${id}`, artist: "Someone", album_id: id, album: `Album ${id}`, cover_url: COVER.replace("abc", `abc${id}`) });
+
+const album = (album_id: number) => ({ album_id, title: `Album ${album_id}`, artist: "Someone", picture_big: COVER, reason: null }) as Suggestions["albums"][number];
+const final = { rankings_needed: 0, is_decided: false, is_over: false, progress: 0, finalists: [{ track: song(1).track }] } as Final;
+const THURSDAY = new Date(2026, 11, 24, 15);
+/** The first of each turn. */
+const subjects = (known: Known) => shownOf(known, THURSDAY).shown.others.map((turn) => turn.subjects[0]!);
 
 test("the ranking closest to its record, then one to begin; a dose just played waits, unless it is the only one", () => {
   const far = ranking(1, { nb_comparisons: 5, record_progress: 0.2 });
@@ -28,25 +34,35 @@ test("the ranking closest to its record, then one to begin; a dose just played w
 
 test("a duel opens itself, says how far the record is, and each cover is given once", () => {
   const mine = ranking(7, { nb_comparisons: 12, nb_rounds: 5, record_progress: 0.5 });
-  const { shown, covers } = shownOf(mine, [pair(12, 31), { track_a: song(4), track_b: song(5, null) }], [mine], []);
+  const { shown, covers } = shownOf({ playlists: [mine], ranking: mine, pairs: [pair(12, 31), { track_a: song(4), track_b: song(5, null) }] });
   expect(shown.duels.map((duel) => duel.opens)).toEqual(["/duel/7?pair=12-31", "/duel/7?pair=4-5"]);
-  expect(shown.goal).toEqual({ title: "Ranking 7", left: 14, unit: "duels", words: "14 duels to platinum", done: 0.5, colour: "#f2b93b" });
+  expect(shown.duels[0]).toMatchObject({ heading: "Which one do you prefer?", title: "Ranking 7", note: "14 duels to platinum", bar: { done: 0.5, colour: "#f2b93b" }, small: null });
+  expect(shown.goal).toEqual({ title: "Ranking 7", left: 14, unit: "duels", words: "14 duels to platinum", done: 0.5 });
+  expect(shown.others).toEqual([]);
   expect(covers.size).toBe(1);
   expect([...covers.keys()][0]).toMatch(/^[\w-]+\.jpg$/);
-  expect(shown.duels[1]!.songs[1]!.cover).toBeNull();
-  expect(shown.duels[0]!.songs[0]!.artist).toBe("Someone");
+  expect(shown.duels[1]!.songs![1]!.cover).toBeNull();
+  expect(shown.duels[0]!.songs![0]!.artist).toBe("Someone");
   // An album has one artist.
-  expect(shownOf({ ...mine, kind: "album" }, [pair(1, 2)], [], []).shown.duels[0]!.songs[0]!.artist).toBeNull();
+  expect(shownOf({ playlists: [], ranking: { ...mine, kind: "album" }, pairs: [pair(1, 2)] }).shown.duels[0]!.songs![0]!.artist).toBeNull();
 });
 
 test("all its words are in the language of the app", () => {
   speak("fr", FRENCH);
-  const { goal, duels } = shownOf(ranking(7, { nb_comparisons: 12, nb_rounds: 5, record_progress: 0.5 }), [pair(1, 2)], [], []).shown;
-  const [first] = shownOf(undefined, [], [], [week(1, "2026-12-21")], new Date(2026, 11, 24)).shown.weeks;
+  const mine = ranking(7, { nb_comparisons: 12, nb_rounds: 5, record_progress: 0.5 });
+  const { goal, duels } = shownOf({ playlists: [mine], ranking: mine, pairs: [pair(1, 2)] }).shown;
+  const others = subjects({ playlists: [ranking(8, { nb_comparisons: 30, nb_rounds: 2, record_progress: 0.9, role: "owner" }), ranking(9)], final, mixes: [{ kind: "classic", playlist_ids: [8, 9] }], albums: [album(5)], weeks: [week(1, "2026-12-21")] });
   speak("en");
   expect([goal!.unit, goal!.words]).toEqual(["duels", "14 duels avant le platine"]);
-  expect(duels[0]).toMatchObject({ question: "Lequel préfères-tu\u202f?", label: "Lequel préfères-tu\u202f? Song 1, ou Song 2" });
-  expect(first).toMatchObject({ heading: "Album de la semaine", action: "Classer" });
+  expect(duels[0]).toMatchObject({ heading: "Lequel préfères-tu\u202f?", label: "Lequel préfères-tu\u202f? Song 1, ou Song 2" });
+  expect(others.map(({ heading, title }) => [heading, title])).toEqual([
+    ["Ta finale est prête", "La finale"],
+    ["Album de la semaine", "Album 1"],
+    ["Bientôt l’or", "Ranking 8"],
+    ["Toute ta musique", "Ton mix"],
+    ["Ta finale est prête", "La finale"],
+    ["À découvrir", "Album 5"],
+  ]);
 });
 
 test("two songs only meet once, whichever is first", () => {
@@ -56,25 +72,50 @@ test("two songs only meet once, whichever is first", () => {
 test("a title loses what is in brackets, unless it tells two versions apart", () => {
   const titled = (a: string, b: string) => {
     const [one, other] = [song(1), song(2)];
-    return shownOf(ranking(7), [{ track_a: { ...one, track: { ...one.track, title: a } }, track_b: { ...other, track: { ...other.track, title: b } } }], [], []).shown.duels[0]!.songs.map((s) => s.title);
+    return shownOf({ playlists: [], ranking: ranking(7), pairs: [{ track_a: { ...one, track: { ...one.track, title: a } }, track_b: { ...other, track: { ...other.track, title: b } } }] }).shown.duels[0]!.songs!.map((s) => s.title);
   };
   expect(titled("Stan (feat. Dido)", "(Intro)")).toEqual(["Stan", "(Intro)"]);
   expect(titled("Aerials", "Aerials (Live)")).toEqual(["Aerials", "Aerials (Live)"]);
 });
 
-test("without music, the album of each week to come, which changes on Monday", () => {
-  const thursday = new Date(2026, 11, 24, 15);
+test("the album of each week to come, which changes on Monday", () => {
   const weeks = [week(5, "2026-12-14"), week(1, "2026-12-21"), week(2, "2026-12-28"), week(3, "2027-01-04"), week(4, "2027-01-11")];
-  const { shown, covers } = shownOf(undefined, [], [], weeks, thursday);
+  const { shown, covers } = shownOf({ playlists: [], weeks, albums: [album(6)] }, THURSDAY);
   expect(shown.duels).toEqual([]);
-  expect(shown.weeks.map(({ from }) => new Date(from).getDay())).toEqual([1, 1, 1, 1]);
-  expect(shown.weeks[0]!.from).toBeLessThanOrEqual(thursday.getTime());
-  expect(shown.weeks[1]!.from).toBeGreaterThan(thursday.getTime());
-  expect(shown.weeks.map(({ title }) => title)).toEqual(["Album 1", "Album 2", "Album 3", "Album 4"]);
+  // Nothing else for someone who has no music.
+  expect(shown.others).toHaveLength(1);
+  const shownWeeks = shown.others[0]!.subjects;
+  expect(shownWeeks.map(({ from }) => new Date(from!).getDay())).toEqual([1, 1, 1, 1]);
+  expect(shownWeeks[0]!.from).toBeLessThanOrEqual(THURSDAY.getTime());
+  expect(shownWeeks[0]!.until).toBe(shownWeeks[1]!.from);
+  expect(shownWeeks[1]!.from).toBeGreaterThan(THURSDAY.getTime());
+  expect(shownWeeks.map(({ title }) => title)).toEqual(["Album 1", "Album 2", "Album 3", "Album 4"]);
   expect(covers.size).toBe(4);
-  expect(shown.weeks[0]!.opens).toBe("/album/1");
-  const mine = ranking(9, { kind: "album", deezer_id: 1 });
-  expect(shownOf(undefined, [], [mine], weeks, thursday).shown.weeks[0]!.opens).toBe("/ranking/9");
+});
+
+test("the album of the week leads to my ranking of it, says how far it is, and goes once its record is won", () => {
+  const mine = (over: Partial<Playlist>) => subjects({ playlists: [ranking(9, { kind: "album", deezer_id: 1, role: "owner", ...over })], weeks: [week(1, "2026-12-21")] });
+  expect(subjects({ playlists: [], weeks: [week(1, "2026-12-21")] })[0]).toMatchObject({ opens: "/album/1", note: "Someone", bar: null });
+  expect(mine({})[0]).toMatchObject({ opens: "/ranking/9", note: "Someone", bar: null });
+  expect(mine({ nb_comparisons: 3, record_progress: 0.1 })[0]).toMatchObject({ opens: "/duel/9", bar: { done: 0.1 } });
+  expect(mine({ nb_comparisons: 60, nb_rounds: 5, record_progress: 0.1 })).toEqual([]);
+});
+
+test("what one already has is not to discover, and the others take turns at the same place", () => {
+  const { others } = shownOf({ playlists: [ranking(9, { kind: "album", deezer_id: 1 })], albums: [album(1), album(2), { ...album(3), title: "Abbey Road (Remastered 2009)" }] }).shown;
+  expect(others).toHaveLength(1);
+  expect(others[0]!.isAny).toBe(true);
+  expect(others[0]!.subjects.map(({ opens }) => opens)).toEqual(["/album/2", "/album/3"]);
+  expect(others[0]!.subjects[1]!.title).toBe("Abbey Road");
+});
+
+test("a mix shows four covers, that come back when there are fewer", () => {
+  const of = (...ids: number[]) => {
+    const playlists = ids.map((id) => ranking(id, { picture_big: COVER.replace("abc", `m${id}`) }));
+    return subjects({ playlists, mixes: [{ kind: "classic", playlist_ids: ids }] })[0]!.covers.map((name) => /m\d/.exec(name)![0]);
+  };
+  expect(of(1, 2, 3, 4, 5)).toEqual(["m1", "m2", "m3", "m4"]);
+  expect(of(1, 2)).toEqual(["m1", "m2", "m2", "m1"]);
 });
 
 test("a duel answered in the app is not shown again, whichever song came first", () => {
