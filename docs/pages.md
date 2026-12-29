@@ -204,6 +204,7 @@ bury the home page and the profile, and take the quota of Deezer from everyone.
 - "Start ranking" imports them a few at once, says how far it is, then opens the first duel, like the first albums.
 - The profile is remembered, to come back without its link; "Change" takes another, "Forget" erases it. Only its id is kept, and
   [nobody else sees it](social-rules.md#what-a-profile-shows).
+- Coming back to the page asks Deezer again: a playlist made public there meanwhile shows, and what was picked stays so.
 - A private profile shows nothing: the message says to make it public on Deezer, or to paste the link of an album.
 
 ## Playlist

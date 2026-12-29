@@ -2,18 +2,22 @@ import { t } from "@choosy/shared/i18n";
 import type { ReactElement } from "react";
 import { memo, useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Animated, { ZoomIn } from "react-native-reanimated";
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, ZoomIn, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useInRoom, useRoom } from "@/design/room";
 import { Button } from "@/design/button";
 import { Cover } from "@/design/cover";
 import { Foot, FOOT } from "@/design/foot";
 import { Icon } from "@/design/icon";
+import { Late, TURNING } from "@/design/late";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
+import { Looking } from "@/mascot/looking";
 import { beReady, isEmpty, useStartWith } from "@/music/bring";
 import { keyOf, type Pick } from "@/music/coming";
+import { OVER_HEAD } from "@/pages/over";
+import { usePull } from "@/pages/pull";
 
 export interface Pickable extends Pick {
   author: string | null;
@@ -37,10 +41,17 @@ interface PickWallProps {
   /** After the last cover. */
   footer?: ReactElement;
   empty?: ReactElement;
+  /** What it shows may change: pulled down, it is asked again. `at`: how far down the wall is. `top`: where it begins, under the buttons. */
+  pull?: { at: SharedValue<number>; onRefresh: () => Promise<unknown>; top: number };
 }
 
 /** Covers to touch, then one button that adds them all. What is picked stays so while the wall shows something else. */
-export function PickWall({ items, after, most, hasNames = false, header, footer, empty }: PickWallProps) {
+export function PickWall({ items, after, most, hasNames = false, header, footer, empty, pull }: PickWallProps) {
+  const own = useSharedValue(0);
+  const { taken, moved, letGo, lower, looking } = usePull(pull?.at ?? own, pull?.onRefresh);
+  const onScroll = useAnimatedScrollHandler({ onScroll: ({ contentOffset }) => moved(contentOffset.y), onBeginDrag: taken, onEndDrag: letGo });
+  const { lowered } = looking;
+  const isLower = useAnimatedStyle(() => ({ opacity: lowered.value > 0 ? 1 : 0 }));
   const width = useRoom();
   const inRoom = useInRoom();
   const { bottom } = useSafeAreaInsets();
@@ -70,7 +81,11 @@ export function PickWall({ items, after, most, hasNames = false, header, footer,
 
   return (
     <>
+      {pull && <Looking {...looking} top={pull.top} />}
       <Animated.FlatList
+        style={lower}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         data={rows}
         keyExtractor={({ key }) => key}
         renderItem={({ item: row }) =>
@@ -98,6 +113,9 @@ export function PickWall({ items, after, most, hasNames = false, header, footer,
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[inRoom, { paddingBottom: FOOT + bottom }]}
       />
+      {/* Lowered, the edge of the list would show there. */}
+      {pull && <Animated.View pointerEvents="none" style={[styles.clock, { height: pull.top - OVER_HEAD }, isLower]} />}
+      {pull && !looking.isBusy && <Late top={pull.top - (OVER_HEAD + TURNING) / 2} />}
       {picks.length > 0 && (
         <Foot>
           {error ? (
@@ -175,5 +193,6 @@ const styles = StyleSheet.create({
   names: { paddingHorizontal: 8, paddingTop: 6, paddingBottom: 12 },
   name: { fontSize: 13.5, fontWeight: "600" },
   author: { fontSize: 13 },
+  clock: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: colors.page },
   said: { textAlign: "center", fontWeight: "600", paddingBottom: 12 },
 });

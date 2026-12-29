@@ -105,7 +105,7 @@ export const music: French = {
   "“Account” // in the settings of Deezer": "« Compte »",
   "“Manage account” // in the settings of Deezer": "« Gestion du compte »",
   "Turn off “private mode”": "Désactive « mode privé »",
-  "One is missing? It must be private on Deezer.": "Il en manque une ? Elle est sûrement privée sur Deezer.",
+  "A playlist is missing? Make it public on Deezer, and it will show here.": "Il manque une playlist ? Rends-la publique sur Deezer, elle apparaîtra ici.",
   "Paste the link": "Coller le lien",
   "No link found. Copy the one of your profile on Deezer, or paste it here": "Aucun lien trouvé. Copie celui de ton profil sur Deezer, ou colle-le ici",
   "Touch your picture, at the top left": "Touche ta photo, en haut à gauche",

@@ -39,7 +39,11 @@ export default function FromDeezer() {
   const [isChanging, setChanging] = useState(false);
   const { data: profile, error, refetch } = useQuery({ ...deezerProfileQuery, enabled: isKnown });
   if (me && (!isKnown || isChanging)) return <WhoAmI onDone={() => setChanging(false)} onBack={isKnown ? () => setChanging(false) : undefined} />;
-  if (profile) return <Everything key={profile.deezer_id} profile={profile} onChange={() => setChanging(true)} />;
+  const refresh = async () => {
+    const { error } = await refetch();
+    if (error) say(error.message);
+  };
+  if (profile) return <Everything key={profile.deezer_id} profile={profile} onRefresh={refresh} onChange={() => setChanging(true)} />;
   return (
     <Over>
       {error ? (
@@ -187,7 +191,7 @@ function GoAndPaste({ to, isBusy, error, onChange, onPasted }: GoAndPasteProps) 
   );
 }
 
-function Everything({ profile, onChange }: { profile: DeezerProfile; onChange: () => void }) {
+function Everything({ profile, onRefresh, onChange }: { profile: DeezerProfile; onRefresh: () => Promise<void>; onChange: () => void }) {
   const { top } = useSafeAreaInsets();
   const client = useQueryClient();
   const scrolled = useSharedValue(0);
@@ -232,6 +236,7 @@ function Everything({ profile, onChange }: { profile: DeezerProfile; onChange: (
         after={kind === "playlists" ? { title: t("Followed playlists"), items: found(groups.followed) } : undefined}
         most={MOST}
         hasNames
+        pull={{ at: scrolled, onRefresh, top: top + OVER_HEAD }}
         empty={<Words style={styles.none}>{!groups.albums.length && !nbPlaylists ? t("This profile has no favourite album nor public playlist") : t("Nothing matches “{text}” here", { text: search.trim() })}</Words>}
         header={
           <View style={[styles.head, { paddingTop: top + OVER_HEAD + 8 }]}>
@@ -245,16 +250,15 @@ function Everything({ profile, onChange }: { profile: DeezerProfile; onChange: (
           </View>
         }
         footer={
-          hasBoth && !needle ? (
-            <View style={styles.more}>
-              {kind === "playlists" && (
-                <Words kind="small" quiet style={styles.center}>
-                  {t("One is missing? It must be private on Deezer.")}
-                </Words>
-              )}
-              <Button title={kind === "albums" ? t("See my playlists") : t("See my albums")} kind="calm" onPress={() => setKind(kind === "albums" ? "playlists" : "albums")} />
-            </View>
-          ) : undefined
+          <View style={styles.more}>
+            {/* Also when one looks for it in vain, and when there is no playlist at all. */}
+            {(kind === "playlists" || !nbPlaylists) && (
+              <Words kind="small" quiet style={styles.center}>
+                {t("A playlist is missing? Make it public on Deezer, and it will show here.")}
+              </Words>
+            )}
+            {hasBoth && !needle && <Button title={kind === "albums" ? t("See my playlists") : t("See my albums")} kind="calm" onPress={() => setKind(kind === "albums" ? "playlists" : "albums")} />}
+          </View>
         }
       />
     </Over>
