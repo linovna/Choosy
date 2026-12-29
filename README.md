@@ -80,12 +80,24 @@ docker compose -f docker-compose.prod.yml up -d --build
 
 ## Checks
 
-In a Python virtual environment:
+Once, to install them:
 
 ```bash
-cd backend  && pip install -r requirements-dev.txt ./native && ruff check . && ruff format --check . && pytest
-npm ci && npm run lint && npm test && npm run build    # frontend, shared and mobile, from the root
+python3.12 -m venv backend/.venv && (cd backend && .venv/bin/pip install -r requirements-dev.txt ./native)
+npm ci
 ```
+
+Then, from the root:
+
+```bash
+npm run check             # what changed since dev: linters, types, and only the tests that it concerns
+npm run check -- --all    # everything, before a release. The CI does it too
+```
+
+A test runs again when a function or a file that it used has changed. What passed is remembered for a week, by all the worktrees of the
+computer: the first time, everything runs. `--help` says how to give another Python, or another branch than `dev`. How a test is
+chosen, and what would escape: [`scripts/check.mjs`](scripts/check.mjs) and
+[`backend/tests/only_changed.py`](backend/tests/only_changed.py).
 
 `./native` needs [Rust](https://rustup.rs); without it, [take the module from Docker](backend/native/README.md#install-it).
 

@@ -69,11 +69,14 @@
   },
   "jest": {
     "preset": "jest-expo",
+    "maxWorkers": 4,
+    "testTimeout": 30000,
     "resolver": "./jest-resolver.config.js",
     "setupFiles": [
       "./src/test/setup.ts"
     ],
     "setupFilesAfterEnv": [
+      "../scripts/note-modules.cjs",
       "./src/test/patience.ts"
     ],
     "moduleNameMapper": {

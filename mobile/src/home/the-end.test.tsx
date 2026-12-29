@@ -52,7 +52,12 @@ test("the eyes come up as one pulls beyond the end, then go back under when left
   await waitFor(() => expect(said()).toBeOnTheScreen());
   await act(async () => close("background"));
   expect(said()).toBeNull();
+  jest.useFakeTimers();
   await pull();
   await waitFor(() => expect(said()).toBeOnTheScreen());
-  await waitFor(() => expect(said()).toBeNull(), { timeout: 11_000 });
-}, 20_000);
+  await act(async () => jest.advanceTimersByTimeAsync(7000));
+  expect(said()).toBeOnTheScreen();
+  await act(async () => jest.advanceTimersByTimeAsync(1500));
+  expect(said()).toBeNull();
+  jest.useRealTimers();
+});

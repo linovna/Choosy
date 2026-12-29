@@ -6,6 +6,8 @@ import pytest
 from app.core.app_contract import PUBLISHED, broken, routes_of
 from app.main import app
 
+pytestmark = pytest.mark.whole
+
 
 @pytest.fixture(scope="module")
 def routes():

@@ -40,11 +40,9 @@ export default defineConfig({
     // For the same reason. Longer than the wait for an element, whose message says what is missing: src/test/setup.ts.
     testTimeout: 30_000,
     environment: "jsdom",
-    setupFiles: "./src/test/setup.ts",
-    projects: [
-      { extends: true, test: { name: "pages", include: ["src/**/*.test.tsx"] } },
-      // Short files, which share their process: starting a page for each took a third of the time.
-      { extends: true, test: { name: "functions", include: ["src/**/*.test.ts"], isolate: false } },
-    ],
+    setupFiles: ["../scripts/note-modules.cjs", "./src/test/setup.ts"],
+    include: ["src/**/*.test.{ts,tsx}"],
+    // Each file has a page of its own, in a process that keeps the libraries it read: a third less work than a process for each.
+    pool: "vmForks",
   },
 });

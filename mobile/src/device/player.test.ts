@@ -13,13 +13,15 @@ jest.mock("@choosy/shared/previews", () => ({ freshPreview: jest.fn(async () => 
 
 const { player, useSound } = require("@/device/player") as typeof import("@/device/player");
 const { setAudioModeAsync } = jest.requireMock<Record<string, jest.Mock>>("expo-audio");
-const later = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** The clock of the tests, which nobody waits for. */
+const later = (ms: number) => jest.advanceTimersByTimeAsync(ms);
 /** What was asked to play reaches the phone. */
 const asked = () => later(200);
 const HEARD = { playing: true, currentTime: 0, duration: 30 };
 
 afterAll(() => player.stop());
 beforeEach(async () => {
+  jest.useFakeTimers();
   player.stop();
   await asked();
   jest.clearAllMocks();
@@ -48,7 +50,7 @@ test("a link that is refused is replaced by a fresh one", async () => {
   const started = player.play(1, "https://p.test/old.mp3");
   await asked();
   tell({ error: "403" });
-  await new Promise(setImmediate);
+  await later(0);
   expect(mockAudio.replace).toHaveBeenLastCalledWith({ uri: "https://p.test/fresh.mp3" });
   tell(HEARD);
   await started;

@@ -10,7 +10,8 @@
     "dev": "npm run dev --workspace frontend",
     "build": "npm run build --workspace frontend",
     "lint": "npm run lint --workspaces",
-    "test": "npm test --workspaces"
+    "test": "npm test --workspaces",
+    "check": "node scripts/check.mjs"
   },
   "overrides": {
     "react": "19.3.0",

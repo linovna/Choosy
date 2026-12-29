@@ -179,6 +179,8 @@ test("a final that opens meanwhile does not push what is being read", async () =
   const client = testClient();
   await inApp(<Home />, client);
   await waitFor(() => expect(client.getQueryData(finalQuery.queryKey)).toEqual(closed));
+  // Known, then told to the page, just after.
+  await act(() => new Promise<void>((done) => setTimeout(done, 0)));
   await act(async () => void client.setQueryData(finalQuery.queryKey, { ...closed, rankings_needed: 0, finalists: [{ track: song(21), playlist_id: 1, playlist_title: "Album 1", is_settled: false }] }));
   expect(screen.queryByText("The final")).toBeNull();
   final.mockRestore();
