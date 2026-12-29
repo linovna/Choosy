@@ -15,24 +15,27 @@ import { Deck } from "@/duel/deck";
 import { useMusic } from "@/duel/music";
 import { useCardSize } from "@/duel/screen";
 import { FirstLine } from "@/first/first-line";
+import { Intro, intro } from "@/first/intro";
 
-/** The very first screen: a duel, before a word is said of what the app is. */
+/** The very first screen: a few words on what the app is, once, then duels to try it. */
 export default function First() {
   const router = useRouter();
   const { bottom, left, right } = useSafeAreaInsets();
   const { size, top } = useCardSize();
   const [line, setLine] = useState(() => new FirstLine());
   const { duel } = useLine(line);
-  const { choose } = useAnswers(line);
+  const { chosen, choose } = useAnswers(line, { isTaste: true });
   const [hasChosen, setHasChosen] = useState(false);
+  const [isIntroduced, setIntroduced] = useState(intro.isSeen);
 
   // What comes after these duels asks the server.
   useEffect(() => api.wake(), []);
 
   const isFocused = useIsFocused();
-  useSound(isFocused);
-  useMusic(line, isFocused);
-  const stay = useAwake(isFocused);
+  const isPlaying = isFocused && isIntroduced;
+  useSound(isPlaying);
+  useMusic(line, isPlaying);
+  const stay = useAwake(isPlaying);
   useEffect(() => {
     if (duel) return;
     router.push({ pathname: "/by-heart", params: { liked: line.liked.join() } });
@@ -41,6 +44,22 @@ export default function First() {
     return () => clearTimeout(timer);
   }, [duel, line, router]);
 
+  const known = (
+    <Pressable accessibilityRole="button" onPress={() => router.push("/sign-in")} style={({ pressed }) => [styles.known, pressed && styles.pressed]}>
+      <Words quiet>{t("Already on Choosy? <b>Sign in</b>", { b: (words) => <Words kind="strong">{words}</Words> })}</Words>
+    </Pressable>
+  );
+  if (!isIntroduced)
+    return (
+      <Intro
+        onDone={() => {
+          intro.seen();
+          setIntroduced(true);
+        }}
+      >
+        {known}
+      </Intro>
+    );
   return (
     <View style={styles.all} onTouchStart={stay}>
       <Haze url={duel?.track_a.track.cover_url} />
@@ -56,6 +75,7 @@ export default function First() {
           line={line}
           hasArtists
           isHint={!hasChosen}
+          chosen={chosen}
           onChoose={(side, isStrong) => {
             setHasChosen(true);
             choose(side, isStrong);
@@ -65,9 +85,7 @@ export default function First() {
       <Words quiet style={[styles.how, { top: top + size + 26 }]}>
         {t("Tap to listen, swipe to choose")}
       </Words>
-      <Pressable accessibilityRole="button" onPress={() => router.push("/sign-in")} style={({ pressed }) => [styles.known, { bottom: Math.max(bottom, 12) }, pressed && styles.pressed]}>
-        <Words quiet>{t("Already on Choosy? <b>Sign in</b>", { b: (words) => <Words kind="strong">{words}</Words> })}</Words>
-      </Pressable>
+      <View style={[styles.low, { bottom: Math.max(bottom, 12) }]}>{known}</View>
       </View>
     </View>
   );
@@ -80,6 +98,7 @@ const styles = StyleSheet.create({
   free: { position: "absolute", top: 0, bottom: 0 },
   deck: { position: "absolute", left: "50%" },
   how: { position: "absolute", left: SIDE, right: SIDE, textAlign: "center" },
-  known: { position: "absolute", alignSelf: "center", minHeight: 48, paddingHorizontal: 20, justifyContent: "center" },
+  low: { position: "absolute", alignSelf: "center" },
+  known: { alignSelf: "center", minHeight: 48, paddingHorizontal: 20, justifyContent: "center" },
   pressed: { opacity: 0.6 },
 });

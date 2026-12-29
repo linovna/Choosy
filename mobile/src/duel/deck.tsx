@@ -14,8 +14,8 @@ import { CHOOSE, DuelCard, STRONG, type Place, type Side } from "@/duel/card";
 /** In points: before that, the finger only hesitates. */
 const HESITATES = 8;
 /** A quick flick is enough: this far, in points, and this fast, in points a second. */
-const FLICK = 30;
-const FAST = 500;
+const FLICK = 18;
+const FAST = 350;
 /** From there, in ms, the finger holds the cover rather than touching it. */
 const HOLDS = 350;
 /** How long a card takes to leave. */
@@ -34,6 +34,8 @@ interface DeckProps {
   isAlone?: boolean;
   hasArtists: boolean;
   isHint?: boolean;
+  /** The very first song chosen, while its result shows: its name is said. */
+  chosen?: string | null;
   /** Where the eyes have room to come over the card: the side that they hear. */
   heard?: Side | null;
   /** Always the same function. */
@@ -53,13 +55,14 @@ function wayOut(outcome: LineAnswer | null): Place {
 }
 
 /** The pile of cards: the duel, the next one behind, and the last one as it leaves. */
-export function Deck({ size, height = size, isInside, line, isEmpty = false, isAlone = false, hasArtists, isHint, heard, onChoose }: DeckProps) {
+export function Deck({ size, height = size, isInside, line, isEmpty = false, isAlone = false, hasArtists, isHint, chosen, heard, onChoose }: DeckProps) {
   const { duel, behind, outcome } = { ...useLine(line), ...(isEmpty && { duel: undefined, behind: undefined }) };
   const drag = useSharedValue(0);
   const spot = useSharedValue({ x: 0.5, y: 0.5 });
   /** 0: nothing yet. 1: chosen. 2: much better. */
   const step = useSharedValue(0);
   const [told, setTold] = useState<0 | 1 | 2>(0);
+  const [towards, setTowards] = useState<Side>(0);
   const [isFast, setFast] = useState(false);
 
   // A card that was on top and no longer is leaves. After "Undo", it waits behind again, or its duel is back as another card.
@@ -104,8 +107,9 @@ export function Deck({ size, height = size, isInside, line, isEmpty = false, isA
 
   // The same from one drawing to the next: another one would cut the swipe that goes on.
   const gesture = useMemo(() => {
-    const show = (at: 0 | 1 | 2) => {
+    const show = (at: 0 | 1 | 2, side: Side) => {
       setTold(at);
+      setTowards(side);
       if (at === 1) feel.touch();
       if (at === 2) feel.choice();
     };
@@ -131,7 +135,7 @@ export function Deck({ size, height = size, isInside, line, isEmpty = false, isA
         const at = Math.abs(x) > STRONG ? 2 : Math.abs(x) > CHOOSE ? 1 : 0;
         if (at !== step.get()) {
           step.set(at);
-          scheduleOnRN(show, at);
+          scheduleOnRN(show, at, x > 0 ? 1 : 0);
         }
       })
       .onEnd(({ translationX: x, velocityX, x: atX, y: atY }) => {
@@ -143,7 +147,7 @@ export function Deck({ size, height = size, isInside, line, isEmpty = false, isA
       .onFinalize((_, isSuccess) => {
         step.set(0);
         if (!isSuccess) drag.set(withTiming(0, { duration: 150 }));
-        scheduleOnRN(show, 0);
+        scheduleOnRN(show, 0, 0);
       });
     const tap = Gesture.Tap()
       .maxDuration(HOLDS)
@@ -178,6 +182,8 @@ export function Deck({ size, height = size, isInside, line, isEmpty = false, isA
   const cards = [...(behind && !isAlone ? [{ duel: behind, place: "behind" as Place, outcome: null }] : []), ...(duel ? [{ duel, place: "now" as Place, outcome }] : []), ...leaving];
   const { verdict } = outcome ?? {};
   const isStrong = verdict?.endsWith("+") || told === 2;
+  // Until one has chosen once, "This one" would not say which.
+  const nameOfThis = isHint && duel ? [duel.track_a, duel.track_b][towards]!.track.title : t("This one");
   return (
     <GestureDetector gesture={gesture}>
       <View style={{ width: size, height }}>
@@ -197,7 +203,7 @@ export function Deck({ size, height = size, isInside, line, isEmpty = false, isA
             onChoose={onChoose}
           />
         ))}
-        <Says words={isStrong ? t("Much better") : told === 1 ? t("This one") : isFast ? t("Speed ×2") : null} isStrong={isStrong} />
+        <Says words={chosen ? t("You chose {title}", { title: chosen }) : isStrong ? t("Much better") : told === 1 ? nameOfThis : isFast ? t("Speed ×2") : null} isStrong={isStrong} />
       </View>
     </GestureDetector>
   );
@@ -215,7 +221,7 @@ function Says({ words, isStrong }: { words: string | null; isStrong: boolean }) 
   return (
     <View style={[StyleSheet.absoluteFill, styles.middle]} pointerEvents="none">
       <Animated.View style={[styles.says, kept.isStrong && styles.strong, place]}>
-        <Words kind="strong" maxFontSizeMultiplier={1.2} style={kept.isStrong && styles.dark}>
+        <Words kind="strong" numberOfLines={2} maxFontSizeMultiplier={1.2} style={[styles.said, kept.isStrong && styles.dark]}>
           {kept.words}
         </Words>
       </Animated.View>
@@ -225,7 +231,8 @@ function Says({ words, isStrong }: { words: string | null; isStrong: boolean }) 
 
 const styles = StyleSheet.create({
   middle: { alignItems: "center", justifyContent: "center" },
-  says: { paddingVertical: 11, paddingHorizontal: 20, borderRadius: 99, backgroundColor: "rgba(15, 13, 19, 0.78)" },
+  says: { maxWidth: "80%", paddingVertical: 11, paddingHorizontal: 20, borderRadius: 99, backgroundColor: "rgba(15, 13, 19, 0.78)" },
   strong: { backgroundColor: colors.text },
+  said: { textAlign: "center" },
   dark: { color: colors.page },
 });

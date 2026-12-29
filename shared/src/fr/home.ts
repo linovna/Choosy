@@ -17,6 +17,16 @@ export const home: French = {
   "{n} from your friends": ["{n} demande de tes amis", "{n} demandes de tes amis"],
 
   // The first opening.
+  "Your music, ranked by you": "Ton classement à toi",
+  "Choosy finds out which songs of your albums and playlists you really prefer.": "Choosy découvre quels titres de tes albums et playlists tu préfères vraiment.",
+  "Two songs, one choice": "Deux titres, un choix",
+  "Listen, then swipe towards the one you prefer. Duel after duel, your ranking makes itself.": "Écoute, puis swipe vers celui que tu préfères. Duel après duel, ton classement se fait tout seul.",
+  "Win records": "Gagne des disques",
+  "The more you play, the more precise your ranking: it goes gold, platinum, then diamond.": "Plus tu joues, plus ton classement est précis : il devient disque d'or, de platine, puis de diamant.",
+  "Even better with friends": "Et avec tes amis ?",
+  "Compare your rankings, find out who has the same taste, and which songs divide you.": "Compare vos classements : qui a les mêmes goûts que toi, et quels titres vous divisent ?",
+  "the same taste": "les mêmes goûts",
+  "Try a first duel": "Essayer un premier duel",
   "Which one do you prefer?": "Lequel préfères-tu ?",
   "Already on Choosy? <b>Sign in</b>": "Déjà sur Choosy ? <b>Se connecter</b>",
   "Which albums do you know by heart?": "Quels albums connais-tu par cœur ?",

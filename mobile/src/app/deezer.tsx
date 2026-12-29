@@ -10,10 +10,13 @@ import { ask } from "@/design/ask";
 import { Button } from "@/design/button";
 import { Chips } from "@/design/chips";
 import { Field } from "@/design/field";
+import { Halves } from "@/design/halves";
 import { say } from "@/design/message";
 import { Seek } from "@/design/seek";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
+import { opensOn } from "@/music/deezer-opens";
+import { DeezerSteps } from "@/music/deezer-steps";
 import { PickWall, type Pickable } from "@/music/pick-wall";
 import { useOpenLink } from "@/pages/from-link";
 import { Over, OVER_HEAD } from "@/pages/over";
@@ -24,7 +27,8 @@ const MOST = 20;
 /** Up to there, the whole wall is seen at a glance. */
 const SEARCH_FROM = 13;
 
-const PARTS = { albums: phrase("Albums"), playlists: phrase("Playlists"), followed: phrase("Followed playlists") };
+/** Whose playlists. */
+const WHOSE = { own: phrase("My playlists"), followed: phrase("Followed playlists") };
 
 /** What someone has on Deezer, to pick what they want to rank. */
 export default function FromDeezer() {
@@ -55,9 +59,11 @@ function WhoAmI({ onDone, onBack }: { onDone: () => void; onBack?: () => void })
   const open = useOpenLink();
   const submit = () => open.mutate(link, { onSuccess: onDone });
   return (
-    <Over title={t("From Deezer")} onBack={onBack}>
+    <Over title={t("From Deezer")} onBack={onBack} endsAboveKeyboard>
       <View style={styles.form}>
-        <Words quiet>{t("In the Deezer app, open your profile, touch the share button and copy the link. Then paste it here.")}</Words>
+        <Words quiet>{t("Bring your favourite albums and your playlists: all it takes is the link of your Deezer profile.")}</Words>
+        <Words kind="strong">{t("In the Deezer app")}</Words>
+        <DeezerSteps />
         <Field
           label={t("Link of my profile")}
           value={link}
@@ -65,11 +71,10 @@ function WhoAmI({ onDone, onBack }: { onDone: () => void; onBack?: () => void })
             if (open.error) open.reset();
             setLink(text);
           }}
-          placeholder="https://www.deezer.com/profile/…" // not shown
+          placeholder="https://link.deezer.com/s/…" // not shown
           keyboardType="url"
           autoCapitalize="none"
           autoCorrect={false}
-          autoFocus
           returnKeyType="go"
           onSubmitEditing={() => link.trim() && submit()}
           error={open.error?.message}
@@ -92,17 +97,16 @@ function Everything({ profile, onChange }: { profile: DeezerProfile; onChange: (
     const mine = new Set(playlists?.filter((p) => p.role === "owner").map((p) => `${p.kind}/${p.deezer_id}`));
     const pickable = (list: DeezerProfile["albums"]): Pickable[] =>
       list.map((l) => ({ kind: l.kind, id: l.deezer_id, title: l.title, author: l.author, cover: l.picture_big ?? l.picture_med, isMine: mine.has(`${l.kind}/${l.deezer_id}`) }));
-    return [
-      { part: "albums" as const, items: pickable(profile.albums) },
-      { part: "playlists" as const, items: pickable(profile.playlists.filter((p) => !p.is_followed)) },
-      { part: "followed" as const, items: pickable(profile.playlists.filter((p) => p.is_followed)) },
-    ].filter(({ items }) => items.length > 0);
+    return { albums: pickable(profile.albums), own: pickable(profile.playlists.filter((p) => !p.is_followed)), followed: pickable(profile.playlists.filter((p) => p.is_followed)) };
   }, [profile, playlists]);
-  const [shown, setShown] = useState(groups[0]?.part);
-  const names = groups.map(({ part }) => t(PARTS[part]));
+  const nbPlaylists = groups.own.length + groups.followed.length;
+  const hasBoth = groups.albums.length > 0 && nbPlaylists > 0;
+  const [kind, setKind] = useState<"albums" | "playlists">(opensOn(groups.albums.length, nbPlaylists));
+  const [whose, setWhose] = useState<keyof typeof WHOSE>(groups.own.length > 0 ? "own" : "followed");
+  const shown = groups[kind === "albums" ? "albums" : whose];
   const [search, setSearch] = useState("");
   const needle = normalize(useDeferredValue(search));
-  const items = (groups.find(({ part }) => part === shown)?.items ?? []).filter((l) => normalize(`${l.title} ${l.author ?? ""}`).includes(needle));
+  const items = shown.filter((l) => normalize(`${l.title} ${l.author ?? ""}`).includes(needle));
   const forget = useMutation({
     mutationFn: api.forgetDeezerProfile,
     onSuccess: () => {
@@ -129,7 +133,7 @@ function Everything({ profile, onChange }: { profile: DeezerProfile; onChange: (
         items={items}
         most={MOST}
         hasNames
-        empty={<Words style={styles.none}>{groups.length === 0 ? t("This profile has no favourite album nor public playlist") : t("Nothing matches “{text}” here", { text: search.trim() })}</Words>}
+        empty={<Words style={styles.none}>{!groups.albums.length && !nbPlaylists ? t("This profile has no favourite album nor public playlist") : t("Nothing matches “{text}” here", { text: search.trim() })}</Words>}
         header={
           <View style={[styles.head, { paddingTop: top + OVER_HEAD + 8 }]}>
             <View style={styles.title}>
@@ -137,8 +141,19 @@ function Everything({ profile, onChange }: { profile: DeezerProfile; onChange: (
               <Words quiet>{t("From {name} on Deezer", { name: profile.name })}</Words>
             </View>
             {profile.albums.length + profile.playlists.length >= SEARCH_FROM && <Seek value={search} onChange={setSearch} hint={t("Title or artist")} label={t("Search in this profile")} style={styles.seek} />}
-            {groups.length > 1 && <Chips among={names} value={shown ? t(PARTS[shown]) : ""} onChange={(name) => setShown(groups[names.indexOf(name)]?.part)} />}
+            {/* How many there are: one would not think of looking behind a name alone. */}
+            {hasBoth && <Halves among={{ playlists: `${t("Playlists")} (${nbPlaylists})`, albums: `${t("Albums")} (${groups.albums.length})` }} value={kind} onChange={setKind} />}
+            {kind === "playlists" && groups.own.length > 0 && groups.followed.length > 0 && (
+              <Chips among={[t(WHOSE.own), t(WHOSE.followed)]} value={t(WHOSE[whose])} onChange={(name) => setWhose(name === t(WHOSE.own) ? "own" : "followed")} />
+            )}
           </View>
+        }
+        footer={
+          hasBoth && !needle ? (
+            <View style={styles.more}>
+              <Button title={kind === "albums" ? t("See my playlists") : t("See my albums")} kind="calm" onPress={() => setKind(kind === "albums" ? "playlists" : "albums")} />
+            </View>
+          ) : undefined
         }
       />
     </Over>
@@ -151,5 +166,6 @@ const styles = StyleSheet.create({
   head: { gap: 16, paddingBottom: 16 },
   title: { gap: 4, paddingHorizontal: SIDE },
   seek: { marginHorizontal: SIDE },
+  more: { paddingTop: 28, paddingHorizontal: SIDE },
   none: { padding: 30, textAlign: "center" },
 });

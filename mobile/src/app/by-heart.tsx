@@ -15,6 +15,7 @@ import { say } from "@/design/message";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { beSomeone } from "@/music/bring";
+import { DeezerDoor } from "@/music/deezer-door";
 import { PickWall, type Pickable } from "@/music/pick-wall";
 import { goHome, useGoBack } from "@/pages/go-home";
 import { OVER_HEAD, OVER_SIDE } from "@/pages/over";
@@ -66,11 +67,7 @@ export default function ByHeart() {
               </Words>
               {!hasMusic && <GlassButtons buttons={[search]} />}
             </View>
-            {hasMusic && (
-              <View style={styles.deezer}>
-                <Button title={t("Bring my music from Deezer")} kind="calm" onPress={() => router.push("/deezer")} />
-              </View>
-            )}
+            <DeezerDoor isBusy={leave.isPending && leave.variables === "deezer"} onPress={() => (hasMusic ? router.push("/deezer") : leave.mutate("deezer"))} />
             <Chips among={CATEGORIES.map(({ name }) => t(name))} value={t(category.name)} onChange={(chosen) => setCategory(CATEGORIES.find(({ name }) => t(name) === chosen)!)} />
           </View>
         }
@@ -91,7 +88,6 @@ const styles = StyleSheet.create({
   head: { gap: 20, paddingBottom: 18 },
   top: { flexDirection: "row", gap: 12, paddingLeft: SIDE, paddingRight: 12 },
   buttons: { height: OVER_HEAD, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: OVER_SIDE },
-  deezer: { paddingHorizontal: SIDE },
   title: { flex: 1, fontSize: 34, lineHeight: 38 },
   others: { gap: 12, paddingTop: 34, paddingHorizontal: SIDE },
 });

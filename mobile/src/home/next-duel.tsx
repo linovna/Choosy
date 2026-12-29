@@ -55,7 +55,7 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
   const id = playlist.playlist_id;
   const [line] = useState(() => lineOfHome(id));
   const { duel, behind, outcome, answers, error } = useLine(line);
-  const { knows, choose } = useAnswers(line);
+  const { knows, chosen, choose } = useAnswers(line);
   const isShown = useIsShown();
   const { width, height } = useShape();
   useSound(isShown);
@@ -78,7 +78,7 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
     // Its colours are there until the covers are.
     <Tile url={playlist.picture_med} style={[styles.card, { width }]}>
       <View style={{ height }}>
-        {duel && <Deck isAlone isInside size={width} height={height} line={line} hasArtists={playlist.kind !== "album"} isHint={!knows} onChoose={choose} />}
+        {duel && <Deck isAlone isInside size={width} height={height} line={line} hasArtists={playlist.kind !== "album"} isHint={!knows} chosen={chosen} onChoose={choose} />}
       </View>
       <View accessibilityHint={t("Opens its ranking")} style={styles.low}>
         <Row

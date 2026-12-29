@@ -149,7 +149,8 @@ export class DuelLine {
         if (duel && side && !this.firstHeard.has(duel.id)) this.firstHeard.set(duel.id, side);
       }),
     ];
-    this.goesOn = goOn;
+    // Only the duel that shows, there already or still to come: a pause after it is another one.
+    this.goesOn = goOn && !this.duels[0];
     if (goOn && this.duels[0]) this.accepted.add(this.duels[0]);
     this.set({ outcome: null });
     void this.fill();

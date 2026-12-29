@@ -9,7 +9,7 @@ import { NewSkins } from "@/components/new-skins";
 import { OpenShare, ShareDialog } from "@/components/share-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Playlist } from "@choosy/shared/api";
-import { doses } from "@choosy/shared/doses";
+import { doses, isFirstSet } from "@choosy/shared/doses";
 import { invitationTo, isWaiting } from "@choosy/shared/final";
 import { t } from "@choosy/shared/i18n";
 import { authorOf } from "@choosy/shared/kinds";
@@ -37,7 +37,6 @@ export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
   const eyes = useRef<MascotHandle>(null);
 
   useEffect(() => {
-    doses.done(playlistId);
     eyes.current?.play("suggest");
   }, [playlistId]);
 
@@ -46,11 +45,15 @@ export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
   const playlist = playlists?.find((p) => p.playlist_id === playlistId);
   const title = playlist?.title;
   // Drawn once for each pause: they must not change under the pointer when the playlists are read again.
-  const [drawn, setDrawn] = useState<{ playlistId: number; suggestions: Playlist[] }>();
+  const [drawn, setDrawn] = useState<{ playlistId: number; isFirst: boolean; suggestions: Playlist[] }>();
   if (playlists && drawn?.playlistId !== playlistId) {
-    setDrawn({ playlistId, suggestions: suggestionsFor(playlistId, playlists) });
+    setDrawn({ playlistId, isFirst: !!playlist && isFirstSet(playlist, playlists), suggestions: suggestionsFor(playlistId, playlists) });
   }
   const suggestions = drawn?.suggestions;
+  const isFirst = drawn?.isFirst;
+  useEffect(() => {
+    if (isFirst === false) doses.done(playlistId);
+  }, [playlistId, isFirst]);
 
   return (
     <motion.section
@@ -61,8 +64,8 @@ export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
     >
       <BigMascot ref={eyes} className="h-24 sm:h-32" />
       <div>
-        <h1 className="text-3xl sm:text-5xl">{t("Time for something else?")}</h1>
-        <p className="mt-3 line-clamp-2 min-h-6 text-muted-foreground">{title && t("You've had your dose of {title} for now.", { title })}</p>
+        <h1 className="text-3xl sm:text-5xl">{isFirst ? t("A good start") : t("Time for something else?")}</h1>
+        <p className="mt-3 line-clamp-2 min-h-6 text-muted-foreground">{isFirst ? t("A few duels at a time are enough: your ranking gets more precise each time you come back.") : title && t("You've had your dose of {title} for now.", { title })}</p>
       </div>
       <NewSkins className="-my-2" />
       {suggestions && suggestions.length > 0 && (

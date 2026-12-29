@@ -24,6 +24,7 @@ import { Deck } from "@/duel/deck";
 import { Fact, type FactOf } from "@/duel/fact";
 import { Climb, GOAL_HEIGHT, useClimb } from "@/duel/goal";
 import { useMusic } from "@/duel/music";
+import { StrongTip, useStrongTip } from "@/duel/strong-tip";
 import { goBack, useGoBack } from "@/pages/go-home";
 
 /** Pulled down by this many points, or this fast, in points a second, the screen leaves. */
@@ -77,7 +78,7 @@ export function DuelScreen({ line, title, about, under, factOf = albumOf, hasArt
   const insets = useSafeAreaInsets();
   const { size, top } = useCardSize();
   const { duel, outcome, answers, isPaused, error } = useLine(line);
-  const { knows, choose } = useAnswers(line);
+  const { knows, chosen, choose } = useAnswers(line);
 
   // Under another screen, such as the ranking it opens, it waits as it is.
   const isFocused = useIsFocused();
@@ -87,6 +88,7 @@ export function DuelScreen({ line, title, about, under, factOf = albumOf, hasArt
   const stay = useAwake(isFocused && !over);
 
   const climb = useClimb(answers);
+  const hasTip = useStrongTip() && isFocused && !over;
 
   const playing = usePlayingTrackId();
   const heard = duel?.track_a.track.track_id === playing ? 0 : duel?.track_b.track.track_id === playing ? 1 : null;
@@ -121,6 +123,7 @@ export function DuelScreen({ line, title, about, under, factOf = albumOf, hasArt
               isEmpty={isPaused && !!over}
               hasArtists={hasArtists}
               isHint={!knows}
+              chosen={chosen}
               heard={hasRoom ? (isFocused && !over ? heard : null) : undefined}
               onChoose={choose}
             />
@@ -133,8 +136,8 @@ export function DuelScreen({ line, title, about, under, factOf = albumOf, hasArt
             )}
           </View>
           <View style={[styles.under, { top: top + size + 18, width: size, marginLeft: -size / 2 }]} pointerEvents="none">
-            {duel && (climb ? <Climb key={climb.of} {...climb} /> : under)}
-            {fact && !climb && <Fact key={song!.track_id} words={fact} />}
+            {hasTip ? <StrongTip /> : duel && (climb ? <Climb key={climb.of} {...climb} /> : under)}
+            {fact && !climb && !hasTip && <Fact key={song!.track_id} words={fact} />}
           </View>
           <Low bottom={Math.max(insets.bottom - 4, 16)}>
             <Round icon="undo" name={t("Undo")} isOff={answers.length === 0} isDim={answers.length === 0} onPress={() => (feel.touch(), line.undo())} />

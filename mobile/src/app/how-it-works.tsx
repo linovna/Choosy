@@ -39,6 +39,7 @@ export default function HowItWorks() {
       <Said title={t("Choice of the duels")}>
         <Words>{t("Each duel is chosen to teach as much as possible: the song that has played least, against the one with the closest rating. One in {often} is a surprise.", { often: 1 / RULES.SURPRISE_CHANCE })}</Words>
         <Words>{t("Hearing the same songs over and over is tiring, so a pause comes once each has played {duels} duels, or after {long} duels of a long playlist. You can always keep going.", { duels: RULES.DUELS_PER_DOSE, long: RULES.DUELS_BEFORE_PAUSE })}</Words>
+        <Words>{t("Your very first set of duels is shorter: {duels} duels, to see what it gives.", { duels: RULES.FIRST_SET_DUELS })}</Words>
       </Said>
       <Said title={t("Records")}>
         <Words>{t("A ranking wins a record once every one of its songs has played enough.")}</Words>

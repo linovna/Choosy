@@ -31,6 +31,9 @@ const DUELS: [FirstSong, FirstSong][] = [
   ],
 ];
 
+/** For the pictures of the introduction. */
+export const FIRST_SONGS = DUELS.flat().map(({ id, title, artist, cover }) => ({ id, title, artist, cover: coverUrl({ cover }, 500) }));
+
 const contender = ({ id, title, artist, cover }: FirstSong): Contender => ({
   track: { track_id: id, title, artist, album: "", duration_sec: 0, preview_url: null, cover_url: coverUrl({ cover }, 500) },
   elo_rating: 0,

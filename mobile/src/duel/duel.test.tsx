@@ -3,12 +3,16 @@ import { act, fireEvent, screen, userEvent, waitFor } from "@testing-library/rea
 import { rankingLine } from "@choosy/shared/duel-line";
 import { FRENCH } from "@choosy/shared/fr/french";
 import { speak } from "@choosy/shared/i18n";
+import { doses } from "@choosy/shared/doses";
+import kept from "expo-sqlite/kv-store";
 import { makeMutable } from "react-native-reanimated";
 import { inApp } from "@/test/in-app";
 import { lineOf } from "@/duel/lines";
 import { showNumbers } from "@/device/numbers";
 import { DuelCard } from "@/duel/card";
 import { Climb, climbOf } from "@/duel/goal";
+import { Rest } from "@/duel/rest";
+import { StrongTip, strongTip, useStrongTip } from "@/duel/strong-tip";
 import Duel from "@/app/duel/[id]";
 
 // Drawn by the graphics card, or heard.
@@ -34,7 +38,7 @@ jest.mock("expo-router/react-navigation", () => ({ useNavigationState: (select: 
 
 const song = (track_id: number) => ({ track: { track_id, title: `Song ${track_id}`, artist: "Someone", preview_url: "https://p.test", cover: null }, elo_rating: 1000, matches_played: 1 }) as unknown as RankedTrack;
 const pair = (a: number, b: number) => ({ track_a: song(a), track_b: song(b) }) as unknown as Pair;
-const ALBUM = { playlist_id: 7, title: "An album", kind: "album", nb_tracks: 8, nb_comparisons: 4, placement_progress: 0.2, nb_rounds: 0, record_progress: 0.2, picture_med: null } as unknown as Playlist;
+const ALBUM = { playlist_id: 7, title: "An album", kind: "album", nb_tracks: 8, nb_comparisons: 14, placement_progress: 0.2, nb_rounds: 0, record_progress: 0.2, picture_med: null } as unknown as Playlist;
 
 const sent = jest.spyOn(api, "submitResult");
 beforeEach(() => {
@@ -61,6 +65,8 @@ test("a song chosen leaves for the server, the next duel comes, and the pause su
 
   await choose("Song 2", "strong");
   await waitFor(() => expect(sent).toHaveBeenCalledWith(expect.objectContaining({ track_a_id: 1, track_b_id: 2, result: "B+" })));
+  // The very first time, it says which one.
+  expect(screen.getByText("You chose Song 2")).toBeOnTheScreen();
   // The result goes by itself.
   await waitFor(() => expect(screen.getByRole("button", { name: "Song 3" })).toBeOnTheScreen(), { timeout: 3000 });
   expect(screen.queryByText("Tap to listen, swipe to choose")).toBeNull();
@@ -71,6 +77,35 @@ test("a song chosen leaves for the server, the next duel comes, and the pause su
   await user.press(screen.getByRole("button", { name: "Keep going" }));
   await waitFor(() => expect(screen.getByRole("button", { name: "Song 5" })).toBeOnTheScreen());
   await act(async () => undefined);
+});
+
+test("the pause of a very first set is only a beginning: the album does not rest", async () => {
+  const mine = { ...ALBUM, playlist_id: 9 };
+  jest.mocked(api.playlists).mockResolvedValue([mine, { ...ALBUM, nb_comparisons: 0 }]);
+  const { unmount } = await inApp(<Rest playlist={{ ...mine, nb_comparisons: 5 }} onKeepGoing={jest.fn()} />);
+  await waitFor(() => expect(screen.getByText("A good start")).toBeOnTheScreen());
+  expect(doses.isResting(9)).toBe(false);
+  await unmount();
+  await inApp(<Rest playlist={mine} onKeepGoing={jest.fn()} />);
+  await waitFor(() => expect(screen.getByText("Let An album rest")).toBeOnTheScreen());
+  await waitFor(() => expect(doses.isResting(9)).toBe(true));
+});
+
+test("the second “much better” says what it does, once", async () => {
+  jest.useFakeTimers();
+  kept.setItemSync("strong-played", "0");
+  const Tip = () => (useStrongTip() ? <StrongTip /> : null);
+  await inApp(<Tip />);
+  const words = /^A long swipe puts this song far above/;
+  await act(async () => strongTip.played());
+  expect(screen.queryByText(words)).toBeNull();
+  await act(async () => strongTip.played());
+  expect(screen.getByText(words)).toBeOnTheScreen();
+  await act(async () => jest.advanceTimersByTime(9000));
+  expect(screen.queryByText(words)).toBeNull();
+  await act(async () => strongTip.played());
+  expect(screen.queryByText(words)).toBeNull();
+  jest.useRealTimers();
 });
 
 test("the name of the album goes back to its page when it is right under, and there is then no other way out", async () => {

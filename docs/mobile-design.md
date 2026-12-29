@@ -163,7 +163,7 @@ Lino's rule: a touch plays, a swipe chooses.
 | touch a cover | plays it, or stops it; never chooses |
 | hold a cover, either side | the song being heard goes twice as fast until the finger leaves, "Speed ×2" says so; the same finger can then choose |
 | swipe towards a song | the seam follows the finger, the other song goes dark; let go past "This one", or with a quick flick, it is chosen |
-| swipe further | much better |
+| swipe further | much better. The second time in duels that count, a few words under the card say what it does and how far to swipe, once on a phone (`mobile/src/duel/strong-tip.tsx`) |
 | move up | nothing in the duel; scrolls Home |
 | pull down from anywhere, or the arrow | leaves: the screen follows the finger and shows the page it came from. The same for a record won, a pause and the end of a mix |
 
@@ -205,7 +205,8 @@ their place, and it climbs there: Lino loves this short animation, it stays. No 
 Touching the field opens the search in its own state: the field ready, bringing one's music from Deezer, pasting a link, and what was opened lately. What is found comes in one list: my music, people, groups, the albums ranked here, then those of Deezer. A row of choices above it, "All", "Albums", "My music", "People" and "Groups", keeps one kind only, with more of it. A cover touched opens
 the album: its songs in their order, and everyone's ranking only when asked, so that it does not weigh on mine. It comes by itself once I have begun to rank the album.
 
-**Bringing music from Deezer.** The link of a profile, asked once, then the same wall as the first minute, with the names under the covers: albums, playlists and followed playlists. One touches what one wants to rank, and one button starts with the first while the others are added behind.
+**Bringing music from Deezer.** The link of a profile, asked once, then the same wall as the first minute, with the names under the covers: playlists or albums, side by side with how many there are, and the playlists that one only follows apart. It opens on the playlists, which people missed, unless there are fewer than four of them and more albums. Where the link is, four
+small drawings show it, after the real screens of Deezer: drawn, since a real one shows someone and their music. One touches what one wants to rank, and one button starts with the first while the others are added behind.
 
 **The top of Music.** Albums and playlists are in one list, what one played last first: one mostly opens this page to go on with something. So there is no choice between the two up there, only the title, *Music*, and the glass with the search
 and the button that adds music. They stay when one goes down the list. A playlist says that it is one under its name.
@@ -325,8 +326,10 @@ answers: a widget knows no swipe, and a touch by mistake would count. On the loc
 **The mix.** It is the first of the rings at the top of Home, made of my own covers: always at the same place, one touch. Lower on the page, each kind of mix has the covers of its first four rankings in a row, so that one sees that there are several. Both are there from two rankings on. The duels start at once, each from another album, named under the title. The title opens the other kinds of mix, the same as [on
 the site](pages.md#mix). It ends on what it moved: how far each ranking is from its next record, and another mix. Now and then, one quiet line under it asks for [an idea](pages.md#mix).
 
-**The first minute.** Before there is anything to put on a home page, the app shows a duel between two songs that everyone knows: no welcome, no explanation, no account. After a few, it asks which albums one knows by heart, to touch, not to type. One then arrives on Home, not in a duel: the albums picked are there, in the rings, those still being added pale until they are ready, each in its place, and "Your first duel" on the first one is the only thing to do. Music picked
-from Deezer arrives in the same way when there was none before; for whoever already has some, the first duel of what was added opens. The
+**The first minute.** Four short pages first, once on a phone, turned with a finger or a button, and "Skip": the ranking one gets, the duels that make it, the records, and friends last. Lino's decision, on 2026-12-29: without a word,
+people did not understand what the app was for. Then, before there is anything to put on a home page, a duel between two songs that everyone knows, without an account. Until one has chosen once, the card names the song that the finger goes to, and the first
+answer stays a moment longer with "You chose Levitating": nobody has to guess which side won. After a few, it asks which albums one knows by heart, to touch, not to type. One then arrives on Home, not in a duel: the albums picked are there, in the rings, those still being added pale until they are ready, each in its place, and "Your first duel" on the first one is the only thing to do. Music picked
+from Deezer arrives in the same way when there was none before; for whoever already has some, the first duel of what was added opens. The way to Deezer is above the wall, in colour: at its end, nobody saw it. The
 account is only offered when there is something to keep: on the first record, on Me, and in the settings. The first duels are only a taste: nothing keeps them, except the albums of the songs preferred, which come first on the wall.
 
 **Creating an account, and signing in.** The first real meeting with the eyes: large, in the middle, they stand on the edge of a panel and [keep company](brand/mascot.md#creating-an-account). The panel is at the bottom, under the thumb, as high as what it holds. The keyboard lifts it, and the eyes take the size that the room left allows: the question, its field and its button always stay in sight.

@@ -42,7 +42,7 @@ one is chosen in the settings. How it works is in `shared/src/i18n.ts`; this pag
 | reveal | découvrir | |
 | put away | ne plus proposer | |
 | to ask a friend to rank something | proposer | "demander" stays for becoming friends |
-| swipe | glisser | |
+| swipe | swipe, swiper | the word people use for a gesture on a phone |
 | preview | extrait | |
 | cover | pochette | |
 | story, playlist, widget | the same | |

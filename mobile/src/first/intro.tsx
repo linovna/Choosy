@@ -1,0 +1,196 @@
+import type { RecordName } from "@choosy/shared/api";
+import { percent } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
+import kept from "expo-sqlite/kv-store";
+import { useRef, useState, type ReactNode } from "react";
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Button } from "@/design/button";
+import { Cover } from "@/design/cover";
+import { Face } from "@/design/face";
+import { Icon } from "@/design/icon";
+import { colors, SIDE } from "@/design/theme";
+import { Words } from "@/design/words";
+import { FIRST_SONGS } from "@/first/first-line";
+import { Record } from "@/records/record";
+
+const SEEN = "intro-seen";
+export const intro = {
+  isSeen: () => kept.getItemSync(SEEN) !== null,
+  seen: () => kept.setItemSync(SEEN, "yes"),
+};
+
+/** The room of a picture, in points: it is drawn for that, whatever the phone. */
+const PICTURE = { width: 300, height: 250 };
+const WIDEST = 480;
+
+interface IntroPage {
+  title: string;
+  words: string;
+  picture: ReactNode;
+}
+
+/** What Choosy is, before the first duel: what it makes, how, what comes of it, and with whom. */
+const pages = (): IntroPage[] => [
+  { title: t("Your music, ranked by you"), words: t("Choosy finds out which songs of your albums and playlists you really prefer."), picture: <Ranking /> },
+  { title: t("Two songs, one choice"), words: t("Listen, then swipe towards the one you prefer. Duel after duel, your ranking makes itself."), picture: <Two /> },
+  { title: t("Win records"), words: t("The more you play, the more precise your ranking: it goes gold, platinum, then diamond."), picture: <Records /> },
+  { title: t("Even better with friends"), words: t("Compare your rankings, find out who has the same taste, and which songs divide you."), picture: <Friends /> },
+];
+
+/** Pages to turn with a finger or with the button, seen once on a phone. */
+export function Intro({ onDone, children }: { onDone: () => void; /** Under the button. */ children: ReactNode }) {
+  const { width } = useWindowDimensions();
+  const { top, bottom } = useSafeAreaInsets();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const [at, setAt] = useState(0);
+  const all = pages();
+  const isLast = at === all.length - 1;
+  const next = () => {
+    if (isLast) return onDone();
+    scroll.current?.scrollTo({ x: (at + 1) * width, animated: true });
+    setAt(at + 1);
+  };
+  return (
+    <View style={[styles.all, { paddingTop: top, paddingBottom: Math.max(bottom, 12) }]}>
+      <View style={styles.head}>
+        {!isLast && (
+          <Pressable accessibilityRole="button" onPress={onDone} style={({ pressed }) => [styles.touch, pressed && styles.pressed]}>
+            <Words quiet>{t("Skip")}</Words>
+          </Pressable>
+        )}
+      </View>
+      <ScrollView
+        ref={scroll}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={({ nativeEvent }) => setAt(Math.round(nativeEvent.contentOffset.x / width))}
+        style={styles.pages}
+      >
+        {all.map(({ title, words, picture }, i) => (
+          // Those beside are not read.
+          <View key={title} style={[styles.page, { width }]} accessibilityElementsHidden={i !== at} importantForAccessibility={i === at ? "auto" : "no-hide-descendants"}>
+            <View style={styles.picture} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              {picture}
+            </View>
+            <View style={styles.words}>
+              <Words kind="title" style={styles.title}>
+                {title}
+              </Words>
+              <Words quiet style={styles.center}>
+                {words}
+              </Words>
+            </View>
+          </View>
+        ))}
+      </ScrollView>
+      <View style={styles.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {all.map(({ title }, i) => (
+          <View key={title} style={[styles.dot, i === at && styles.on]} />
+        ))}
+      </View>
+      <View style={styles.low}>
+        <Button title={isLast ? t("Try a first duel") : t("Next")} isDuel={isLast} onPress={next} />
+        {children}
+      </View>
+    </View>
+  );
+}
+
+/** What one gets: a list, the first one in front. */
+function Ranking() {
+  return (
+    <View style={styles.list}>
+      {FIRST_SONGS.slice(1, 4).map(({ id, title, artist, cover }, i) => (
+        <View key={id} style={[styles.song, { marginHorizontal: i * 12, opacity: 1 - i * 0.18 }]}>
+          <Words maxFontSizeMultiplier={1} style={styles.number}>
+            {i + 1}
+          </Words>
+          <Cover url={cover} size={48} corner={5} />
+          <View style={styles.grows}>
+            <Words kind="strong" maxFontSizeMultiplier={1} numberOfLines={1}>
+              {title}
+            </Words>
+            <Words kind="small" quiet maxFontSizeMultiplier={1} numberOfLines={1}>
+              {artist}
+            </Words>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Two() {
+  const [left, right] = [FIRST_SONGS[2]!, FIRST_SONGS[3]!];
+  return (
+    <View style={styles.beside}>
+      <Cover url={left.cover} size={124} corner={14} style={styles.left} />
+      <Cover url={right.cover} size={156} corner={16} style={styles.right} />
+      <View style={styles.chosen}>
+        <Icon name="check" size={24} width={3} />
+      </View>
+    </View>
+  );
+}
+
+const WON: [RecordName, number][] = [["platinum", 92], ["gold", 122], ["diamond", 92]];
+function Records() {
+  return (
+    <View style={styles.beside}>
+      {WON.map(([record, size]) => (
+        <Record key={record} record={record} skin="classic" size={size} />
+      ))}
+    </View>
+  );
+}
+
+function Friends() {
+  return (
+    <View style={styles.friends}>
+      <View style={styles.beside}>
+        <Face person={{ user_id: 4, avatar_design: null }} size={112} />
+        <View style={styles.over}>
+          <Face person={{ user_id: 11, avatar_design: null }} size={112} />
+        </View>
+      </View>
+      <View style={styles.score}>
+        <Words kind="heading" maxFontSizeMultiplier={1}>
+          {percent(0.82)}
+        </Words>
+        <Words kind="small" quiet maxFontSizeMultiplier={1}>
+          {t("the same taste")}
+        </Words>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  all: { flex: 1, backgroundColor: colors.page },
+  head: { height: 44, alignItems: "flex-end", paddingHorizontal: 8 },
+  touch: { minHeight: 44, paddingHorizontal: 14, justifyContent: "center" },
+  pressed: { opacity: 0.6 },
+  pages: { flex: 1 },
+  page: { alignItems: "center", justifyContent: "center", gap: 28, paddingHorizontal: SIDE },
+  picture: { ...PICTURE, flexShrink: 1, alignItems: "center", justifyContent: "center" },
+  words: { gap: 10, maxWidth: WIDEST - 2 * SIDE },
+  title: { textAlign: "center", fontSize: 32, lineHeight: 36 },
+  center: { textAlign: "center" },
+  dots: { flexDirection: "row", justifyContent: "center", gap: 8, paddingVertical: 20 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.empty },
+  on: { width: 22, backgroundColor: colors.text },
+  low: { width: "100%", maxWidth: WIDEST, alignSelf: "center", paddingHorizontal: SIDE, gap: 4 },
+  list: { alignSelf: "stretch", gap: 10 },
+  song: { flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 16, backgroundColor: colors.card },
+  number: { width: 22, textAlign: "center", fontSize: 20, lineHeight: 24, fontWeight: "700" },
+  grows: { flex: 1, minWidth: 0 },
+  beside: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
+  left: { opacity: 0.4, transform: [{ rotate: "-7deg" }] },
+  right: { marginLeft: -22, transform: [{ rotate: "5deg" }] },
+  chosen: { position: "absolute", right: -10, bottom: -10, width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", backgroundColor: colors.purple },
+  friends: { alignItems: "center", gap: 18 },
+  over: { marginLeft: -18, borderRadius: 60, borderWidth: 4, borderColor: colors.page },
+  score: { alignItems: "center", paddingVertical: 10, paddingHorizontal: 22, borderRadius: 20, backgroundColor: colors.card },
+});
