@@ -242,10 +242,10 @@ export const keep = {
       putInList(client, (list) => list.filter((p) => p.playlist_id !== id)),
     ]),
   /** Deleted for everyone: any page may have shown it, and is asked again when it is next seen. */
-  goneForAll: (client: QueryClient, deezerId: number) =>
+  goneForAll: (client: QueryClient, { kind, deezer_id }: Pick<Playlist, "kind" | "deezer_id">) =>
     Promise.all([
       client.invalidateQueries({ refetchType: "none" }),
-      putInList(client, (list) => list.filter((p) => p.kind !== "playlist" || p.deezer_id !== deezerId)),
+      putInList(client, (list) => list.filter((p) => p.kind !== kind || p.deezer_id !== deezer_id)),
     ]),
 };
 

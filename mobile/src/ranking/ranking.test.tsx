@@ -152,21 +152,23 @@ test("someone else's ranking is only looked at", async () => {
 
 test("who runs Choosy deletes a playlist for everyone, once they are sure", async () => {
   jest.spyOn(api, "me").mockResolvedValue({ is_guest: false, is_admin: true, user_id: 1, username: "Alice" } as never);
-  const remove = jest.spyOn(api, "deletePlaylistForAll").mockResolvedValue(null);
+  const remove = jest.spyOn(api, "deleteForAll").mockResolvedValue(null);
   const asked = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
   await show({ kind: "playlist", role: "viewer", owner: { user_id: 3, username: "Chloe" } } as never, [song(1, 3), song(2, 3)]);
   await userEvent.press(await screen.findByRole("menuitem", { name: "Delete for everyone" }));
   expect(remove).not.toHaveBeenCalled();
   await act(async () => asked.mock.lastCall![2]!.find((button) => button.text === "Delete for everyone")!.onPress!());
-  expect(remove).toHaveBeenCalledWith(70);
+  expect(remove).toHaveBeenCalledWith(expect.objectContaining({ kind: "playlist", deezer_id: 70 }));
   await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
 });
 
-test("an album cannot be deleted for everyone", async () => {
-  jest.spyOn(api, "me").mockResolvedValue({ is_guest: false, is_admin: true, user_id: 1, username: "Alice" } as never);
+test("an album can be deleted for everyone too, by who runs Choosy only", async () => {
   await show({}, [song(1, 3), song(2, 3)]);
   await waitFor(() => expect(screen.getByRole("menuitem", { name: "Remove from my music" })).toBeOnTheScreen());
   expect(screen.queryByRole("menuitem", { name: "Delete for everyone" })).toBeNull();
+  jest.spyOn(api, "me").mockResolvedValue({ is_guest: false, is_admin: true, user_id: 1, username: "Alice" } as never);
+  await show({}, [song(1, 3), song(2, 3)]);
+  expect(await screen.findByRole("menuitem", { name: "Delete for everyone" })).toBeOnTheScreen();
 });
 
 test("a song says what its duels say", async () => {

@@ -199,7 +199,7 @@ test("who runs Choosy deletes a playlist for everyone, once they are sure", asyn
   const { calls } = open("/music?kind=playlist", {
     "GET /users/me": () => ({ ...person, user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", is_guest: false, is_admin: true }),
     "GET /playlists": () => (isThere ? [trip, am] : [am]),
-    [`DELETE /admin/playlists/${trip.deezer_id}`]: () => ((isThere = false), null),
+    [`DELETE /admin/music/playlist/${trip.deezer_id}`]: () => ((isThere = false), null),
   });
   await userEvent.click(await screen.findByRole("button", { name: "Options for Road trip" }));
   await userEvent.click(await screen.findByRole("menuitem", { name: "Delete for everyone" }));
@@ -210,9 +210,14 @@ test("who runs Choosy deletes a playlist for everyone, once they are sure", asyn
   expect(sent()).toBe(true);
 });
 
-test("an album cannot be deleted for everyone", async () => {
-  open("/music", { "GET /users/me": () => ({ ...person, user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", is_guest: false, is_admin: true }) });
+test("an album is deleted for everyone the same way", async () => {
+  const { calls } = open("/music", {
+    "GET /users/me": () => ({ ...person, user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", is_guest: false, is_admin: true }),
+    [`DELETE /admin/music/album/${am.deezer_id}`]: () => null,
+  });
   await userEvent.click(await screen.findByRole("button", { name: "Options for AM" }));
-  expect(await screen.findByRole("menuitem", { name: "Delete" })).toBeInTheDocument();
-  expect(screen.queryByRole("menuitem", { name: "Delete for everyone" })).not.toBeInTheDocument();
+  await userEvent.click(await screen.findByRole("menuitem", { name: "Delete for everyone" }));
+  expect(await screen.findByText(/^The rankings that everyone made of it go/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Delete for everyone" }));
+  await waitFor(() => expect(calls.some((c) => c.key === `DELETE /admin/music/album/${am.deezer_id}`)).toBe(true));
 });

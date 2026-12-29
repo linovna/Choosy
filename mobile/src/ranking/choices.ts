@@ -33,17 +33,16 @@ export function useRankingChoices(playlist: Playlist | undefined, onGone: () => 
     () => api.deletePlaylist(id),
     (client) => keep.gone(client, id),
   );
-  const deezerId = playlist?.deezer_id ?? 0;
   const removeForAll = usePlaylistMutation(
-    () => api.deletePlaylistForAll(deezerId),
-    (client) => keep.goneForAll(client, deezerId),
+    () => api.deleteForAll(playlist!),
+    (client) => keep.goneForAll(client, playlist!),
   );
   if (!playlist || !me) return [];
 
   const { title, kind, role, nb_comparisons, is_hidden } = playlist;
-  // For those who run Choosy, on the ranking of anyone. Not an album: it is of the catalogue.
+  // For those who run Choosy, on the ranking of anyone.
   const forAll: Choice[] =
-    me.is_admin && kind === "playlist"
+    me.is_admin
       ? [
           {
             title: t("Delete for everyone"),
@@ -51,7 +50,7 @@ export function useRankingChoices(playlist: Playlist | undefined, onGone: () => 
             isDangerous: true,
             isApart: true,
             onPress: () =>
-              ask({ title: t("Delete {title} for everyone?", { title }), detail: t("It leaves Choosy, with the rankings that everyone made of it. This cannot be undone."), yes: t("Delete for everyone") }, () =>
+              ask({ title: t("Delete {title} for everyone?", { title }), detail: t(kind === "album" ? "The rankings that everyone made of it go. This cannot be undone." : "It leaves Choosy, with the rankings that everyone made of it. This cannot be undone."), yes: t("Delete for everyone") }, () =>
                 removeForAll.mutate(undefined, {
                   ...failed,
                   onSuccess: () => {
