@@ -13,6 +13,7 @@ import { DuelCard } from "@/duel/card";
 import { Climb, climbOf } from "@/duel/goal";
 import { Rest } from "@/duel/rest";
 import { Hesitation, useHesitation } from "@/duel/hesitation";
+import { lessons } from "@/duel/lessons";
 import { StrongTip, strongTip, useStrongTip } from "@/duel/strong-tip";
 import Duel from "@/app/duel/[id]";
 
@@ -92,14 +93,23 @@ test("the pause of a very first set is only a beginning: the album does not rest
   await waitFor(() => expect(doses.isResting(9)).toBe(true));
 });
 
+/** Enough choices for something to be explained. */
+const playALot = () => [101, 102, 103, 104, 105].forEach((id) => lessons.chose(id, "A song"));
+
 test("the second “much better” says what it does, once", async () => {
   jest.useFakeTimers();
   kept.setItemSync("strong-played", "0");
+  playALot();
   const Tip = () => (useStrongTip() ? <StrongTip /> : null);
   await inApp(<Tip />);
   const words = /^A long swipe puts this song far above/;
   await act(async () => strongTip.played());
   expect(screen.queryByText(words)).toBeNull();
+  // Something else was just explained: it waits for the next one.
+  lessons.told();
+  await act(async () => strongTip.played());
+  expect(screen.queryByText(words)).toBeNull();
+  playALot();
   await act(async () => strongTip.played());
   expect(screen.getByText(words)).toBeOnTheScreen();
   await act(async () => jest.advanceTimersByTime(9000));
@@ -112,6 +122,7 @@ test("the second “much better” says what it does, once", async () => {
 test("whoever stays in front of a duel learns what the other answers are for, three times", async () => {
   jest.useFakeTimers();
   const Tip = ({ id }: { id?: number }) => (useHesitation(id) ? <Hesitation /> : null);
+  playALot();
   const { rerender } = await inApp(<Tip id={1} />);
   await act(async () => jest.advanceTimersByTime(6000));
   await rerender(<Tip id={2} />);
@@ -121,12 +132,18 @@ test("whoever stays in front of a duel learns what the other answers are for, th
   expect(screen.getByText("Can’t decide?")).toBeOnTheScreen();
   // The same duel, longer still or seen again, counts once.
   await act(async () => jest.advanceTimersByTime(30000));
+  // Nor does the very next one explain it again.
+  await rerender(<Tip id={9} />);
+  await act(async () => jest.advanceTimersByTime(30000));
+  expect(screen.queryByText("Can’t decide?")).toBeNull();
   for (const id of [3, 4]) {
+    playALot();
     await rerender(<Tip id={id} />);
     expect(screen.queryByText("Can’t decide?")).toBeNull();
     await act(async () => jest.advanceTimersByTime(11000));
     expect(screen.getByText("Can’t decide?")).toBeOnTheScreen();
   }
+  playALot();
   await rerender(<Tip id={5} />);
   await act(async () => jest.advanceTimersByTime(30000));
   expect(screen.queryByText("Can’t decide?")).toBeNull();

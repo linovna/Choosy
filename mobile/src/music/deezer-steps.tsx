@@ -72,7 +72,7 @@ export function DeezerSteps({ to }: { to: "link" | "public" }) {
       ) : (
         <>
           <Line nb={3} words={account} />
-          <Line nb={4} words={t("Turn off “Private profile”")}>
+          <Line nb={4} words={t("Turn off “Switch to private mode”")}>
             <View style={styles.switch}>
               <View style={styles.knob} />
             </View>

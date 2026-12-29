@@ -7,6 +7,7 @@ import { colors, soft } from "@/design/theme";
 import { Words } from "@/design/words";
 import { CHOOSE, STRONG } from "@/duel/card";
 import { GOAL_HEIGHT } from "@/duel/goal";
+import { lessons } from "@/duel/lessons";
 
 const PLAYED = "strong-played";
 /** The first one may be an accident, or a try. The second one is the time to say what it does. */
@@ -22,12 +23,14 @@ function setDue(due: boolean) {
 }
 
 export const strongTip = {
-  /** One more "much better", in duels that count. Told once on this phone. */
+  /** One more "much better". Told once on this phone: at the next one, when something else was just explained. */
   played() {
     const times = Number(kept.getItemSync(PLAYED) ?? 0) + 1;
-    if (times > TOLD_AT) return;
+    if (times > TOLD_AT || (times === TOLD_AT && !lessons.hasRoom())) return;
     kept.setItemSync(PLAYED, String(times));
-    if (times === TOLD_AT) setDue(true);
+    if (times < TOLD_AT) return;
+    lessons.told();
+    setDue(true);
   },
 };
 

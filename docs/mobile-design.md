@@ -192,6 +192,8 @@ What makes one want another one, without points nor a streak to keep:
 
 **The bottom of the duel.** Three round buttons, each with its sign and one word: "Undo", always in its place and pale when there is nothing to undo, "Equal" in the middle as between the two songs, and "Skip". The first three times that one stays ten seconds in front of a duel, a few words under the card say what these two are for.
 
+**One thing to learn at a time.** The first two answers are confirmed, and nothing else is explained meanwhile. Then what "Equal" and "Skip" are for, and what a "much better" does, the second time one makes it, are never told less than three choices apart: what comes too early waits for its next occasion.
+
 **Nobody waits.** The next two duels are ready behind the card, and the answers leave on their own: without a network, one goes on with those two, and nothing is lost. The result shows for a third of a second, twice as
 long for "much better", and a new swipe does not even wait for that.
 
@@ -329,7 +331,7 @@ the site](pages.md#mix). It ends on what it moved: how far each ranking is from 
 **The first minute.** Four short pages first, turned with a finger or a button, and "Skip": the ranking one gets, the duels that make it, the records, and friends last. Lino's decision, on 2026-12-29: without a word, people did not understand what the app was for.
 Duels between songs that everyone knows used to follow; they went the same day, since the pages say what they showed, and one's own music comes sooner without them. Then one question alone on its page: is your music on Deezer? Yes opens the import; no, a wall of albums one knows
 by heart, to touch, not to type. One then arrives on Home, not in a duel: the albums picked are there, in the rings, those still being added pale until they are ready, each in its place, and "Your first duel" on the first one is the only thing to do, with one line that says how. Until
-one has chosen once, the card names the song that the finger goes to, and the first answer stays a moment longer with "You chose Levitating": nobody has to guess which side won. Music picked from Deezer arrives in the same way when there was none before; for whoever already has some,
+one has chosen once, the card names the song that the finger goes to, and the first two answers stay long enough to be seen, with "You chose Levitating": nobody has to guess which side won. Music picked from Deezer arrives in the same way when there was none before; for whoever already has some,
 the first duel of what was added opens. For whoever comes back to the wall later, the way to Deezer is above it, in colour: at its end, nobody saw it. The account is only offered when there is something to keep: on the first record, on Me, and in the settings.
 
 **From Deezer.** Deezer only gives the link of a profile, and only if this profile is public. That is asked before anything else, since nobody reads it beside a button: whoever has a private one sees where to open it, and whoever does not know goes on. A link that turns out to be private is

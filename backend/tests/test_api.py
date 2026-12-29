@@ -728,7 +728,7 @@ def test_the_very_first_set_is_short_and_the_next_ones_are_whole(client, auth, d
         import_playlist(client, auth, ref=f"https://www.deezer.com/playlist/{i}").json()["playlist"]["playlist_id"]
         for i in (1, 2)
     )
-    assert duels_before_a_pause(client, auth, first) == 5
+    assert duels_before_a_pause(client, auth, first) == 6
     # Whoever keeps going ends the dose of this ranking.
     play(client, auth, first)
     assert duels_before_a_pause(client, auth, first) >= 5

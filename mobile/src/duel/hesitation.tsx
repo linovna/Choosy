@@ -7,6 +7,7 @@ import { Icon } from "@/design/icon";
 import { colors, soft } from "@/design/theme";
 import { Words } from "@/design/words";
 import { GOAL_HEIGHT } from "@/duel/goal";
+import { lessons } from "@/duel/lessons";
 
 /** How many times it was told, on this phone. */
 const TOLD = "hesitations";
@@ -14,13 +15,14 @@ const MOST = 3;
 /** In ms: long enough to have heard a bit of both songs. */
 const HESITATES = 10000;
 
-/** Whether the other answers are to be explained: the first few times that one stays in front of a duel, until it is answered. `duelId`: none while nothing is asked. */
+/** Whether the other answers are to be explained: the first few times that one stays in front of a duel, until it is answered, unless something else was just explained. `duelId`: none while nothing is asked. */
 export function useHesitation(duelId: number | undefined) {
   const [told, setTold] = useState<number>();
   useEffect(() => {
     const times = Number(kept.getItemSync(TOLD) ?? 0);
-    if (duelId === undefined || duelId === told || times >= MOST) return;
+    if (duelId === undefined || duelId === told || times >= MOST || !lessons.hasRoom()) return;
     const timer = setTimeout(() => {
+      lessons.told();
       kept.setItemSync(TOLD, String(times + 1));
       setTold(duelId);
     }, HESITATES);

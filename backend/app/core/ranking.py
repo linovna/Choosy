@@ -56,7 +56,7 @@ LONG_PLAYLIST = 30
 DUELS_BEFORE_PAUSE = 20
 
 # The very first set of duels of someone stops this early, in duels: they see what it gives, and that a set has an end.
-FIRST_SET_DUELS = 5
+FIRST_SET_DUELS = 6
 
 # A new track among settled ones may go past its dose, to find its place. The last of these duels are dearer: how
 # many duels without the track must come before its 4th and its 5th of the session.

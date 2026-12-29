@@ -90,8 +90,7 @@ export function DuelScreen({ line, title, about, under, factOf = albumOf, hasArt
 
   const climb = useClimb(answers);
   const isStrongTold = useStrongTip() && isFocused && !over;
-  // Before the first answer, how to choose is what there is to learn.
-  const isHesitating = useHesitation(knows && isFocused && !over && !outcome ? duel?.id : undefined) && !isStrongTold;
+  const isHesitating = useHesitation(isFocused && !over && !outcome ? duel?.id : undefined) && !isStrongTold;
   const hasTip = isStrongTold || isHesitating;
 
   const playing = usePlayingTrackId();

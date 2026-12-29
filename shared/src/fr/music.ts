@@ -100,7 +100,7 @@ export const music: French = {
   "Choosy, or “Copy”": "Choosy, ou « Copier »",
   "“Account” // in the settings of Deezer": "« Compte »",
   "“Manage account” // in the settings of Deezer": "« Gestion du compte »",
-  "Turn off “Private profile”": "Désactive « Profil privé »",
+  "Turn off “Switch to private mode”": "Désactive « Passer en mode privé »",
   "One is missing? It must be private on Deezer.": "Il en manque une ? Elle est sûrement privée sur Deezer.",
   "Paste the link": "Coller le lien",
   "No link found. Copy the one of your profile on Deezer, or paste it here": "Aucun lien trouvé. Copie celui de ton profil sur Deezer, ou colle-le ici",

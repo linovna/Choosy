@@ -94,7 +94,7 @@ test("whoever says that their profile is private learns how to open it first", a
   jest.spyOn(api, "me").mockResolvedValue({ is_guest: true, user_id: 1, deezer_profile_id: null } as never);
   await inApp(<FromDeezer />);
   await userEvent.press(await screen.findByRole("button", { name: "No, it is private" }));
-  expect(screen.getByLabelText("4. Turn off “Private profile”")).toBeOnTheScreen();
+  expect(screen.getByLabelText("4. Turn off “Switch to private mode”")).toBeOnTheScreen();
   await userEvent.press(screen.getByRole("button", { name: "It is public now" }));
   expect(screen.getByRole("button", { name: "Paste the link" })).toBeOnTheScreen();
 });

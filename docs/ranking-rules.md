@@ -248,7 +248,7 @@ Ranking must not feel repetitive, above all with a short album. So each person r
   playlist always reaches the end of its dose, and its first three places stand out at the first pause: when the last tracks of the
   dose cannot meet, one more duel completes it, where a track may play a
   third time or a pair meet again.
-- The very first set of duels of someone stops after 5 (`FIRST_SET_DUELS`), whatever the ranking: they see at once that a set has an end and what it gives. It is the first one as long as
+- The very first set of duels of someone stops after 6 (`FIRST_SET_DUELS`), whatever the ranking: they see at once that a set has an end and what it gives. It is the first one as long as
   none of their other rankings has that many duels. Whoever answers an [invitation](social-rules.md#inviting-by-link) is not concerned: they compare at the first pause, which takes more. This ranking does not rest
   afterwards, and going on ends its dose as usual.
 - Whoever keeps going after the end of a dose gets another one, with the same limits again, and so on.
