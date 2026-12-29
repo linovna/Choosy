@@ -14,6 +14,7 @@ import importlib.metadata
 import inspect
 import json
 import os
+import pickle
 import sqlite3
 import subprocess
 import sys
@@ -137,9 +138,48 @@ def _modules(node: ast.Import | ast.ImportFrom) -> dict[str, set[str]]:
     return {alias.name: file_of(f"{package}.{alias.name}") or file_of(package) for alias in node.names}
 
 
-@cache
 def module(path: str) -> Module | None:
-    return Module(path) if (ROOT / path).is_file() else None
+    if path not in _read:
+        _read[path] = _analysis_of(path) if (ROOT / path).is_file() else None
+    return _read[path]
+
+
+_read: dict[str, Module | None] = {}
+
+
+def _analysis_of(path: str) -> Module:
+    text = _hash((ROOT / path).read_bytes())
+    kept = analysed()
+    if path not in kept or kept[path][0] != text:
+        kept[path] = (text, Module(path))
+        kept["is new"] = True
+    return kept[path][1]
+
+
+# In this worktree, and not in git. Reading all the code again was a third of a run that has nothing to do.
+ANALYSED = ROOT / ".pytest_cache" / "choosy-analysed"
+
+
+@cache
+def analysed() -> dict:
+    """What each file said the last time. Nothing when the way to read them changed, or when a file came or went,
+    as an import may then lead elsewhere."""
+    folders = (ROOT / name for name in ("alembic", "app", "scripts", "simulations", "tests"))
+    files = sorted(str(path) for folder in folders for path in folder.rglob("*.py"))
+    reader = _hash(sys.version, Path(__file__).read_bytes(), *files)
+    try:
+        kept = pickle.loads(ANALYSED.read_bytes())
+    except Exception:  # None yet, or cut short.
+        kept = {}
+    return kept if kept.get("reader") == reader else {"reader": reader}
+
+
+def keep_analysed() -> None:
+    if analysed().pop("is new", False):
+        ANALYSED.parent.mkdir(exist_ok=True)
+        part = ANALYSED.with_suffix(f".{os.getpid()}")
+        part.write_bytes(pickle.dumps(analysed()))
+        part.replace(ANALYSED)
 
 
 @cache
@@ -320,9 +360,17 @@ def known() -> tuple[set[str], set[str]]:
     return Passed().known()
 
 
-def has_few_left() -> bool:
+def has_few_left(has_simulations: bool) -> bool:
     every, unchanged = known()
-    return bool(every) and len(every - unchanged) < 100
+    left = [test.partition("::")[0] for test in every - unchanged]
+    # A test that plays simulations lasts as long as twenty others.
+    return bool(every) and sum(20 if has_simulations and _simulates(file) else 1 for file in left) < 100
+
+
+@cache
+def _simulates(file: str) -> bool:
+    code = module(file)
+    return code is not None and any(path.startswith("simulations/") for path in code.imported)
 
 
 def was_edited() -> bool:
@@ -422,6 +470,7 @@ class OnlyChanged:
         if self._is_worker:
             session.config.workeroutput["passed"] = self._passed
             return
+        keep_analysed()
         if self._passed and not was_edited():
             Passed().add(self._passed)
         if exitstatus == pytest.ExitCode.NO_TESTS_COLLECTED:

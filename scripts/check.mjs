@@ -31,6 +31,7 @@ const { values: options } = parseArgs({
   options: {
     all: { type: "boolean", default: false },
     since: { type: "string" },
+    "no-backend": { type: "boolean", default: false },
     python: { type: "string" },
     workers: { type: "string" },
     help: { type: "boolean", short: "h", default: false },
@@ -41,6 +42,7 @@ if (options.help) {
 
   --all             everything, whatever changed
   --since <commit>  what changed since that commit, instead of dev
+  --no-backend      only the site, the app and what they share, as one of the two jobs of the CI does
   --python <path>   the Python to use, or $CHOOSY_PYTHON. Without it, backend/.venv, then that of the main folder
   --workers <n>     how many processes at once, instead of what the computer has free`);
   process.exit();
@@ -328,7 +330,7 @@ function run(part, workers) {
   });
 }
 
-const parts = [...partsOfPython(), ...partsOfTypeScript()];
+const parts = [...(options["no-backend"] ? [] : partsOfPython()), ...partsOfTypeScript()];
 if (!parts.length) console.log(`Nothing to check${changed?.length ? " in what changed" : `: nothing changed since ${options.since ?? "dev"}`}.`);
 for (const part of parts) {
   if (part.skipped) tell(part, "-", part.skipped);
@@ -342,7 +344,9 @@ const work = ({ work = 0 }) => work;
 const waiting = parts.filter((part) => part.command).sort((a, b) => work(b) - work(a));
 const whole = waiting.reduce((sum, part) => sum + work(part), 0);
 /** The longest suites start together and end together, instead of the last one going on alone with a part of the computer. */
-const placesOf = (part) => Math.max(1, Math.round((WORKERS * work(part)) / Math.max(whole, 1)));
+/** Some are left to the short ones, as the suite may turn out to have nothing to run again. */
+const most = Math.max(1, WORKERS - Math.min(3, waiting.length - 1));
+const placesOf = (part) => Math.min(most, Math.max(1, Math.round((WORKERS * work(part)) / Math.max(whole, 1))));
 let free = WORKERS;
 const running = new Set();
 while (waiting.length || running.size) {
@@ -362,6 +366,6 @@ while (waiting.length || running.size) {
 }
 
 if (changed === null ? !options.all : false) console.log("The branch dev is not here: everything was checked.");
-if (concerns.backend && isChanged(/^backend\/(alembic|app\/models)\//)) console.log("Not checked here: the migrations, on PostgreSQL. The CI does it.");
+if (concerns.backend && !options["no-backend"] && isChanged(/^backend\/(alembic|app\/models)\//)) console.log("Not checked here: the migrations, on PostgreSQL. The CI does it.");
 if (parts.length) console.log(`${failures ? `${failures} failed` : "All fine"} in ${seconds(Date.now() - started)}${asleep ? `, of which the computer slept ${seconds(asleep)}` : ""}`);
 process.exitCode = failures ? 1 : 0;

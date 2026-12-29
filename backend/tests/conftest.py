@@ -58,7 +58,7 @@ def pytest_xdist_auto_num_workers(config) -> int:
     """Four processes for the whole suite, unless `npm run check` found more room. None for a few tests,
     over before the processes start, nor on PostgreSQL, where the tests share one database."""
     chosen = config.option.file_or_dir or config.option.keyword
-    is_short = chosen or (only_what_changed(config) and only_changed.has_few_left())
+    is_short = chosen or (only_what_changed(config) and only_changed.has_few_left(not config.option.markexpr))
     allowed = int(os.getenv("PYTEST_XDIST_AUTO_NUM_WORKERS", "4"))  # What `npm run check` leaves to this part.
     return 0 if POSTGRES_URL or is_short else min(allowed, os.cpu_count() or 1)
 
