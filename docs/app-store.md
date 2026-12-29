@@ -92,6 +92,6 @@ The test account is made on the public site the day of the review, with a few fr
 
 ## The day a version is sent
 
-1. The version goes up in `mobile/app.json`: 0.1.0, 0.1.1… during the beta, 1.0.0 the day the app is on the App Store; the app is built with `EXPO_PUBLIC_SITE`, the address of the site.
+1. The version goes up in `mobile/app.json`: 1.0.x during the beta, 2.0.0 the day the app is on the App Store; the app is built with `EXPO_PUBLIC_SITE`, the address of the site.
 2. `python -m app.core.app_contract` keeps the routes it uses ([why](../backend/README.md#api-conventions)).
 3. `OLDEST_APP` only goes up when an old version can really no longer work: everyone who has it is stopped until they update.
