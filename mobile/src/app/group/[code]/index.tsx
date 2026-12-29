@@ -32,7 +32,7 @@ import { Words } from "@/design/words";
 import { ahead } from "@/device/ahead";
 import { useInviteTo } from "@/groups/links";
 import { PodiumCard, ProposeCard, ToRankCard } from "@/groups/podium-card";
-import { First, With } from "@/groups/start";
+import { First } from "@/groups/start";
 import { goBack } from "@/pages/go-home";
 import { Over, OVER_HEAD } from "@/pages/over";
 import { TopOf } from "@/ranking/header";
@@ -74,10 +74,8 @@ export default function Group() {
         {side === "members" ? (
           <Members group={group} onInvite={role === null || isFull ? undefined : invite} />
         ) : role !== null && group.rankings.length === 0 ? (
-          <>
-            {group.proposed.length > 0 ? <ToRank group={group} /> : <First group={group} />}
-            <With group={group} onInvite={isFull ? undefined : invite} />
-          </>
+          // What is proposed says enough of what is to come.
+          group.proposed.length > 0 ? <ToRank group={group} /> : <First group={group} />
         ) : (
           <>
             {role !== null && <ToRank group={group} />}

@@ -178,13 +178,13 @@ test("friends who are not in the group are invited, and taken back", async () =>
   jest.spyOn(api, "group").mockResolvedValue({ ...GROUP, waiting: [{ ...TOM, is_declined: false }] });
   const invite = jest.spyOn(api, "inviteToGroup").mockResolvedValue({ ...GROUP, waiting: [{ ...TOM, is_declined: true }, { ...ZOE, is_declined: false }] });
   await inApp(<InviteToGroup />);
-  expect(await screen.findByRole("checkbox", { name: "Tom, Invitation sent" })).toBeDisabled();
+  expect(await screen.findByRole("checkbox", { name: "Tom, Invited" })).toBeDisabled();
   expect(screen.queryByRole("checkbox", { name: "Bob" })).toBeNull();
   await userEvent.press(screen.getByRole("checkbox", { name: "Zoé" }));
   await userEvent.press(screen.getByRole("button", { name: "Invite Zoé" }));
   expect(invite).toHaveBeenCalledWith("g", [4]);
-  expect(await screen.findByRole("checkbox", { name: "Zoé, Invitation sent" })).toBeDisabled();
-  expect(screen.getByRole("checkbox", { name: "Tom, Invitation declined" })).toBeDisabled();
+  expect(await screen.findByRole("checkbox", { name: "Zoé, Invited" })).toBeDisabled();
+  expect(screen.getByRole("checkbox", { name: "Tom, Declined" })).toBeDisabled();
   await act(async () => queries.clear());
   const back = jest.spyOn(api, "takeBackGroupInvite").mockResolvedValue(GROUP);
   await inApp(<Group />);
@@ -209,18 +209,18 @@ test("what is proposed is ranked in one touch, and the group is offered more", a
   expect(propose).toHaveBeenCalledWith("g", { playlist_id: 7 });
 });
 
-test("a new group begins with a cover of mine, and with who is asked in", async () => {
+test("a new group begins with a cover of mine, and keeps its people on their own side", async () => {
   jest.spyOn(api, "playlists").mockResolvedValue([{ playlist_id: 7, title: "Mine", kind: "album", deezer_id: 71, role: "owner", artist: "Someone", picture_med: null, nb_rounds: 0, placement_progress: 1, nb_comparisons: 9 }] as never);
   const alone = { ...GROUP, nb_people: 1, members: [GROUP.members[0]!], rankings: [], waiting: [{ ...TOM, is_declined: false }] };
   jest.spyOn(api, "group").mockResolvedValue(alone);
   const propose = jest.spyOn(api, "proposeToGroup").mockResolvedValue({ ...alone, proposed: [{ ...ALBUM, title: "Mine", deezer_id: 71, by: ALICE, nb_people: 1, is_ranked: true, can_remove: true }] } as never);
   await inApp(<Group />);
-  expect(await screen.findByText("Tom")).toBeOnTheScreen();
-  expect(screen.getByRole("button", { name: "Invite a friend" })).toBeOnTheScreen();
   await userEvent.press(await screen.findByRole("button", { name: "Propose Mine" }));
   expect(propose).toHaveBeenCalledWith("g", { playlist_id: 7 });
   await waitFor(() => expect(screen.getByText("Rank together")).toBeOnTheScreen());
-  // Inviting is still there.
+  expect(screen.queryByText("Tom")).toBeNull();
+  await toMembers();
+  expect(screen.getByText("Tom")).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "Invite a friend" })).toBeOnTheScreen();
 });
 

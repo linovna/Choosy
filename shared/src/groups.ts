@@ -28,6 +28,9 @@ export function proposedLine({ nb_people: ranked, is_ranked, by }: GroupProposed
 /** Under the name of someone invited who is not in the group. */
 export const waitingText = ({ is_declined }: GroupPage["waiting"][number]) => (is_declined ? t("Invitation declined") : t("Invitation sent"));
 
+/** The same under a face, where there is room for a word or two. */
+export const waitingWord = ({ is_declined }: GroupPage["waiting"][number]) => (is_declined ? t("Declined") : t("Invited"));
+
 /** Those who are chosen, on a button: two names at most. */
 export function chosenNames(people: Person[]): string {
   const [first, second, ...others] = people.map((p) => p.username);
