@@ -10,10 +10,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
 import { Pressable, Share, StyleSheet, View } from "react-native";
+import { MyPicture } from "@/account/my-picture";
 import { Button } from "@/design/button";
 import { Face } from "@/design/face";
 import type { GlassButton } from "@/design/glass";
-import { Icon } from "@/design/icon";
 import { LargeName } from "@/design/large-name";
 import { Missing } from "@/design/missing";
 import { Part, Pill } from "@/design/part";
@@ -62,7 +62,7 @@ export function Me() {
     <Page title="" buttons={buttons} onRefresh={refresh}>
       {me && (
         <View style={styles.who}>
-          <Picture me={me} />
+          {me.is_guest ? <Face person={me} size={84} /> : <MyPicture me={me} size={84} />}
           <View style={styles.name}>
             <LargeName name={me.is_guest ? t("You") : me.username} />
             {duels !== undefined && <Words quiet numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{duels === 0 ? t("No duel yet") : profile ? t("{duels} since {month}", { duels: played, month: formatSince(profile.member_since) }) : t("{duels} so far", { duels: played })}</Words>}
@@ -91,20 +91,6 @@ export function Me() {
 }
 
 const sharePage = (me: User) => void Share.share({ url: `${SITE}${profilePath(me)}` }).catch(() => undefined);
-
-/** A touch changes it, which the pencil says. */
-function Picture({ me }: { me: User }) {
-  const router = useRouter();
-  if (me.is_guest) return <Face person={me} size={84} />;
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t("Change my picture")} onPress={() => router.push("/settings/picture")} style={({ pressed }) => pressed && styles.pressed}>
-      <Face person={me} size={84} />
-      <View style={styles.pencil}>
-        <Icon name="pencil" size={16} />
-      </View>
-    </Pressable>
-  );
-}
 
 function Records({ all, skin }: { all: Playlist[]; skin: string | null | undefined }) {
   const router = useRouter();
@@ -143,8 +129,6 @@ function Skins() {
 const styles = StyleSheet.create({
   who: { flexDirection: "row", alignItems: "center", gap: 16, paddingTop: 4, paddingHorizontal: SIDE },
   name: { flex: 1, minWidth: 0, gap: 4 },
-  pencil: { position: "absolute", right: -4, bottom: -4, width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: colors.raised, boxShadow: `0 0 0 3px ${colors.page}` },
-  pressed: { opacity: 0.6 },
   keep: { paddingTop: 22, paddingHorizontal: SIDE },
   skins: { flexDirection: "row", alignItems: "center", gap: 22, marginHorizontal: 16, paddingVertical: 20, paddingHorizontal: 22, borderRadius: 26, backgroundColor: colors.card },
   shrunk: { transform: [{ scale: 0.98 }] },

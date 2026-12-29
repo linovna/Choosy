@@ -2,10 +2,9 @@ import { t } from "@choosy/shared/i18n";
 import { NETWORKS } from "@choosy/shared/networks";
 import { useMe } from "@choosy/shared/queries";
 import { useRouter } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { LittleButton } from "@/design/button";
-import { Face } from "@/design/face";
+import { MyPicture } from "@/account/my-picture";
 import { Group, Line } from "@/design/group";
 import { colors } from "@/design/theme";
 import { Over } from "@/pages/over";
@@ -15,14 +14,10 @@ export default function Account() {
   const router = useRouter();
   const { data: me } = useMe();
   if (!me) return null;
-  const picture = () => router.push("/settings/picture");
   return (
     <Over title={t("My account")}>
       <View style={styles.picture}>
-        <Pressable accessibilityElementsHidden importantForAccessibility="no" onPress={picture}>
-          <Face person={me} size={112} />
-        </Pressable>
-        <LittleButton title={t("Change my picture")} kind="calm" onPress={picture} />
+        <MyPicture me={me} size={112} />
       </View>
       <Group>
         <Line title={t("Name")} value={me.username} onPress={() => router.push("/settings/name")} />
@@ -51,4 +46,4 @@ export default function Account() {
   );
 }
 
-const styles = StyleSheet.create({ picture: { alignItems: "center", gap: 16, paddingTop: 8, paddingBottom: 28 } });
+const styles = StyleSheet.create({ picture: { alignItems: "center", paddingTop: 8, paddingBottom: 28 } });

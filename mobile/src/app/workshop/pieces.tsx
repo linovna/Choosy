@@ -8,7 +8,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } fro
 import { AppleButton } from "@/account/apple-button";
 import { NumbersQuestion } from "@/account/numbers";
 import { ask } from "@/design/ask";
-import { Badge, NewDot } from "@/design/badge";
+import { Badge } from "@/design/badge";
 import { Bars } from "@/design/bars";
 import { Button, LittleButton } from "@/design/button";
 import { Cover } from "@/design/cover";
@@ -120,7 +120,9 @@ export default function Pieces() {
       <View style={styles.across}>
         <LittleButton title="Add" kind="calm" onPress={nothing} />
         <LittleButton title="Sent" kind="calm" isQuiet onPress={nothing} />
-        <Round icon="cross" label="No" onPress={nothing} />
+        <Round icon="add" label="Add" onPress={nothing} />
+        <Round icon="asked" label="Asked" kind="bare" onPress={nothing} />
+        <Round icon="cross" label="No" kind="bare" onPress={nothing} />
         <Round icon="check" label="Yes" kind="main" onPress={nothing} />
         <Cross label="Put away" onPress={() => offerUndo("Something just done", nothing)} />
       </View>
@@ -168,10 +170,6 @@ export default function Pieces() {
         <View>
           <Icon name="home" />
           <Badge count={1} />
-        </View>
-        <View>
-          <Icon name="music" />
-          <NewDot />
         </View>
         <GlassButtons buttons={[{ icon: "plus", label: "Add", onPress: nothing }]} />
         <GlassButtons buttons={[{ icon: "deezer", label: "Listen", onPress: nothing }, { icon: "more", label: "More", onPress: nothing }]} />

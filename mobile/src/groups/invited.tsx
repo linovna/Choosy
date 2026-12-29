@@ -50,7 +50,7 @@ export function InvitedRow({ invited }: { invited: GroupInvited }) {
       onPress={see}
       aside={
         <>
-          <Round icon="cross" {...away} />
+          <Round icon="cross" kind="bare" {...away} />
           <LittleButton {...join} style={styles.inRow} />
         </>
       }

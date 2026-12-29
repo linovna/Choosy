@@ -6,8 +6,8 @@ interface RoundProps {
   icon: IconName;
   label: string;
   onPress: () => void;
-  /** `main`: the one that says yes. */
-  kind?: "main" | "calm";
+  /** `main`: the one that says yes. `bare`: without a ground, so that the others call first: a no, or what is already done. */
+  kind?: "main" | "calm" | "bare";
   isBusy?: boolean;
 }
 
@@ -20,9 +20,9 @@ export function Round({ icon, label, onPress, kind = "calm", isBusy = false }: R
       accessibilityState={{ busy: isBusy }}
       disabled={isBusy}
       onPress={onPress}
-      style={({ pressed }) => [styles.round, kind === "main" && styles.main, (pressed || isBusy) && styles.pale]}
+      style={({ pressed }) => [styles.round, styles[kind], (pressed || isBusy) && styles.pale]}
     >
-      <Icon name={icon} size={21} />
+      <Icon name={icon} size={kind === "bare" ? 23 : 21} color={kind === "bare" ? colors.quiet : colors.text} />
     </Pressable>
   );
 }
@@ -37,7 +37,9 @@ export function Cross({ label, onPress }: { label: string; onPress: () => void }
 }
 
 const styles = StyleSheet.create({
-  round: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.line },
+  round: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  calm: { backgroundColor: colors.line },
+  bare: {},
   main: { backgroundColor: colors.purple },
   pale: { opacity: 0.5 },
   cross: { width: 26, height: 26, alignItems: "center", justifyContent: "center" },

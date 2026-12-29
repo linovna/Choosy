@@ -89,7 +89,7 @@ export function AskedRow({ ask }: { ask: AskReceived }) {
       onPress={() => router.push({ pathname: "/person/[code]", params: { code: sender.code } })}
       aside={
         <>
-          <Round icon="cross" label={t("Not now, {title}", { title })} onPress={to.putAway} />
+          <Round icon="cross" kind="bare" label={t("Not now, {title}", { title })} onPress={to.putAway} />
           <LittleButton title={to.title} label={`${to.title}, ${title}`} isBusy={to.isBusy} onPress={to.answer} style={styles.inRow} />
         </>
       }

@@ -55,6 +55,8 @@ const ICONS = {
   pause: [{ filled: "M7 5h3.500v14H7zM13.500 5H17v14h-3.500z" }],
   skip: ["m6 6 7 6-7 6zM17.500 6v12"],
   add: [{ circle: [9, 8.5, 3.5] }, "M2.500 20c.4-4 2.900-6 6.500-6s6.100 2 6.500 6M19 6v6M16 9h6"],
+  /** `add`, once it is asked. */
+  asked: [{ circle: [9, 8.5, 3.5] }, "M2.500 20c.4-4 2.900-6 6.500-6s6.100 2 6.500 6M15.800 9.300l2.200 2.200 4-4.500"],
   talk: ["M5 5h14v11h-7l-4.500 3.500V16H5z"],
   deezer: [{ filled: DEEZER_LOGO }],
   more: [{ thick: "M6 12h.01M12 12h.01M18 12h.01" }],
