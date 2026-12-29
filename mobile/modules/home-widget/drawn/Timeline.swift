@@ -29,16 +29,19 @@ struct Moments: TimelineProvider {
   /// Each moment is drawn ahead, and the system keeps the pictures: half a day at a time.
   private static let ahead = 4
 
-  static func of(_ shown: Shown?, from now: Date, skipped: Int = 0, calendar: Calendar = .current) -> [Moment] {
+  static func of(_ shown: Shown?, from now: Date, choice: Choice = .varied, skipped: Int = 0, calendar: Calendar = .current) -> [Moment] {
     guard let shown else { return [Moment(date: now, scene: .invite, goal: nil)] }
     let midnight = calendar.startOfDay(for: now)
     let first = calendar.component(.hour, from: now) / hours
+    let chosen = choice.among(shown)
     return (0..<ahead).map { n in
       let turn = first + n
       let day = calendar.date(byAdding: .day, value: turn / aDay, to: midnight) ?? midnight
       let start = calendar.date(bySettingHour: turn % aDay * hours, minute: 0, second: 0, of: day) ?? day
       let date = n == 0 ? now : start
-      return Moment(date: date, scene: scene(shown, at: date, turn: placeOf(day, calendar) * aDay + turn % aDay, day: placeOf(day, calendar), skipped: skipped), goal: shown.goal)
+      let look = { scene($0, at: date, turn: placeOf(day, calendar) * aDay + turn % aDay, day: placeOf(day, calendar), skipped: skipped) }
+      // What was chosen may have nothing to show: no mix with one ranking.
+      return Moment(date: date, scene: chosen.flatMap(look) ?? look(shown) ?? .invite, goal: shown.goal)
     }
   }
 
@@ -47,31 +50,40 @@ struct Moments: TimelineProvider {
   }
 
   /// One turn out of two is a duel. Moved by one each day: the duels do not always come at the same hours.
-  private static func scene(_ shown: Shown, at date: Date, turn: Int, day: Int, skipped: Int) -> Scene {
+  private static func scene(_ shown: Shown, at date: Date, turn: Int, day: Int, skipped: Int) -> Scene? {
     let place = turn + day
-    let others = shown.others.filter { turn in turn.isAny ? !turn.subjects.isEmpty : turn.subjects.contains { $0.isTrue(at: date) } }
+    let current = shown.others.filter { turn in turn.isAny ? !turn.subjects.isEmpty : turn.subjects.contains { $0.isTrue(at: date) } }
+    // What is done leaves its turn, unless there is nothing else.
+    let toDo = current.filter { turn in turn.isAny || turn.subjects.contains { $0.isTrue(at: date) && $0.isDone != true } }
+    let others = toDo.isEmpty && shown.duels.isEmpty ? current : toDo
     if !shown.duels.isEmpty, place % 2 == 0 || others.isEmpty {
       let n = others.isEmpty ? place : place / 2
       return .subject(shown.duels[n % shown.duels.count], isFlipped: n % 2 == 1, hasOthers: false)
     }
-    guard !others.isEmpty else { return .invite }
+    guard !others.isEmpty else { return nil }
     let n = shown.duels.isEmpty ? place : place / 2
     let other = others[n % others.count]
     if other.isAny {
       return .subject(other.subjects[(n / others.count + skipped) % other.subjects.count], isFlipped: false, hasOthers: other.subjects.count > 1)
     }
-    return other.subjects.first { $0.isTrue(at: date) }.map { .subject($0, isFlipped: false, hasOthers: false) } ?? .invite
+    return other.subjects.first { $0.isTrue(at: date) }.map { .subject($0, isFlipped: false, hasOthers: false) }
   }
 
   func placeholder(in context: Context) -> Moment { Moment(date: .now, scene: .invite, goal: nil) }
 
   func getSnapshot(in context: Context, completion: @escaping (Moment) -> Void) {
-    completion(Self.of(Shown.read(), from: .now, skipped: Skipped.count)[0])
+    completion(Self.now()[0])
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<Moment>) -> Void) {
-    let moments = Self.of(Shown.read(), from: .now, skipped: Skipped.count)
-    completion(Timeline(entries: moments, policy: moments.count > 1 ? .atEnd : .never))
+    completion(Self.timeline())
+  }
+
+  static func now(_ choice: Choice = .varied) -> [Moment] { of(Shown.read(), from: .now, choice: choice, skipped: Skipped.count) }
+
+  static func timeline(_ choice: Choice = .varied) -> Timeline<Moment> {
+    let moments = now(choice)
+    return Timeline(entries: moments, policy: moments.count > 1 ? .atEnd : .never)
   }
 }
 

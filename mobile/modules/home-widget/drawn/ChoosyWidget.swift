@@ -4,11 +4,21 @@ import WidgetKit
 @main
 struct ChoosyWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: "NextDuel", provider: Moments()) { Look(moment: $0) }
+    configuration()
       .configurationDisplayName(Alone.name)
       .description(Alone.about)
       .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular])
       .contentMarginsDisabled()
+  }
+
+  /// Before iOS 17, there is nothing to choose. The same name for both: a widget already there stays when the phone is updated.
+  private func configuration() -> some WidgetConfiguration {
+    let name = "NextDuel"
+    if #available(iOS 17, *) {
+      return AppIntentConfiguration(kind: name, intent: Chosen.self, provider: ChosenMoments()) { Look(moment: $0) }
+    } else {
+      return StaticConfiguration(kind: name, provider: Moments()) { Look(moment: $0) }
+    }
   }
 }
 

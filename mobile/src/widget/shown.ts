@@ -28,6 +28,8 @@ export interface Shown {
 
 /** One place among the turns. `isAny`: any of them will do, and a button gives another one. Otherwise, the one whose days have come. */
 interface Turn {
+  /** What one may ask a widget to show, and nothing else: `drawn/Choice.swift`. News are not to choose, they come and go. */
+  kind: "week" | "mix" | "discovery" | "news";
   isAny: boolean;
   subjects: Subject[];
 }
@@ -52,6 +54,8 @@ export interface Subject {
   /** In ms, when it is only true for a while. */
   from: number | null;
   until: number | null;
+  /** Its record is won: only for a widget that shows nothing else. */
+  isDone: boolean;
 }
 
 interface Song {
@@ -119,9 +123,9 @@ export function shownOf({ playlists, ranking, pairs = [], weeks = [], final, mix
     return (known.length === 2 ? [0, 1, 1, 0] : known.length < 2 ? [0] : [0, 1, 2, 3]).flatMap((n) => known[n % known.length] ?? []).map(named);
   };
   const subject = (it: Pick<Subject, "heading" | "title" | "note" | "covers" | "opens"> & Partial<Subject>): Subject => ({
-    bar: null, songs: null, from: null, until: null, small: { note: onOneLine(it.heading), title: it.title }, label: `${onOneLine(it.heading)}, ${it.title}`, ...it,
+    bar: null, songs: null, from: null, until: null, isDone: false, small: { note: onOneLine(it.heading), title: it.title }, label: `${onOneLine(it.heading)}, ${it.title}`, ...it,
   });
-  const only = (one: Subject): Turn => ({ isAny: false, subjects: [one] });
+  const only = (kind: Turn["kind"], one: Subject): Turn => ({ kind, isAny: false, subjects: [one] });
   const barOf = (playlist: Playlist) => ({ done: recordOf(playlist).progress, colour: metalOf(recordOf(playlist).record) });
 
   const song = ({ track }: Pair["track_a"], title: string): Song => ({
@@ -144,11 +148,11 @@ export function shownOf({ playlists, ranking, pairs = [], weeks = [], final, mix
   if (final && isWaiting(final)) {
     const isBegun = !final.is_decided && final.progress > 0;
     const heading = challengersOf(final).length > 0 ? t("Your top 5\nis at stake") : isBegun ? t("Finish\nyour top 5") : t("Find\nyour top 5");
-    news.push(only(subject({ heading, title: t("The final"), note: t("Your favourite songs"), small: { note: t("The final"), title: heading }, covers: some(playersOf(final).map(({ track }) => track.cover_url)), opens: "/final" })));
+    news.push(only("news", subject({ heading, title: t("The final"), note: t("Your favourite songs"), small: { note: t("The final"), title: heading }, covers: some(playersOf(final).map(({ track }) => track.cover_url)), opens: "/final" })));
   }
   const near = playlists.filter((p) => p.role === "owner" && p.nb_tracks >= 2 && isNearlyThere(p)).sort((a, b) => duelsLeft(a) - duelsLeft(b))[0];
   if (near) {
-    news.push(only(subject({ heading: t("Nearly {record}", { record: whole(goalOf(recordOf(near).next!.name)) }), title: titleOf(near), note: duelsToNext(near), bar: barOf(near), covers: some([near.picture_big ?? near.picture_med]), opens: `/duel/${near.playlist_id}` })));
+    news.push(only("news", subject({ heading: t("Nearly {record}", { record: whole(goalOf(recordOf(near).next!.name)) }), title: titleOf(near), note: duelsToNext(near), bar: barOf(near), covers: some([near.picture_big ?? near.picture_med]), opens: `/duel/${near.playlist_id}` })));
   }
 
   const everyDay: Turn[] = [];
@@ -157,24 +161,24 @@ export function shownOf({ playlists, ranking, pairs = [], weeks = [], final, mix
   const ofTheWeek = Array.from({ length: WEEKS }, (_, n) => n).flatMap((n) => {
     const album = albumOfTheWeek(weeks, nth(n));
     const mine = album && playlists.find((p) => p.kind === "album" && p.deezer_id === album.album_id && p.role === "owner");
-    // Its record is won: nothing is left to propose.
-    if (!album || (mine && recordOf(mine).record)) return [];
+    if (!album) return [];
+    const isDone = mine !== undefined && recordOf(mine).record !== undefined;
     const isBegun = mine !== undefined && mine.nb_comparisons > 0;
     return subject({
-      heading: t("Album\nof the week"), title: titleOf({ title: album.title }), note: isBegun ? duelsToNext(mine) : album.artist, bar: isBegun ? barOf(mine) : null, covers: some([album.cover_url]),
-      opens: isBegun ? `/duel/${mine.playlist_id}` : mine ? `/ranking/${mine.playlist_id}` : `/album/${album.album_id}`, from: nth(n).getTime(), until: nth(n + 1).getTime(),
+      heading: t("Album\nof the week"), title: titleOf({ title: album.title }), note: (isBegun && duelsToNext(mine)) || album.artist, bar: isBegun ? barOf(mine) : null, covers: some([album.cover_url]),
+      opens: isBegun ? `/duel/${mine.playlist_id}` : mine ? `/ranking/${mine.playlist_id}` : `/album/${album.album_id}`, isDone, from: nth(n).getTime(), until: nth(n + 1).getTime(),
     });
   });
-  if (ofTheWeek.length > 0) everyDay.push({ isAny: false, subjects: ofTheWeek });
+  if (ofTheWeek.length > 0) everyDay.push({ kind: "week", isAny: false, subjects: ofTheWeek });
   const mix = offersOf(mixes, playlists).find(({ kind }) => kind === "classic");
   if (mix) {
     const heading = t("Mix up\nyour music");
-    everyDay.push(only(subject({ heading, title: t("Your mix"), note: t("A bit of everything"), small: { note: t("Your mix"), title: heading }, covers: some(mix.music.map((p) => p.picture_big ?? p.picture_med)), opens: "/mix" })));
+    everyDay.push(only("mix", subject({ heading, title: t("Your mix"), note: t("A bit of everything"), small: { note: t("Your mix"), title: heading }, covers: some(mix.music.map((p) => p.picture_big ?? p.picture_med)), opens: "/mix" })));
   }
   const unknown = albums.filter((a) => !playlists.some((p) => p.kind === "album" && p.deezer_id === a.album_id)).slice(0, DISCOVERIES);
   // For someone who has no music yet, one album at a time: that of the week.
   if (playlists.length > 0 && unknown.length > 0) {
-    everyDay.push({ isAny: true, subjects: unknown.map((a) => subject({ heading: t("To discover"), title: titleOf({ title: a.title }), note: a.artist, covers: some([a.picture_big ?? a.picture_med]), opens: `/album/${a.album_id}` })) });
+    everyDay.push({ kind: "discovery", isAny: true, subjects: unknown.map((a) => subject({ heading: t("To discover"), title: titleOf({ title: a.title }), note: a.artist, covers: some([a.picture_big ?? a.picture_med]), opens: `/album/${a.album_id}` })) });
   }
   return { shown: { goal, duels, others: woven(news, everyDay) }, covers };
 }
