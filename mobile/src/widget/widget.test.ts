@@ -36,7 +36,7 @@ test("a duel opens itself, says how far the record is, and each cover is given o
   const mine = ranking(7, { nb_comparisons: 12, nb_rounds: 5, record_progress: 0.5 });
   const { shown, covers } = shownOf({ playlists: [mine], ranking: mine, pairs: [pair(12, 31), { track_a: song(4), track_b: song(5, null) }] });
   expect(shown.duels.map((duel) => duel.opens)).toEqual(["/duel/7?pair=12-31", "/duel/7?pair=4-5"]);
-  expect(shown.duels[0]).toMatchObject({ heading: "Which one do you prefer?", title: "Ranking 7", note: "14 duels to platinum", bar: { done: 0.5, colour: "#f2b93b" }, small: null });
+  expect(shown.duels[0]).toMatchObject({ heading: "Which one\ndo you prefer?", title: "Ranking 7", note: "14 duels to platinum", bar: { done: 0.5, colour: "#f2b93b" }, small: null });
   expect(shown.goal).toEqual({ title: "Ranking 7", left: 14, unit: "duels", words: "14 duels to platinum", done: 0.5 });
   expect(shown.others).toEqual([]);
   expect(covers.size).toBe(1);
@@ -54,15 +54,30 @@ test("all its words are in the language of the app", () => {
   const others = subjects({ playlists: [ranking(8, { nb_comparisons: 30, nb_rounds: 2, record_progress: 0.9, role: "owner" }), ranking(9)], final, mixes: [{ kind: "classic", playlist_ids: [8, 9] }], albums: [album(5)], weeks: [week(1, "2026-12-21")] });
   speak("en");
   expect([goal!.unit, goal!.words]).toEqual(["duels", "14 duels avant le platine"]);
-  expect(duels[0]).toMatchObject({ heading: "Lequel préfères-tu\u202f?", label: "Lequel préfères-tu\u202f? Song 1, ou Song 2" });
+  expect(duels[0]).toMatchObject({ heading: "Lequel\npréfères-tu\u202f?", label: "Lequel préfères-tu\u202f? Song 1, ou Song 2" });
   expect(others.map(({ heading, title }) => [heading, title])).toEqual([
-    ["Ta finale est prête", "La finale"],
-    ["Album de la semaine", "Album 1"],
-    ["Bientôt l’or", "Ranking 8"],
-    ["Toute ta musique", "Ton mix"],
-    ["Ta finale est prête", "La finale"],
-    ["À découvrir", "Album 5"],
+    ["Trouve\nton top 5", "La finale"],
+    ["Album\nde la semaine", "Album 1"],
+    ["Bientôt\nl’or", "Ranking 8"],
+    ["Mélange\nta musique", "Ton mix"],
+    ["Trouve\nton top 5", "La finale"],
+    ["Un album\nà découvrir", "Album 5"],
   ]);
+});
+
+test.each(["en", "fr"] as const)("its own words hold on two short lines, and a note on one: %s", (language) => {
+  speak(language, FRENCH);
+  const playlists = [ranking(8, { nb_comparisons: 30, nb_rounds: 2, record_progress: 0.9, role: "owner" }), ranking(9)];
+  const finals: Final[] = [final, { ...final, progress: 0.5 }, { ...final, is_decided: true, finalists: [{ ...final.finalists[0]!, is_settled: false }] }];
+  const others = finals.flatMap((final) => subjects({ playlists, final, mixes: [{ kind: "classic", playlist_ids: [8, 9] }], albums: [album(5)], weeks: [week(1, "2026-12-21")] }));
+  const duel = shownOf({ playlists, ranking: playlists[0], pairs: [pair(1, 2)] }).shown.duels[0]!;
+  speak("en");
+  for (const { heading, small, label } of [duel, ...others]) {
+    expect(heading.split("\n")).toHaveLength(2);
+    heading.split("\n").forEach((line) => expect(line.length).toBeLessThanOrEqual(14));
+    expect(`${small?.note} ${label}`).not.toContain("\n");
+  }
+  expect(new Set(others.map(({ heading }) => heading)).size).toBe(7);
 });
 
 test("two songs only meet once, whichever is first", () => {

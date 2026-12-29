@@ -61,7 +61,7 @@ private struct Small: View {
       VStack(alignment: .leading, spacing: 0) {
         Eyes(height: 34)
         Spacer(minLength: 6)
-        Title(Alone.question, size: 20).lineLimit(3)
+        Title(Alone.question, size: 20).lineLimit(2)
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .padding(16)
@@ -97,12 +97,12 @@ private struct Wide: View {
           }
           .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
           VStack(alignment: .leading, spacing: 0) {
-            Title(subject.heading, size: 23 * unit).lineLimit(3)
+            Title(subject.heading, size: 23 * unit).lineLimit(2)
             Spacer(minLength: 6)
             HStack(alignment: .bottom, spacing: 8) {
               Named(subject: subject, unit: unit)
-              .frame(maxWidth: .infinity, alignment: .leading)
-              .accessibilityElement(children: .combine)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
               if hasOthers { Another() }
             }
             if let bar = subject.bar { Bar(progress: bar, height: 5 * unit).padding(.top, 9 * unit) }

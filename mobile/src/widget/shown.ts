@@ -33,7 +33,7 @@ interface Turn {
 }
 
 export interface Subject {
-  /** At the top of the medium one, large. */
+  /** At the top of the medium one, large. Our own words, two lines at most: they say where to break, "Album\nof the week". */
   heading: string;
   /** At the bottom, each on one line. */
   title: string;
@@ -97,6 +97,8 @@ function titlesOf({ track_a, track_b }: Pair): [string, string] {
 /** "Abbey Road (Remastered 2009)" is "Abbey Road" here. A playlist keeps the name that someone gave it. */
 const titleOf = ({ kind = "album", title }: { kind?: Playlist["kind"]; title: string }) => (kind === "album" ? partsOf(title).name : title);
 
+const onOneLine = (words: string) => words.replace("\n", " ");
+
 /** News come between the subjects of every day, each in turn: "a, 1, b, 2, a, 3". */
 const woven = (news: Turn[], everyDay: Turn[]) => (news.length === 0 ? everyDay : everyDay.length === 0 ? news : everyDay.flatMap((turn, i) => [news[i % news.length]!, turn]));
 
@@ -115,7 +117,7 @@ export function shownOf({ playlists, ranking, pairs = [], weeks = [], final, mix
     return (known.length === 2 ? [0, 1, 1, 0] : known.length < 2 ? [0] : [0, 1, 2, 3]).flatMap((n) => known[n % known.length] ?? []).map(named);
   };
   const subject = (it: Pick<Subject, "heading" | "title" | "note" | "covers" | "opens"> & Partial<Subject>): Subject => ({
-    bar: null, songs: null, from: null, until: null, small: { note: it.heading, title: it.title }, label: `${it.heading}, ${it.title}`, ...it,
+    bar: null, songs: null, from: null, until: null, small: { note: onOneLine(it.heading), title: it.title }, label: `${onOneLine(it.heading)}, ${it.title}`, ...it,
   });
   const only = (one: Subject): Turn => ({ isAny: false, subjects: [one] });
   const barOf = (playlist: Playlist) => ({ done: recordOf(playlist).progress, colour: metalOf(recordOf(playlist).record) });
@@ -129,7 +131,7 @@ export function shownOf({ playlists, ranking, pairs = [], weeks = [], final, mix
   const duels = !ranking ? [] : pairs.map((pair) => {
     const [a, b] = titlesOf(pair);
     return subject({
-      heading: t("Which one do you prefer?"), title: titleOf(ranking), note: duelsToNext(ranking), bar: barOf(ranking), small: null, label: t("Which one do you prefer? {a}, or {b}", { a, b }),
+      heading: t("Which one\ndo you prefer?"), title: titleOf(ranking), note: duelsToNext(ranking), bar: barOf(ranking), small: null, label: t("Which one do you prefer? {a}, or {b}", { a, b }),
       songs: [song(pair.track_a, a), song(pair.track_b, b)], covers: [], opens: `/duel/${ranking.playlist_id}?pair=${pairText(pair)}`,
     });
   });
@@ -139,12 +141,12 @@ export function shownOf({ playlists, ranking, pairs = [], weeks = [], final, mix
   const news: Turn[] = [];
   if (final && isWaiting(final)) {
     const isBegun = !final.is_decided && final.progress > 0;
-    const heading = challengersOf(final).length > 0 ? t("New challengers") : isBegun ? t("Your final is not over") : t("Your final is ready");
+    const heading = challengersOf(final).length > 0 ? t("Your top 5\nis at stake") : isBegun ? t("Finish\nyour top 5") : t("Find\nyour top 5");
     news.push(only(subject({ heading, title: t("The final"), note: t("Your favourite songs"), small: { note: t("The final"), title: heading }, covers: some(playersOf(final).map(({ track }) => track.cover_url)), opens: "/final" })));
   }
   const near = playlists.filter((p) => p.role === "owner" && p.nb_tracks >= 2 && isNearlyThere(p)).sort((a, b) => duelsLeft(a) - duelsLeft(b))[0];
   if (near) {
-    news.push(only(subject({ heading: t("Nearly {record}", { record: goalOf(recordOf(near).next!.name) }), title: titleOf(near), note: duelsToNext(near), bar: barOf(near), covers: some([near.picture_big ?? near.picture_med]), opens: `/duel/${near.playlist_id}` })));
+    news.push(only(subject({ heading: t("Nearly\n{record}", { record: goalOf(recordOf(near).next!.name) }), title: titleOf(near), note: duelsToNext(near), bar: barOf(near), covers: some([near.picture_big ?? near.picture_med]), opens: `/duel/${near.playlist_id}` })));
   }
 
   const everyDay: Turn[] = [];
@@ -157,20 +159,20 @@ export function shownOf({ playlists, ranking, pairs = [], weeks = [], final, mix
     if (!album || (mine && recordOf(mine).record)) return [];
     const isBegun = mine !== undefined && mine.nb_comparisons > 0;
     return subject({
-      heading: t("Album of the week"), title: titleOf({ title: album.title }), note: isBegun ? duelsToNext(mine) : album.artist, bar: isBegun ? barOf(mine) : null, covers: some([album.cover_url]),
+      heading: t("Album\nof the week"), title: titleOf({ title: album.title }), note: isBegun ? duelsToNext(mine) : album.artist, bar: isBegun ? barOf(mine) : null, covers: some([album.cover_url]),
       opens: isBegun ? `/duel/${mine.playlist_id}` : mine ? `/ranking/${mine.playlist_id}` : `/album/${album.album_id}`, from: nth(n).getTime(), until: nth(n + 1).getTime(),
     });
   });
   if (ofTheWeek.length > 0) everyDay.push({ isAny: false, subjects: ofTheWeek });
   const mix = offersOf(mixes, playlists).find(({ kind }) => kind === "classic");
   if (mix) {
-    const heading = t("All your music");
-    everyDay.push(only(subject({ heading, title: t("Your mix"), note: t("One duel after another"), small: { note: t("Your mix"), title: heading }, covers: some(mix.music.map((p) => p.picture_big ?? p.picture_med)), opens: "/mix" })));
+    const heading = t("Mix up\nyour music");
+    everyDay.push(only(subject({ heading, title: t("Your mix"), note: t("A bit of everything"), small: { note: t("Your mix"), title: heading }, covers: some(mix.music.map((p) => p.picture_big ?? p.picture_med)), opens: "/mix" })));
   }
   const unknown = albums.filter((a) => !playlists.some((p) => p.kind === "album" && p.deezer_id === a.album_id)).slice(0, DISCOVERIES);
   // For someone who has no music yet, one album at a time: that of the week.
   if (playlists.length > 0 && unknown.length > 0) {
-    everyDay.push({ isAny: true, subjects: unknown.map((a) => subject({ heading: t("To discover"), title: titleOf({ title: a.title }), note: a.artist, covers: some([a.picture_big ?? a.picture_med]), opens: `/album/${a.album_id}` })) });
+    everyDay.push({ isAny: true, subjects: unknown.map((a) => subject({ heading: t("An album\nto discover"), title: titleOf({ title: a.title }), note: a.artist, small: { note: t("To discover"), title: titleOf({ title: a.title }) }, covers: some([a.picture_big ?? a.picture_med]), opens: `/album/${a.album_id}` })) });
   }
   return { shown: { goal, duels, others: woven(news, everyDay) }, covers };
 }

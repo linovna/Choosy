@@ -77,7 +77,7 @@ enum Alone {
     return known?.hasPrefix("fr") == true ? french : english
   }
 
-  static let question = said("Which one do you prefer?", "Lequel préfères-tu\u{202F}?")
+  static let question = said("Which one\ndo you prefer?", "Lequel\npréfères-tu\u{202F}?")
   static let start = said("Start", "Commencer")
   /// Where one chooses a widget.
   static let name = said("Your music", "Ta musique")
