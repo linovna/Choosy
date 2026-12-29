@@ -17,6 +17,7 @@ import { useSound } from "@/device/player";
 import { useAnswers } from "@/duel/answers";
 import { Deck } from "@/duel/deck";
 import { lineOf } from "@/duel/lines";
+import { useMusicAhead } from "@/duel/music";
 import { waitingDuel } from "@/home/waiting-duel";
 import { useIsShown } from "@/pages/pager";
 
@@ -60,6 +61,7 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
   const isShown = useIsShown();
   const { width, height } = useShape();
   useSound(isShown);
+  useMusicAhead(line, isShown);
   // One duel is no session: no pause before it.
   useEffect(() => (isShown ? line.open(true) : undefined), [isShown, line]);
   const waiting = outcome ? behind : duel;

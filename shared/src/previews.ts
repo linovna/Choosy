@@ -3,6 +3,12 @@ import { api, ApiError, type Pair } from "./api";
 /** Asks Deezer for the preview of a track from the device, for when the server has none (ADR-003). Empty when Deezer has none, null when it did not say. */
 export type FindPreview = (trackId: number) => Promise<string | null>;
 
+/** Whether a link no longer plays: those of Deezer carry their own end, 15 minutes after it gives them. */
+export function isOver(url: string) {
+  const end = /\bexp=(\d+)/.exec(url)?.[1];
+  return end !== undefined && Number(end) * 1000 < Date.now() + 5000;
+}
+
 /** A link that plays now, from the server if it can. */
 export async function freshPreview(trackId: number, find: FindPreview): Promise<string> {
   try {
@@ -14,11 +20,12 @@ export async function freshPreview(trackId: number, find: FindPreview): Promise<
   }
 }
 
-/** What Deezer said, or a track would make its duel wait each time it comes back. The player renews a link that expired. */
+/** What Deezer said, or a track would make its duel wait each time it comes back. */
 const known = new Map<number, string>();
 
 async function findOnce(trackId: number, find: FindPreview) {
-  const url = known.get(trackId) ?? (await find(trackId));
+  const last = known.get(trackId);
+  const url = last === undefined || isOver(last) ? await find(trackId) : last;
   if (url !== null) known.set(trackId, url);
   return url || null;
 }

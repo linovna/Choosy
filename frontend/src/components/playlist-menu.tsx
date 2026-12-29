@@ -29,8 +29,8 @@ interface PlaylistMenuProps {
 export function PlaylistMenu(props: PlaylistMenuProps) {
   const { data: me } = useMe();
   if (!me) return null;
-  // For those who run Choosy, on the ranking of anyone. Not an album: it is of the catalogue.
-  const canDeleteForAll = me.is_admin && props.playlist.kind === "playlist";
+  // For those who run Choosy, on the ranking of anyone.
+  const canDeleteForAll = !!me.is_admin;
   if (props.playlist.role === "viewer") return props.isOnPage && !canDeleteForAll ? null : <ViewerMenu {...props} canDeleteForAll={canDeleteForAll} />;
   return <OwnerMenu {...props} canHide={!me.is_guest} canDeleteForAll={canDeleteForAll} />;
 }
@@ -68,16 +68,17 @@ const DeleteForAll = ({ onClick }: { onClick: () => void }) => (
   </MenuItem>
 );
 
-function DeleteForAllDialog({ playlist: { title, deezer_id }, onGone, ...dialog }: Pick<PlaylistMenuProps, "playlist" | "onGone"> & { open: boolean; onOpenChange: (open: boolean) => void }) {
+function DeleteForAllDialog({ playlist, onGone, ...dialog }: Pick<PlaylistMenuProps, "playlist" | "onGone"> & { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { title } = playlist;
   const remove = usePlaylistMutation(
-    () => api.deletePlaylistForAll(deezer_id),
-    (client) => keep.goneForAll(client, deezer_id),
+    () => api.deleteForAll(playlist),
+    (client) => keep.goneForAll(client, playlist),
   );
   return (
     <ConfirmDialog
       {...dialog}
       title={t("Delete {title} for everyone?", { title })}
-      description={t("It leaves Choosy, with the rankings that everyone made of it. This cannot be undone.")}
+      description={t(playlist.kind === "album" ? "The rankings that everyone made of it go. This cannot be undone." : "It leaves Choosy, with the rankings that everyone made of it. This cannot be undone.")}
       confirmLabel={t("Delete for everyone")}
       busy={remove.isPending}
       error={remove.error?.message}

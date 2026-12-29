@@ -62,7 +62,7 @@ test("each duel starts with the song drawn for it, and the next one is loaded me
   const { unmount } = await listenTo(line);
   expect(heard()).toEqual([2, "playing"]);
   // And the other song of this duel, which a finger may want at once.
-  expect(phone.prepare.mock.calls.flat()).toEqual(expect.arrayContaining(["song 1", "song 2", "song 3"]));
+  expect(phone.prepare.mock.lastCall![0].map((song: { track_id: number }) => song.track_id)).toEqual([1, 3, 2]);
   await show({ duel: duel(1), behind: undefined });
   expect(heard()).toEqual([3, "playing"]);
   await unmount();

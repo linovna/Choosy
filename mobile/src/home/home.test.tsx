@@ -55,7 +55,7 @@ test("what is under way comes first, and what friends ranked leads to theirs nex
   await waitFor(() => expect(screen.getByRole("button", { name: "Lina ranked Album 1, 83% alike on it" })).toBeOnTheScreen());
   expect(screen.getByText("Lina · 83% alike on it")).toBeOnTheScreen();
   expect(screen.getByText("Your next duel")).toBeOnTheScreen();
-  await waitFor(() => expect(screen.getByText("Lina ranked it")).toBeOnTheScreen());
+  await waitFor(() => expect(screen.getByText("Ranked by Lina")).toBeOnTheScreen());
   // The closest to its record.
   expect(screen.getByText(`${duelsLeft(near)} duels to gold`)).toBeOnTheScreen();
   const user = userEvent.setup();
@@ -217,4 +217,20 @@ test("each part shows as soon as it is there, and what comes late takes its best
   expect(screen.getByText("Lina loves this one")).toBeOnTheScreen();
   expect(screen.queryByText("From your friends")).toBeNull();
   expect(screen.getByText("You might like")).toBeOnTheScreen();
+});
+
+test("the album of the week says one thing under its name: its artist, who ranked it, or what is left before gold", async () => {
+  const ranked = jest.spyOn(api, "friendRankings").mockResolvedValue([]);
+  await inApp(<Home />);
+  expect(await screen.findByRole("button", { name: "Rank Weekly" })).toBeOnTheScreen();
+  expect(await screen.findByText("Someone known")).toBeOnTheScreen();
+  ranked.mockResolvedValue([lina, { ...lina, user_id: 3 }] as never);
+  await inApp(<Home />);
+  expect(await screen.findByText("Ranked by Lina and 1 other")).toBeOnTheScreen();
+  const begun = album(7, { deezer_id: 700, nb_comparisons: 5, record_progress: 0.5 });
+  jest.spyOn(api, "playlists").mockResolvedValue([begun]);
+  await inApp(<Home />);
+  await userEvent.press(await screen.findByRole("button", { name: "Keep ranking Weekly" }));
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/duel/[id]", params: { id: 7 } });
+  expect(screen.queryByText(/^(Someone known|Ranked by .*)$/)).toBeNull();
 });

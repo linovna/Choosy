@@ -113,10 +113,10 @@ def restore(code: str, db: Session = Depends(get_db)) -> None:
     ModerationService().set_active(db, code=code, is_active=True)
 
 
-@router.delete("/playlists/{deezer_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_playlist(deezer_id: int, db: Session = Depends(get_db)) -> None:
+@router.delete("/music/{kind}/{deezer_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_music(kind: Literal["album", "playlist"], deezer_id: int, db: Session = Depends(get_db)) -> None:
     """For everyone, with all their rankings of it, by its id on Deezer."""
-    ModerationService().delete_playlist(db, deezer_id=deezer_id)
+    ModerationService().delete_music(db, kind=kind, deezer_id=deezer_id)
 
 
 @router.get("/featured/{kind}", response_model=list[ComingFeatured])

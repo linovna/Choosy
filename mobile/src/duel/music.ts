@@ -1,5 +1,5 @@
 import { useLine, type Answerable, type LineDuel } from "@choosy/shared/duel-line";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { AccessibilityInfo, AppState } from "react-native";
 import { player } from "@/device/player";
 
@@ -13,6 +13,36 @@ const isQuiet = () => quietAt !== null && Date.now() - quietAt < SESSION;
 function songsOf({ track_a, track_b, starts }: LineDuel) {
   const songs = [track_a.track, track_b.track];
   return (starts ? songs.reverse() : songs).filter((song) => song.preview_url);
+}
+
+/**
+ * Has the songs to come on the phone. First the one that a finger will want to compare with the one that plays, then the one that
+ * starts the next duel. The one that plays comes by itself: it is only kept for when it plays again.
+ */
+function loadSongs(line: Answerable) {
+  const { duel, behind, outcome } = line.get();
+  const known = (one: LineDuel | undefined) => (one?.isAudible ? songsOf(one) : []);
+  const [first, other] = outcome ? [] : known(duel);
+  const next = behind?.isPause ? [] : known(behind);
+  player.prepare([other, ...next.slice(0, outcome ? 2 : 1), first].filter((song) => song !== undefined));
+}
+
+/** In ms: the page has first what it shows. */
+const AFTER_PAGE = 1500;
+
+/** On a page that only shows a duel: the song that would start it, then that of the next one, are there before one opens them. */
+export function useMusicAhead(line: Answerable, isOn: boolean) {
+  const { duel, behind, outcome } = useLine(line);
+  const isKnown = isOn && !outcome && !!duel?.isAudible;
+  const next = behind?.isAudible ? behind.id : undefined;
+  useEffect(() => {
+    if (!isKnown) return;
+    const timer = setTimeout(() => {
+      const { duel, behind } = line.get();
+      if (!isQuiet()) player.prepare([duel, behind].flatMap((one) => (one?.isAudible ? songsOf(one).slice(0, 1) : [])));
+    }, AFTER_PAGE);
+    return () => clearTimeout(timer);
+  }, [isKnown, duel?.id, next, line]);
 }
 
 /** Opened from a notification, the app may not be in front yet. */
@@ -35,6 +65,8 @@ function onceInFront(then: () => void) {
  */
 export function useMusic(line: Answerable, isOn: boolean) {
   const { duel, behind, outcome, isPaused } = useLine(line);
+  /** The duel whose song has started: until then, nothing else is loaded. */
+  const started = useRef<number>(undefined);
 
   useEffect(() => {
     if (!isOn) return;
@@ -56,6 +88,7 @@ export function useMusic(line: Answerable, isOn: boolean) {
     ];
     return () => {
       ends.forEach((end) => end());
+      player.prepare([]);
       player.stop();
     };
   }, [isOn, line]);
@@ -74,13 +107,17 @@ export function useMusic(line: Answerable, isOn: boolean) {
       const { duel } = line.get();
       if (isGone || duel?.id !== starting) return;
       const songs = songsOf(duel);
-      // The one that starts, then the one that a finger will want to compare it with.
-      songs.forEach((song) => player.prepare(song.preview_url!));
+      started.current = starting;
       // A finger was faster.
       const { trackId, status } = player.getState();
-      if ((status === "playing" || status === "loading") && songs.some((song) => song.track_id === trackId)) return;
+      if ((status === "playing" || status === "loading") && songs.some((song) => song.track_id === trackId)) {
+        loadSongs(line);
+        return;
+      }
       for (const { track_id, preview_url } of songs) {
-        await player.play(track_id, preview_url);
+        const playing = player.play(track_id, preview_url);
+        loadSongs(line);
+        await playing;
         const { trackId, status } = player.getState();
         if (isGone || trackId !== track_id || status !== "error") return;
       }
@@ -93,8 +130,9 @@ export function useMusic(line: Answerable, isOn: boolean) {
   }, [starting, line]);
 
   // The next one is loaded meanwhile, to start with its card.
-  const ahead = isOn && behind?.isAudible && !behind.isPause ? songsOf(behind)[0]?.preview_url : undefined;
+  const next = isOn && behind?.isAudible && !behind.isPause ? behind.id : undefined;
+  const isAnswered = !!outcome;
   useEffect(() => {
-    if (ahead && !isQuiet()) player.prepare(ahead);
-  }, [ahead]);
+    if (next !== undefined && !isQuiet() && (isAnswered || started.current === line.get().duel?.id)) loadSongs(line);
+  }, [next, isAnswered, line]);
 }

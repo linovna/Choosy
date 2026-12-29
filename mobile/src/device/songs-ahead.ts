@@ -1,15 +1,22 @@
+import type { Track } from "@choosy/shared/api";
+import { freshPreview, isOver } from "@choosy/shared/previews";
 import { Directory, File, Paths } from "expo-file-system";
+import { previewFromDeezer } from "@/device/deezer-preview";
 
-/** The songs of a duel, and those of the next one. */
-const KEPT = 4;
-/** Beyond, in ms, the network may be too slow to have it whole before it starts. */
-const PATIENCE = 2000;
+export type Song = Pick<Track, "track_id" | "preview_url">;
 
-const songs = new Map<string, Promise<File | null>>();
+/** The songs of a duel, those of the next one, and those that were just heard. */
+const KEPT = 6;
+
+/** Whole, on the phone. */
+const here = new Map<number, File>();
+/** Those that will be played soon, the first one first. */
+let wanted: Song[] = [];
+/** One at a time, so that it has the whole network. */
+let loading: { id: number; stop: AbortController } | undefined;
+let isHeld = false;
 let home: Directory | undefined;
 let count = 0;
-/** The song being loaded, and those that wait: each has the whole network, so that the first one asked for is there first. */
-let line: Promise<unknown> = Promise.resolve();
 
 /** A new file. Those of the last time go: their links are dead. */
 function place() {
@@ -21,30 +28,61 @@ function place() {
   return new File(home, `${++count}.mp3`);
 }
 
-async function load(url: string): Promise<File | null> {
+const isWanted = (id: number) => wanted.some((song) => song.track_id === id);
+
+function keep(id: number, file: File) {
+  here.set(id, file);
+  for (const [old, file] of here) {
+    if (here.size <= KEPT) return;
+    if (isWanted(old)) continue;
+    here.delete(old);
+    if (file.exists) file.delete();
+  }
+}
+
+async function loadNext(): Promise<void> {
+  const song = loading || isHeld ? undefined : wanted.find(({ track_id }) => !here.has(track_id));
+  if (!song) return;
+  const { track_id: id, preview_url: url } = song;
+  const stop = new AbortController();
+  loading = { id, stop };
   try {
-    return await File.downloadFileAsync(url, place());
+    const link = url && !isOver(url) ? url : await freshPreview(id, previewFromDeezer);
+    if (stop.signal.aborted) return;
+    keep(id, await File.downloadFileAsync(link, place(), { signal: stop.signal }));
   } catch {
-    return null;
+    // It will be played as it comes.
+    if (!stop.signal.aborted) wanted = wanted.filter((other) => other !== song);
+  } finally {
+    if (loading?.stop === stop) loading = undefined;
   }
+  return loadNext();
+}
+/** Once all that happens now is known: a song may be about to take the network. */
+const goOn = () => queueMicrotask(() => void loadNext());
+
+function drop() {
+  loading?.stop.abort();
+  loading = undefined;
 }
 
-/** Has a song on the phone before it is played: it then starts at once. */
-export function loadAhead(url: string) {
-  if (songs.has(url)) return;
-  const song = line.then(() => (songs.has(url) ? load(url) : null));
-  line = song;
-  songs.set(url, song);
-  for (const [old, file] of songs) {
-    if (songs.size <= KEPT) break;
-    songs.delete(old);
-    void file.then((f) => f?.exists && f.delete());
-  }
+/** Has these songs on the phone before they are played, in this order: they then start at once. In place of those asked for before. */
+export function loadAhead(songs: Song[]) {
+  wanted = songs;
+  if (loading && !isWanted(loading.id)) drop();
+  goOn();
 }
 
-/** Where this song is on the phone, once it is there. Null when it was not loaded ahead, or could not be. */
-export const whole = async (url: string) => (await songs.get(url))?.uri ?? null;
+/** While a song comes as it is played, the others leave it the whole network: on a slow one, it would start three times later. */
+export function hold(isOn: boolean) {
+  if (isHeld === isOn) return;
+  isHeld = isOn;
+  if (isOn) drop();
+  else goOn();
+}
 
-/** What to play for this link: the song that is here or about to be, else the link itself. */
-export const nearest = async (url: string) =>
-  songs.has(url) ? ((await Promise.race([whole(url), new Promise<null>((resolve) => setTimeout(() => resolve(null), PATIENCE))])) ?? url) : url;
+/** Where this song is on the phone, if it is. */
+export const fileOf = (trackId: number) => {
+  const file = here.get(trackId);
+  return file?.exists ? file.uri : undefined;
+};

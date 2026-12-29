@@ -168,7 +168,7 @@ export function DuelCard({ duel, size, height = size, isInside = false, place, o
       const isHeard = side ? second : first;
       const isOther = side ? first : second;
       lit[side].set(withTiming(isOther && !isHeard && won === null ? 0.55 : 1, { duration: 300 }));
-      if (isHeard && !isStill) beat[side].set(withRepeat(withTiming(1.035, { duration: 520, easing: Easing.inOut(Easing.quad) }), -1, true));
+      if (isHeard && !isStill) beat[side].set(withRepeat(withTiming(1.022, { duration: 520, easing: Easing.inOut(Easing.quad) }), -1, true));
       else {
         cancelAnimation(beat[side]);
         beat[side].set(withTiming(1, { duration: 200 }));

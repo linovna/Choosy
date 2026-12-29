@@ -1271,7 +1271,7 @@ export const api = {
   leaveFeatured: (kind: "album" | "track", day: string) => request<null>("DELETE", `/admin/featured/${kind}/${day}`),
   suspend: (code: string) => request<null>("PUT", `/admin/suspended/${encodeURIComponent(code)}`),
   /** For everyone, with all their rankings of it. */
-  deletePlaylistForAll: (deezer_id: number) => request<null>("DELETE", `/admin/playlists/${deezer_id}`),
+  deleteForAll: ({ kind, deezer_id }: Pick<Playlist, "kind" | "deezer_id">) => request<null>("DELETE", `/admin/music/${kind}/${deezer_id}`),
   restore: (code: string) => request<null>("DELETE", `/admin/suspended/${encodeURIComponent(code)}`),
 
   trackPreview: (trackId: number) => request<{ preview_url: string }>("GET", `/tracks/${trackId}/preview`),
