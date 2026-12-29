@@ -44,7 +44,8 @@ export function Button({ className, variant, size, busy = false, disabled, child
       {...props}
     >
       {busy && <LoaderCircleIcon data-slot="spinner" className="animate-spin" aria-hidden />}
-      {children}
+      {/* A round button only has room for one icon: the spinner takes its place. */}
+      {!(busy && size?.startsWith("icon")) && children}
     </ButtonPrimitive>
   );
 }

@@ -12,6 +12,8 @@ const KEPT = 6;
 const here = new Map<number, File>();
 /** Those that will be played soon, the first one first. */
 let wanted: Song[] = [];
+/** One that may be played, once nothing else is left to load. It stays wanted: Home comes back often. */
+let last: Song | undefined;
 /** One at a time, so that it has the whole network. */
 let loading: { id: number; stop: AbortController } | undefined;
 let isHeld = false;
@@ -29,19 +31,20 @@ function place() {
 }
 
 const isWanted = (id: number) => wanted.some((song) => song.track_id === id);
+const isMissing = ({ track_id }: Song) => !here.has(track_id);
 
 function keep(id: number, file: File) {
   here.set(id, file);
   for (const [old, file] of here) {
     if (here.size <= KEPT) return;
-    if (isWanted(old)) continue;
+    if (isWanted(old) || old === last?.track_id) continue;
     here.delete(old);
     if (file.exists) file.delete();
   }
 }
 
 async function loadNext(): Promise<void> {
-  const song = loading || isHeld ? undefined : wanted.find(({ track_id }) => !here.has(track_id));
+  const song = loading || isHeld ? undefined : [...wanted, ...(last ? [last] : [])].find(isMissing);
   if (!song) return;
   const { track_id: id, preview_url: url } = song;
   const stop = new AbortController();
@@ -52,7 +55,10 @@ async function loadNext(): Promise<void> {
     keep(id, await File.downloadFileAsync(link, place(), { signal: stop.signal }));
   } catch {
     // It will be played as it comes.
-    if (!stop.signal.aborted) wanted = wanted.filter((other) => other !== song);
+    if (!stop.signal.aborted) {
+      wanted = wanted.filter((other) => other !== song);
+      if (last === song) last = undefined;
+    }
   } finally {
     if (loading?.stop === stop) loading = undefined;
   }
@@ -69,7 +75,15 @@ function drop() {
 /** Has these songs on the phone before they are played, in this order: they then start at once. In place of those asked for before. */
 export function loadAhead(songs: Song[]) {
   wanted = songs;
-  if (loading && !isWanted(loading.id)) drop();
+  // The last one gives way too, unless it is all that is left.
+  if (loading && !isWanted(loading.id) && (loading.id !== last?.track_id || songs.some(isMissing))) drop();
+  goOn();
+}
+
+/** The same for one song, after all the others: it never delays them. */
+export function loadLast(song: Song) {
+  if (last?.track_id === song.track_id) return;
+  last = song;
   goOn();
 }
 

@@ -15,7 +15,7 @@ jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
 jest.mock("@/duel/deck", () => ({ Deck: () => null }));
 jest.mock("@/duel/picture", () => ({ cornerOf: () => 18 }));
 jest.mock("@/duel/covers", () => ({ coverImage: async () => null }));
-jest.mock("@/device/player", () => ({ player: { stop: jest.fn(), toggle: jest.fn(), subscribe: () => () => undefined, getPlayingTrackId: () => null }, useSound: jest.fn(), usePreview: () => ({ status: "idle", progress: 0 }) }));
+jest.mock("@/device/player", () => ({ player: { stop: jest.fn(), toggle: jest.fn(), prepareLast: jest.fn(), subscribe: () => () => undefined, getPlayingTrackId: () => null }, useSound: jest.fn(), usePreview: () => ({ status: "idle", progress: 0 }) }));
 jest.mock("@/device/deezer-preview", () => ({ previewFromDeezer: async () => null }));
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }), useIsFocused: () => true }));
@@ -212,6 +212,7 @@ test("each part shows as soon as it is there, and what comes late takes its best
   expect(screen.queryByText("You might like")).toBeNull();
   await act(async () => give({ ...NOTHING_TODAY, song: loved, day_song: { track: song(31), album_id: 60, title: "Discovery", friend: null, friend_place: null, my_place: null, like_title: null, like_place: null } }));
   await waitFor(() => expect(screen.getByText("Song of the day")).toBeOnTheScreen());
+  await waitFor(() => expect(player.prepareLast).toHaveBeenCalledWith({ track_id: 31, preview_url: null }));
   expect(screen.queryByLabelText("Loading")).toBeNull();
   // Not read yet: the song of my friend takes the place of the news about the same album.
   expect(screen.getByText("Lina loves this one")).toBeOnTheScreen();

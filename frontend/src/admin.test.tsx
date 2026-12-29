@@ -228,6 +228,8 @@ test("countries and devices show without Vercel, each with its share", async () 
 });
 
 test("what Home shows next: an administrator replaces it, then lets Choosy choose again", async () => {
+  let draw = () => {};
+  const drawn = new Promise<void>((done) => (draw = done));
   const music = (day: string | null, deezer_id: number, title: string) => ({ day, deezer_id, title, artist: "Someone", album_id: deezer_id, album: title, cover_url: null });
   let next = { ...music("2027-01-04", 2, "Chosen"), is_planned: false };
   const calls = setup({
@@ -235,7 +237,7 @@ test("what Home shows next: an administrator replaces it, then lets Choosy choos
     "GET /admin/featured/track": () => [],
     "GET /admin/featured/album/search": () => [music(null, 3, "Found")],
     "PUT /admin/featured/album/2027-01-04": () => ((next = { ...music("2027-01-04", 3, "Found"), is_planned: true }), null),
-    "POST /admin/featured/album/2027-01-04/draw": () => ((next = { ...music("2027-01-04", 4, "Drawn"), is_planned: false }), null),
+    "POST /admin/featured/album/2027-01-04/draw": () => drawn.then(() => ((next = { ...music("2027-01-04", 4, "Drawn"), is_planned: false }), null)),
     "DELETE /admin/featured/album/2027-01-04": () => ((next = { ...music("2027-01-04", 2, "Chosen"), is_planned: false }), null),
   });
   renderApp("/admin/featured");
@@ -250,5 +252,10 @@ test("what Home shows next: an administrator replaces it, then lets Choosy choos
   await userEvent.click(albums.getByRole("button", { name: "Let Choosy choose instead of Found" }));
   expect(await albums.findByText("Chosen")).toBeInTheDocument();
   await userEvent.click(albums.getByRole("button", { name: "Reroll Chosen" }));
+  // The spinner takes the place of the icon: beside it, it would push it.
+  const reroll = albums.getByRole("button", { name: "Reroll Chosen" });
+  await waitFor(() => expect(reroll).toHaveAttribute("aria-busy", "true"));
+  expect(reroll.querySelectorAll("svg")).toHaveLength(1);
+  draw();
   expect(await albums.findByText("Drawn")).toBeInTheDocument();
 });

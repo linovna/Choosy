@@ -3,7 +3,7 @@ import type { PlayerState } from "@choosy/shared/player";
 import { act, renderHook } from "@testing-library/react-native";
 import { AccessibilityInfo, AppState } from "react-native";
 import { player } from "@/device/player";
-import { useMusic } from "@/duel/music";
+import { useMusic, useMusicAhead } from "@/duel/music";
 
 jest.mock("@/device/player", () => {
   const { PreviewPlayer } = jest.requireActual<typeof import("@choosy/shared/player")>("@choosy/shared/player");
@@ -84,6 +84,16 @@ test("a song that cannot be heard leaves the place to the other one", async () =
   expect(heard()).toEqual([2, "playing"]);
   await show({ duel: duel(1, 0, song(3, "broken")) });
   expect(heard()).toEqual([4, "playing"]);
+});
+
+test("a duel shown on Home has its two songs ahead, then the one that starts the next", async () => {
+  jest.useFakeTimers();
+  phone.prepare.mockClear();
+  const { line } = lineOf({ duel: duel(0, 1), behind: duel(1) });
+  await renderHook(() => useMusicAhead(line, true));
+  await act(async () => jest.advanceTimersByTime(2000));
+  jest.useRealTimers();
+  expect(phone.prepare.mock.lastCall![0].map((song: { track_id: number }) => song.track_id)).toEqual([2, 1, 3]);
 });
 
 test("stopped by a finger, the next duels stay silent until a cover is touched", async () => {
