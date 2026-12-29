@@ -9,9 +9,10 @@ import { LittleButton } from "@/design/button";
 import { Cover } from "@/design/cover";
 import { Face } from "@/design/face";
 import { say } from "@/design/message";
+import { Alone } from "@/design/part";
 import { Round } from "@/design/round";
 import { Row } from "@/design/row";
-import { colors, SIDE } from "@/design/theme";
+import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { pendingInvite } from "@/invite/pending";
 
@@ -43,40 +44,16 @@ export function useAnswer(ask: AskReceived | undefined) {
   };
 }
 
-type Answer = NonNullable<ReturnType<typeof useAnswer>>;
-
-/** Both answers, always in sight. The friend is not told of the first one. */
-function Answers({ ask, to }: { ask: AskReceived; to: Answer }) {
-  return (
-    <>
-      <LittleButton title={t("Not now")} label={t("Not now, {title}", { title: ask.title })} kind="calm" onPress={to.putAway} style={styles.answer} />
-      <LittleButton title={to.title} label={`${to.title}, ${ask.title}`} isBusy={to.isBusy} onPress={to.answer} style={styles.answer} />
-    </>
-  );
-}
-
 /** Among what waits for an answer, above my friends. */
 export function AskedCard({ ask }: { ask: AskReceived }) {
-  const router = useRouter();
-  const to = useAnswer(ask)!;
-  const { sender, title, picture_med } = ask;
   return (
-    <View style={styles.block}>
-      <Row
-        before={<Face person={sender} size={54} />}
-        title={sender.username}
-        detail={t("Asks you to rank {title}", { title })}
-        after={<Cover url={picture_med} size={48} />}
-        onPress={() => router.push({ pathname: "/person/[code]", params: { code: sender.code } })}
-      />
-      <View style={[styles.answers, styles.inBlock]}>
-        <Answers ask={ask} to={to} />
-      </View>
-    </View>
+    <Alone>
+      <AskedRow ask={ask} />
+    </Alone>
   );
 }
 
-/** The same on one line, among all that friends ask me. */
+/** Among all that friends ask me. Both answers are always in sight, and the friend is not told of a no. */
 export function AskedRow({ ask }: { ask: AskReceived }) {
   const router = useRouter();
   const to = useAnswer(ask)!;
@@ -90,7 +67,12 @@ export function AskedRow({ ask }: { ask: AskReceived }) {
       aside={
         <>
           <Round icon="cross" kind="bare" label={t("Not now, {title}", { title })} onPress={to.putAway} />
-          <LittleButton title={to.title} label={`${to.title}, ${title}`} isBusy={to.isBusy} onPress={to.answer} style={styles.inRow} />
+          {/* Duels to play have their sign. */}
+          {ask.is_ready ? (
+            <LittleButton title={to.title} label={`${to.title}, ${title}`} onPress={to.answer} style={styles.inRow} />
+          ) : (
+            <Round icon="duel" kind="main" label={`${to.title}, ${title}`} isBusy={to.isBusy} onPress={to.answer} />
+          )}
         </>
       }
     />
@@ -108,10 +90,6 @@ export function AskedLine({ ask: { sender } }: { ask: AskReceived }) {
 }
 
 const styles = StyleSheet.create({
-  answers: { flexDirection: "row", gap: 10 },
-  answer: { flex: 1, minHeight: 44, borderRadius: 22 },
-  block: { marginTop: 4, marginBottom: 18, marginHorizontal: 16, paddingTop: 6, paddingBottom: 16, borderRadius: 26, backgroundColor: colors.card, overflow: "hidden" },
-  inBlock: { paddingHorizontal: 18, paddingTop: 4 },
   inRow: { minHeight: 44, borderRadius: 22 },
   line: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: SIDE, paddingBottom: 22 },
   grows: { flex: 1, minWidth: 0 },

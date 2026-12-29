@@ -26,7 +26,7 @@ import { Icon } from "@/design/icon";
 import { Menu } from "@/design/menu";
 import { say } from "@/design/message";
 import { Pair } from "@/design/pair";
-import { Part, Pill, Tile } from "@/design/part";
+import { Alone, Part, Pill, Tile } from "@/design/part";
 import { FriendsSign, Planet } from "@/design/planet";
 import { Bar, Ring } from "@/design/progress";
 import { Cross, Round } from "@/design/round";
@@ -130,6 +130,20 @@ export default function Pieces() {
       <FacesRow versions={[]} shown="me" onShow={nothing} onInvite={nothing} />
       <View style={styles.part}>{tracks[0] && <ComparedSong song={{ track: tracks[0].track, my_place: 1, their_place: 7 }} name="Sofia" />}</View>
       <Row before={<Cover url={cover} size={50} corner={4} />} title="A row" detail="With its detail" under={<Bar record="gold" done={0.4} width={128} />} aside={<Icon name="more" size={22} />} onPress={nothing} />
+      <Alone>
+        <Row
+          before={<Circle people={PEOPLE} size={54} />}
+          title="One that waits"
+          detail="Alone on its ground"
+          onPress={nothing}
+          aside={
+            <>
+              <Round icon="cross" label="No" kind="bare" onPress={nothing} />
+              <Round icon="duel" label="Rank it" kind="main" onPress={nothing} />
+            </>
+          }
+        />
+      </Alone>
       <Part title="Names, and late news">
         <View style={{ paddingHorizontal: SIDE, gap: 8, minHeight: 170 }}>
           <LargeName name="Alice" />

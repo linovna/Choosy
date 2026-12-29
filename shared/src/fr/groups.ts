@@ -66,6 +66,7 @@ export const groups: French = {
   "Open to everyone": "Ouvert à tout le monde",
   "By invitation": "Sur invitation",
   "The ranking of {title}": "Le classement de {title}",
+  "As soon as two members rank the same album or playlist, its ranking is here.": "Dès que deux membres classent le même album ou la même playlist, son classement arrive ici.",
   "Nothing in common yet. As soon as two members rank the same album or playlist, its ranking is here.": "Rien en commun pour l'instant. Dès que deux membres classent le même album ou la même playlist, son classement arrive ici.",
   "The group does not rank this any more": "Le groupe ne classe plus cette musique",
   "Two members have to rank enough of the same songs first": "Il faut d'abord que deux membres classent assez de titres en commun",

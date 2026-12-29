@@ -95,7 +95,7 @@ test("a manager invites, removes someone and ends it", async () => {
   expect(screen.queryByRole("button", { name: "Invite" })).toBeNull();
   await toMembers();
   // Without a friend to choose, it is the link at once.
-  await userEvent.press(await screen.findByRole("button", { name: "Invite" }));
+  await userEvent.press(await screen.findByRole("button", { name: "Invite a friend" }));
   expect(share).toHaveBeenCalledWith({ message: expect.stringContaining("/g/g") });
   await userEvent.press(screen.getAllByRole("menuitem", { name: "Remove" })[0]!);
   expect(remove).not.toHaveBeenCalled();
@@ -127,7 +127,7 @@ test("anyone looks at an open group, and joins it", async () => {
   await inApp(<Group />);
   await userEvent.press(await screen.findByRole("button", { name: "Join" }));
   await toMembers();
-  await waitFor(() => expect(screen.getByRole("button", { name: "Invite" })).toBeOnTheScreen());
+  await waitFor(() => expect(screen.getByRole("button", { name: "Invite a friend" })).toBeOnTheScreen());
   expect(join).toHaveBeenCalledWith("g");
   expect(screen.getByRole("menuitem", { name: "Leave" })).toBeOnTheScreen();
   expect(screen.queryByRole("menuitem", { name: "Delete" })).toBeNull();

@@ -7,11 +7,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { Button } from "@/design/button";
-import { Icon } from "@/design/icon";
 import { Missing } from "@/design/missing";
 import { Part } from "@/design/part";
 import { Row } from "@/design/row";
-import { colors, SIDE } from "@/design/theme";
+import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { GroupRow } from "@/groups/group-row";
 import { InvitedCard } from "@/groups/invited";
@@ -24,6 +23,7 @@ import { FriendRow } from "@/people/friend-row";
 import { MapCard } from "@/people/map-card";
 import { Meetings } from "@/people/meetings";
 import { RequestCard, Several } from "@/people/request";
+import { Plus } from "@/ranking/whose";
 
 /** Of my friends, the closest ones only, and the latest of my groups, so that the page has an end. One more is simply shown: the way to it would take as much room. */
 const CLOSEST = 5;
@@ -90,11 +90,7 @@ function Groups({ canMake = false }: { canMake?: boolean }) {
       ))}
       {canMake && (
         <Row
-          before={
-            <View style={styles.plus}>
-              <Icon name="plus" />
-            </View>
-          }
+          before={<Plus size={54} />}
           title={t("New group")}
           detail={groups.length === 0 ? t("Friends or not, your duels make one ranking") : undefined}
           onPress={() => router.push("/group/new")}
@@ -155,7 +151,6 @@ function Alone({ isGuest = false }: { isGuest?: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  plus: { width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center", backgroundColor: colors.raised },
   alone: { alignItems: "center", gap: 26, paddingTop: 64, paddingHorizontal: SIDE },
   words: { gap: 12 },
   question: { fontSize: 34, lineHeight: 37, textAlign: "center" },
