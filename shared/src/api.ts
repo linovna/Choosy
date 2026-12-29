@@ -1270,6 +1270,8 @@ export const api = {
   /** No longer planned. */
   leaveFeatured: (kind: "album" | "track", day: string) => request<null>("DELETE", `/admin/featured/${kind}/${day}`),
   suspend: (code: string) => request<null>("PUT", `/admin/suspended/${encodeURIComponent(code)}`),
+  /** For everyone, with all their rankings of it. */
+  deletePlaylistForAll: (deezer_id: number) => request<null>("DELETE", `/admin/playlists/${deezer_id}`),
   restore: (code: string) => request<null>("DELETE", `/admin/suspended/${encodeURIComponent(code)}`),
 
   trackPreview: (trackId: number) => request<{ preview_url: string }>("GET", `/tracks/${trackId}/preview`),

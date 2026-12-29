@@ -193,3 +193,26 @@ test("the title of a suggestion opens what everyone thinks of it, once someone r
   expect(picks.getByRole("link", { name: "Ctrl" })).toHaveAttribute("href", "/albums/50");
   expect(picks.getByRole("button", { name: "Rank Ctrl" })).toBeInTheDocument();
 });
+
+test("who runs Choosy deletes a playlist for everyone, once they are sure", async () => {
+  let isThere = true;
+  const { calls } = open("/music?kind=playlist", {
+    "GET /users/me": () => ({ ...person, user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", is_guest: false, is_admin: true }),
+    "GET /playlists": () => (isThere ? [trip, am] : [am]),
+    [`DELETE /admin/playlists/${trip.deezer_id}`]: () => ((isThere = false), null),
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "Options for Road trip" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: "Delete for everyone" }));
+  const sent = () => calls.some((c) => c.key.startsWith("DELETE"));
+  expect(sent()).toBe(false);
+  await userEvent.click(await screen.findByRole("button", { name: "Delete for everyone" }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Options for Road trip" })).not.toBeInTheDocument());
+  expect(sent()).toBe(true);
+});
+
+test("an album cannot be deleted for everyone", async () => {
+  open("/music", { "GET /users/me": () => ({ ...person, user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", is_guest: false, is_admin: true }) });
+  await userEvent.click(await screen.findByRole("button", { name: "Options for AM" }));
+  expect(await screen.findByRole("menuitem", { name: "Delete" })).toBeInTheDocument();
+  expect(screen.queryByRole("menuitem", { name: "Delete for everyone" })).not.toBeInTheDocument();
+});

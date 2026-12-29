@@ -208,6 +208,16 @@ function Everything({ profile, onRefresh, onChange }: { profile: DeezerProfile; 
   const [search, setSearch] = useState("");
   const needle = normalize(useDeferredValue(search));
   const found = (list: Pickable[]) => list.filter((l) => normalize(`${l.title} ${l.author ?? ""}`).includes(needle));
+  const shown = found(kind === "albums" ? groups.albums : groups.own);
+  const followed = kind === "playlists" ? found(groups.followed) : [];
+  const isEmpty = shown.length + followed.length === 0;
+  const text = search.trim();
+  const empty =
+    !groups.albums.length && !nbPlaylists
+      ? t("No favourite album nor public playlist here. Make your playlists public on Deezer, and they will show.")
+      : kind === "playlists" || !nbPlaylists
+        ? t("Nothing matches “{text}”. If it is a private playlist, make it public on Deezer and it will show here.", { text })
+        : t("Nothing matches “{text}” here", { text });
   const forget = useMutation({
     mutationFn: api.forgetDeezerProfile,
     onSuccess: () => {
@@ -231,13 +241,13 @@ function Everything({ profile, onRefresh, onChange }: { profile: DeezerProfile; 
       ]}
     >
       <PickWall
-        items={found(kind === "albums" ? groups.albums : groups.own)}
+        items={shown}
         // Those of others come after mine, not behind one more choice.
-        after={kind === "playlists" ? { title: t("Followed playlists"), items: found(groups.followed) } : undefined}
+        after={kind === "playlists" ? { title: t("Followed playlists"), items: followed } : undefined}
         most={MOST}
         hasNames
         pull={{ at: scrolled, onRefresh, top: top + OVER_HEAD }}
-        empty={<Words style={styles.none}>{!groups.albums.length && !nbPlaylists ? t("This profile has no favourite album nor public playlist") : t("Nothing matches “{text}” here", { text: search.trim() })}</Words>}
+        empty={<Words style={styles.none}>{empty}</Words>}
         header={
           <View style={[styles.head, { paddingTop: top + OVER_HEAD + 8 }]}>
             <View style={styles.title}>
@@ -251,8 +261,8 @@ function Everything({ profile, onRefresh, onChange }: { profile: DeezerProfile; 
         }
         footer={
           <View style={styles.more}>
-            {/* Also when one looks for it in vain, and when there is no playlist at all. */}
-            {(kind === "playlists" || !nbPlaylists) && (
+            {/* When there is nothing, what is said in its place says it already. */}
+            {(kind === "playlists" || !nbPlaylists) && !isEmpty && (
               <Words kind="small" quiet style={styles.center}>
                 {t("A playlist is missing? Make it public on Deezer, and it will show here.")}
               </Words>

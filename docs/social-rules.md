@@ -59,6 +59,9 @@ On the [trial site](../README.md#run-it), whose people are made up, every accoun
 - The only names they see are those of people who were reported, of who reported them, and of who [wrote to us](#writing-to-us).
 - **Suspending** an account closes it without deleting anything: the person can no longer sign in, nobody finds them, and their rankings no
   longer count. Restoring it brings everything back. An administrator cannot be suspended.
+- **Deleting a playlist for everyone** removes it from Choosy, for a title or a content that has no place here: every ranking of it goes, hidden ones too, with
+  its duels, its links and its proposals in the groups. It cannot be undone, and nobody is told. Nothing changes on Deezer, and anyone may bring it back from there. An album has no such thing: it is
+  of the catalogue.
 - **Closing** the reports on someone erases them.
 - For these totals, the app keeps the days when each person came and how many duels they played. When an account goes, only its share of the
   totals of each day stays, without a name.

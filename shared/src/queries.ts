@@ -241,6 +241,12 @@ export const keep = {
       client.invalidateQueries({ queryKey: playlistQuery(id).queryKey, refetchType: "none" }),
       putInList(client, (list) => list.filter((p) => p.playlist_id !== id)),
     ]),
+  /** Deleted for everyone: any page may have shown it, and is asked again when it is next seen. */
+  goneForAll: (client: QueryClient, deezerId: number) =>
+    Promise.all([
+      client.invalidateQueries({ refetchType: "none" }),
+      putInList(client, (list) => list.filter((p) => p.kind !== "playlist" || p.deezer_id !== deezerId)),
+    ]),
 };
 
 /**
