@@ -2,7 +2,7 @@ import { contender } from "@/test/render";
 import { freshPreview, withPreviews } from "@choosy/shared/previews";
 import { previewFromDeezer } from "@/lib/deezer-preview";
 
-const URL_OF_A_SOUND = "https://cdnt-preview.dzcdn.net/api/1/1/a.mp3?hdnea=exp=1";
+const URL_OF_A_SOUND = "https://cdnt-preview.dzcdn.net/api/1/1/a.mp3?hdnea=exp=9999999999";
 const frames = () => [...document.querySelectorAll("iframe")];
 const say = (data: unknown, source: Window | null | undefined = frames()[0]?.contentWindow) =>
   window.dispatchEvent(new MessageEvent("message", { data, source }));
