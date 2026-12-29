@@ -17,7 +17,6 @@ import { Circle, Face } from "@/design/face";
 import { Fade } from "@/design/fade";
 import { Foot, FOOT } from "@/design/foot";
 import type { GlassButton } from "@/design/glass";
-import { Group as Lines, Line } from "@/design/group";
 import { Halves } from "@/design/halves";
 import { Haze } from "@/design/haze";
 import { Icon } from "@/design/icon";
@@ -32,7 +31,8 @@ import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { ahead } from "@/device/ahead";
 import { useInviteTo } from "@/groups/links";
-import { PodiumCard, ToRankCard } from "@/groups/podium-card";
+import { PodiumCard, ProposeCard, ToRankCard } from "@/groups/podium-card";
+import { First, With } from "@/groups/start";
 import { goBack } from "@/pages/go-home";
 import { Over, OVER_HEAD } from "@/pages/over";
 import { TopOf } from "@/ranking/header";
@@ -73,13 +73,15 @@ export default function Group() {
         </View>
         {side === "members" ? (
           <Members group={group} onInvite={role === null || isFull ? undefined : invite} />
-        ) : role !== null && group.rankings.length === 0 && group.proposed.length === 0 ? (
-          <Start group={group} onInvite={isFull ? undefined : invite} />
+        ) : role !== null && group.rankings.length === 0 ? (
+          <>
+            {group.proposed.length > 0 ? <ToRank group={group} /> : <First group={group} />}
+            <With group={group} onInvite={isFull ? undefined : invite} />
+          </>
         ) : (
           <>
             {role !== null && <ToRank group={group} />}
-            {/* What is proposed says enough of what is to come. */}
-            {(group.rankings.length > 0 || group.proposed.length === 0) && <Rankings group={group} />}
+            <Rankings group={group} />
           </>
         )}
       </Animated.ScrollView>
@@ -129,38 +131,18 @@ function useButtons(group: GroupPage | undefined): GlassButton[] {
   return [{ icon: "more", label: t("More"), choices }];
 }
 
-const usePropose = (code: string) => {
-  const router = useRouter();
-  const { data: me } = useMe();
-  // A guest ranks what the others propose.
-  return me?.is_guest === false ? () => router.push({ pathname: "/group/[code]/propose", params: { code } }) : undefined;
-};
-
-/** A new group has nothing to show: only what makes it begin. */
-function Start({ group: { code }, onInvite }: { group: GroupPage; onInvite: (() => void) | undefined }) {
-  const propose = usePropose(code);
-  return (
-    <View style={styles.start}>
-      <Lines hasIcons note={t("As soon as two members rank the same album or playlist, its ranking is here.")}>
-        {propose && <Line icon="music" title={t("Propose an album")} onPress={propose} />}
-        {onInvite && <Line icon="add" title={t("Invite a friend")} onPress={onInvite} />}
-      </Lines>
-    </View>
-  );
-}
-
 /** What someone proposed, and that I still have to rank, or that waits for a second person. */
 function ToRank({ group }: { group: GroupPage }) {
+  const router = useRouter();
   const { data: me } = useMe();
   const { proposed } = group;
-  const propose = usePropose(group.code);
+  // A guest ranks what the others propose.
+  const propose = me?.is_guest === false ? () => router.push({ pathname: "/group/[code]/propose", params: { code: group.code } }) : undefined;
   if (proposed.length === 0)
     return (
       propose && (
         <Part title={t("Rank together")}>
-          <Lines hasIcons>
-            <Line icon="plus" title={t("Propose an album")} detail={t("Everyone ranks it, then your podium shows.")} isDeed onPress={propose} />
-          </Lines>
+          <ProposeCard onPress={propose} />
         </Part>
       )
     );
@@ -255,7 +237,6 @@ const styles = StyleSheet.create({
   haze: { position: "absolute", top: -300, left: -300, right: -300, height: 780 },
   sides: { paddingTop: 22 },
   members: { paddingTop: 14 },
-  start: { paddingTop: 26 },
   pale: { opacity: 0.5 },
   // Under the dots of the others.
   end: { marginRight: -1 },

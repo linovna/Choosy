@@ -79,9 +79,6 @@ export function Tile({ url, onPress, style, children, ...rest }: Omit<PressableP
   );
 }
 
-/** One line that waits for an answer, on a ground of its own, above a list. */
-export const Alone = ({ children }: { children: ReactNode }) => <View style={styles.alone}>{children}</View>;
-
 /** Drawn as a button inside something that is one as a whole. */
 export function Pill({ title }: { title: string }) {
   return (
@@ -121,7 +118,6 @@ const styles = StyleSheet.create({
   dim: { opacity: 0.6 },
   shelf: { paddingHorizontal: SIDE },
   tile: { marginHorizontal: 16, borderRadius: TILE_CORNER, overflow: "hidden", backgroundColor: colors.card },
-  alone: { marginTop: 4, marginBottom: 12, marginHorizontal: 16, paddingVertical: 6, borderRadius: TILE_CORNER, overflow: "hidden", backgroundColor: colors.card },
   pressed: { transform: [{ scale: 0.98 }] },
   pill: { alignSelf: "flex-start", paddingVertical: 10, paddingHorizontal: 18, borderRadius: 99, backgroundColor: colors.text },
   dark: { color: colors.page },

@@ -9,7 +9,7 @@ import { LittleButton } from "@/design/button";
 import { Cover } from "@/design/cover";
 import { Face } from "@/design/face";
 import { say } from "@/design/message";
-import { Alone } from "@/design/part";
+import { Offer, OFFERED } from "@/design/offer";
 import { Round } from "@/design/round";
 import { Row } from "@/design/row";
 import { SIDE } from "@/design/theme";
@@ -46,10 +46,19 @@ export function useAnswer(ask: AskReceived | undefined) {
 
 /** Among what waits for an answer, above my friends. */
 export function AskedCard({ ask }: { ask: AskReceived }) {
+  const router = useRouter();
+  const to = useAnswer(ask)!;
+  const { sender, title, picture_med } = ask;
   return (
-    <Alone>
-      <AskedRow ask={ask} />
-    </Alone>
+    <Offer
+      url={picture_med}
+      picture={<Cover url={picture_med} size={OFFERED} corner={6} />}
+      title={title}
+      detail={t("{name} asks you", { name: sender.username })}
+      yes={{ title: to.title, label: `${to.title}, ${title}`, isBusy: to.isBusy, onPress: to.answer }}
+      no={{ label: t("Not now, {title}", { title }), onPress: to.putAway }}
+      onPress={() => router.push({ pathname: "/person/[code]", params: { code: sender.code } })}
+    />
   );
 }
 
@@ -67,12 +76,7 @@ export function AskedRow({ ask }: { ask: AskReceived }) {
       aside={
         <>
           <Round icon="cross" kind="bare" label={t("Not now, {title}", { title })} onPress={to.putAway} />
-          {/* Duels to play have their sign. */}
-          {ask.is_ready ? (
-            <LittleButton title={to.title} label={`${to.title}, ${title}`} onPress={to.answer} style={styles.inRow} />
-          ) : (
-            <Round icon="duel" kind="main" label={`${to.title}, ${title}`} isBusy={to.isBusy} onPress={to.answer} />
-          )}
+          <LittleButton title={to.title} label={`${to.title}, ${title}`} isBusy={to.isBusy} onPress={to.answer} style={styles.inRow} />
         </>
       }
     />

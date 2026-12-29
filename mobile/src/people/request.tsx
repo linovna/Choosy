@@ -6,7 +6,6 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Face, Faces } from "@/design/face";
 import { Icon } from "@/design/icon";
 import { say } from "@/design/message";
-import { Alone } from "@/design/part";
 import { Round } from "@/design/round";
 import { Row } from "@/design/row";
 import { colors } from "@/design/theme";
@@ -32,9 +31,9 @@ function useRequest(person: Person) {
 /** The only one, above my friends. */
 export function RequestCard({ person }: { person: Person }) {
   return (
-    <Alone>
+    <View style={styles.card}>
       <RequestRow person={person} />
-    </Alone>
+    </View>
   );
 }
 
@@ -74,6 +73,7 @@ export function Several({ people, title, detail, onPress }: { people: Person[]; 
 }
 
 const styles = StyleSheet.create({
+  card: { marginTop: 4, marginBottom: 12, marginHorizontal: 16, paddingVertical: 6, borderRadius: 26, backgroundColor: colors.card, overflow: "hidden" },
   several: { marginTop: 4, marginBottom: 12, marginHorizontal: 16, borderRadius: 26, backgroundColor: colors.card, flexDirection: "row", alignItems: "center", gap: 14, minHeight: 72, paddingVertical: 14, paddingLeft: 18, paddingRight: 16 },
   pressed: { opacity: 0.6 },
   grows: { flex: 1, minWidth: 0 },

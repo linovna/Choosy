@@ -209,6 +209,21 @@ test("what is proposed is ranked in one touch, and the group is offered more", a
   expect(propose).toHaveBeenCalledWith("g", { playlist_id: 7 });
 });
 
+test("a new group begins with a cover of mine, and with who is asked in", async () => {
+  jest.spyOn(api, "playlists").mockResolvedValue([{ playlist_id: 7, title: "Mine", kind: "album", deezer_id: 71, role: "owner", artist: "Someone", picture_med: null, nb_rounds: 0, placement_progress: 1, nb_comparisons: 9 }] as never);
+  const alone = { ...GROUP, nb_people: 1, members: [GROUP.members[0]!], rankings: [], waiting: [{ ...TOM, is_declined: false }] };
+  jest.spyOn(api, "group").mockResolvedValue(alone);
+  const propose = jest.spyOn(api, "proposeToGroup").mockResolvedValue({ ...alone, proposed: [{ ...ALBUM, title: "Mine", deezer_id: 71, by: ALICE, nb_people: 1, is_ranked: true, can_remove: true }] } as never);
+  await inApp(<Group />);
+  expect(await screen.findByText("Tom")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Invite a friend" })).toBeOnTheScreen();
+  await userEvent.press(await screen.findByRole("button", { name: "Propose Mine" }));
+  expect(propose).toHaveBeenCalledWith("g", { playlist_id: 7 });
+  await waitFor(() => expect(screen.getByText("Rank together")).toBeOnTheScreen());
+  // Inviting is still there.
+  expect(screen.getByRole("button", { name: "Invite a friend" })).toBeOnTheScreen();
+});
+
 test("any album is proposed, once it is searched", async () => {
   jest.spyOn(api, "playlists").mockResolvedValue([]);
   jest.spyOn(api, "group").mockResolvedValue({ ...GROUP, rankings: [], proposed: [] } as never);
