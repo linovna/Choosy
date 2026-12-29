@@ -54,7 +54,7 @@ export const groups: French = {
   "Nobody ranked it yet": "Personne ne l'a encore classé",
   "Proposed by you": "Proposé par toi",
   "Proposed by {name}": "Proposé par {name}",
-  "What do you rank first?": "Vous classez quoi en premier ?",
+  "What do you rank first?": "On commence par quoi ?",
   "Who with?": "Avec qui ?",
   "Propose {title}": "Proposer {title}",
   "Propose an album": "Proposer un album",
