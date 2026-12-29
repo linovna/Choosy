@@ -9,27 +9,39 @@ import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
-import { Button } from "@/design/button";
+import { LittleButton } from "@/design/button";
 import { Cover } from "@/design/cover";
 import { Faces } from "@/design/face";
-import { Fade } from "@/design/fade";
+import { Haze } from "@/design/haze";
 import { Icon } from "@/design/icon";
-import { Part, TILE_CORNER } from "@/design/part";
+import { LOW, Part, TILE_CORNER } from "@/design/part";
 import { Bar } from "@/design/progress";
+import { useRoom } from "@/design/room";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { useAdd } from "@/music/bring";
 
 const b = (words: ReactNode) => <Words kind="small" style={styles.bold}>{words}</Words>;
 
+const AROUND = 16;
+/** What is under the picture, at least. */
+const LOWEST = 82;
+
+/** The whole cover, cut only on a small phone: the button stays above the bar of the pages. */
+function useShape() {
+  const { height } = useWindowDimensions();
+  const width = Math.min(useRoom(), 480) - 2 * AROUND;
+  return { width, picture: Math.round(Math.min(width, height - 290 - LOWEST)) };
+}
+
 /** The rendezvous: one album, the same for everyone. Once mine is ranked, what everyone thinks. */
 export function Weekly({ album, mine }: { album: FeaturedMusic; mine: Playlist | undefined }) {
   const router = useRouter();
-  // The button stays above the bar of the pages, even on a small phone.
-  const { height } = useWindowDimensions();
+  const { width, picture } = useShape();
   const { data: me } = useMe();
   const { record, progress } = mine ? recordOf(mine) : { record: undefined, progress: 0 };
   const isRanked = record !== undefined;
+  const hasBegun = mine !== undefined && mine.nb_comparisons > 0;
   const { data: friends = [] } = useQuery({ ...friendRankingsQuery("album", album.album_id), enabled: me !== undefined && !me.is_guest && !isRanked });
   const { data: ofAll } = useQuery({ ...albumQuery(album.album_id), enabled: isRanked, retry: false });
   const { data: rows } = useQuery({ ...tracksQuery(mine?.playlist_id ?? 0), enabled: isRanked });
@@ -73,30 +85,37 @@ export function Weekly({ album, mine }: { album: FeaturedMusic; mine: Playlist |
         // Its button says what it does: read as one, it would hide it.
         accessible={false}
         onPress={() => (mine ? router.push({ pathname: "/ranking/[id]", params: { id: mine.playlist_id } }) : see())}
-        style={({ pressed }) => [styles.card, { minHeight: Math.min(440, height - 290) }, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.card, { width }, pressed && styles.pressed]}
       >
-        <Image source={cover} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} accessible={false} />
+        {cover && <Haze url={cover} />}
+        <Image source={cover} style={{ width, height: picture }} contentFit="cover" transition={200} accessible={false} />
         <View style={styles.low}>
-          <Fade from={0.9} to={0} style={styles.shade} />
-          <Words kind="heading" style={styles.title}>
-            {album.title}
-          </Words>
-          <Words style={styles.artist}>{album.artist}</Words>
+          <View style={styles.line}>
+            <View style={styles.grows}>
+              <Words kind="heading" numberOfLines={2} style={styles.title}>
+                {album.title}
+              </Words>
+              <Words quiet numberOfLines={1} style={styles.artist}>
+                {album.artist}
+              </Words>
+            </View>
+            <LittleButton
+              title={hasBegun ? t("Continue") : t("Rank it")}
+              label={hasBegun ? t("Keep ranking {title}", { title: album.title }) : t("Rank {title}", { title: album.title })}
+              kind="white"
+              isBusy={add.isPending}
+              onPress={() => (mine ? toDuel(mine) : add.mutate({ kind: "album", id: album.album_id, title: album.title }))}
+            />
+          </View>
+          {hasBegun && <Bar record={undefined} done={Math.max(0.03, progress)} />}
           {first && (
             <View style={styles.they}>
-              <Faces people={friends.slice(0, 3)} size={30} around="#17141d" />
-              <Words kind="small" style={styles.grows}>
+              <Faces people={friends.slice(0, 3)} size={26} around="#2b2833" />
+              <Words kind="small" numberOfLines={1} style={styles.grows}>
                 {others.length ? tn(others.length, "{name} and {n} other ranked it", "{name} and {n} others ranked it", { name: first.username }) : t("{name} ranked it", { name: first.username })}
               </Words>
             </View>
           )}
-          {mine && mine.nb_comparisons > 0 && <Bar record={undefined} done={Math.max(0.03, progress)} />}
-          <Button
-            title={mine && mine.nb_comparisons > 0 ? t("Keep ranking") : t("Rank it")}
-            kind="white"
-            isBusy={add.isPending}
-            onPress={() => (mine ? toDuel(mine) : add.mutate({ kind: "album", id: album.album_id, title: album.title }))}
-          />
         </View>
       </Pressable>
     </Part>
@@ -105,21 +124,21 @@ export function Weekly({ album, mine }: { album: FeaturedMusic; mine: Playlist |
 
 /** Its place, until the server says which one it is. */
 export function WeeklyToCome() {
-  const { height } = useWindowDimensions();
+  const { width, picture } = useShape();
   return (
     <Part title={t("Album of the week")}>
-      <View style={[styles.card, { minHeight: Math.min(440, height - 290) }]} />
+      <View style={[styles.card, { width, height: picture + LOWEST }]} />
     </Part>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { marginHorizontal: 16, borderRadius: TILE_CORNER, overflow: "hidden", justifyContent: "flex-end", backgroundColor: colors.raised },
+  card: { alignSelf: "center", borderRadius: TILE_CORNER, overflow: "hidden", backgroundColor: colors.raised },
   pressed: { transform: [{ scale: 0.98 }] },
-  low: { paddingTop: 90, paddingHorizontal: 20, paddingBottom: 20, gap: 14 },
-  shade: { opacity: 0.88 },
-  title: { fontSize: 32, lineHeight: 35, letterSpacing: -0.8 },
-  artist: { marginTop: -10 },
+  low: { minHeight: LOWEST, justifyContent: "center", paddingVertical: 15, paddingLeft: 20, paddingRight: 16, gap: 13, backgroundColor: LOW },
+  line: { flexDirection: "row", alignItems: "center", gap: 14 },
+  title: { fontSize: 24, lineHeight: 27, letterSpacing: -0.6 },
+  artist: { fontSize: 16, lineHeight: 21, paddingTop: 2 },
   they: { flexDirection: "row", alignItems: "center", gap: 10 },
   grows: { flex: 1, minWidth: 0 },
   done: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 8, paddingHorizontal: SIDE },

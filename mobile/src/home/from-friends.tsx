@@ -1,15 +1,15 @@
 import type { FriendActivity, Playlist } from "@choosy/shared/api";
-import { tn } from "@choosy/shared/format";
+import { plural, tn } from "@choosy/shared/format";
 import { alikeOn } from "@choosy/shared/friends";
 import { t } from "@choosy/shared/i18n";
 import { useRouter } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
+import type { ReactNode } from "react";
+import { Pressable, StyleSheet, View, type PressableProps } from "react-native";
 import { Cover } from "@/design/cover";
-import { Face, Faces } from "@/design/face";
+import { Faces } from "@/design/face";
 import { Held } from "@/design/held";
 import type { Choice } from "@/design/menu";
 import { Part } from "@/design/part";
-import { Row } from "@/design/row";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { ahead } from "@/device/ahead";
@@ -42,50 +42,70 @@ export function FromFriends({ lately, onPutAway }: { lately: News[]; onPutAway: 
   );
 }
 
-/** Their face first, since I know the music: a touch puts their ranking next to mine. */
+/** I rank it too: a touch puts their ranking next to mine. */
 function OnMine({ news, mine }: { news: FriendActivity; mine: Playlist }) {
   const router = useRouter();
   const friend = news.friends[0]!;
+  const alike = alikeOn(news);
   return (
-    <Row
-      before={<Face person={friend} size={48} />}
-      title={t("{name} ranked {title}", { name: friend.username, title: news.title })}
-      detail={alikeOn(news) ?? news.artist ?? undefined}
-      after={<Cover url={news.picture_med} size={48} />}
+    <Line
+      news={news}
+      faces={[friend]}
+      label={[t("{name} ranked {title}", { name: friend.username, title: news.title }), alike].filter(Boolean).join(", ")}
       onPressIn={() => ahead.ranking(mine.playlist_id)}
       onPress={() => router.push({ pathname: "/ranking/[id]", params: { id: mine.playlist_id, with: friend.user_id } })}
-    />
+    >
+      {alike ? `${friend.username} · ${alike}` : t("{name} ranked it", { name: friend.username })}
+    </Line>
   );
 }
 
-/** The music first, larger: a touch opens their ranking, where it can be heard and ranked too. */
+/** A touch opens their ranking, where it can be heard and ranked too. */
 function ToDiscover({ news, onPutAway }: { news: FriendActivity; onPutAway: () => void }) {
   const { title, artist, friends, nb_friends } = news;
-  const who = nb_friends > 1 ? tn(nb_friends, "{n} friend ranked it", "{n} friends ranked it") : t("{name} ranked it", { name: friends[0]!.username });
+  const { username: name } = friends[0]!;
+  const who = nb_friends > 1 ? tn(nb_friends, "{n} friend ranked it", "{n} friends ranked it") : t("{name} ranked it", { name });
   return (
     <Held href={`/ranking/${news.playlist_id}`} choices={[notInterested(onPutAway)]} title={artist ? `${title}, ${artist}` : title}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t("New to you, {title}. {who}", { title, who })} style={({ pressed }) => [styles.line, pressed && styles.pressed]}>
-        <Cover url={news.picture_big ?? news.picture_med} size={76} corner={6} />
-        <View style={styles.words}>
-          <Words kind="small" style={styles.new}>
-            {t("New to you")}
-          </Words>
-          <Words kind="strong" numberOfLines={1}>
-            {title}
-          </Words>
-          <Words kind="small" quiet numberOfLines={1}>
-            {who}
-          </Words>
-        </View>
-        <Faces people={friends.slice(0, 3)} size={32} />
-      </Pressable>
+      <Line news={news} faces={friends.slice(0, 3)} label={t("New to you, {title}. {who}", { title, who })}>
+        <Words kind="small" style={styles.new}>
+          {t("New to you")}
+        </Words>
+        {` · ${nb_friends > 1 ? plural(nb_friends, "friend") : name}`}
+      </Line>
     </Held>
   );
 }
 
+interface LineProps extends Omit<PressableProps, "children" | "style"> {
+  news: FriendActivity;
+  faces: FriendActivity["friends"];
+  label: string;
+  /** Under the title. */
+  children: ReactNode;
+}
+
+/** The same for all of them: the music, then who ranked it at the end. What differs is only said. */
+function Line({ news: { title, picture_med }, faces, label, children, ...touch }: LineProps) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} {...touch} style={({ pressed }) => [styles.line, pressed && styles.pressed]}>
+      <Cover url={picture_med} size={60} corner={6} />
+      <View style={styles.words}>
+        <Words kind="strong" numberOfLines={1}>
+          {title}
+        </Words>
+        <Words kind="small" quiet numberOfLines={1}>
+          {children}
+        </Words>
+      </View>
+      <Faces people={faces} size={34} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  line: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 8, paddingHorizontal: SIDE },
+  line: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 7, paddingHorizontal: SIDE },
   pressed: { backgroundColor: colors.card },
-  words: { flex: 1, minWidth: 0 },
+  words: { flex: 1, minWidth: 0, gap: 2 },
   new: { fontWeight: "600", color: colors.lilac },
 });

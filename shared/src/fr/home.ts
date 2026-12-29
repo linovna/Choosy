@@ -66,6 +66,7 @@ export const home: French = {
 
   // What to play now.
   "Your first duel": "Ton premier duel",
+  "Your next duel": "Ton prochain duel",
   "about {duels}": "environ {duels}",
   "<wide>{percent} ranked, </wide>about {duels}": "<wide>{percent} classé, </wide>environ {duels}",
   "Only {duels}": "{duels}",

@@ -1,5 +1,6 @@
 import type { Playlist, User } from "@choosy/shared/api";
 import { formatSince, plural } from "@choosy/shared/format";
+import { newsOf } from "@choosy/shared/home-news";
 import { t } from "@choosy/shared/i18n";
 import { profilePath } from "@choosy/shared/profile-path";
 import { playlistsQuery, profileQuery, skinsQuery, useMe } from "@choosy/shared/queries";
@@ -9,23 +10,23 @@ import { useNewSkins } from "@choosy/shared/wardrobe";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
-import { Pressable, Share, StyleSheet, View } from "react-native";
+import { Share, StyleSheet, View } from "react-native";
 import { MyPicture } from "@/account/my-picture";
 import { Button } from "@/design/button";
 import { Face } from "@/design/face";
 import type { GlassButton } from "@/design/glass";
 import { LargeName } from "@/design/large-name";
 import { Missing } from "@/design/missing";
-import { Part, Pill } from "@/design/part";
-import { colors, SIDE } from "@/design/theme";
+import { Part } from "@/design/part";
+import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { SITE } from "@/device/site";
+import { News } from "@/home/news";
 import { MyFavourites } from "@/me/favourites";
 import { FirstRecord } from "@/me/first-record";
 import { Page } from "@/pages/page";
 import { recordsAmong, Wall } from "@/records/hung";
-import { useOpenNew } from "@/records/new-skins";
-import { Fan } from "@/records/skins";
+import { SkinsCard } from "@/records/skins";
 import { useShowStory } from "@/story/show";
 
 /** My records on this page, the rarest first. */
@@ -46,7 +47,7 @@ export function Me() {
   // Whoever has no account has no page, only rankings.
   const duels = me?.is_guest ? playlists?.reduce((sum, p) => sum + p.nb_comparisons, 0) : profile?.nb_comparisons;
   const played = plural(duels ?? 0, "duel");
-  const { names: skins } = useNewSkins({ isOnlyTold: true });
+  const [news] = newsOf([], [], [], [], useNewSkins({ isOnlyTold: true }).names);
   const show = useShowStory();
   const favourites = profile?.favourites ?? [];
   const ways = me && favourites.length > 0 && [
@@ -76,9 +77,13 @@ export function Me() {
           <Button title={t("Create an account to keep it all")} onPress={() => router.push("/account")} />
         </View>
       )}
+      {/* What the dot of this page is about, in sight as it opens and as Home says it. Some are won before any record. */}
+      {news && (
+        <View style={styles.news}>
+          <News news={news} />
+        </View>
+      )}
       {playlists && records.length === 0 && <FirstRecord playlists={playlists} />}
-      {/* Some are won before any record. */}
-      {playlists && records.length === 0 && skins.length > 0 && <Skins />}
       {records.length > 0 && (
         <>
           {profile && <MyFavourites songs={profile.favourites} />}
@@ -104,33 +109,20 @@ function Records({ all, skin }: { all: Playlist[]; skin: string | null | undefin
 
 /** What they are for, and the way to all of them. */
 function Skins() {
-  const { names } = useNewSkins({ isOnlyTold: true });
-  const open = useOpenNew();
+  const router = useRouter();
   // Home has just asked for them, as the app opens: once is enough.
   const { data: skins } = useQuery({ ...skinsQuery, staleTime: 30_000 });
   if (!skins) return null;
   const found = skins.filter(({ name, is_earned }) => is_earned && name !== "classic" && isKnown(name)).map(({ name }) => name);
-  const mine = [...names, ...found.filter((name) => !names.includes(name))];
   // With nothing found yet, what there is to find.
-  const shown = mine.length >= 3 ? mine : [...mine, ...skins.filter((skin) => !skin.is_earned && isKnown(skin.name)).map(({ name }) => name)];
-  return (
-    <Part title={t("My skins")}>
-      <Pressable accessibilityRole="button" onPress={() => open(names)} style={({ pressed }) => [styles.skins, pressed && styles.shrunk]}>
-        <Fan names={shown} />
-        <View style={styles.beside}>
-          <Words>{names.length > 0 ? t("You found new ones") : t("Give your records another look")}</Words>
-          <Pill title={t("See my skins")} />
-        </View>
-      </Pressable>
-    </Part>
-  );
+  const shown = found.length >= 3 ? found : [...found, ...skins.filter((skin) => !skin.is_earned && isKnown(skin.name)).map(({ name }) => name)];
+  return <SkinsCard names={shown} title={t("My skins")} detail={t("Give your records another look")} onPress={() => router.push("/skins")} />;
 }
 
 const styles = StyleSheet.create({
   who: { flexDirection: "row", alignItems: "center", gap: 16, paddingTop: 4, paddingHorizontal: SIDE },
   name: { flex: 1, minWidth: 0, gap: 4 },
   keep: { paddingTop: 22, paddingHorizontal: SIDE },
-  skins: { flexDirection: "row", alignItems: "center", gap: 22, marginHorizontal: 16, paddingVertical: 20, paddingHorizontal: 22, borderRadius: 26, backgroundColor: colors.card },
-  shrunk: { transform: [{ scale: 0.98 }] },
-  beside: { flex: 1, gap: 14 },
+  // As close to my name as to the heading under it: there are no rings here.
+  news: { marginTop: -12 },
 });

@@ -1,6 +1,6 @@
 import type { ProfilePlaylist } from "@choosy/shared/api";
 import { recordOf } from "@choosy/shared/ranking";
-import { metalOf, nameOf } from "@choosy/shared/record-names";
+import { metalOf } from "@choosy/shared/record-names";
 import { dressOf } from "@choosy/shared/trophies/skins";
 import { memo, type ReactElement } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -82,11 +82,8 @@ const Hung = memo(function Hung({ ranked, skin, onOpen }: Omit<WallProps, "all">
       <View style={[styles.record, { marginTop: 24 - size * 0.62 }]}>
         <Record record={record} skin={dressOf(ranked, skin)} ranking={id} size={size * 0.62} />
       </View>
-      <Words numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.title}>
+      <Words numberOfLines={2} maxFontSizeMultiplier={1.2} style={styles.title}>
         {title}
-      </Words>
-      <Words quiet maxFontSizeMultiplier={1.2} style={styles.metal}>
-        {nameOf(record)}
       </Words>
     </Pressable>
   );
@@ -100,5 +97,4 @@ const styles = StyleSheet.create({
   pressed: { transform: [{ scale: 0.95 }] },
   record: { alignSelf: "center", filter: "drop-shadow(0 5px 9px rgba(0, 0, 0, 0.6))" },
   title: { paddingTop: 5, fontSize: 13.5, lineHeight: 18, fontWeight: "600", textAlign: "center" },
-  metal: { fontSize: 13.5, lineHeight: 17, textAlign: "center" },
 });

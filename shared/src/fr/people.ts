@@ -117,7 +117,6 @@ export const people: French = {
   "ranked by {name}": "classé par {name}",
   "{n} you don’t have yet": "Il t'en manque {n}",
   "You have them all too": "Tu les as tous aussi",
-  "How to get them": "Comment les avoir",
   "Change skin": "Changer de skin",
   "Remove from my friends": "Retirer de mes amis",
   "Write to {name}": "Écrire à {name}",

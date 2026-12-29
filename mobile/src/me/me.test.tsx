@@ -15,7 +15,6 @@ import { inApp } from "@/test/in-app";
 
 jest.mock("@/design/menu", () => ({ Menu: require("@/test/no-native").OpenMenu }));
 jest.mock("@/records/record", () => ({ Record: () => null }));
-jest.mock("@/records/skins", () => ({ Fan: () => null }));
 jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
 jest.mock("@/duel/covers", () => ({ coverImage: async () => null, useCoverImage: () => null }));
 jest.mock("@/duel/screen", () => ({ DuelScreen: () => null }));
@@ -57,6 +56,15 @@ test("my page has my favourites, my records and the way to share both", async ()
   expect(screen.queryByText("Your first record")).toBeNull();
   await userEvent.press(screen.getByRole("menuitem", { name: "Make a story of my favourites" }));
   expect(mockRouter.push).toHaveBeenCalledWith("/story");
+});
+
+test("skins just won are told at the top of my page, which opens where they are, and the card of my skins stays", async () => {
+  jest.spyOn(api, "skins").mockResolvedValue([{ name: "doughnut", how: null, is_earned: true, is_new: true }]);
+  await inApp(<Me />);
+  await userEvent.press(await screen.findByRole("button", { name: "New skin. Doughnut" }));
+  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/skins", params: { kind: "records" } });
+  await userEvent.press(await screen.findByRole("button", { name: "My skins. Give your records another look" }));
+  expect(mockRouter.push).toHaveBeenLastCalledWith("/skins");
 });
 
 test("a guest has something to keep only after a duel, and no page to share", async () => {

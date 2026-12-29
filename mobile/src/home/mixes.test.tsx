@@ -1,7 +1,8 @@
 import { api, session, type MixSummary, type Playlist } from "@choosy/shared/api";
 import { useMixes } from "@choosy/shared/mix";
-import { screen, userEvent, waitFor } from "@testing-library/react-native";
+import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { Mixes } from "@/home/mixes";
+import { Four } from "@/design/four";
 import { inApp } from "@/test/in-app";
 
 const mockPush = jest.fn();
@@ -29,4 +30,13 @@ test("a single one is one tile", async () => {
   await inApp(<Offered />);
   await waitFor(() => expect(screen.getByText("Start")).toBeOnTheScreen());
   expect(screen.queryByText("Your mix")).toBeNull();
+});
+
+test("no cover is there twice, however few there are", async () => {
+  for (const nb of [1, 2, 3, 4]) {
+    const music = Array.from({ length: nb }, (_, i) => ({ playlist_id: i, picture_med: `https://covers/${i}.jpg`, picture_big: null }) as Playlist);
+    const { toJSON, unmount } = await render(<Four music={music} size={150} />);
+    for (const { picture_med } of music) expect(JSON.stringify(toJSON()).split(`"uri":"${picture_med}"`)).toHaveLength(2);
+    await unmount();
+  }
 });

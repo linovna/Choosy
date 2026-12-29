@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Cover } from "@/design/cover";
 import { Icon } from "@/design/icon";
-import { Part, Tile } from "@/design/part";
+import { LOW, Part, Tile } from "@/design/part";
 import { Ring } from "@/design/progress";
 import { Row } from "@/design/row";
 import { colors, SIDE } from "@/design/theme";
@@ -74,7 +74,7 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
   }, [isAnswered, router, id]);
 
   // What is above the card waits for its result to be seen: gone at once, the card would move while one looks at it.
-  const above = playlist.nb_comparisons > 0 || !isFirst ? "nothing" : knows ? "title" : "how";
+  const above = playlist.nb_comparisons > 0 || !isFirst ? "next" : knows ? "title" : "how";
   const [shownAbove, setShownAbove] = useState(above);
   if (shownAbove !== above && !outcome && !isAnswered) setShownAbove(above);
 
@@ -102,23 +102,21 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
       </View>
     </Tile>
   );
-  // Two songs and a seam say what it is, except the first time.
-  return shownAbove !== "nothing" ? <Part title={t("Your first duel")}>
+  return (
+    <Part title={shownAbove === "next" ? t("Your next duel") : t("Your first duel")}>
       {shownAbove === "how" && (
         <Words quiet style={styles.how}>
           {t("Tap to listen, swipe to choose")}
         </Words>
       )}
       {inside}
-    </Part> : <View style={styles.bare}>{inside}</View>;
+    </Part>
+  );
 }
 
 const styles = StyleSheet.create({
   card: { alignSelf: "center" },
   toCome: { alignItems: "center", justifyContent: "center" },
   how: { paddingHorizontal: SIDE, marginTop: -4, paddingBottom: 14 },
-  // Lighter than the page, whatever the cover: a dark one would have no end.
-  low: { backgroundColor: "rgba(255, 255, 255, 0.11)" },
-  // As far from what comes before as a part with a heading.
-  bare: { paddingTop: 34 },
+  low: { backgroundColor: LOW },
 });

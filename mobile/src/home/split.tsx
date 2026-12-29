@@ -9,7 +9,7 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { LittleButton } from "@/design/button";
 import { Faces } from "@/design/face";
 import { Icon } from "@/design/icon";
-import { Part, Tile } from "@/design/part";
+import { LOW, Part, Tile } from "@/design/part";
 import { colors } from "@/design/theme";
 import { Words } from "@/design/words";
 import { duelTools } from "@/device/duel-tools";
@@ -21,8 +21,9 @@ import { Deck } from "@/duel/deck";
 import { SplitLine } from "@/home/split-line";
 import { useIsShown } from "@/pages/pager";
 
-const AROUND = 12;
-const SHAPE = 250 / 346;
+const AROUND = 16;
+/** Wider than it is high: the page goes on under it. */
+const SHAPE = 0.72;
 const FACES = 4;
 
 /** The duel of the day that divides my friends, or everyone: one answers it here, and sees who is on the same side. */
@@ -37,7 +38,7 @@ function SplitOf({ duel, playlist }: { duel: DividingDuel; playlist: Playlist })
   useSound(isShown);
   useEffect(() => line.open(), [line]);
   useEffect(() => line.know(duel), [line, duel]);
-  const width = Math.min(useWindowDimensions().width, 480) - 2 * (16 + AROUND);
+  const width = Math.min(useWindowDimensions().width, 480) - 2 * AROUND;
 
   const mine = outcome && campOf(outcome.verdict);
   const said = divisionLine(duel, mine);
@@ -48,9 +49,9 @@ function SplitOf({ duel, playlist }: { duel: DividingDuel; playlist: Playlist })
   const friends = mine ? withMe(duel, mine).slice(0, FACES) : [];
   return (
     <Part title={divisionTitle(duel)}>
-      <Tile url={playlist.picture_med} style={styles.tile}>
-        <View style={styles.deck}>
-          <Deck isAlone size={width} height={Math.round(width * SHAPE)} line={line} hasArtists={playlist.kind !== "album"} onChoose={choose} />
+      <Tile url={playlist.picture_med} style={[styles.tile, { width }]}>
+        <View>
+          <Deck isAlone isInside size={width} height={Math.round(width * SHAPE)} line={line} hasArtists={playlist.kind !== "album"} onChoose={choose} />
           {friends.length > 0 && (
             <Animated.View key={mine} entering={FadeIn.delay(220)} pointerEvents="none" accessible={false} style={[styles.faces, mine === "A" ? styles.low : styles.high]}>
               <Faces people={friends} size={46} around="#17141d" />
@@ -82,8 +83,7 @@ function SplitOf({ duel, playlist }: { duel: DividingDuel; playlist: Playlist })
 }
 
 const styles = StyleSheet.create({
-  tile: { padding: AROUND, paddingBottom: 18 },
-  deck: { alignSelf: "center" },
+  tile: { alignSelf: "center" },
   // In the corner across from the title of the winner.
   faces: { position: "absolute" },
   low: { right: 18, bottom: 18 },
@@ -92,6 +92,6 @@ const styles = StyleSheet.create({
   go: { position: "absolute", width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.text },
   goLow: { left: 18, bottom: 18 },
   goHigh: { right: 18, top: 18 },
-  under: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingTop: 14, paddingHorizontal: 8 },
+  under: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 62, paddingVertical: 11, paddingLeft: 22, paddingRight: 14, backgroundColor: LOW },
   said: { flex: 1 },
 });

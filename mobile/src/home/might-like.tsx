@@ -28,8 +28,8 @@ export function MightLike({ picks, onPutAway }: { picks: Pick[]; onPutAway: (pic
   );
 }
 
-/** One of a shelf. A touch opens it. */
-export function Suggested({ album: { album_id: id, title, artist, picture_big, picture_med, nb_people: people, reason }, onPutAway }: { album: Album & { reason: Reason | null }; onPutAway: () => void }) {
+/** One of a shelf. A touch opens it. `hasArtist`: false under a heading that says who it is. */
+export function Suggested({ album: { album_id: id, title, artist, picture_big, picture_med, nb_people: people, reason }, hasArtist = true, onPutAway }: { album: Album & { reason: Reason | null }; hasArtist?: boolean; onPutAway: () => void }) {
   return (
     <Held href={{ pathname: "/album/[id]", params: { id, title, artist, cover: picture_big ?? undefined, people } }} choices={[notInterested(onPutAway)]} title={`${title}, ${artist}`} style={styles.album}>
       <Pressable accessibilityRole="button" style={({ pressed }) => pressed && styles.pressed}>
@@ -37,7 +37,7 @@ export function Suggested({ album: { album_id: id, title, artist, picture_big, p
         <Words kind="strong" numberOfLines={1} style={styles.title}>
           {title}
         </Words>
-        <Why reason={reason} artist={artist} />
+        {(reason || hasArtist) && <Why reason={reason} artist={artist} />}
       </Pressable>
     </Held>
   );
