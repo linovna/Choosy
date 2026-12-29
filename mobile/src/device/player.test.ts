@@ -2,7 +2,7 @@ import { renderHook } from "@testing-library/react-native";
 import type { AudioStatus } from "expo-audio";
 
 let tell: (status: Partial<AudioStatus>) => void;
-const mockAudio = { volume: 1, replace: jest.fn(), play: jest.fn(), pause: jest.fn(), remove: jest.fn(), seekTo: jest.fn(async () => undefined), setPlaybackRate: jest.fn(), addListener: (_: string, listener: typeof tell) => (tell = listener) };
+const mockAudio = { volume: 1, replace: jest.fn(), play: jest.fn(), pause: jest.fn(), remove: jest.fn(), seekTo: jest.fn(async () => undefined), setPlaybackRate: jest.fn(), addListener: (name: string, listener: typeof tell) => name === "playbackStatusUpdate" && (tell = listener) };
 jest.mock("expo-audio", () => ({ createAudioPlayer: () => mockAudio, setAudioModeAsync: jest.fn(async () => undefined) }));
 const mockDownload = jest.fn(async (url: string) => ({ uri: `file:///${url.split("/").at(-1)}`, exists: true, delete: jest.fn() }));
 jest.mock("expo-file-system", () => {

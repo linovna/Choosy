@@ -20,6 +20,8 @@ jest.mock("@/records/record-in-hand", () => ({ RecordInHand: () => null }));
 jest.mock("@/device/player", () => ({
   player: { setFast: jest.fn(), toggle: jest.fn(), stop: jest.fn(), play: jest.fn(), prepare: jest.fn(), subscribe: () => () => undefined, onEnded: () => () => undefined, getState: () => ({ trackId: null, status: "idle" }), getPlayingTrackId: () => null },
   usePreviewStatus: () => "idle",
+  usePlayingTrackId: () => null,
+  useMeasured: jest.fn(),
   useSound: jest.fn(),
 }));
 jest.mock("@/story/draw", () => ({ drawChallenge: async () => "file:///record.jpg" }));

@@ -186,7 +186,9 @@ function Drawing({ picture, scale, lids }: { picture: SharedValue<SkPicture | nu
   const transform = useDerivedValue(() => [{ translateX: middleX }, { translateY: middleY }, { scaleX: scale * (lids?.value.across ?? 1) }, { scaleY: scale * (lids?.value.high ?? 1) }]);
   const seen = useDerivedValue(() => {
     const { top: shut, bottom: raised } = lids?.value ?? { top: 0, bottom: 0 };
-    return { x: -VIEW.width, y: OPEN * (2 * shut - 1), width: 2 * VIEW.width, height: 2 * OPEN * (1 - shut - raised) };
+    // Open, they cut nothing: a startled eye is larger.
+    const [from, to] = [shut ? OPEN * (2 * shut - 1) : -VIEW.height, raised ? OPEN * (1 - 2 * raised) : VIEW.height];
+    return { x: -VIEW.width, y: from, width: 2 * VIEW.width, height: Math.max(0, to - from) };
   });
   const shown = useDerivedValue(() => picture.value ?? createPicture(() => undefined));
   return (

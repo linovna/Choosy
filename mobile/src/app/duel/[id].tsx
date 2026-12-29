@@ -10,13 +10,14 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { metals } from "@/design/theme";
 import { Words } from "@/design/words";
 import { EyesWon, useEyesWon } from "@/duel/eyes-won";
+import type { FactOf } from "@/duel/fact";
 import { Goal } from "@/duel/goal";
 import { lineOf } from "@/duel/lines";
 import { RecordWon } from "@/duel/record-won";
 import { pendingInvite } from "@/invite/pending";
 import { Rest } from "@/duel/rest";
 import { DuelScreen, RankingName, useIsOverRanking } from "@/duel/screen";
-import { plural } from "@choosy/shared/format";
+import { nth, plural } from "@choosy/shared/format";
 import { ready } from "@/widget/ready";
 import { pairText } from "@/widget/shown";
 
@@ -63,9 +64,20 @@ function DuelOf({ id, pair }: { id: number; pair: string | undefined }) {
       invite ? <Redirect href={{ pathname: "/i/[token]", params: { token: invite } }} /> : <Rest playlist={playlist} onKeepGoing={line.keepGoing} />
     ) : null;
 
+  /** In an album, everything but the song itself is known: its place, and when. */
+  const factOf: FactOf | undefined =
+    playlist?.kind === "album"
+      ? ({ track_id }) => {
+          const position = rows?.find(({ track }) => track.track_id === track_id)?.position;
+          const year = playlist.release_date?.slice(0, 4);
+          return position ? [year, t("{nth} song of the album", { nth: nth(position) })].filter(Boolean).join(", ") : null;
+        }
+      : undefined;
+
   return (
     <DuelScreen
       line={line}
+      factOf={factOf}
       title={playlist && <RankingName playlist={playlist} isBack={isOverRanking} />}
       isTitleBack={isOverRanking}
       about={duel && playlist && rows && stakesOf(playlist, rows, duel)}

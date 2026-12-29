@@ -19,7 +19,7 @@ export interface CardLook {
 }
 
 /** How much the seam leans, on each side of its middle, in % of the width, and half of what separates the two pictures, in points. */
-const LEAN = 16;
+export const LEAN = 16;
 const GAP = 2;
 const OUT = 14;
 /** A card has the same shape whatever its size. */

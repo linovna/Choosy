@@ -172,6 +172,11 @@ On Home, the small card is swiped in the same way; a swipe anywhere else on the 
 **The duels are played in music.** One of the two songs starts by itself, with the first duel and with each one after it, in a mix, in the final and in the very first duels too. The side is drawn, since [the song heard first may have an advantage](ranking/answers.md). When it ends, the
 other one plays, back and forth. The song chosen goes on while its result shows, the other one stops at once; the next duel then brings its own, loaded ahead. A touch on the cover that plays stops it, and the next duels stay silent until a cover is touched again: headphones unplugged
 or a call count as that touch. A new session, an hour later, plays again. A song without an excerpt leaves its turn to the other one. Nothing starts by itself on the small card of Home, which nobody asked for, nor with VoiceOver, whose voice it would cover.
+
+**While one listens**, over the whole screen, there is something to look at, and nothing that weighs on the choice. After four seconds with the same song, one quiet line comes under
+the card: the year and the place of the song in its album, or the name of the album when the ranking has several; never what others think of it. The eyes come up behind the card at the same moment, between the two songs. They look at the other song, then at the one heard, nod with its bass, and watch where the finger goes.
+Touched, they play one of their moods, and now and then duck behind the card first. With the answer, they look at the song chosen, jump and dive: they are pleased, whatever it is. On Android, which would ask for the microphone to tell what it plays, they nod to a calm beat of their own. Where the card leaves them no room, they do not come. The card does not turn with the phone: drawing it again and again took ten times more of the processor than a duel in silence.
+
 The screen stays on while a duel is there, since one listens without touching it; after ten minutes without a touch, the phone sleeps as usual.
 
 The name of the album or of the playlist, at the top, leads to its page, the whole one: a small arrow says so. When the duels were opened from that page, it goes back to it, and there is no arrow to leave beside it, which would do the same. In a mix, the title keeps its list, and the

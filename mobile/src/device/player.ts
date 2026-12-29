@@ -2,8 +2,9 @@ import { PreviewPlayer, usePreviewOf, usePreviewStatusOf, type Sound } from "@ch
 import { freshPreview } from "@choosy/shared/previews";
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer, type AudioStatus } from "expo-audio";
 import { useEffect, useSyncExternalStore } from "react";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 import { previewFromDeezer } from "@/device/deezer-preview";
+import { measure } from "@/device/loudness";
 import { loadAhead, nearest, whole } from "@/device/songs-ahead";
 
 /** Without an answer after this long, in ms, the link is as good as broken. */
@@ -29,6 +30,8 @@ function phoneSound() {
   let turn = 0;
   /** Whoever waits for the sound to be heard. */
   let waiting: { done: () => void; fail: (error: Error) => void } | undefined;
+  /** Whether something on screen follows the sound. */
+  let isMeasured = false;
   let ramp: ReturnType<typeof setInterval> | undefined;
   /** The last song is going silent: the next one waits for it. */
   let quieting: Promise<void> | undefined;
@@ -100,6 +103,8 @@ function phoneSound() {
     if (!audio) {
       audio = createAudioPlayer(null, { updateInterval: 200, keepAudioSessionActive: true });
       audio.addListener("playbackStatusUpdate", listen);
+      audio.addListener("audioSampleUpdate", measure);
+      if (isMeasured) audio.setAudioSamplingEnabled(true);
     }
     return audio;
   };
@@ -159,6 +164,11 @@ function phoneSound() {
       audio?.setPlaybackRate(rate, "high");
     },
     tell: (told: Parameters<Sound["tell"]>[0]) => void (events = told),
+    // Android asks for the microphone before it says what it plays itself: not for that.
+    measure: (isOn: boolean) => {
+      isMeasured = isOn && Platform.OS === "ios";
+      if (audio?.isAudioSamplingSupported) audio.setAudioSamplingEnabled(isMeasured);
+    },
     asked: () => void (isAsked = true),
     forget: () => void (isAsked = false),
     release: () => {
@@ -204,6 +214,15 @@ export function useSound(isHere = true) {
       sound.release();
     };
   }, [isHere]);
+}
+
+/** While something on screen follows the sound itself: see `loudness.ts`. */
+export function useMeasured(isOn: boolean) {
+  useEffect(() => {
+    if (!isOn) return;
+    sound.measure(true);
+    return () => sound.measure(false);
+  }, [isOn]);
 }
 
 export const usePreview = (trackId: number) => usePreviewOf(player, trackId);

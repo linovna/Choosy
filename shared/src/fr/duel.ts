@@ -114,4 +114,5 @@ export const duel: French = {
   "Your five favourites": "Tes cinq préférés",
   "See my page": "Voir ma page",
   "See your profile": "Voir ton profil",
+  "{nth} song of the album": "{nth} titre de l’album",
 };
