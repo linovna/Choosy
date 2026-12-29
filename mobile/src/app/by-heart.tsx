@@ -26,19 +26,15 @@ const ALL: Pickable[] = FIRST_ALBUMS.map((album) => ({ kind: "album", id: album.
 export default function ByHeart() {
   const router = useRouter();
   const { top } = useSafeAreaInsets();
-  /** The albums of the songs just chosen, which come first. */
-  const { liked = "" } = useLocalSearchParams<{ liked?: string }>();
+  /** They have just said that their music is not on Deezer. */
+  const { asked } = useLocalSearchParams<{ asked?: string }>();
   const { data: playlists } = useQuery({ ...playlistsQuery, enabled: session.get() !== null });
   // Those being added stay where they are until this closes.
-  const [mine] = useState(() => new Set(playlists?.map((p) => `${p.kind}/${p.deezer_id}`)));
+  const [mine] = useState(() => new Set(session.get() === null ? [] : playlists?.map((p) => `${p.kind}/${p.deezer_id}`)));
   const hasMusic = mine.size > 0;
   const goBack = useGoBack();
   const [category, setCategory] = useState(CATEGORIES[0]!);
-  const items = useMemo(() => {
-    const first = liked.split(",").map(Number);
-    const shown = ALL.filter((_, i) => category.has(FIRST_ALBUMS[i]!) && !mine.has(`album/${FIRST_ALBUMS[i]!.id}`));
-    return [...first.flatMap((id) => shown.find((album) => album.id === id) ?? []), ...shown.filter(({ id }) => !first.includes(id))];
-  }, [liked, category, mine]);
+  const items = useMemo(() => ALL.filter((_, i) => category.has(FIRST_ALBUMS[i]!) && !mine.has(`album/${FIRST_ALBUMS[i]!.id}`)), [category, mine]);
   const leave = useMutation<void, Error, "search" | "deezer">({
     mutationFn: () => beSomeone(),
     onSuccess: (_, to) => {
@@ -67,7 +63,7 @@ export default function ByHeart() {
               </Words>
               {!hasMusic && <GlassButtons buttons={[search]} />}
             </View>
-            <DeezerDoor isBusy={leave.isPending && leave.variables === "deezer"} onPress={() => (hasMusic ? router.push("/deezer") : leave.mutate("deezer"))} />
+            {asked === undefined && <DeezerDoor isBusy={leave.isPending && leave.variables === "deezer"} onPress={() => (hasMusic ? router.push("/deezer") : leave.mutate("deezer"))} />}
             <Chips among={CATEGORIES.map(({ name }) => t(name))} value={t(category.name)} onChange={(chosen) => setCategory(CATEGORIES.find(({ name }) => t(name) === chosen)!)} />
           </View>
         }

@@ -6,28 +6,27 @@ import { player } from "@/device/player";
 import { openTheWay } from "@/device/songs-ahead";
 import { coverImage } from "@/duel/covers";
 
-/** On Deezer, as is its album, which is among those offered next. */
+/** On Deezer. */
 interface FirstSong {
   id: number;
   title: string;
   artist: string;
-  album: number;
   cover: string;
 }
 
 /** Songs that nearly everyone has an opinion about, of every age: chosen by hand, two by two. */
 const DUELS: [FirstSong, FirstSong][] = [
   [
-    { id: 1124841682, title: "Levitating", artist: "Dua Lipa", album: 182811182, cover: "f8364f090ba04f1b19b381ec0390f3e4" },
-    { id: 3135553, title: "One More Time", artist: "Daft Punk", album: 302127, cover: "5718f7c81c27e0b2417e2a4c45224f8a" },
+    { id: 1124841682, title: "Levitating", artist: "Dua Lipa", cover: "f8364f090ba04f1b19b381ec0390f3e4" },
+    { id: 3135553, title: "One More Time", artist: "Daft Punk", cover: "5718f7c81c27e0b2417e2a4c45224f8a" },
   ],
   [
-    { id: 831313, title: "Billie Jean", artist: "Michael Jackson", album: 96126, cover: "f01e09ceb8ad1e96707c1b4aadb5911b" },
-    { id: 908604612, title: "Blinding Lights", artist: "The Weeknd", album: 137217782, cover: "fd00ebd6d30d7253f813dba3bb1c66a9" },
+    { id: 831313, title: "Billie Jean", artist: "Michael Jackson", cover: "f01e09ceb8ad1e96707c1b4aadb5911b" },
+    { id: 908604612, title: "Blinding Lights", artist: "The Weeknd", cover: "fd00ebd6d30d7253f813dba3bb1c66a9" },
   ],
   [
-    { id: 69879250, title: "Papaoutai", artist: "Stromae", album: 6851659, cover: "914db9146f330d0a2969d157872da5eb" },
-    { id: 2801558052, title: "Birds of a Feather", artist: "Billie Eilish", album: 586786102, cover: "5d284b31cb9ddeb1a0c79aede5a94e1c" },
+    { id: 69879250, title: "Papaoutai", artist: "Stromae", cover: "914db9146f330d0a2969d157872da5eb" },
+    { id: 2801558052, title: "Birds of a Feather", artist: "Billie Eilish", cover: "5d284b31cb9ddeb1a0c79aede5a94e1c" },
   ],
 ];
 
@@ -56,8 +55,6 @@ export class FirstLine implements Answerable {
   private state: LineState = EMPTY;
   private duels: LineDuel[] = DUELS.map(([a, b], id) => ({ track_a: contender(a), track_b: contender(b), to: { playlist_id: 0 }, isPause: false, id, starts: drawn(), isAudible: false }));
   private listeners = new Set<() => void>();
-  /** The albums of the songs chosen, the last one first. */
-  readonly liked: number[] = [];
 
   constructor() {
     this.set({});
@@ -95,8 +92,6 @@ export class FirstLine implements Answerable {
     const { duel, outcome } = this.state;
     if (!duel || outcome) return;
     if (!isChosenHeard(player, duel, verdict)) player.stop();
-    const side = verdict.startsWith("A") ? 0 : verdict.startsWith("B") ? 1 : null;
-    if (side !== null) this.liked.unshift(DUELS[duel.id]![side].album);
     this.set({ outcome: { duel, key: String(duel.id), verdict, change: null, before: null, after: null } });
   };
   goOn = () => {

@@ -12,6 +12,9 @@ export const duel: French = {
   "You chose {title}": "Tu as choisi {title}",
   "A long swipe puts this song far above the other. If you only like it a little more, swipe less far.":
     "Un swipe long place ce titre loin devant l'autre. Si tu le préfères juste un peu, swipe moins loin.",
+  "Can’t decide?": "Tu hésites ?",
+  "<b>Equal</b> if you like them as much": "<b>Égalité</b> si tu les aimes autant",
+  "<b>Skip</b> if you don’t know one of them": "<b>Passer</b> si tu ne connais pas l'un des deux",
   "Speed ×2": "Vitesse ×2",
   "Choose": "Choisir",
   "Choose this one": "Choisir ce titre",

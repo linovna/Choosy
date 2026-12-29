@@ -1,6 +1,6 @@
 import { api, type DeezerProfile } from "@choosy/shared/api";
 import { normalize } from "@choosy/shared/format";
-import { phrase, t } from "@choosy/shared/i18n";
+import { t } from "@choosy/shared/i18n";
 import { deezerProfileQuery, meQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useMemo, useState } from "react";
@@ -8,17 +8,17 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ask } from "@/design/ask";
 import { Button } from "@/design/button";
-import { Chips } from "@/design/chips";
 import { Field } from "@/design/field";
 import { Halves } from "@/design/halves";
 import { say } from "@/design/message";
 import { Seek } from "@/design/seek";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
+import { openDeezerApp } from "@/device/deezer";
 import { opensOn } from "@/music/deezer-opens";
 import { DeezerSteps } from "@/music/deezer-steps";
 import { PickWall, type Pickable } from "@/music/pick-wall";
-import { useOpenLink } from "@/pages/from-link";
+import { copiedLink, useOpenLink } from "@/pages/from-link";
 import { Over, OVER_HEAD } from "@/pages/over";
 import { useSharedValue } from "react-native-reanimated";
 
@@ -26,9 +26,6 @@ import { useSharedValue } from "react-native-reanimated";
 const MOST = 20;
 /** Up to there, the whole wall is seen at a glance. */
 const SEARCH_FROM = 13;
-
-/** Whose playlists. */
-const WHOSE = { own: phrase("My playlists"), followed: phrase("Followed playlists") };
 
 /** What someone has on Deezer, to pick what they want to rank. */
 export default function FromDeezer() {
@@ -53,36 +50,59 @@ export default function FromDeezer() {
   );
 }
 
-/** The link of a profile: Deezer lets nobody sign in from another app any more. */
+/**
+ * The link of a profile: Deezer lets nobody sign in from another app any more. One goes there to copy it, then comes back to paste it: nothing to
+ * type, unless the phone does not let Choosy read what was copied.
+ */
 function WhoAmI({ onDone, onBack }: { onDone: () => void; onBack?: () => void }) {
+  const [wentThere, setWentThere] = useState(false);
+  const [isTyped, setTyped] = useState(false);
   const [link, setLink] = useState("");
   const open = useOpenLink();
-  const submit = () => open.mutate(link, { onSuccess: onDone });
+  const bring = (text: string) => open.mutate(text, { onSuccess: onDone });
+  const go = () => {
+    openDeezerApp();
+    setWentThere(true);
+  };
+  const paste = async () => {
+    const text = await copiedLink();
+    if (text) return bring(text);
+    setTyped(true);
+  };
   return (
     <Over title={t("From Deezer")} onBack={onBack} endsAboveKeyboard>
       <View style={styles.form}>
-        <Words quiet>{t("Bring your favourite albums and your playlists: all it takes is the link of your Deezer profile.")}</Words>
-        <Words kind="strong">{t("In the Deezer app")}</Words>
-        <DeezerSteps />
-        <Field
-          label={t("Link of my profile")}
-          value={link}
-          onChangeText={(text) => {
-            if (open.error) open.reset();
-            setLink(text);
-          }}
-          placeholder="https://link.deezer.com/s/…" // not shown
-          keyboardType="url"
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="go"
-          onSubmitEditing={() => link.trim() && submit()}
-          error={open.error?.message}
-        />
-        <Button title={t("See my music")} isBusy={open.isPending} isOff={!link.trim()} onPress={submit} />
-        <Words kind="small" quiet>
-          {t("A link of one album or one playlist works too. Only what is public on Deezer can be seen.")}
-        </Words>
+        <Words quiet>{t("Copy the link of your profile, then come back here.")}</Words>
+        <View style={styles.steps}>
+          <DeezerSteps />
+        </View>
+        {/* The next thing to do is the one in colour. */}
+        <Button title={t("Open Deezer")} icon="deezer" kind={wentThere || isTyped ? "calm" : "main"} onPress={go} />
+        {isTyped ? (
+          <>
+            <Field
+              label={t("Link of my profile")}
+              value={link}
+              onChangeText={(text) => {
+                if (open.error) open.reset();
+                setLink(text);
+              }}
+              placeholder="https://link.deezer.com/s/…" // not shown
+              keyboardType="url"
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="go"
+              onSubmitEditing={() => link.trim() && bring(link)}
+              error={open.error?.message ?? (link ? undefined : t("No link found. Copy the one of your profile on Deezer, or paste it here"))}
+            />
+            <Button title={t("See my music")} isBusy={open.isPending} isOff={!link.trim()} onPress={() => bring(link)} />
+          </>
+        ) : (
+          <>
+            <Button title={t("Paste the link")} icon="link" kind={wentThere ? "main" : "calm"} isBusy={open.isPending} onPress={() => void paste()} />
+            {open.error && <Words style={styles.center}>{open.error.message}</Words>}
+          </>
+        )}
       </View>
     </Over>
   );
@@ -102,11 +122,9 @@ function Everything({ profile, onChange }: { profile: DeezerProfile; onChange: (
   const nbPlaylists = groups.own.length + groups.followed.length;
   const hasBoth = groups.albums.length > 0 && nbPlaylists > 0;
   const [kind, setKind] = useState<"albums" | "playlists">(opensOn(groups.albums.length, nbPlaylists));
-  const [whose, setWhose] = useState<keyof typeof WHOSE>(groups.own.length > 0 ? "own" : "followed");
-  const shown = groups[kind === "albums" ? "albums" : whose];
   const [search, setSearch] = useState("");
   const needle = normalize(useDeferredValue(search));
-  const items = shown.filter((l) => normalize(`${l.title} ${l.author ?? ""}`).includes(needle));
+  const found = (list: Pickable[]) => list.filter((l) => normalize(`${l.title} ${l.author ?? ""}`).includes(needle));
   const forget = useMutation({
     mutationFn: api.forgetDeezerProfile,
     onSuccess: () => {
@@ -130,7 +148,9 @@ function Everything({ profile, onChange }: { profile: DeezerProfile; onChange: (
       ]}
     >
       <PickWall
-        items={items}
+        items={found(kind === "albums" ? groups.albums : groups.own)}
+        // Those of others come after mine, not behind one more choice.
+        after={kind === "playlists" ? { title: t("Followed playlists"), items: found(groups.followed) } : undefined}
         most={MOST}
         hasNames
         empty={<Words style={styles.none}>{!groups.albums.length && !nbPlaylists ? t("This profile has no favourite album nor public playlist") : t("Nothing matches “{text}” here", { text: search.trim() })}</Words>}
@@ -143,9 +163,6 @@ function Everything({ profile, onChange }: { profile: DeezerProfile; onChange: (
             {profile.albums.length + profile.playlists.length >= SEARCH_FROM && <Seek value={search} onChange={setSearch} hint={t("Title or artist")} label={t("Search in this profile")} style={styles.seek} />}
             {/* How many there are: one would not think of looking behind a name alone. */}
             {hasBoth && <Halves among={{ playlists: `${t("Playlists")} (${nbPlaylists})`, albums: `${t("Albums")} (${groups.albums.length})` }} value={kind} onChange={setKind} />}
-            {kind === "playlists" && groups.own.length > 0 && groups.followed.length > 0 && (
-              <Chips among={[t(WHOSE.own), t(WHOSE.followed)]} value={t(WHOSE[whose])} onChange={(name) => setWhose(name === t(WHOSE.own) ? "own" : "followed")} />
-            )}
           </View>
         }
         footer={
@@ -161,7 +178,9 @@ function Everything({ profile, onChange }: { profile: DeezerProfile; onChange: (
 }
 
 const styles = StyleSheet.create({
-  form: { gap: 16, paddingHorizontal: SIDE },
+  form: { gap: 12, paddingHorizontal: SIDE },
+  steps: { paddingTop: 16, paddingBottom: 20 },
+  center: { textAlign: "center" },
   wait: { padding: 40 },
   head: { gap: 16, paddingBottom: 16 },
   title: { gap: 4, paddingHorizontal: SIDE },

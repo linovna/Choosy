@@ -1,7 +1,7 @@
 import { api, ApiError, session, type Playlist } from "@choosy/shared/api";
-import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
 import { playlistsQuery } from "@choosy/shared/queries";
 import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
+import * as Clipboard from "expo-clipboard";
 import kept from "expo-sqlite/kv-store";
 import { inApp } from "@/test/in-app";
 import Account from "@/app/account";
@@ -9,6 +9,7 @@ import AlbumByEveryone from "@/app/album/[id]/index";
 import ByHeart from "@/app/by-heart";
 import FromDeezer from "@/app/deezer";
 import SignIn from "@/app/sign-in";
+import YourMusic from "@/app/your-music";
 import { outbox } from "@/device/outbox";
 import { queries } from "@/device/queries";
 import { Search } from "@/pages/search";
@@ -16,6 +17,7 @@ import { FirstLine } from "@/first/first-line";
 import { Intro } from "@/first/intro";
 
 jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
+jest.mock("expo-clipboard", () => ({ getStringAsync: jest.fn(async () => ""), getUrlAsync: jest.fn(async () => null) }));
 jest.mock("@/design/menu", () => ({ Menu: require("@/test/no-native").OpenMenu }));
 jest.mock("@/design/held", () => ({ Held: ({ children }: { children: unknown }) => children }));
 jest.mock("@/records/record", () => ({ Record: () => null }));
@@ -45,15 +47,13 @@ beforeEach(() => {
 // Else what it keeps for a week holds Jest.
 afterEach(() => queries.clear());
 
-test("the first duels go by themselves, and remember the albums of what was preferred", () => {
+test("the first duels go by themselves", () => {
   const line = new FirstLine();
   const first = line.get().duel!;
   line.decide("A");
   expect(line.get().outcome).not.toBeNull();
   line.goOn();
   expect(line.get().duel!.track_a.track.track_id).not.toBe(first.track_a.track.track_id);
-  expect(FIRST_ALBUMS.map(({ id }) => id)).toEqual(expect.arrayContaining(line.liked));
-  expect(line.liked).toHaveLength(1);
 });
 
 test("the introduction ends with friends, then leaves its place to the duels, once", async () => {
@@ -69,12 +69,43 @@ test("the introduction ends with friends, then leaves its place to the duels, on
   expect(done).toHaveBeenCalledTimes(1);
 });
 
-test("the way to Deezer comes before the wall, and makes a guest of who takes it", async () => {
+test("someone new is asked for Deezer first, and yes makes a guest of them", async () => {
   jest.spyOn(api, "startAsGuest").mockResolvedValue({ access_token: "guest" } as never);
-  await inApp(<ByHeart />);
-  await userEvent.press(screen.getByRole("button", { name: /^Is your music on Deezer/ }));
+  await inApp(<YourMusic />);
+  await userEvent.press(screen.getByRole("button", { name: "Yes, bring my music" }));
   await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith("/deezer"));
   expect(session.get()).toBe("guest");
+});
+
+test("without Deezer, the wall of albums does not ask again", async () => {
+  await inApp(<YourMusic />);
+  await userEvent.press(screen.getByRole("button", { name: "No, pick albums" }));
+  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/by-heart", params: { asked: "yes" } });
+  mockParams = { asked: "yes" };
+  await inApp(<ByHeart />);
+  expect(screen.queryByRole("button", { name: /^Is your music on Deezer/ })).toBeNull();
+  expect(screen.getByRole("button", { name: "Search for another album" })).toBeOnTheScreen();
+});
+
+test("the link of a profile is copied on Deezer, then pasted with one button", async () => {
+  session.set("a-token");
+  jest.spyOn(api, "me").mockResolvedValue({ is_guest: true, user_id: 1, deezer_profile_id: null } as never);
+  const read = jest.spyOn(api, "openDeezerLink").mockResolvedValue({ kind: "profile", deezer_id: 5 } as never);
+  jest.spyOn(api, "chooseDeezerProfile").mockResolvedValue({ deezer_id: 5, name: "Nova", albums: [], playlists: [] } as never);
+  jest.mocked(Clipboard.getStringAsync).mockResolvedValueOnce("Nova on Deezer https://link.deezer.com/s/abc");
+  await inApp(<FromDeezer />);
+  await userEvent.press(await screen.findByRole("button", { name: "Paste the link" }));
+  await waitFor(() => expect(read).toHaveBeenCalledWith("https://link.deezer.com/s/abc"));
+  await waitFor(() => expect(screen.getByRole("header", { name: "What do you want to rank?" })).toBeOnTheScreen());
+});
+
+test("a link that the phone does not let read can still be typed", async () => {
+  session.set("a-token");
+  jest.spyOn(api, "me").mockResolvedValue({ is_guest: true, user_id: 1, deezer_profile_id: null } as never);
+  jest.mocked(Clipboard.getStringAsync).mockResolvedValueOnce("");
+  await inApp(<FromDeezer />);
+  await userEvent.press(await screen.findByRole("button", { name: "Paste the link" }));
+  expect(await screen.findByLabelText("Link of my profile")).toBeOnTheScreen();
 });
 
 test("a Deezer profile opens on its playlists, with the albums beside them and after them", async () => {
@@ -85,7 +116,7 @@ test("a Deezer profile opens on its playlists, with the albums beside them and a
   await inApp(<FromDeezer />);
   await waitFor(() => expect(screen.getByRole("tab", { name: "Playlists (2)" })).toBeOnTheScreen());
   expect(screen.getByRole("checkbox", { name: "playlist 2" })).toBeOnTheScreen();
-  await userEvent.press(screen.getByRole("tab", { name: "Followed playlists" }));
+  expect(screen.getByRole("header", { name: "Followed playlists" })).toBeOnTheScreen();
   expect(screen.getByRole("checkbox", { name: "playlist 3" })).toBeOnTheScreen();
   await userEvent.press(screen.getByRole("button", { name: "See my albums" }));
   expect(screen.getByRole("checkbox", { name: "album 1" })).toBeOnTheScreen();
@@ -225,7 +256,7 @@ test("for someone who was nobody here, the app only opens at the end: before, it
   await userEvent.press(await screen.findByRole("button", { name: "Just the order" }));
   await waitFor(() => expect(session.get()).toBe("account"));
   expect(name).toHaveBeenCalledWith("Nova", "account");
-  expect(mockRouter.push).toHaveBeenLastCalledWith("/by-heart");
+  expect(mockRouter.push).toHaveBeenLastCalledWith("/your-music");
 });
 
 test("a guest signs in with what they ranked, once their last answer is saved", async () => {

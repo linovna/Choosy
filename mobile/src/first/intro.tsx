@@ -70,18 +70,8 @@ export function Intro({ onDone, children }: { onDone: () => void; /** Under the 
       >
         {all.map(({ title, words, picture }, i) => (
           // Those beside are not read.
-          <View key={title} style={[styles.page, { width }]} accessibilityElementsHidden={i !== at} importantForAccessibility={i === at ? "auto" : "no-hide-descendants"}>
-            <View style={styles.picture} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              {picture}
-            </View>
-            <View style={styles.words}>
-              <Words kind="title" style={styles.title}>
-                {title}
-              </Words>
-              <Words quiet style={styles.center}>
-                {words}
-              </Words>
-            </View>
+          <View key={title} style={{ width }} accessibilityElementsHidden={i !== at} importantForAccessibility={i === at ? "auto" : "no-hide-descendants"}>
+            <Slide title={title} words={words} picture={picture} />
           </View>
         ))}
       </ScrollView>
@@ -90,9 +80,28 @@ export function Intro({ onDone, children }: { onDone: () => void; /** Under the 
           <View key={title} style={[styles.dot, i === at && styles.on]} />
         ))}
       </View>
-      <View style={styles.low}>
+      <View style={SLIDE_FOOT}>
         <Button title={isLast ? t("Try a first duel") : t("Next")} isDuel={isLast} onPress={next} />
         {children}
+      </View>
+    </View>
+  );
+}
+
+/** One thing said, under its picture: a page of the introduction, or a question that follows it. */
+export function Slide({ title, words, picture }: IntroPage) {
+  return (
+    <View style={styles.page}>
+      <View style={styles.picture} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {picture}
+      </View>
+      <View style={styles.words}>
+        <Words kind="title" style={styles.title}>
+          {title}
+        </Words>
+        <Words quiet style={styles.center}>
+          {words}
+        </Words>
       </View>
     </View>
   );
@@ -135,7 +144,8 @@ function Two() {
   );
 }
 
-const WON: [RecordName, number][] = [["platinum", 92], ["gold", 122], ["diamond", 92]];
+/** In the order one wins them, each larger than the one before: the last one is worth the most. */
+const WON: [RecordName, number][] = [["gold", 78], ["platinum", 98], ["diamond", 124]];
 function Records() {
   return (
     <View style={styles.beside}>
@@ -167,13 +177,16 @@ function Friends() {
   );
 }
 
+/** The buttons under a slide. */
+export const SLIDE_FOOT = { width: "100%", maxWidth: WIDEST, alignSelf: "center", paddingHorizontal: SIDE, gap: 4 } as const;
+
 const styles = StyleSheet.create({
   all: { flex: 1, backgroundColor: colors.page },
   head: { height: 44, alignItems: "flex-end", paddingHorizontal: 8 },
   touch: { minHeight: 44, paddingHorizontal: 14, justifyContent: "center" },
   pressed: { opacity: 0.6 },
   pages: { flex: 1 },
-  page: { alignItems: "center", justifyContent: "center", gap: 28, paddingHorizontal: SIDE },
+  page: { flex: 1, alignItems: "center", justifyContent: "center", gap: 28, paddingHorizontal: SIDE },
   picture: { ...PICTURE, flexShrink: 1, alignItems: "center", justifyContent: "center" },
   words: { gap: 10, maxWidth: WIDEST - 2 * SIDE },
   title: { textAlign: "center", fontSize: 32, lineHeight: 36 },
@@ -181,7 +194,6 @@ const styles = StyleSheet.create({
   dots: { flexDirection: "row", justifyContent: "center", gap: 8, paddingVertical: 20 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.empty },
   on: { width: 22, backgroundColor: colors.text },
-  low: { width: "100%", maxWidth: WIDEST, alignSelf: "center", paddingHorizontal: SIDE, gap: 4 },
   list: { alignSelf: "stretch", gap: 10 },
   song: { flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 16, backgroundColor: colors.card },
   number: { width: 22, textAlign: "center", fontSize: 20, lineHeight: 24, fontWeight: "700" },

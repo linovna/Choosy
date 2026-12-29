@@ -38,11 +38,11 @@ export default function First() {
   const stay = useAwake(isPlaying);
   useEffect(() => {
     if (duel) return;
-    router.push({ pathname: "/by-heart", params: { liked: line.liked.join() } });
+    router.push("/your-music");
     // Ready again for whoever comes back.
     const timer = setTimeout(() => setLine(new FirstLine()), 600);
     return () => clearTimeout(timer);
-  }, [duel, line, router]);
+  }, [duel, router]);
 
   const known = (
     <Pressable accessibilityRole="button" onPress={() => router.push("/sign-in")} style={({ pressed }) => [styles.known, pressed && styles.pressed]}>

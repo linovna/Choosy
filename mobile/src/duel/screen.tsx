@@ -23,6 +23,7 @@ import { useAnswers } from "@/duel/answers";
 import { Deck } from "@/duel/deck";
 import { Fact, type FactOf } from "@/duel/fact";
 import { Climb, GOAL_HEIGHT, useClimb } from "@/duel/goal";
+import { Hesitation, useHesitation } from "@/duel/hesitation";
 import { useMusic } from "@/duel/music";
 import { StrongTip, useStrongTip } from "@/duel/strong-tip";
 import { goBack, useGoBack } from "@/pages/go-home";
@@ -88,7 +89,10 @@ export function DuelScreen({ line, title, about, under, factOf = albumOf, hasArt
   const stay = useAwake(isFocused && !over);
 
   const climb = useClimb(answers);
-  const hasTip = useStrongTip() && isFocused && !over;
+  const isStrongTold = useStrongTip() && isFocused && !over;
+  // Before the first answer, how to choose is what there is to learn.
+  const isHesitating = useHesitation(knows && isFocused && !over && !outcome ? duel?.id : undefined) && !isStrongTold;
+  const hasTip = isStrongTold || isHesitating;
 
   const playing = usePlayingTrackId();
   const heard = duel?.track_a.track.track_id === playing ? 0 : duel?.track_b.track.track_id === playing ? 1 : null;
@@ -136,7 +140,7 @@ export function DuelScreen({ line, title, about, under, factOf = albumOf, hasArt
             )}
           </View>
           <View style={[styles.under, { top: top + size + 18, width: size, marginLeft: -size / 2 }]} pointerEvents="none">
-            {hasTip ? <StrongTip /> : duel && (climb ? <Climb key={climb.of} {...climb} /> : under)}
+            {isStrongTold ? <StrongTip /> : isHesitating ? <Hesitation /> : duel && (climb ? <Climb key={climb.of} {...climb} /> : under)}
             {fact && !climb && !hasTip && <Fact key={song!.track_id} words={fact} />}
           </View>
           <Low bottom={Math.max(insets.bottom - 4, 16)}>

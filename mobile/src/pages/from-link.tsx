@@ -3,6 +3,7 @@ import { t } from "@choosy/shared/i18n";
 import { deezerLinkIn } from "@choosy/shared/kinds";
 import { deezerProfileQuery, meQuery } from "@choosy/shared/queries";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
@@ -14,6 +15,13 @@ import { useAdd } from "@/music/bring";
 import { goHome } from "@/pages/go-home";
 
 export const isLink = (text: string) => deezerLinkIn(text) !== undefined || inviteIn(text) !== undefined;
+
+/** The link that was just copied elsewhere. None when it is something else, or when the phone refused to read it. */
+export async function copiedLink(): Promise<string | null> {
+  // A link that was copied as one is not a text for the system.
+  const text = ((await Clipboard.getStringAsync().catch(() => "")) || (await Clipboard.getUrlAsync().catch(() => null)) || "").trim();
+  return isLink(text) ? text : null;
+}
 
 /**
  * Opens what a link leads to: the invitation of a friend, or on Deezer an album or a playlist to rank, or a profile to choose from.

@@ -12,6 +12,7 @@ import { showNumbers } from "@/device/numbers";
 import { DuelCard } from "@/duel/card";
 import { Climb, climbOf } from "@/duel/goal";
 import { Rest } from "@/duel/rest";
+import { Hesitation, useHesitation } from "@/duel/hesitation";
 import { StrongTip, strongTip, useStrongTip } from "@/duel/strong-tip";
 import Duel from "@/app/duel/[id]";
 
@@ -105,6 +106,22 @@ test("the second “much better” says what it does, once", async () => {
   expect(screen.queryByText(words)).toBeNull();
   await act(async () => strongTip.played());
   expect(screen.queryByText(words)).toBeNull();
+  jest.useRealTimers();
+});
+
+test("whoever stays in front of a duel learns what the other answers are for, once", async () => {
+  jest.useFakeTimers();
+  const Tip = ({ id }: { id?: number }) => (useHesitation(id) ? <Hesitation /> : null);
+  const { rerender } = await inApp(<Tip id={1} />);
+  await act(async () => jest.advanceTimersByTime(6000));
+  await rerender(<Tip id={2} />);
+  await act(async () => jest.advanceTimersByTime(8000));
+  expect(screen.queryByText("Can’t decide?")).toBeNull();
+  await act(async () => jest.advanceTimersByTime(5000));
+  expect(screen.getByText("Can’t decide?")).toBeOnTheScreen();
+  await rerender(<Tip id={3} />);
+  await act(async () => jest.advanceTimersByTime(20000));
+  expect(screen.queryByText("Can’t decide?")).toBeNull();
   jest.useRealTimers();
 });
 

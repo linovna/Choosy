@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
-import { Icon } from "@/design/icon";
+import { Icon, type IconName } from "@/design/icon";
 import { colors, spring } from "@/design/theme";
 import { Words } from "@/design/words";
 
@@ -13,13 +13,15 @@ interface ButtonProps {
   kind?: "main" | "white" | "calm" | "plain" | "danger";
   /** It starts duels: their sign is before the title. */
   isDuel?: boolean;
+  /** Before the title. */
+  icon?: IconName;
   isBusy?: boolean;
   isOff?: boolean;
 }
 
 const Touch = Animated.createAnimatedComponent(Pressable);
 
-export function Button({ title, label = title, onPress, kind = "main", isDuel = false, isBusy = false, isOff = false }: ButtonProps) {
+export function Button({ title, label = title, onPress, kind = "main", isDuel = false, icon = isDuel ? "duel" : undefined, isBusy = false, isOff = false }: ButtonProps) {
   const scale = useSharedValue(1);
   const pressed = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
@@ -37,7 +39,7 @@ export function Button({ title, label = title, onPress, kind = "main", isDuel = 
         <ActivityIndicator color={kind === "white" ? colors.page : colors.text} />
       ) : (
         <>
-          {isDuel && <Icon name="duel" size={22} color={kind === "white" ? colors.page : colors.text} />}
+          {icon && <Icon name={icon} size={22} color={kind === "white" ? colors.page : colors.text} />}
           <Words style={[styles.words, kind === "plain" && styles.quiet, kind === "white" && styles.dark]}>{title}</Words>
         </>
       )}
