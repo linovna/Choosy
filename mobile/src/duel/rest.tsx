@@ -1,5 +1,5 @@
 import type { Playlist } from "@choosy/shared/api";
-import { doses } from "@choosy/shared/doses";
+import { doses, isFirstSet } from "@choosy/shared/doses";
 import { t } from "@choosy/shared/i18n";
 import { playlistsQuery, tracksQuery, useMe } from "@choosy/shared/queries";
 import { PODIUM_FROM, recordOf } from "@choosy/shared/ranking";
@@ -31,12 +31,16 @@ export function Rest({ playlist, onKeepGoing }: { playlist: Playlist; onKeepGoin
   const { playlist_id: id } = playlist;
   const toSearch = () => goHome(router, "Search"); // not shown
   useEffect(() => {
-    doses.done(id);
     eyes.current?.play("suggest");
   }, [id]);
   // What has its last record has nothing left to win. Drawn once: they must not change under the finger when the rankings are read again.
   const [others, setOthers] = useState<Playlist[]>();
+  const [isFirst, setIsFirst] = useState<boolean>();
+  useEffect(() => {
+    if (isFirst === false) doses.done(id);
+  }, [id, isFirst]);
   if (playlists && !others) {
+    setIsFirst(isFirstSet(playlist, playlists));
     setOthers(drawSuggestions(playlist, playlists.filter((p) => p.playlist_id !== id && p.nb_tracks >= 2 && recordOf(p).next && !doses.isResting(p.playlist_id))));
   }
   const first = playlist.placement_progress >= PODIUM_FROM ? rows?.[0]?.track.title : undefined;
@@ -52,10 +56,10 @@ export function Rest({ playlist, onKeepGoing }: { playlist: Playlist; onKeepGoin
     >
       <Eyes ref={eyes} height={74} skin={me?.eyes_skin} style={styles.eyes} />
       <Words kind="title" style={styles.words}>
-        {t("Let {title} rest", { title: playlist.title })}
+        {isFirst ? t("A good start") : t("Let {title} rest", { title: playlist.title })}
       </Words>
       <Words quiet style={styles.words}>
-        {t("Fresh ears choose better.")}
+        {isFirst ? t("A few duels at a time are enough: your ranking gets more precise each time you come back.") : t("Fresh ears choose better.")}
         {first && ` ${t("Your number one so far: {title}.", { title: first })}`}
       </Words>
       <NewSkins />

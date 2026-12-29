@@ -336,3 +336,15 @@ test("a first duel that does not come ahead says nothing: its screen asks again"
   await settle();
   expect(names(it.get().duel)).toEqual([1, 2]);
 });
+
+test("a duel that was there when the home page opened does not take the pause after it", async () => {
+  const { it } = setUp([matchup(1, 2), matchup(3, 4, true), matchup(5, 6), matchup(7, 8)]);
+  void it.prepare();
+  await settle();
+  it.open(true);
+  await settle();
+  it.decide("A");
+  it.goOn();
+  expect(names(it.get().duel)).toEqual([3, 4]);
+  expect(it.get().isPaused).toBe(true);
+});

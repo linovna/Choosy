@@ -6,7 +6,6 @@ import { myAlbums, searched } from "@choosy/shared/music-list";
 import { albumSearchQuery, deezerSearchQuery, groupSearchQuery, peopleSearchQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { useDebounced } from "@choosy/shared/use-debounced";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
 import { memo, use, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
@@ -30,7 +29,7 @@ import { GroupRow } from "@/groups/group-row";
 import { useAdd } from "@/music/bring";
 import { Entry } from "@/music/entry";
 import { Page } from "@/pages/page";
-import { FromLink, isLink } from "@/pages/from-link";
+import { copiedLink, FromLink, isLink } from "@/pages/from-link";
 import { PageScroll } from "@/pages/page-scroll";
 import { useIsCurrent } from "@/pages/pager";
 import { listenOnDeezer } from "@/ranking/choices";
@@ -97,10 +96,8 @@ function Before({ onPaste }: { onPaste: (link: string) => void }) {
   const mine = myAlbums(playlists);
   const toShow = recent.filter((r) => "person" in r || !mine.has(r.album.album_id));
   const paste = async () => {
-    // A link that was copied as one is not a text for the system.
-    const text = ((await Clipboard.getStringAsync().catch(() => "")) || (await Clipboard.getUrlAsync().catch(() => null)) || "").trim();
-    if (isLink(text)) return onPaste(text);
-    // Nothing copied, or the phone refused to read it.
+    const link = await copiedLink();
+    if (link) return onPaste(link);
     say(t("No link found. Copy one on Deezer, or hold the field to paste it"));
   };
   return (

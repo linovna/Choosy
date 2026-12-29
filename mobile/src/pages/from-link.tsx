@@ -1,8 +1,10 @@
-import { api } from "@choosy/shared/api";
+import { isStatus } from "@choosy/shared/account";
+import { api, ApiError } from "@choosy/shared/api";
 import { t } from "@choosy/shared/i18n";
-import { deezerLinkIn } from "@choosy/shared/kinds";
+import { deezerIdIn, deezerLinkIn } from "@choosy/shared/kinds";
 import { deezerProfileQuery, meQuery } from "@choosy/shared/queries";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
@@ -15,8 +17,22 @@ import { goHome } from "@/pages/go-home";
 
 export const isLink = (text: string) => deezerLinkIn(text) !== undefined || inviteIn(text) !== undefined;
 
+/** The link that was just copied elsewhere, or what `isIt` accepts instead. None when it is something else, or when the phone refused to read it. */
+export async function copiedLink(isIt: (text: string) => boolean = isLink): Promise<string | null> {
+  // A link that was copied as one is not a text for the system.
+  const text = ((await Clipboard.getStringAsync().catch(() => "")) || (await Clipboard.getUrlAsync().catch(() => null)) || "").trim();
+  return isIt(text) ? text : null;
+}
+
+/** Nothing can be read of it, until it is made public on Deezer: the same `link` then works. */
+export class PrivateProfile extends ApiError {
+  constructor(message: string, readonly link: string) {
+    super(message, 404);
+  }
+}
+
 /**
- * Opens what a link leads to: the invitation of a friend, or on Deezer an album or a playlist to rank, or a profile to choose from.
+ * Opens what a link leads to: the invitation of a friend, or on Deezer an album or a playlist to rank, or a profile to choose from, whose number is enough.
  * `isFirst`: from a screen that is only a way there, which leaves.
  */
 export function useOpenLink({ isFirst = false } = {}) {
@@ -31,9 +47,13 @@ export function useOpenLink({ isFirst = false } = {}) {
         leave();
         return router.push({ pathname: "/i/[token]", params: { token: invite } });
       }
-      const { kind, deezer_id } = await api.openDeezerLink(deezerLinkIn(text) ?? text.trim());
+      const id = deezerIdIn(text);
+      const { kind, deezer_id } = id !== undefined ? { kind: "profile" as const, deezer_id: id } : await api.openDeezerLink(deezerLinkIn(text) ?? text.trim());
       if (kind !== "profile") return void (await add.mutateAsync({ kind, id: deezer_id, title: "" }));
-      client.setQueryData(deezerProfileQuery.queryKey, await api.chooseDeezerProfile(deezer_id));
+      const profile = await api.chooseDeezerProfile(deezer_id).catch((error: Error) => {
+        throw isStatus(error, 404) ? new PrivateProfile(error.message, text) : error;
+      });
+      client.setQueryData(deezerProfileQuery.queryKey, profile);
       client.setQueryData(meQuery.queryKey, (me) => me && { ...me, deezer_profile_id: deezer_id });
       leave();
       router.navigate("/deezer");

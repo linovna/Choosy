@@ -15,8 +15,8 @@ export const how: French = {
   "You never give a song a mark. You only say which of two you prefer.": "Tu ne mets jamais de note à un titre. Tu dis juste lequel des deux tu préfères.",
   "You never give a song a mark. You only say which of two you prefer, and each answer says something about the gap between them.":
     "Tu ne mets jamais de note à un titre. Tu dis juste lequel des deux tu préfères, et chaque réponse en dit un peu plus sur l'écart entre eux.",
-  "A swipe": "Glisser",
-  "A longer swipe": "Glisser plus loin",
+  "A swipe": "Un swipe",
+  "A longer swipe": "Un swipe plus long",
   "Better": "Mieux",
   "This song goes above the other.": "Ce titre passe au-dessus de l'autre.",
   "It goes far above.": "Il passe loin au-dessus.",
@@ -79,6 +79,7 @@ export const how: French = {
     "Réentendre les mêmes titres en boucle, ça fatigue. Alors dans une dose, un titre joue {duels} duels au plus, et deux titres ne se rencontrent qu'une fois. Quand il ne reste plus de paire, l'appli te propose de classer autre chose. Tu peux toujours continuer : une autre dose commence.",
   "A dose is about one duel per song: 12 for an album of 12. From {long} songs, that would be too long, and the pause comes every {duels} duels instead.":
     "Une dose, c'est environ un duel par titre : 12 pour un album de 12. À partir de {long} titres, ce serait trop long, et la pause arrive plutôt tous les {duels} duels.",
+  "Your very first set of duels is shorter: {duels} duels, to see what it gives.": "Ton tout premier set de duels est plus court : {duels} duels, pour voir ce que ça donne.",
   "After more than an hour without a duel, you start afresh. Leaving the page changes nothing.": "Après plus d'une heure sans duel, une nouvelle dose commence. Quitter la page ne change rien.",
   "A song may play twice in a row, never three times, unless there are too few of them.": "Un titre peut jouer deux fois de suite, jamais trois, sauf s'il y en a trop peu.",
   "Two exceptions: a song added to a ranking already settled may play more, to find its place. And a short first dose may last one more duel, so that it ends with a top three.":

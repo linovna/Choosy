@@ -117,6 +117,15 @@ def test_a_long_playlist_compares_after_one_pause(client, auth, deezer, session_
     assert comparison(client, guest, send(client, auth, mine).json()["token"])["compatibility"] is not None
 
 
+def test_the_first_pause_of_who_was_invited_comes_with_enough_to_compare(client, auth, ranked, token):
+    """Not after the few duels of a very first set."""
+    guest, album = open_as_guest(client, token)
+    for _ in range(5):
+        play(client, guest, album)
+    pair = client.get(f"{API}/matchups/next", params={"playlist_id": album}, headers=guest).json()
+    assert pair["dose_done"] is False
+
+
 def test_the_sender_and_someone_who_ranks_it_already(client, auth, ranked, token, session_factory):
     assert comparison(client, auth, token)["is_sender"] is True
     max_auth = sign_up(client, "max")

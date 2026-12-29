@@ -714,6 +714,27 @@ def test_a_dose_ends_and_the_next_duel_opens_another(client, auth, playlist_id):
     assert not next_duel(client, auth, playlist_id)["dose_done"]
 
 
+def duels_before_a_pause(client, auth, playlist_id) -> int:
+    for played in range(25):
+        if next_duel(client, auth, playlist_id)["dose_done"]:
+            return played
+        play(client, auth, playlist_id)
+    raise AssertionError("no pause")
+
+
+def test_the_very_first_set_is_short_and_the_next_ones_are_whole(client, auth, deezer):
+    deezer.tracks = [deezer_track(i) for i in range(101, 113)]
+    first, second = (
+        import_playlist(client, auth, ref=f"https://www.deezer.com/playlist/{i}").json()["playlist"]["playlist_id"]
+        for i in (1, 2)
+    )
+    assert duels_before_a_pause(client, auth, first) == 6
+    # Whoever keeps going ends the dose of this ranking.
+    play(client, auth, first)
+    assert duels_before_a_pause(client, auth, first) >= 5
+    assert duels_before_a_pause(client, auth, second) >= 11
+
+
 def test_a_dose_is_forgotten_after_a_break(client, auth, playlist_id, session_factory):
     play_a_dose(client, auth, playlist_id)
     for minutes, done in ((50, True), (20, False)):

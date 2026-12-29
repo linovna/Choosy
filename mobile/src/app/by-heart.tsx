@@ -15,6 +15,7 @@ import { say } from "@/design/message";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { beSomeone } from "@/music/bring";
+import { DeezerDoor } from "@/music/deezer-door";
 import { PickWall, type Pickable } from "@/music/pick-wall";
 import { goHome, useGoBack } from "@/pages/go-home";
 import { OVER_HEAD, OVER_SIDE } from "@/pages/over";
@@ -25,19 +26,15 @@ const ALL: Pickable[] = FIRST_ALBUMS.map((album) => ({ kind: "album", id: album.
 export default function ByHeart() {
   const router = useRouter();
   const { top } = useSafeAreaInsets();
-  /** The albums of the songs just chosen, which come first. */
-  const { liked = "" } = useLocalSearchParams<{ liked?: string }>();
+  /** They have just said that their music is not on Deezer. */
+  const { asked } = useLocalSearchParams<{ asked?: string }>();
   const { data: playlists } = useQuery({ ...playlistsQuery, enabled: session.get() !== null });
   // Those being added stay where they are until this closes.
-  const [mine] = useState(() => new Set(playlists?.map((p) => `${p.kind}/${p.deezer_id}`)));
+  const [mine] = useState(() => new Set(session.get() === null ? [] : playlists?.map((p) => `${p.kind}/${p.deezer_id}`)));
   const hasMusic = mine.size > 0;
   const goBack = useGoBack();
   const [category, setCategory] = useState(CATEGORIES[0]!);
-  const items = useMemo(() => {
-    const first = liked.split(",").map(Number);
-    const shown = ALL.filter((_, i) => category.has(FIRST_ALBUMS[i]!) && !mine.has(`album/${FIRST_ALBUMS[i]!.id}`));
-    return [...first.flatMap((id) => shown.find((album) => album.id === id) ?? []), ...shown.filter(({ id }) => !first.includes(id))];
-  }, [liked, category, mine]);
+  const items = useMemo(() => ALL.filter((_, i) => category.has(FIRST_ALBUMS[i]!) && !mine.has(`album/${FIRST_ALBUMS[i]!.id}`)), [category, mine]);
   const leave = useMutation<void, Error, "search" | "deezer">({
     mutationFn: () => beSomeone(),
     onSuccess: (_, to) => {
@@ -66,11 +63,7 @@ export default function ByHeart() {
               </Words>
               {!hasMusic && <GlassButtons buttons={[search]} />}
             </View>
-            {hasMusic && (
-              <View style={styles.deezer}>
-                <Button title={t("Bring my music from Deezer")} kind="calm" onPress={() => router.push("/deezer")} />
-              </View>
-            )}
+            {asked === undefined && <DeezerDoor isBusy={leave.isPending && leave.variables === "deezer"} onPress={() => (hasMusic ? router.push("/deezer") : leave.mutate("deezer"))} />}
             <Chips among={CATEGORIES.map(({ name }) => t(name))} value={t(category.name)} onChange={(chosen) => setCategory(CATEGORIES.find(({ name }) => t(name) === chosen)!)} />
           </View>
         }
@@ -91,7 +84,6 @@ const styles = StyleSheet.create({
   head: { gap: 20, paddingBottom: 18 },
   top: { flexDirection: "row", gap: 12, paddingLeft: SIDE, paddingRight: 12 },
   buttons: { height: OVER_HEAD, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: OVER_SIDE },
-  deezer: { paddingHorizontal: SIDE },
   title: { flex: 1, fontSize: 34, lineHeight: 38 },
   others: { gap: 12, paddingTop: 34, paddingHorizontal: SIDE },
 });

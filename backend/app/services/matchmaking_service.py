@@ -90,7 +90,8 @@ class DuelSession:
         self._duels_of: Counter[int] = Counter()
         self._meetings: Counter[PairKey] = Counter()
         self._last_duel: dict[int, int] = {}
-        self._played = 0
+        # How many, those skipped and those that wait on the device included.
+        self.played = 0
         # Back to the start of the session, then forward again: whether a track was new is known duel by duel.
         self._matches = Counter(matches_played or {})
         self._matches.subtract(track_id for duel in duels for track_id in duel)
@@ -105,7 +106,7 @@ class DuelSession:
         for duel in duels:
             if self._has_podium():
                 self.dose = max(self.dose, self._dose_of(*duel))
-            self._played += 1
+            self.played += 1
             self._meetings[_canonical_pair_key(*duel)] += 1
             for track_id in duel:
                 self._duels_of[track_id] += 1
@@ -115,7 +116,7 @@ class DuelSession:
                     self._placed += 1
                 if was_provisional and not is_provisional(self._matches[track_id]):
                     self._stable += 1
-                self._last_duel[track_id] = self._played
+                self._last_duel[track_id] = self.played
         # These played the last two duels: a third in a row would be too much.
         self.tired = frozenset(duels[-1]) & frozenset(duels[-2]) if len(duels) >= 2 else frozenset()
 
@@ -126,7 +127,7 @@ class DuelSession:
         """Whether a track may play past its dose now, if its opponent is stable."""
         if self._stable < STABLE_SHARE * self._nb_tracks:
             return False
-        since = self._played - self._last_duel.get(track_id, 0)
+        since = self.played - self._last_duel.get(track_id, 0)
         return is_provisional(self._matches[track_id]) and since >= WAIT_BEFORE_DUEL.get(
             self._duels_of[track_id] + 1, 0
         )
@@ -138,7 +139,7 @@ class DuelSession:
     def pauses_before(self, track_a_id: int, track_b_id: int) -> bool:
         """Whether to suggest something else before this duel."""
         if self._is_long:
-            return self._played > 0 and self._played % DUELS_BEFORE_PAUSE == 0
+            return self.played > 0 and self.played % DUELS_BEFORE_PAUSE == 0
         return self._has_podium() and self._dose_of(track_a_id, track_b_id) > self.dose
 
     def _has_podium(self) -> bool:

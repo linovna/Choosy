@@ -12,8 +12,10 @@ from sqlalchemy import case, func, literal_column, or_, select
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.orm.attributes import flag_modified
 
-from app.core.ranking import PERIOD, RECORDS, SESSION_GAP, SKIP_REST
+from app.core.ranking import FIRST_SET_DUELS, PERIOD, RECORDS, SESSION_GAP, SKIP_REST
 from app.models.comparison import Comparison
+from app.models.invite import Invite
+from app.models.invite_answer import InviteAnswer
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
@@ -24,7 +26,7 @@ from app.services.demo_service import DemoDeezer
 from app.services.matchmaking_service import DuelSession, MatchmakingCandidate, MatchmakingService, PairKey, to_rest
 from app.services.mix_service import MixKind, MixService
 from app.services.move_service import Move, Standing, find_move
-from app.services.playlist_service import PlaylistService
+from app.services.playlist_service import PlaylistService, same_music
 from app.services.preview_service import PreviewService, is_playable
 from app.services.rating_service import (
     SPREAD,
@@ -165,8 +167,34 @@ class MatchupService:
             .options(joinedload(PlaylistTrack.track))
         )
         pts = {pt.track_id: pt for pt in chosen}
-        duel = NextDuel(pts[a_id], pts[b_id], dose_done=session.pauses_before(a_id, b_id))
+        dose_done = session.pauses_before(a_id, b_id) or (
+            # In a tiny playlist, the first dose may already be over.
+            session.played == FIRST_SET_DUELS
+            and session.dose == 1
+            and self._is_first_set(db, user_id=user_id, playlist_id=playlist_id)
+        )
+        duel = NextDuel(pts[a_id], pts[b_id], dose_done=dose_done)
         return duel, {track_id: pt.track for track_id, pt in pts.items()}
+
+    @staticmethod
+    def _is_first_set(db: Session, *, user_id: int, playlist_id: int) -> bool:
+        """Whether this person never got to the end of a set, in any ranking.
+
+        Not for someone who came by a link: they compare at the first pause, which takes more duels.
+        """
+        duels = dict(
+            db.execute(select(Playlist.playlist_id, Playlist.nb_comparisons).where(Playlist.user_id == user_id)).all()
+        )
+        if duels.pop(playlist_id, 0) > FIRST_SET_DUELS or any(n >= FIRST_SET_DUELS for n in duels.values()):
+            return False
+        playlist = db.get_one(Playlist, playlist_id)
+        invited = (
+            select(InviteAnswer.token)
+            .join(InviteAnswer.invite)
+            .join(Invite.playlist)
+            .where(InviteAnswer.user_id == user_id, same_music(playlist.kind, playlist.deezer_id))
+        )
+        return db.scalar(invited.limit(1)) is None
 
     def get_next_matchup(
         self,

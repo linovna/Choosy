@@ -96,7 +96,7 @@ export function Enter({ isNew: comesForNew, ...cameBy }: { isNew: boolean } & Ca
       enter(token.current);
       token.current = null;
       goHome(router);
-      if (!follow()) router.push("/by-heart");
+      if (!follow()) router.push("/your-music");
       return;
     }
     const playlists = await client.ensureQueryData(playlistsQuery).catch(() => []);
@@ -106,7 +106,7 @@ export function Enter({ isNew: comesForNew, ...cameBy }: { isNew: boolean } & Ca
       return goBack(router);
     }
     goHome(router);
-    router.push("/by-heart");
+    router.push("/your-music");
   };
 
   const apple = useApple({

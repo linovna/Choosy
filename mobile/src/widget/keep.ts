@@ -1,6 +1,6 @@
 import { api, session, type Pair } from "@choosy/shared/api";
 import { doses } from "@choosy/shared/doses";
-import { playlistsQuery, toRankQuery, weeksQuery } from "@choosy/shared/queries";
+import { finalQuery, playlistsQuery, putAwayQuery, toRankQuery, weeksQuery } from "@choosy/shared/queries";
 import { hashKey } from "@tanstack/react-query";
 import { requireOptionalNativeModule } from "expo";
 import { Image } from "expo-image";
@@ -60,21 +60,33 @@ async function refresh() {
   const playlists = queries.getQueryData(playlistsQuery.queryKey);
   if (!widget || !playlists || session.get() === null) return;
   const mine = who;
-  const ranking = rankingFor(playlists, queries.getQueryData(toRankQuery.queryKey)?.to_start ?? [], doses.isResting);
+  const found = queries.getQueryData(toRankQuery.queryKey);
+  const ranking = rankingFor(playlists, found?.to_start ?? [], doses.isResting);
   const pairs = ranking ? await pairsOf(ranking.playlist_id) : [];
-  const weeks = ranking ? [] : await queries.fetchQuery(weeksQuery).catch(() => []);
-  // Nothing came: what the widget has is better than another subject, or than nothing.
-  if (mine !== who || (ranking ? pairs : weeks).length === 0) return;
+  // No time for the network when one leaves: what it said last.
+  const weeks = isLeaving ? undefined : await queries.fetchQuery(weeksQuery).catch(() => undefined);
+  if (mine !== who || (ranking && pairs.length === 0)) return;
   if (ranking) ready.keep(ranking.playlist_id, pairs);
-  const { shown, covers } = shownOf(ranking, pairs, playlists, weeks);
-  const now = JSON.stringify({ ...shown, at: 0 });
+  const away = queries.getQueryData(putAwayQuery.queryKey) ?? [];
+  const { shown, covers } = shownOf({
+    playlists,
+    ranking,
+    pairs,
+    weeks: weeks ?? queries.getQueryData(weeksQuery.queryKey),
+    final: queries.getQueryData(finalQuery.queryKey),
+    mixes: found?.mixes,
+    albums: found?.albums.filter((a) => !away.some((put) => put.kind === "album" && put.target_id === a.album_id)),
+  });
+  // Nothing came: what the widget has is better than nothing.
+  if (shown.duels.length === 0 && shown.others.length === 0) return;
+  const now = JSON.stringify(shown);
   if (now === last) return;
   const files = await Promise.all([...covers].map(async ([name, url]) => [name, await onPhone(url)] as const));
   if (mine !== who) return;
-  const found = files.filter((file): file is [string, string] => file[1] !== null);
-  await widget.show(JSON.stringify(shown), Object.fromEntries(found));
+  const there = files.filter((file): file is [string, string] => file[1] !== null);
+  await widget.show(now, Object.fromEntries(there));
   // A cover that did not come is asked again the next time.
-  last = found.length === files.length ? now : "";
+  last = there.length === files.length ? now : "";
 }
 
 /** One at a time. Asked meanwhile, it is done again. */

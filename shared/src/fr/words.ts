@@ -71,7 +71,7 @@ export const words: French = {
   "Stops it": "Arrête l'extrait",
   "Listen on Deezer": "Écouter sur Deezer",
   "No preview for this track": "Pas d'extrait pour ce titre",
-  "Tap to listen, swipe to choose": "Touche pour écouter, glisse pour choisir",
+  "Tap to listen, swipe to choose": "Touche pour écouter, swipe pour choisir",
   "Home": "Accueil",
   "Settings": "Réglages",
   "Privacy": "Confidentialité",

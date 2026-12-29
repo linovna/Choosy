@@ -428,6 +428,7 @@ Under the question, a line says when a duel matters more: "First place at stake"
   at up to three other albums or playlists of the visitor: one to finish, one never started (both of the same kind if
   possible), and any other. All are drawn at random at each pause, and so is their order; a place that nothing fits goes to
   any other. Those whose dose was just done are left out (forgotten when the page is reloaded). "Keep going" brings the next pair; undo still works.
+  After the very first set, which is [shorter](ranking-rules.md#dose), the eyes say "A good start" instead.
   "Share" sends the ranking just made. After an [invitation](#invitation), the comparison comes here instead, the first time.
 - Behind the pair, each side of the screen takes the colours of its cover, and both melt into each other in the
   middle. Dragging towards a cover lights its side and dims the other.

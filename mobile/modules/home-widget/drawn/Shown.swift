@@ -2,10 +2,9 @@ import Foundation
 
 /// What the app left for the widget: `src/widget/shown.ts` makes it and says what each part is.
 struct Shown: Decodable {
-  let at: Double
   let goal: Goal?
-  let duels: [Duel]
-  let weeks: [Week]
+  let duels: [Subject]
+  let others: [Turn]
 
   /// Shared by the app and the widget. Written by the app in `HomeWidgetModule.swift`.
   static let folder: URL? = {
@@ -26,15 +25,41 @@ struct Goal: Decodable {
   let unit: String
   let words: String
   let done: Double
+}
+
+struct Turn: Decodable {
+  let isAny: Bool
+  let subjects: [Subject]
+}
+
+struct Subject: Decodable {
+  let heading: String
+  let title: String
+  let note: String
+  let bar: Progress?
+  let small: Words?
+  /// Read aloud, in place of the picture.
+  let label: String
+  let songs: [Song]?
+  let covers: [String]
+  let opens: String
+  let from: Double?
+  let until: Double?
+
+  func isTrue(at date: Date) -> Bool {
+    let ms = date.timeIntervalSince1970 * 1000
+    return (from ?? -.infinity) <= ms && ms < (until ?? .infinity)
+  }
+}
+
+struct Progress: Decodable {
+  let done: Double
   let colour: String
 }
 
-struct Duel: Decodable {
-  let question: String
-  /// Read aloud, in place of the card.
-  let label: String
-  let songs: [Song]
-  let opens: String
+struct Words: Decodable {
+  let note: String
+  let title: String
 }
 
 struct Song: Decodable {
@@ -45,16 +70,6 @@ struct Song: Decodable {
   let cover: String?
 }
 
-struct Week: Decodable {
-  let from: Double
-  let heading: String
-  let action: String
-  let title: String
-  let artist: String
-  let cover: String?
-  let opens: String
-}
-
 /// What the widget says when the app has left nothing, in the language of the phone. All the rest comes from the app.
 enum Alone {
   private static func said(_ english: String, _ french: String) -> String {
@@ -62,9 +77,10 @@ enum Alone {
     return known?.hasPrefix("fr") == true ? french : english
   }
 
-  static let question = said("Which one do you prefer?", "Lequel préfères-tu\u{202F}?")
+  static let question = said("Which one\ndo you prefer?", "Lequel\npréfères-tu\u{202F}?")
   static let start = said("Start", "Commencer")
   /// Where one chooses a widget.
-  static let name = said("Next duel", "Prochain duel")
-  static let about = said("Two songs of your music. Which one do you prefer?", "Deux titres de ta musique. Lequel préfères-tu\u{202F}?")
+  static let name = said("Your music", "Ta musique")
+  static let about = said("Your next duel, your mix, an album to discover: it changes through the day.", "Ton prochain duel, ton mix, un album à découvrir\u{202F}: il change au fil de la journée.")
+  static let another = said("Another one", "Un autre")
 }

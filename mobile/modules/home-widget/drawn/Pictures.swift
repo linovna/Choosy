@@ -4,8 +4,8 @@ import SwiftUI
 enum Colours {
   static let page = UIColor(hex: "#0f0d13")
   static let raised = UIColor(hex: "#29272e")
+  static let ground = LinearGradient(colors: [Color(UIColor(hex: "#2a282f")), Color(UIColor(hex: "#1b1a1f"))], startPoint: .top, endPoint: .bottom)
   static let text = Color(UIColor(hex: "#fdfcfe"))
-  static let purple = Color(UIColor(hex: "#a238ff"))
 }
 
 extension UIColor {
@@ -43,13 +43,13 @@ enum Pictures {
   }
 
   /// The card of the app at rest: `src/duel/picture.tsx`.
-  static func card(_ duel: Duel, isFlipped: Bool, side: CGFloat, scale: CGFloat) -> UIImage {
+  static func card(_ songs: [Song], isFlipped: Bool, side: CGFloat, scale: CGFloat) -> UIImage {
     draw(CGSize(width: side, height: side), scale: scale) { context in
       Colours.page.setFill()
       context.fill(CGRect(x: 0, y: 0, width: side, height: side))
       let lean = side * (isFlipped ? -0.16 : 0.16)
       let slip = side * 0.045
-      for (n, song) in duel.songs.prefix(2).enumerated() {
+      for (n, song) in songs.prefix(2).enumerated() {
         let seam = side / 2 + (n == 0 ? -1 : 1)
         let edge = side * (n == 0 ? -0.5 : 1.5)
         context.saveGState()
@@ -59,8 +59,10 @@ enum Pictures {
         Colours.raised.setFill()
         context.fill(CGRect(x: 0, y: 0, width: side, height: side))
         fill(CGRect(x: 0, y: -slip, width: side, height: side + 2 * slip).offsetBy(dx: 0, dy: n == 0 ? -slip : slip), with: cover(song.cover))
-        // Behind the title, in the corner that the seam leaves free. Darker than in the app: the letters are small.
-        if let shade = shade([0.86, 0.7, 0], at: [0, 0.5, 1]) {
+        // Darker than in the app, the letters are small: all of it a little, then behind the title, in the corner that the seam leaves free.
+        UIColor(red: 10 / 255, green: 8 / 255, blue: 14 / 255, alpha: 0.32).setFill()
+        context.fill(CGRect(x: 0, y: 0, width: side, height: side))
+        if let shade = shade([0.62, 0.42, 0], at: [0, 0.5, 1]) {
           context.translateBy(x: n == 0 ? 0 : side, y: (n == 0) == isFlipped ? side : 0)
           context.scaleBy(x: 1, y: 0.75)
           context.drawRadialGradient(shade, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: side, options: [])
@@ -70,13 +72,20 @@ enum Pictures {
     }
   }
 
-  /// `isUnderWords`: dark at the bottom, where the words are.
-  static func album(_ week: Week, isUnderWords: Bool, side: CGFloat, scale: CGFloat) -> UIImage {
+  /// One, or four in its place. `isUnderWords`: dark at the bottom, where the words are.
+  static func covers(_ names: [String], isUnderWords: Bool, side: CGFloat, scale: CGFloat) -> UIImage {
     draw(CGSize(width: side, height: side), scale: scale) { context in
-      let box = CGRect(x: 0, y: 0, width: side, height: side)
       Colours.raised.setFill()
-      context.fill(box)
-      fill(box, with: cover(week.cover))
+      context.fill(CGRect(x: 0, y: 0, width: side, height: side))
+      let isFour = names.count == 4
+      let part = isFour ? side / 2 : side
+      for (n, name) in names.prefix(isFour ? 4 : 1).enumerated() {
+        let box = CGRect(x: CGFloat(n % 2) * part, y: CGFloat(n / 2) * part, width: part, height: part)
+        context.saveGState()
+        context.clip(to: box)
+        fill(box, with: cover(name))
+        context.restoreGState()
+      }
       if isUnderWords, let shade = shade([0, 0.72, 0.94], at: [0, 0.5, 1]) {
         context.drawLinearGradient(shade, start: CGPoint(x: 0, y: side * 0.2), end: CGPoint(x: 0, y: side), options: [])
       }

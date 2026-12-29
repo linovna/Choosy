@@ -19,7 +19,7 @@ export type Side = 0 | 1;
 export type Place = "now" | "behind" | "to-0" | "to-1" | "away";
 
 /** How far the finger goes, in points: the songs begin to part, one is chosen, it is much better. */
-export const CHOOSE = 80;
+export const CHOOSE = 40;
 export const STRONG = 160;
 /** From there, the song that is left is dark. */
 const WHOLE = 190;

@@ -89,6 +89,7 @@ export function HowItWorksPage() {
           <p>{t("Hearing the same songs over and over is tiring. So in one dose, a song plays {duels} duels at most, and two songs meet only once. When no pair is left, the app suggests ranking something else. You can always keep going: another dose begins.", { duels: RULES.DUELS_PER_DOSE })}</p>
           <Details>
             <p>{t("A dose is about one duel per song: 12 for an album of 12. From {long} songs, that would be too long, and the pause comes every {duels} duels instead.", { long: RULES.LONG_PLAYLIST, duels: RULES.DUELS_BEFORE_PAUSE })}</p>
+            <p>{t("Your very first set of duels is shorter: {duels} duels, to see what it gives.", { duels: RULES.FIRST_SET_DUELS })}</p>
             <p>{t("After more than an hour without a duel, you start afresh. Leaving the page changes nothing.")}</p>
             <p>{t("A song may play twice in a row, never three times, unless there are too few of them.")}</p>
             <p>{t("Two exceptions: a song added to a ranking already settled may play more, to find its place. And a short first dose may last one more duel, so that it ends with a top three.")}</p>

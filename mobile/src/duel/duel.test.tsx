@@ -3,12 +3,17 @@ import { act, fireEvent, screen, userEvent, waitFor } from "@testing-library/rea
 import { rankingLine } from "@choosy/shared/duel-line";
 import { FRENCH } from "@choosy/shared/fr/french";
 import { speak } from "@choosy/shared/i18n";
+import { doses } from "@choosy/shared/doses";
 import { makeMutable } from "react-native-reanimated";
 import { inApp } from "@/test/in-app";
 import { lineOf } from "@/duel/lines";
 import { showNumbers } from "@/device/numbers";
 import { DuelCard } from "@/duel/card";
 import { Climb, climbOf } from "@/duel/goal";
+import { Rest } from "@/duel/rest";
+import { Hesitation, useHesitation } from "@/duel/hesitation";
+import { lessons } from "@/duel/lessons";
+import { StrongTip, strongTip, useStrongTip } from "@/duel/strong-tip";
 import Duel from "@/app/duel/[id]";
 
 // Drawn by the graphics card, or heard.
@@ -34,7 +39,7 @@ jest.mock("expo-router/react-navigation", () => ({ useNavigationState: (select: 
 
 const song = (track_id: number) => ({ track: { track_id, title: `Song ${track_id}`, artist: "Someone", preview_url: "https://p.test", cover: null }, elo_rating: 1000, matches_played: 1 }) as unknown as RankedTrack;
 const pair = (a: number, b: number) => ({ track_a: song(a), track_b: song(b) }) as unknown as Pair;
-const ALBUM = { playlist_id: 7, title: "An album", kind: "album", nb_tracks: 8, nb_comparisons: 4, placement_progress: 0.2, nb_rounds: 0, record_progress: 0.2, picture_med: null } as unknown as Playlist;
+const ALBUM = { playlist_id: 7, title: "An album", kind: "album", nb_tracks: 8, nb_comparisons: 14, placement_progress: 0.2, nb_rounds: 0, record_progress: 0.2, picture_med: null } as unknown as Playlist;
 
 const sent = jest.spyOn(api, "submitResult");
 beforeEach(() => {
@@ -59,10 +64,12 @@ test("a song chosen leaves for the server, the next duel comes, and the pause su
   expect(screen.getByText("Tap to listen, swipe to choose")).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
 
+  const at = Date.now();
   await choose("Song 2", "strong");
   await waitFor(() => expect(sent).toHaveBeenCalledWith(expect.objectContaining({ track_a_id: 1, track_b_id: 2, result: "B+" })));
-  // The result goes by itself.
-  await waitFor(() => expect(screen.getByRole("button", { name: "Song 3" })).toBeOnTheScreen(), { timeout: 3000 });
+  // The result goes by itself: the very first ones leave time to see which side was chosen.
+  await waitFor(() => expect(screen.getByRole("button", { name: "Song 3" })).toBeOnTheScreen(), { timeout: 4000 });
+  expect(Date.now() - at).toBeGreaterThan(2000);
   expect(screen.queryByText("Tap to listen, swipe to choose")).toBeNull();
 
   const user = userEvent.setup();
@@ -70,7 +77,79 @@ test("a song chosen leaves for the server, the next duel comes, and the pause su
   await waitFor(() => expect(screen.getByText("Let An album rest")).toBeOnTheScreen(), { timeout: 3000 });
   await user.press(screen.getByRole("button", { name: "Keep going" }));
   await waitFor(() => expect(screen.getByRole("button", { name: "Song 5" })).toBeOnTheScreen());
+  // The second one is confirmed too: a long swipe is not explained meanwhile.
+  await choose("Song 6", "strong");
+  expect(screen.queryByText(/^A long swipe puts this song far above/)).toBeNull();
   await act(async () => undefined);
+});
+
+test("the pause of a very first set is only a beginning: the album does not rest", async () => {
+  const mine = { ...ALBUM, playlist_id: 9 };
+  jest.mocked(api.playlists).mockResolvedValue([mine, { ...ALBUM, nb_comparisons: 0 }]);
+  const { unmount } = await inApp(<Rest playlist={{ ...mine, nb_comparisons: 5 }} onKeepGoing={jest.fn()} />);
+  await waitFor(() => expect(screen.getByText("A good start")).toBeOnTheScreen());
+  expect(doses.isResting(9)).toBe(false);
+  await unmount();
+  await inApp(<Rest playlist={mine} onKeepGoing={jest.fn()} />);
+  await waitFor(() => expect(screen.getByText("Let An album rest")).toBeOnTheScreen());
+  await waitFor(() => expect(doses.isResting(9)).toBe(true));
+});
+
+/** Enough choices for something to be explained. */
+const playALot = () => [101, 102, 103, 104, 105].forEach((id) => lessons.chose(id, true));
+
+test("“much better” says what it does, three times", async () => {
+  jest.useFakeTimers();
+  playALot();
+  const Tip = () => (useStrongTip() ? <StrongTip /> : null);
+  await inApp(<Tip />);
+  const words = /^A long swipe puts this song far above/;
+  // Something else was just explained: it waits for the next one.
+  lessons.told();
+  await act(async () => strongTip.played());
+  expect(screen.queryByText(words)).toBeNull();
+  for (let i = 0; i < 3; i++) {
+    playALot();
+    await act(async () => strongTip.played());
+    expect(screen.getByText(words)).toBeOnTheScreen();
+    await act(async () => jest.advanceTimersByTime(9000));
+    expect(screen.queryByText(words)).toBeNull();
+  }
+  playALot();
+  await act(async () => strongTip.played());
+  expect(screen.queryByText(words)).toBeNull();
+  jest.useRealTimers();
+});
+
+test("whoever stays in front of a duel learns what the other answers are for, three times", async () => {
+  jest.useFakeTimers();
+  const Tip = ({ id }: { id?: number }) => (useHesitation(id) ? <Hesitation /> : null);
+  playALot();
+  const { rerender } = await inApp(<Tip id={1} />);
+  await act(async () => jest.advanceTimersByTime(6000));
+  await rerender(<Tip id={2} />);
+  await act(async () => jest.advanceTimersByTime(8000));
+  expect(screen.queryByText("Can’t decide?")).toBeNull();
+  await act(async () => jest.advanceTimersByTime(3000));
+  expect(screen.getByText("Can’t decide?")).toBeOnTheScreen();
+  // The same duel, longer still or seen again, counts once.
+  await act(async () => jest.advanceTimersByTime(30000));
+  // Nor does the very next one explain it again.
+  await rerender(<Tip id={9} />);
+  await act(async () => jest.advanceTimersByTime(30000));
+  expect(screen.queryByText("Can’t decide?")).toBeNull();
+  for (const id of [3, 4]) {
+    playALot();
+    await rerender(<Tip id={id} />);
+    expect(screen.queryByText("Can’t decide?")).toBeNull();
+    await act(async () => jest.advanceTimersByTime(11000));
+    expect(screen.getByText("Can’t decide?")).toBeOnTheScreen();
+  }
+  playALot();
+  await rerender(<Tip id={5} />);
+  await act(async () => jest.advanceTimersByTime(30000));
+  expect(screen.queryByText("Can’t decide?")).toBeNull();
+  jest.useRealTimers();
 });
 
 test("the name of the album goes back to its page when it is right under, and there is then no other way out", async () => {

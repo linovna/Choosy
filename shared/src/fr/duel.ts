@@ -9,6 +9,11 @@ export const duel: French = {
   "Left one is much better": "Celui de gauche est bien mieux",
   "Right one is much better": "Celui de droite est bien mieux",
   "This one": "Celui-ci",
+  "A long swipe puts this song far above the other. If you only like it a little more, swipe less far.":
+    "Un swipe long place ce titre loin devant l'autre. Si tu le préfères juste un peu, swipe moins loin.",
+  "Can’t decide?": "Tu hésites ?",
+  "<b>Equal</b> if you like them as much": "<b>Égalité</b> si tu les aimes autant",
+  "<b>Skip</b> if you don’t know one of them": "<b>Passer</b> si tu ne connais pas l'un des deux",
   "Speed ×2": "Vitesse ×2",
   "Choose": "Choisir",
   "Choose this one": "Choisir ce titre",
@@ -58,6 +63,8 @@ export const duel: French = {
   "{n} points less": ["{n} point de moins", "{n} points de moins"],
 
   "Let {title} rest": "Laisse reposer {title}",
+  "A good start": "C'est un bon début",
+  "A few duels at a time are enough: your ranking gets more precise each time you come back.": "Quelques duels à la fois suffisent : ton classement devient plus précis chaque fois que tu reviens.",
   "Fresh ears choose better.": "On choisit mieux avec les oreilles reposées.",
   "Your number one: {title}": "Ton numéro un : {title}",
   "Your number one so far: {title}.": "Ton numéro un pour l'instant : {title}.",

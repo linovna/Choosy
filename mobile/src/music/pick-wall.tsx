@@ -9,7 +9,7 @@ import { Button } from "@/design/button";
 import { Cover } from "@/design/cover";
 import { Foot, FOOT } from "@/design/foot";
 import { Icon } from "@/design/icon";
-import { colors } from "@/design/theme";
+import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
 import { beReady, isEmpty, useStartWith } from "@/music/bring";
@@ -27,6 +27,8 @@ const GAP = 3;
 
 interface PickWallProps {
   items: Pickable[];
+  /** Others under them, with their name above. */
+  after?: { title: string; items: Pickable[] };
   /** No more than that at once: each one asks Deezer. */
   most: number;
   /** The names under the covers, when these do not say enough. */
@@ -38,7 +40,7 @@ interface PickWallProps {
 }
 
 /** Covers to touch, then one button that adds them all. What is picked stays so while the wall shows something else. */
-export function PickWall({ items, most, hasNames = false, header, footer, empty }: PickWallProps) {
+export function PickWall({ items, after, most, hasNames = false, header, footer, empty }: PickWallProps) {
   const width = useRoom();
   const inRoom = useInRoom();
   const { bottom } = useSafeAreaInsets();
@@ -50,6 +52,11 @@ export function PickWall({ items, most, hasNames = false, header, footer, empty 
   const [isNew] = useState(isEmpty);
   const isFull = picks.length >= most;
   const size = (width - (COLUMNS - 1) * GAP) / COLUMNS;
+
+  const rows = useMemo(
+    () => [...inRows(items), ...(after?.items.length ? [{ key: after.title, title: after.title }, ...inRows(after.items)] : [])],
+    [items, after],
+  );
 
   const toggle = useCallback(
     (item: Pickable) => {
@@ -64,19 +71,27 @@ export function PickWall({ items, most, hasNames = false, header, footer, empty 
   return (
     <>
       <Animated.FlatList
-        data={items}
-        numColumns={COLUMNS}
-        keyExtractor={keyOf}
-        renderItem={({ item }) => {
-          const isPicked = picked.has(keyOf(item));
-          return <Tile item={item} size={size} hasName={hasNames} isPicked={isPicked} isOff={isPending || !!item.isMine || (isFull && !isPicked)} isPale={!!item.isMine || (isFull && !isPicked)} onToggle={toggle} />;
-        }}
-        columnWrapperStyle={styles.line}
+        data={rows}
+        keyExtractor={({ key }) => key}
+        renderItem={({ item: row }) =>
+          "title" in row ? (
+            <Words kind="heading" style={styles.part}>
+              {row.title}
+            </Words>
+          ) : (
+            <View style={styles.line}>
+              {row.items.map((item) => {
+                const isPicked = picked.has(keyOf(item));
+                return <Tile key={keyOf(item)} item={item} size={size} hasName={hasNames} isPicked={isPicked} isOff={isPending || !!item.isMine || (isFull && !isPicked)} isPale={!!item.isMine || (isFull && !isPicked)} onToggle={toggle} />;
+              })}
+            </View>
+          )
+        }
         ItemSeparatorComponent={Separator}
         ListHeaderComponent={header}
         ListFooterComponent={footer}
         ListEmptyComponent={empty}
-        initialNumToRender={24}
+        initialNumToRender={8}
         windowSize={7}
         showsVerticalScrollIndicator={false}
         keyboardDismissMode="on-drag"
@@ -96,6 +111,13 @@ export function PickWall({ items, most, hasNames = false, header, footer, empty 
     </>
   );
 }
+
+type Row = { key: string; title: string } | { key: string; items: Pickable[] };
+const inRows = (items: Pickable[]): Row[] =>
+  Array.from({ length: Math.ceil(items.length / COLUMNS) }, (_, i) => {
+    const some = items.slice(i * COLUMNS, (i + 1) * COLUMNS);
+    return { key: keyOf(some[0]!), items: some };
+  });
 
 const Separator = () => <View style={styles.between} />;
 
@@ -143,7 +165,8 @@ const Tile = memo(function Tile({ item, size, hasName, isPicked, isOff, isPale, 
 });
 
 const styles = StyleSheet.create({
-  line: { gap: GAP },
+  line: { flexDirection: "row", gap: GAP },
+  part: { paddingTop: 30, paddingBottom: 14, paddingHorizontal: SIDE },
   between: { height: GAP },
   pressed: { opacity: 0.7 },
   pale: { opacity: 0.35 },

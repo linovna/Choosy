@@ -1,7 +1,5 @@
 import { Directory, File, Paths } from "expo-file-system";
 
-/** Where Deezer keeps its previews. */
-const DEEZER = "https://cdnt-preview.dzcdn.net/";
 /** The songs of a duel, and those of the next one. */
 const KEPT = 4;
 /** Beyond, in ms, the network may be too slow to have it whole before it starts. */
@@ -30,9 +28,6 @@ async function load(url: string): Promise<File | null> {
     return null;
   }
 }
-
-/** Opens the way to Deezer, which takes longer than a song: for when the first one is about to be known. What it answers does not matter. */
-export const openTheWay = () => void load(DEEZER);
 
 /** Has a song on the phone before it is played: it then starts at once. */
 export function loadAhead(url: string) {
