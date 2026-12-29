@@ -39,7 +39,11 @@ export default function FromDeezer() {
   const [isChanging, setChanging] = useState(false);
   const { data: profile, error, refetch } = useQuery({ ...deezerProfileQuery, enabled: isKnown });
   if (me && (!isKnown || isChanging)) return <WhoAmI onDone={() => setChanging(false)} onBack={isKnown ? () => setChanging(false) : undefined} />;
-  if (profile) return <Everything key={profile.deezer_id} profile={profile} onChange={() => setChanging(true)} />;
+  const refresh = async () => {
+    const { error } = await refetch();
+    if (error) say(error.message);
+  };
+  if (profile) return <Everything key={profile.deezer_id} profile={profile} onRefresh={refresh} onChange={() => setChanging(true)} />;
   return (
     <Over>
       {error ? (
@@ -187,7 +191,7 @@ function GoAndPaste({ to, isBusy, error, onChange, onPasted }: GoAndPasteProps) 
   );
 }
 
-function Everything({ profile, onChange }: { profile: DeezerProfile; onChange: () => void }) {
+function Everything({ profile, onRefresh, onChange }: { profile: DeezerProfile; onRefresh: () => Promise<void>; onChange: () => void }) {
   const { top } = useSafeAreaInsets();
   const client = useQueryClient();
   const scrolled = useSharedValue(0);
@@ -204,6 +208,16 @@ function Everything({ profile, onChange }: { profile: DeezerProfile; onChange: (
   const [search, setSearch] = useState("");
   const needle = normalize(useDeferredValue(search));
   const found = (list: Pickable[]) => list.filter((l) => normalize(`${l.title} ${l.author ?? ""}`).includes(needle));
+  const shown = found(kind === "albums" ? groups.albums : groups.own);
+  const followed = kind === "playlists" ? found(groups.followed) : [];
+  const isEmpty = shown.length + followed.length === 0;
+  const text = search.trim();
+  const empty =
+    !groups.albums.length && !nbPlaylists
+      ? t("No favourite album nor public playlist here. Make your playlists public on Deezer, and they will show.")
+      : kind === "playlists" || !nbPlaylists
+        ? t("Nothing matches “{text}”. If it is a private playlist, make it public on Deezer and it will show here.", { text })
+        : t("Nothing matches “{text}” here", { text });
   const forget = useMutation({
     mutationFn: api.forgetDeezerProfile,
     onSuccess: () => {
@@ -227,12 +241,13 @@ function Everything({ profile, onChange }: { profile: DeezerProfile; onChange: (
       ]}
     >
       <PickWall
-        items={found(kind === "albums" ? groups.albums : groups.own)}
+        items={shown}
         // Those of others come after mine, not behind one more choice.
-        after={kind === "playlists" ? { title: t("Followed playlists"), items: found(groups.followed) } : undefined}
+        after={kind === "playlists" ? { title: t("Followed playlists"), items: followed } : undefined}
         most={MOST}
         hasNames
-        empty={<Words style={styles.none}>{!groups.albums.length && !nbPlaylists ? t("This profile has no favourite album nor public playlist") : t("Nothing matches “{text}” here", { text: search.trim() })}</Words>}
+        pull={{ at: scrolled, onRefresh, top: top + OVER_HEAD }}
+        empty={<Words style={styles.none}>{empty}</Words>}
         header={
           <View style={[styles.head, { paddingTop: top + OVER_HEAD + 8 }]}>
             <View style={styles.title}>
@@ -245,16 +260,15 @@ function Everything({ profile, onChange }: { profile: DeezerProfile; onChange: (
           </View>
         }
         footer={
-          hasBoth && !needle ? (
-            <View style={styles.more}>
-              {kind === "playlists" && (
-                <Words kind="small" quiet style={styles.center}>
-                  {t("One is missing? It must be private on Deezer.")}
-                </Words>
-              )}
-              <Button title={kind === "albums" ? t("See my playlists") : t("See my albums")} kind="calm" onPress={() => setKind(kind === "albums" ? "playlists" : "albums")} />
-            </View>
-          ) : undefined
+          <View style={styles.more}>
+            {/* When there is nothing, what is said in its place says it already. */}
+            {(kind === "playlists" || !nbPlaylists) && !isEmpty && (
+              <Words kind="small" quiet style={styles.center}>
+                {t("A playlist is missing? Make it public on Deezer, and it will show here.")}
+              </Words>
+            )}
+            {hasBoth && !needle && <Button title={kind === "albums" ? t("See my playlists") : t("See my albums")} kind="calm" onPress={() => setKind(kind === "albums" ? "playlists" : "albums")} />}
+          </View>
         }
       />
     </Over>

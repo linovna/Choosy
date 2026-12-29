@@ -32,9 +32,11 @@ import { Words } from "@/design/words";
 import { ahead } from "@/device/ahead";
 import { useInviteTo } from "@/groups/links";
 import { PodiumCard, ProposeCard, ToRankCard } from "@/groups/podium-card";
+import { First } from "@/groups/start";
 import { goBack } from "@/pages/go-home";
 import { Over, OVER_HEAD } from "@/pages/over";
 import { TopOf } from "@/ranking/header";
+import { Plus } from "@/ranking/whose";
 
 /** On the page: the others are one touch away. */
 const ON_PAGE = 5;
@@ -58,7 +60,7 @@ export default function Group() {
   const { name, role, is_full: isFull } = group;
   return (
     <Over title={name} buttons={buttons} scrolled={scrolled} titleLeaves={100}>
-      <Animated.ScrollView onScroll={onScroll} showsVerticalScrollIndicator={false} contentContainerStyle={[inRoom, { paddingTop: top + OVER_HEAD, paddingBottom: FOOT + bottom }]}>
+      <Animated.ScrollView onScroll={onScroll} showsVerticalScrollIndicator={false} contentContainerStyle={[inRoom, { paddingTop: top + OVER_HEAD, paddingBottom: (role === null ? FOOT : 24) + bottom }]}>
         <View style={styles.haze} pointerEvents="none">
           <Haze url={(group.rankings[0] ?? group.proposed[0])?.picture_med} />
           <Fade from={1} to={0.45} />
@@ -70,22 +72,22 @@ export default function Group() {
           <Halves among={{ rankings: t("Rankings"), members: t("Members") }} value={side} onChange={setSide} />
         </View>
         {side === "members" ? (
-          <Members group={group} />
+          <Members group={group} onInvite={role === null || isFull ? undefined : invite} />
+        ) : role !== null && group.rankings.length === 0 ? (
+          // What is proposed says enough of what is to come.
+          group.proposed.length > 0 ? <ToRank group={group} /> : <First group={group} />
         ) : (
           <>
             {role !== null && <ToRank group={group} />}
-            {/* What is proposed says enough of what is to come. */}
-            {(group.rankings.length > 0 || group.proposed.length === 0) && <Rankings group={group} />}
+            <Rankings group={group} />
           </>
         )}
       </Animated.ScrollView>
-      <Foot>
-        {role === null ? (
+      {role === null && (
+        <Foot>
           <Button title={isFull ? t("This group is full") : t("Join")} isOff={isFull} isBusy={join.isPending} onPress={() => join.mutate(undefined, failed)} />
-        ) : (
-          side === "members" && !isFull && <Button title={t("Invite")} onPress={invite} />
-        )}
-      </Foot>
+        </Foot>
+      )}
     </Over>
   );
 }
@@ -173,7 +175,7 @@ function Rankings({ group: { code, rankings } }: { group: GroupPage }) {
   );
 }
 
-function Members({ group }: { group: GroupPage }) {
+function Members({ group, onInvite }: { group: GroupPage; onInvite: (() => void) | undefined }) {
   const router = useRouter();
   const { data: me } = useMe();
   const change = useGroupChange(group.code);
@@ -182,6 +184,7 @@ function Members({ group }: { group: GroupPage }) {
     ask({ title: t("Remove {name}?", { name: username }), detail: t("Their duels no longer count, and the link won’t let them in again. They are not told."), yes: t("Remove") }, () => change({ remove: user_id }));
   return (
     <View style={styles.members}>
+      {onInvite && <Row before={<Plus size={46} />} title={t("Invite a friend")} onPress={onInvite} />}
       {group.members.map((member) => {
         const { user_id, username, code } = member;
         const isMe = user_id === me?.user_id;

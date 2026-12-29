@@ -1,5 +1,6 @@
 import { api, ApiError, session, type Playlist } from "@choosy/shared/api";
 import { playlistsQuery } from "@choosy/shared/queries";
+import { focusManager } from "@tanstack/react-query";
 import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
 import * as Clipboard from "expo-clipboard";
 import kept from "expo-sqlite/kv-store";
@@ -139,6 +140,30 @@ test("a Deezer profile opens on its playlists, with the albums beside them and a
   expect(screen.getByRole("checkbox", { name: "playlist 3" })).toBeOnTheScreen();
   await userEvent.press(screen.getByRole("button", { name: "See my albums" }));
   expect(screen.getByRole("checkbox", { name: "album 1" })).toBeOnTheScreen();
+});
+
+test("a playlist made public on Deezer is there on the way back, and what was picked stays so", async () => {
+  session.set("a-token");
+  const listed = (id: number) => ({ kind: "playlist", deezer_id: id, title: `playlist ${id}`, author: null, picture_big: null, picture_med: null, is_followed: false });
+  // Enough of them for a search.
+  const holds = (...ids: number[]) => ({ deezer_id: 5, name: "Nova", albums: [], playlists: [...ids, ...Array.from({ length: 12 }, (_, i) => 20 + i)].map(listed) }) as never;
+  jest.spyOn(api, "me").mockResolvedValue({ is_guest: true, user_id: 1, deezer_profile_id: 5 } as never);
+  const read = jest.spyOn(api, "deezerProfile").mockResolvedValue(holds(2));
+  await inApp(<FromDeezer />);
+  await userEvent.press(await screen.findByRole("checkbox", { name: "playlist 2" }));
+  read.mockResolvedValue(holds(7, 2));
+  const now = Date.now();
+  const later = jest.spyOn(Date, "now").mockReturnValue(now + 15_000);
+  await act(async () => focusManager.setFocused(false));
+  await act(async () => focusManager.setFocused(true));
+  expect(await screen.findByRole("checkbox", { name: "playlist 7" })).not.toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "playlist 2" })).toBeChecked();
+  // One that is still private is looked for in vain: said once, with what to do.
+  expect(screen.getByText(/^A playlist is missing\?/)).toBeOnTheScreen();
+  await userEvent.type(screen.getByLabelText("Search in this profile"), "secret");
+  expect(await screen.findByText(/^Nothing matches “secret”\. If it is a private playlist/)).toBeOnTheScreen();
+  expect(screen.queryByText(/^A playlist is missing\?/)).toBeNull();
+  later.mockRestore();
 });
 
 test("whoever picks albums becomes a guest, and arrives on Home with the first one while the others are added", async () => {

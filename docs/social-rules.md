@@ -59,6 +59,9 @@ On the [trial site](../README.md#run-it), whose people are made up, every accoun
 - The only names they see are those of people who were reported, of who reported them, and of who [wrote to us](#writing-to-us).
 - **Suspending** an account closes it without deleting anything: the person can no longer sign in, nobody finds them, and their rankings no
   longer count. Restoring it brings everything back. An administrator cannot be suspended.
+- **Deleting a playlist for everyone** removes it from Choosy, for a title or a content that has no place here: every ranking of it goes, hidden ones too, with
+  its duels, its links and its proposals in the groups. It cannot be undone, and nobody is told. Nothing changes on Deezer, and anyone may bring it back from there. An album has no such thing: it is
+  of the catalogue.
 - **Closing** the reports on someone erases them.
 - For these totals, the app keeps the days when each person came and how many duels they played. When an account goes, only its share of the
   totals of each day stays, without a name.
@@ -131,9 +134,9 @@ false hurry, and nothing that the app would like rather than the person. It spea
 
 **A red dot**, with a number from two on, says how much waits for me: friend requests, albums that friends ask for and groups they invite to on People, answers to my links on Home, and their sum on the icon of
 the app, where the system always writes the number, as long as "My friends" is on in the settings. It goes as each one is answered or seen, never by itself. A friend who ranked the same album, or anything about my own music, waits for
-nothing and has none: red only means that someone is there.
+nothing and has none.
 
-**Skins just won** stay in the app: they are won while playing, so a notice of the phone would tell what one is about to see. One line on Home, when nobody waits for me, and a purple dot on Me, or on the collection of the site, lead to them until they are seen.
+**Skins just won** stay in the app: they are won while playing, so a notice of the phone would tell what one is about to see. One line on Home, when nobody waits for me, and a dot lead to them until they are seen: on Me, the same red as for those who wait, with their number, though the icon of the app never counts them; on the collection of the site, purple.
 
 **My music**, planned by the phone itself when the app is left, cancelled when it is opened:
 

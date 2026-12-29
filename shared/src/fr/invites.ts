@@ -25,7 +25,6 @@ export const invites: French = {
   "Ask {name} to rank {title}": "Proposer à {name} de classer {title}",
   "Take it back": "Annuler",
   "Take back what you asked {name}": "Annuler ce que tu proposes à {name}",
-  "Asks you to rank {title}": "Te propose de classer {title}",
   "{name} asks you": "{name} te le propose",
   "{name} asks you to rank it, then you see how much you agree.": "{name} attend ton classement. Ensuite, vous comparez.",
 

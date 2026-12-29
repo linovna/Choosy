@@ -16,6 +16,8 @@ Five questions, whether it was drawn or not. What may change while building, and
 
 A screen that looks like its web page, only narrower, has not been thought: start again.
 
+Nor is a screen that has the shape of another one: what works for the settings, lines of values that one goes through, serves neither music nor people, which are covers and faces that one looks at. What screens share is the pieces, the words and the gestures, not the layout; each starts from its own use and from what it has to show.
+
 ## Less on the screen
 
 - One main action for each screen, and one subject.
@@ -126,7 +128,7 @@ What a borrowing is worth is not that Instagram has it, but what one would do if
 - **Two levels at most** under each place. Beyond, it is a sheet over what one was looking at, so that one never wonders how to come back.
 - **Whose ranking it is replaces the tabs of a ranking**: mine, a friend's, ours, everyone's. That is what people compare. The charts are one level deeper.
 
-A red dot on Home or on People, with a number from two on, says that [someone waits for me](social-rules.md#what-a-phone-is-told) there; the icon of the app has their sum. Nothing else is ever a red dot or a red number. A purple dot on Me says that [skins just won](social-rules.md#what-a-phone-is-told) are to be seen there.
+A red dot, with a number from two on, says that something waits for me there, and looks the same everywhere: [someone](social-rules.md#what-a-phone-is-told) on Home or on People, [skins just won](social-rules.md#what-a-phone-is-told) on Me. The icon of the app only has the sum of those who wait. Nothing else is ever a red dot or a red number.
 
 The duel has no place at the bottom: it takes the whole screen, over any of the five, and gives back the page it came from.
 
@@ -207,7 +209,7 @@ their place, and it climbs there: Lino loves this short animation, it stays. No 
 Touching the field opens the search in its own state: the field ready, bringing one's music from Deezer, pasting a link, and what was opened lately. What is found comes in one list: my music, people, groups, the albums ranked here, then those of Deezer. A row of choices above it, "All", "Albums", "My music", "People" and "Groups", keeps one kind only, with more of it. A cover touched opens
 the album: its songs in their order, and everyone's ranking only when asked, so that it does not weigh on mine. It comes by itself once I have begun to rank the album.
 
-**Bringing music from Deezer.** The link of a profile, asked once, then the same wall as the first minute, with the names under the covers: playlists or albums, side by side with how many there are, and the playlists that one only follows apart. It opens on the playlists, which people missed, unless there are fewer than four of them and more albums. Where the link is, four
+**Bringing music from Deezer.** The link of a profile, asked once, then the same wall as the first minute, with the names under the covers: playlists or albums, side by side with how many there are, and the playlists that one only follows apart. It opens on the playlists, which people missed, unless there are fewer than four of them and more albums. A playlist that is missing is private on Deezer: under the wall, a line says to make it public, and it is there on the way back, without anything to touch. Pulling the wall down asks again too. Where the link is, four
 small drawings show it, after the real screens of Deezer: drawn, since a real one shows someone and their music. One touches what one wants to rank, and one button starts with the first while the others are added behind.
 
 **The top of Music.** Albums and playlists are in one list, what one played last first: one mostly opens this page to go on with something. So there is no choice between the two up there, only the title, *Music*, and the glass with the search
@@ -268,9 +270,9 @@ In Music, a playlist is known by its first four covers.
 **People.** One comes for one's friends, so the page is their list, the closest taste first, each with a line and the figure. The line is what is most worth saying of them: a song that both love, a diamond of theirs, an album that divides, or "Rank something in common"; two in a row are never of the same kind. Nothing is written above the figure. Five of them; "See all 14", at the right of the title, opens the others: it is in sight at once, and the rest of the page stays within reach. No tabs.
 
 - All my friends have a screen of their own: the same lines, tighter. An order to choose, never a filter, so that nobody disappears: closest taste, most different, most music in common, best records, newest, name. The line under each name then says what the order looks at: "6 albums in common", "1 diamond, 2 platinum", "Friends since March". A name that no friend has is searched on Choosy in one touch. In both lists come first who answered my link, then the friends of this week whom nothing compares yet, the latest first.
-- What waits for an answer is above the list, and only then: a request, with "Decline" and "Accept" in sight, or an album that a friend [asks me to rank](social-rules.md#asking-a-friend), with "Not now" and "Rank it". A single one is a card, answered here. From two on, those of a kind are one line instead, "3 friend requests", with a few faces, so that my friends stay in sight however many wait. It opens all of them, "Friend requests" or "They ask you to rank", a line each, answered in one touch. Someone who answered my link is the first of the list, with "Reveal" in place of the figure.
+- What waits for an answer is above the list, and only then: a request, an invitation to a group, or an album that a friend [asks me to rank](social-rules.md#asking-a-friend). Each takes one line, whatever its kind: what it is about, who sends it, a cross without a ground that puts it away, and in purple the sign of what a yes does, a tick, or the sign of the duels. Only "Compare" is a word, once everything is ranked. A single one is on a ground of its own, answered here. From two on, those of a kind are one line instead, "3 friend requests", with a few faces, so that my friends stay in sight however many wait. It opens all of them, "Friend requests" or "They ask you to rank", a line each, answered in one touch. Someone who answered my link is the first of the list, with "Reveal" in place of the figure.
 - The map of tastes is a card with its name, and what it says of me in a sentence. It opens the whole map. The sentence says plainly whether many or few people share my taste, the [same words as on the site](../shared/src/rarity.ts), and never as a reproach: niche is not better than mainstream, and no figure ranks one against the other here.
-- At the end of the list, people one could get along with: those with friends in common first, then those with the same taste. "Add" is on each one; touched again, it takes the request back.
+- At the end of the list, people one could get along with: those with friends in common first, then those with the same taste. The same sign is on each one, a person and a plus, rather than a word on every line; once touched it has a tick and loses its ground, and touched again it takes the request back.
 - The button at the top adds someone: a field for a name and, before the first letter, a link to send, then the same people. A name that finds nobody offers the link again, since they can play without an account.
 - Without a friend yet: the eyes, "Challenge a friend", then the people one could get along with.
 
@@ -319,6 +321,7 @@ ranking. The image takes the screen, with one button under it that opens the men
 and, coming back twice as often, a final that waits, or a record ten duels away at most. A touch opens exactly what is shown, the app closed or open: that very duel, first in line. On the lock screen, a ring: how many duels are left before the next record.
 
 - The small one is the picture, from edge to edge, with its words over it. In the medium one the picture is as large as it can be without touching the edges, on a plain ground: the words read as well beside any cover. What it is about is at the top, large; never more than two short lines, broken where one would pause; at the bottom the title and a line, never on two lines each, then how far the record is.
+- A long touch, then "Edit Widget", gives the choice of what it shows (from iOS 17): all of it through the day, or only duels, the album of the week, the mix or albums to discover. The album of the week then stays once its record is won. When what was chosen has nothing to show, the widget goes back to all of it. Several widgets may each show something else.
 - It never plays nor answers: a widget knows no swipe, and a touch by mistake would count. Its only button gives another discovery, without opening the app (from iOS 17).
 - It lives without the app: a new turn every three hours, by the clock, with five duels and five discoveries. The app renews them when it opens, after duels and when one leaves it. A duel answered is not shown again.
 - With nothing to rank, the album of the week, which changes by itself on Monday for four weeks. Signed out, nothing of the account stays: the eyes, the question, and a way in.
@@ -350,9 +353,18 @@ of others that one follows come after one's own, under their name, rather than b
 - For a new account, the password, then the name, with dots that count them. The account exists once the password is given, so that closing the last question loses nothing. The end asks about [the numbers](pages.md#the-numbers).
 - Signing in from a guest's phone says in one sentence that what the guest ranked [comes along](social-rules.md#guests).
 
-**Groups.** "My groups" is on People, before the friends, the latest five with the way to all of them, and a way to make one: its people, then its name. [Its page](pages.md#group) has the look of a ranking: up to four of its faces in one circle, with its name, at the top left; then two sides, its rankings and its members. On the first, what is proposed stays low, so that the podiums of what they share show without scrolling; the way to propose is a word in its heading, and no large button competes with "Rank". On the second, "Invite" is at the bottom. The same is in the menu of each of its rankings. A person shows theirs on their page.
+**Groups.** "My groups" is on People, before the friends, the latest five with the way to all of them, and a way to make one: its people, then its name. [Its page](pages.md#group) has the look of a ranking: up to four of its faces in one circle, with its name, at the top left; then two sides, its rankings and its members. On the first, what is proposed stays low, so that the podiums of what they share show without scrolling; the way to propose is a word in its heading, and no large button competes with "Rank". On the second, "Invite a friend" is the first line, so that no button hides the last members; the only large button at the bottom is "Join", for whoever is not in it. As long as nothing is shared, the first side shows what the group could begin with: covers from my own music, each proposed in one touch. People are never on it: they have their side. The same is in the menu of each of its rankings. A person shows theirs on their page.
 
-**The settings.** My account, with a page of its own: the picture, the name, the email and the password, each changed on its own sheet. Then [Show the ratings](#what-changes-the-most), for guests as well, who sees my page, the networks, the [notifications](social-rules.md#what-a-phone-is-told) on their own page, with a switch for each kind ("My friends", "My music"; a guest only has the second), the people blocked, the language, for guests as well (that of the phone until another one is chosen, and the screens change at once), [ideas and help](pages.md#settings), each on its own sheet, signing out, and deleting the account, which asks for the password, or for Apple when there is [none](social-rules.md#signing-in-with-apple). The margin of the ratings is a setting of the site only.
+**The settings.** Lines that go together share one ground; each has a sign, and shows at its right what is chosen, so that the page is read without opening anything. A sentence stands under a group only when it says what a choice does. From top to bottom:
+
+- Me: my picture, my name and my email open my account. A guest has the button to create one instead, and neither of the next two.
+- Who sees my page, in the menu of the system, with what the choice does under it; and being suggested to others, unless nobody sees my page.
+- The people blocked, if any.
+- What this phone keeps: [Show the ratings](#what-changes-the-most); the [notifications](social-rules.md#what-a-phone-is-told), on their own page, with a switch for each kind ("My friends", "My music"; a guest only has the second); the language, that of the phone until another one is chosen, and the screens change at once.
+- How it works, [ideas and help](pages.md#settings), each on its own sheet, and the privacy page of the site.
+- Signing out.
+
+My account holds the picture, the name, the email, the password and the networks, each changed on its own sheet. Deleting it is there too, last, away from what one changes every day: it asks for the password, or for Apple when there is [none](social-rules.md#signing-in-with-apple). The margin of the ratings is a setting of the site only.
 
 ## What stays on the site
 

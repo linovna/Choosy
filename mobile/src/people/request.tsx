@@ -3,10 +3,10 @@ import { useFriendship } from "@choosy/shared/changes";
 import { t } from "@choosy/shared/i18n";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
-import { LittleButton } from "@/design/button";
 import { Face, Faces } from "@/design/face";
 import { Icon } from "@/design/icon";
 import { say } from "@/design/message";
+import { Alone } from "@/design/part";
 import { Round } from "@/design/round";
 import { Row } from "@/design/row";
 import { colors } from "@/design/theme";
@@ -31,15 +31,10 @@ function useRequest(person: Person) {
 
 /** The only one, above my friends. */
 export function RequestCard({ person }: { person: Person }) {
-  const { accept, decline, row } = useRequest(person);
   return (
-    <View style={styles.card}>
-      <Row before={<Face person={person} size={54} />} {...row} />
-      <View style={styles.answers}>
-        <LittleButton title={t("Decline")} kind="calm" {...decline} style={styles.answer} />
-        <LittleButton title={t("Accept")} {...accept} style={styles.answer} />
-      </View>
-    </View>
+    <Alone>
+      <RequestRow person={person} />
+    </Alone>
   );
 }
 
@@ -52,7 +47,7 @@ export function RequestRow({ person }: { person: Person }) {
       {...row}
       aside={
         <>
-          <Round icon="cross" {...decline} />
+          <Round icon="cross" kind="bare" {...decline} />
           <Round icon="check" kind="main" {...accept} />
         </>
       }
@@ -79,9 +74,6 @@ export function Several({ people, title, detail, onPress }: { people: Person[]; 
 }
 
 const styles = StyleSheet.create({
-  card: { marginTop: 4, marginBottom: 18, marginHorizontal: 16, paddingTop: 6, paddingBottom: 16, borderRadius: 26, backgroundColor: colors.card, overflow: "hidden" },
-  answers: { flexDirection: "row", gap: 10, paddingHorizontal: 18, paddingTop: 4 },
-  answer: { flex: 1, minHeight: 44, borderRadius: 22 },
   several: { marginTop: 4, marginBottom: 12, marginHorizontal: 16, borderRadius: 26, backgroundColor: colors.card, flexDirection: "row", alignItems: "center", gap: 14, minHeight: 72, paddingVertical: 14, paddingLeft: 18, paddingRight: 16 },
   pressed: { opacity: 0.6 },
   grows: { flex: 1, minWidth: 0 },

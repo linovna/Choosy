@@ -34,13 +34,14 @@ test("the bar opens a page; a second touch on its name goes back to its top", as
   expect(toTop).toHaveBeenCalledTimes(1);
 });
 
-test("a dot says where the skins just won are", async () => {
+test("the same red says where the skins just won are", async () => {
   session.set("a-token");
   jest.spyOn(api, "me").mockResolvedValue({ user_id: 1, is_guest: true, record_skin: null, eyes_skin: null } as never);
-  jest.spyOn(api, "skins").mockResolvedValue([{ name: "doughnut", how: null, is_earned: true, is_new: true }]);
+  jest.spyOn(api, "skins").mockResolvedValue(["doughnut", "eyes-lava"].map((name) => ({ name, how: null, is_earned: true, is_new: true })));
   await inApp(<Pager pages={[PAGES[0]!, { ...PAGES[1]!, hasSkins: true }]} />);
-  await waitFor(() => expect(screen.getByRole("tab", { name: "Second" })).toHaveAccessibilityValue({ text: "New skin: Doughnut" }));
-  expect(screen.getByRole("tab", { name: "First" })).not.toHaveAccessibilityValue({ text: "New skin: Doughnut" });
+  await waitFor(() => expect(screen.getByRole("tab", { name: "Second" })).toHaveAccessibilityValue({ text: "2 new skins" }));
+  expect(screen.getByText("2")).toBeOnTheScreen();
+  expect(screen.getByRole("tab", { name: "First" })).not.toHaveAccessibilityValue({ text: "2 new skins" });
 });
 
 test("a red number says where someone waits for me", async () => {

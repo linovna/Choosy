@@ -70,12 +70,14 @@ function Wall({ profile }: { profile: DeezerProfile }) {
   const mine = new Set(playlists?.filter((p) => p.role === "owner").map(keyOf));
   const start = useImportPicks();
   const full = picks.length === MAX_PICKS;
+  // By name, not by object: the wall is asked again when one comes back to the page.
+  const pickedKeys = new Set(picks.map(keyOf));
 
   const { reset } = start;
   const toggle = useCallback(
     (list: DeezerList, picked: boolean) => {
       reset();
-      setPicks((all) => (picked ? all.filter((p) => p !== list) : [...all, list]));
+      setPicks((all) => (picked ? all.filter((p) => keyOf(p) !== keyOf(list)) : [...all, list]));
     },
     [reset],
   );
@@ -112,7 +114,7 @@ function Wall({ profile }: { profile: DeezerProfile }) {
           {wall.length === 0 && <p className="text-muted-foreground">{t("Nothing matches “{text}” here.", { text: search.trim() })}</p>}
           <ul className={WALL}>
             {wall.map((list) => {
-              const picked = picks.includes(list);
+              const picked = pickedKeys.has(keyOf(list));
               return <Tile key={keyOf(list)} list={list} mine={mine.has(keyOf(list))} picked={picked} full={full && !picked} busy={start.isPending} onToggle={toggle} />;
             })}
           </ul>

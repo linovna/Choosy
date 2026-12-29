@@ -9,7 +9,7 @@ import Animated, { useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { useInRoom, useRoom } from "@/design/room";
-import { Badge, NewDot } from "@/design/badge";
+import { Badge } from "@/design/badge";
 import { Face } from "@/design/face";
 import { Glass } from "@/design/glass";
 import { Icon, type IconName } from "@/design/icon";
@@ -25,7 +25,7 @@ export interface PageOf {
   icon: IconName | null;
   /** Where one finds those who wait for me: its icon has their number. */
   waits?: "answers" | "people";
-  /** Where my skins are: a dot says that some are new. */
+  /** Where my skins are: its icon has the number of those just won. */
   hasSkins?: boolean;
   Page: ComponentType | NamedExoticComponent;
 }
@@ -159,14 +159,13 @@ function PagesBar({ pages, current, place, onOpen }: PagesBarProps) {
       <Animated.View style={[styles.light, { width: each }, light]} />
       {pages.map(({ id, title, icon, waits, hasSkins }, i) => {
         const count = (waits && waiting?.[waits]) ?? 0;
-        const isNew = hasSkins === true && skins.length > 0;
-        const news = count > 0 ? tn(count, "{n} new", "{n} new") : isNew ? sayNewSkins(skins) : undefined;
+        const won = hasSkins ? skins : [];
+        const news = count > 0 ? tn(count, "{n} new", "{n} new") : won.length > 0 ? sayNewSkins(won) : undefined;
         return (
           <Pressable key={id} accessibilityRole="tab" accessibilityLabel={t(title)} accessibilityState={{ selected: i === current }} accessibilityValue={news ? { text: news } : undefined} onPress={() => onOpen(i)} style={styles.tab}>
             <View>
               {icon ? <Icon name={icon} /> : <MyFace />}
-              <Badge count={count} />
-              {isNew && <NewDot />}
+              <Badge count={count + won.length} />
             </View>
             <Words maxFontSizeMultiplier={1} style={styles.name}>
               {t(title)}

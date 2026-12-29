@@ -1,5 +1,5 @@
 import { useGroupChange } from "@choosy/shared/changes";
-import { chosenNames, waitingText } from "@choosy/shared/groups";
+import { chosenNames, waitingWord } from "@choosy/shared/groups";
 import { t } from "@choosy/shared/i18n";
 import { groupQuery } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
@@ -20,7 +20,7 @@ export default function InviteToGroup() {
     clear();
   };
   if (!group || !choice.friends) return null;
-  const waits = new Map(group.waiting.map((p) => [p.user_id, waitingText(p)]));
+  const waits = new Map(group.waiting.map((p) => [p.user_id, waitingWord(p)]));
   return (
     <ChooseFriends
       title={t("Invite to {group}", { group: group.name })}

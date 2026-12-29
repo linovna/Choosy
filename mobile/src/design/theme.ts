@@ -26,7 +26,7 @@ export const colors = {
   rose: "#7fdcae",
   fell: "#ff9a93",
   danger: "#ff8f8f",
-  /** Someone waits for me: the red of the system, a little darker for its number to be read. */
+  /** Something waits for me: the red of the system, a little darker for its number to be read. */
   waits: "#e5252a",
   /** Glass on a phone that has none, or for someone who asked for less transparency. */
   solidGlass: "#302d37",

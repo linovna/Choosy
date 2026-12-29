@@ -204,6 +204,7 @@ bury the home page and the profile, and take the quota of Deezer from everyone.
 - "Start ranking" imports them a few at once, says how far it is, then opens the first duel, like the first albums.
 - The profile is remembered, to come back without its link; "Change" takes another, "Forget" erases it. Only its id is kept, and
   [nobody else sees it](social-rules.md#what-a-profile-shows).
+- Coming back to the page asks Deezer again: a playlist made public there meanwhile shows, and what was picked stays so.
 - A private profile shows nothing: the message says to make it public on Deezer, or to paste the link of an album.
 
 ## Playlist
@@ -239,6 +240,7 @@ From top to bottom: what it is and what the others think of it, the actions, the
 - A [favourite that stands out](ranking-rules.md#a-favourite-that-stands-out) is announced above the list, with its lead and how rare it is.
 - The margin of each rating, under it, for those who turned it on in the settings, where the ratings can also be hidden: only the order is left, here, on the charts and in the duels.
 - A touch on the name of a song opens what there is to say of it: the place that I, "Friends", each friend and everyone give it, how its duels went when the ranking is mine, and "Listen on Deezer".
+- An [administrator](social-rules.md#administrators) also has "Delete for everyone" in the menu of a playlist, on the ranking of anyone, after a confirmation.
 - A visitor only looks and listens. One button imports the same playlist for them to rank.
 - Removing a track always asks for confirmation.
 

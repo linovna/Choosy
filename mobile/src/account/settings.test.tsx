@@ -3,9 +3,12 @@ import { speak, useLanguage } from "@choosy/shared/i18n";
 import { screen, userEvent, waitFor } from "@testing-library/react-native";
 import * as native from "react-native";
 import Settings from "@/app/settings";
+import Account from "@/app/settings/account";
 import { inApp } from "@/test/in-app";
 
-jest.mock("expo-router", () => ({ useRouter: () => ({ canGoBack: () => true, back: jest.fn(), push: jest.fn() }), useLocalSearchParams: () => ({}) }));
+const mockPush = jest.fn();
+jest.mock("expo-router", () => ({ useRouter: () => ({ canGoBack: () => true, back: jest.fn(), push: mockPush }), useLocalSearchParams: () => ({}) }));
+jest.mock("@/design/menu", () => ({ Menu: require("@/test/no-native").OpenMenu }));
 jest.mock("@/device/player", () => ({ player: { stop: jest.fn() } }));
 
 beforeEach(() => {
@@ -27,18 +30,39 @@ const show = (me: object) => {
 
 test("a guest chooses the language, and the screen says it at once", async () => {
   await show({ is_guest: true });
-  await userEvent.press(await screen.findByRole("tab", { name: "Français" }));
-  await waitFor(() => expect(screen.getByRole("header", { name: "Langue" })).toBeOnTheScreen());
+  await userEvent.press(await screen.findByRole("menuitem", { name: "Français" }));
+  await waitFor(() => expect(screen.getByLabelText("Langue, Français")).toBeOnTheScreen());
   expect(native.Settings.set).toHaveBeenCalledWith({ AppleLanguages: ["fr", "en-US"] });
-  expect(screen.getByRole("tab", { name: "Français" })).toBeSelected();
   expect(screen.getByRole("button", { name: "J’en ai déjà un" })).toBeOnTheScreen();
+  expect(screen.queryByLabelText(/^Qui voit ma page/)).toBeNull();
 });
 
 test("someone with an account finds their settings in French", async () => {
   speak("fr");
   jest.spyOn(api, "blocked").mockResolvedValue([{ user_id: 2, username: "Hugo" }] as never);
   await show({ is_guest: false });
-  expect(await screen.findByRole("header", { name: "Qui voit ma page" })).toBeOnTheScreen();
+  expect(await screen.findByLabelText("Qui voit ma page, Amis")).toBeOnTheScreen();
   expect(await screen.findByRole("button", { name: "Débloquer Hugo" })).toBeOnTheScreen();
-  expect(screen.getByText("Supprimer mon compte")).toBeOnTheScreen();
+});
+
+test("nobody sees my page: it says what that does, and I am no longer suggested", async () => {
+  const save = jest.spyOn(api, "updateMe").mockImplementation((change) => Promise.resolve({ user_id: 1, username: "Ana", is_guest: false, is_suggested: true, ...change } as never));
+  await show({ is_guest: false });
+  expect(await screen.findByRole("switch", { name: "Suggest me to other people" })).toBeOnTheScreen();
+  await userEvent.press(screen.getByRole("menuitem", { name: "Nobody" }));
+  await waitFor(() => expect(screen.getByText(/^Even your friends only see/)).toBeOnTheScreen());
+  expect(save.mock.calls[0]![0]).toEqual({ visibility: "private" });
+  expect(screen.queryByRole("switch", { name: "Suggest me to other people" })).toBeNull();
+});
+
+test("my account shows what it holds, and is where it is deleted", async () => {
+  jest.spyOn(api, "me").mockResolvedValue({ user_id: 1, username: "Ana", email: "ana@example.com", is_guest: false, has_password: false, instagram: "ana.music" } as never);
+  await inApp(<Account />);
+  expect(await screen.findByRole("button", { name: "Name, Ana" })).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Password, None: you sign in with Apple" })).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Instagram, ana.music" })).toBeOnTheScreen();
+  await userEvent.press(screen.getByRole("button", { name: "TikTok, Add" }));
+  expect(mockPush).toHaveBeenCalledWith({ pathname: "/settings/network", params: { key: "tiktok" } });
+  await userEvent.press(screen.getByRole("button", { name: "Delete my account" }));
+  expect(mockPush).toHaveBeenCalledWith("/settings/delete");
 });

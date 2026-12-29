@@ -9,7 +9,7 @@ import { Faces } from "@/design/face";
 import { Icon } from "@/design/icon";
 import { Tile } from "@/design/part";
 import { useRoom } from "@/design/room";
-import { colors, SIDE } from "@/design/theme";
+import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { useRankIt } from "@/music/rank-it";
 
@@ -125,6 +125,6 @@ const styles = StyleSheet.create({
   end: { flexDirection: "row", alignItems: "center", minHeight: 30, marginTop: 12 },
   toRank: { flexDirection: "row", alignItems: "center", gap: 13, padding: 14 },
   rank: { alignSelf: "flex-start", minHeight: 36, marginTop: 8 },
-  propose: { flexDirection: "row", alignItems: "center", gap: 16, paddingVertical: 18, paddingHorizontal: 20, backgroundColor: colors.card },
+  propose: { flexDirection: "row", alignItems: "center", gap: 16, paddingVertical: 18, paddingHorizontal: 20 },
   voices: { flexDirection: "row", alignItems: "center", gap: 6 },
 });

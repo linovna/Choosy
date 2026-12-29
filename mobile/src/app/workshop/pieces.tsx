@@ -8,7 +8,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } fro
 import { AppleButton } from "@/account/apple-button";
 import { NumbersQuestion } from "@/account/numbers";
 import { ask } from "@/design/ask";
-import { Badge, NewDot } from "@/design/badge";
+import { Badge } from "@/design/badge";
 import { Bars } from "@/design/bars";
 import { Button, LittleButton } from "@/design/button";
 import { Cover } from "@/design/cover";
@@ -19,13 +19,14 @@ import { Field } from "@/design/field";
 import { Four } from "@/design/four";
 import { Foot, FOOT } from "@/design/foot";
 import { GlassButtons } from "@/design/glass";
+import { ChoiceLine, Group, Line, SwitchLine } from "@/design/group";
 import { Halves } from "@/design/halves";
 import { Haze } from "@/design/haze";
 import { Icon } from "@/design/icon";
 import { Menu } from "@/design/menu";
 import { say } from "@/design/message";
 import { Pair } from "@/design/pair";
-import { Part, Pill, Tile } from "@/design/part";
+import { Alone, Part, Pill, Tile } from "@/design/part";
 import { FriendsSign, Planet } from "@/design/planet";
 import { Bar, Ring } from "@/design/progress";
 import { Cross, Round } from "@/design/round";
@@ -119,7 +120,9 @@ export default function Pieces() {
       <View style={styles.across}>
         <LittleButton title="Add" kind="calm" onPress={nothing} />
         <LittleButton title="Sent" kind="calm" isQuiet onPress={nothing} />
-        <Round icon="cross" label="No" onPress={nothing} />
+        <Round icon="add" label="Add" onPress={nothing} />
+        <Round icon="asked" label="Asked" kind="bare" onPress={nothing} />
+        <Round icon="cross" label="No" kind="bare" onPress={nothing} />
         <Round icon="check" label="Yes" kind="main" onPress={nothing} />
         <Cross label="Put away" onPress={() => offerUndo("Something just done", nothing)} />
       </View>
@@ -127,6 +130,20 @@ export default function Pieces() {
       <FacesRow versions={[]} shown="me" onShow={nothing} onInvite={nothing} />
       <View style={styles.part}>{tracks[0] && <ComparedSong song={{ track: tracks[0].track, my_place: 1, their_place: 7 }} name="Sofia" />}</View>
       <Row before={<Cover url={cover} size={50} corner={4} />} title="A row" detail="With its detail" under={<Bar record="gold" done={0.4} width={128} />} aside={<Icon name="more" size={22} />} onPress={nothing} />
+      <Alone>
+        <Row
+          before={<Circle people={PEOPLE} size={54} />}
+          title="One that waits"
+          detail="Alone on its ground"
+          onPress={nothing}
+          aside={
+            <>
+              <Round icon="cross" label="No" kind="bare" onPress={nothing} />
+              <Round icon="duel" label="Rank it" kind="main" onPress={nothing} />
+            </>
+          }
+        />
+      </Alone>
       <Part title="Names, and late news">
         <View style={{ paddingHorizontal: SIDE, gap: 8, minHeight: 170 }}>
           <LargeName name="Alice" />
@@ -150,6 +167,12 @@ export default function Pieces() {
         <OnOff title="On or off" value={isOn} onChange={setOn} />
         <Field label="Name" value={text} onChangeText={setText} error={text.length > 20 ? "Twenty letters at most" : undefined} />
       </View>
+      <Group title="A group" note="What its lines do, when their names do not say it all." hasIcons>
+        <ChoiceLine icon="eye" title="One of a few" among={{ one: "One half", other: "The other" }} chosen={half} onChange={setHalf} />
+        <SwitchLine icon="bell" title="On or off" isOn={isOn} onChange={setOn} />
+        <Line icon="question" title="Another page" value="Its value" onPress={nothing} />
+        <Line icon="bin" title="What cannot be undone" isDangerous isDeed onPress={nothing} />
+      </Group>
       <Deed icon="bin" title="Something to do, in a sheet" onPress={() => ask({ title: "Really?", detail: "The system asks.", yes: "Delete" }, () => say("Deleted"))} />
       <View style={styles.across}>
         <Eyes height={44} life="asked" />
@@ -161,10 +184,6 @@ export default function Pieces() {
         <View>
           <Icon name="home" />
           <Badge count={1} />
-        </View>
-        <View>
-          <Icon name="music" />
-          <NewDot />
         </View>
         <GlassButtons buttons={[{ icon: "plus", label: "Add", onPress: nothing }]} />
         <GlassButtons buttons={[{ icon: "deezer", label: "Listen", onPress: nothing }, { icon: "more", label: "More", onPress: nothing }]} />

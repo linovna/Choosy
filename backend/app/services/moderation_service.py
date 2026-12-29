@@ -9,7 +9,9 @@ from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from app.models.app_user import AppUser
+from app.models.group import GroupProposal
 from app.models.playlist import Playlist
+from app.models.put_away import PutAway
 from app.models.report import Report
 from app.models.taste import TastePerson
 from app.schemas.admin import ReportDetail, ReportedPerson
@@ -71,6 +73,21 @@ class ModerationService:
         """Handled: erases what was said of this person."""
         db.execute(delete(Report).where(Report.reported_id == self._find(db, code)))
         db.commit()
+
+    def delete_playlist(self, db: Session, *, deezer_id: int) -> None:
+        """A playlist of Deezer leaves Choosy, with the ranking of everyone who has it. An album is of the catalogue."""
+        of_it = Playlist.deezer_playlist_id == deezer_id
+        # All of them before the first one goes, always in this order: a duel being saved ends first.
+        theirs = select(Playlist.playlist_id).where(of_it).order_by(Playlist.playlist_id)
+        nb_rankings = len(db.scalars(theirs.with_for_update()).all())
+        figures_service.delete_rankings(db, of_it)
+        proposed = delete(GroupProposal).where(GroupProposal.kind == "playlist", GroupProposal.deezer_id == deezer_id)
+        nb_proposed = db.execute(proposed).rowcount
+        if not nb_rankings and not nb_proposed:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Playlist not found")
+        db.execute(delete(PutAway).where(PutAway.kind == "playlist", PutAway.target_id == deezer_id))
+        db.commit()
+        logger.info("Playlist %s deleted for everyone: %s rankings", deezer_id, nb_rankings)
 
     @staticmethod
     def _find(db: Session, code: str) -> int:

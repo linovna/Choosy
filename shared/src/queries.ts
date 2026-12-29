@@ -43,8 +43,11 @@ export const albumSearchQuery = (q: string) =>
 export const deezerSearchQuery = (q: string) =>
   // Asked once: neither Back nor a failure sends it again.
   queryOptions({ queryKey: ["albums", "deezer", q], queryFn: () => api.searchDeezer(q), staleTime: 10 * 60_000, retry: false });
-/** Without one, it is only asked for after `meQuery` says there is. */
-export const deezerProfileQuery = queryOptions({ queryKey: ["deezer-profile"], queryFn: () => api.deezerProfile(), staleTime: 10 * 60_000, retry: false });
+/**
+ * Without one, it is only asked for after `meQuery` says there is. Soon old: one leaves to make a playlist public on Deezer, and it is asked again on the
+ * way back. Not at once either: it was read when the profile was chosen, and each time takes several requests to Deezer.
+ */
+export const deezerProfileQuery = queryOptions({ queryKey: ["deezer-profile"], queryFn: () => api.deezerProfile(), staleTime: 10_000, retry: false });
 /** Under the playlists, which any duel and any import put out of date: both change what to rank next. */
 export const toRankQuery = queryOptions({ queryKey: ["playlists", "to-rank"], queryFn: () => api.toRank() });
 /** Another artist each day: no need to ask again before. */
@@ -237,6 +240,12 @@ export const keep = {
     Promise.all([
       client.invalidateQueries({ queryKey: playlistQuery(id).queryKey, refetchType: "none" }),
       putInList(client, (list) => list.filter((p) => p.playlist_id !== id)),
+    ]),
+  /** Deleted for everyone: any page may have shown it, and is asked again when it is next seen. */
+  goneForAll: (client: QueryClient, deezerId: number) =>
+    Promise.all([
+      client.invalidateQueries({ refetchType: "none" }),
+      putInList(client, (list) => list.filter((p) => p.kind !== "playlist" || p.deezer_id !== deezerId)),
     ]),
 };
 

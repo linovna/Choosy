@@ -3,13 +3,11 @@ import { usePutGroupInviteAway } from "@choosy/shared/changes";
 import { t } from "@choosy/shared/i18n";
 import { useGroupMutation } from "@choosy/shared/queries";
 import { useRouter } from "expo-router";
-import { StyleSheet, View } from "react-native";
-import { LittleButton } from "@/design/button";
-import { Circle, Face } from "@/design/face";
+import { Circle } from "@/design/face";
 import { say } from "@/design/message";
+import { Alone } from "@/design/part";
 import { Round } from "@/design/round";
 import { Row } from "@/design/row";
-import { colors } from "@/design/theme";
 
 function useInvited({ group: { code, name } }: GroupInvited) {
   const router = useRouter();
@@ -18,23 +16,17 @@ function useInvited({ group: { code, name } }: GroupInvited) {
   const away = usePutGroupInviteAway();
   return {
     see,
-    join: { title: t("Join"), label: t("Join {name}", { name }), isBusy: join.isPending, onPress: () => join.mutate(undefined, { onSuccess: see, onError: ({ message }) => say(message) }) },
+    join: { label: t("Join {name}", { name }), isBusy: join.isPending, onPress: () => join.mutate(undefined, { onSuccess: see, onError: ({ message }) => say(message) }) },
     away: { label: t("Decline {name}", { name }), onPress: () => away(code) },
   };
 }
 
 /** A friend invites me to a group: the only one, above my friends. */
 export function InvitedCard({ invited }: { invited: GroupInvited }) {
-  const { sender, group } = invited;
-  const { see, join, away } = useInvited(invited);
   return (
-    <View style={styles.card}>
-      <Row before={<Face person={sender} size={54} />} title={sender.username} detail={t("Invites you to {group}", { group: group.name })} after={<Circle people={group.people} size={48} />} onPress={see} />
-      <View style={styles.answers}>
-        <LittleButton title={t("Decline")} kind="calm" {...away} style={styles.answer} />
-        <LittleButton {...join} style={styles.answer} />
-      </View>
-    </View>
+    <Alone>
+      <InvitedRow invited={invited} />
+    </Alone>
   );
 }
 
@@ -50,17 +42,10 @@ export function InvitedRow({ invited }: { invited: GroupInvited }) {
       onPress={see}
       aside={
         <>
-          <Round icon="cross" {...away} />
-          <LittleButton {...join} style={styles.inRow} />
+          <Round icon="cross" kind="bare" {...away} />
+          <Round icon="check" kind="main" {...join} />
         </>
       }
     />
   );
 }
-
-const styles = StyleSheet.create({
-  card: { marginTop: 4, marginBottom: 18, marginHorizontal: 16, paddingTop: 6, paddingBottom: 16, borderRadius: 26, backgroundColor: colors.card, overflow: "hidden" },
-  answers: { flexDirection: "row", gap: 10, paddingHorizontal: 18, paddingTop: 4 },
-  answer: { flex: 1, minHeight: 44, borderRadius: 22 },
-  inRow: { minHeight: 44, borderRadius: 22 },
-});

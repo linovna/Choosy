@@ -2,22 +2,18 @@ import type { User } from "@choosy/shared/api";
 import { useMyChange, useUnblock } from "@choosy/shared/changes";
 import { FEEDBACK } from "@choosy/shared/feedback";
 import { LANGUAGES, t, useLanguage } from "@choosy/shared/i18n";
-import { NETWORKS } from "@choosy/shared/networks";
 import { blockedQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { VISIBILITIES } from "@choosy/shared/visibility";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import type { ReactNode } from "react";
-import { Linking, Pressable, StyleSheet, View } from "react-native";
-import Svg, { Path } from "react-native-svg";
+import { Linking, StyleSheet, View } from "react-native";
 import { ask } from "@/design/ask";
-import { Button } from "@/design/button";
+import { Button, LittleButton } from "@/design/button";
 import { Face } from "@/design/face";
-import { Halves } from "@/design/halves";
+import { ChoiceLine, Group, Line, SwitchLine } from "@/design/group";
 import { Icon } from "@/design/icon";
 import { Missing } from "@/design/missing";
-import { OnOff } from "@/design/on-off";
-import { Row } from "@/design/row";
+import { TILE_CORNER } from "@/design/part";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { chooseLanguage } from "@/device/language";
@@ -27,8 +23,6 @@ import { useNoticeSwitches } from "@/device/own-notices";
 import { signOut } from "@/device/sign-out";
 import { SITE } from "@/device/site";
 import { Over } from "@/pages/over";
-
-const next = <Icon name="next" size={20} color={colors.quiet} />;
 
 export default function Settings() {
   const router = useRouter();
@@ -49,109 +43,54 @@ export default function Settings() {
         </View>
       ) : (
         <>
-          <Row before={<Face person={me} size={58} />} title={me.username} detail={me.email} after={next} onPress={() => router.push("/settings/account")} />
-          <Ratings />
-          <Part title={t("Who sees my page")}>
-            <Privacy me={me} />
-          </Part>
-          <Part title={t("Where to write to me")}>
-            {NETWORKS.map(({ key, label, logo }) => (
-              <Row
-                key={key}
-                before={
-                  <Svg width={24} height={24} viewBox="0 0 24 24">
-                    <Path d={logo} fill={me[key] ? colors.text : colors.quiet} />
-                  </Svg>
-                }
-                title={me[key] ?? label}
-                detail={me[key] ? label : t("Not given")}
-                after={next}
-                onPress={() => router.push({ pathname: "/settings/network", params: { key } })}
-              />
-            ))}
-          </Part>
+          <Group>
+            <Line before={<Face person={me} size={52} />} title={me.username} detail={me.email} onPress={() => router.push("/settings/account")} />
+          </Group>
+          <Privacy me={me} />
+          <Blocked />
         </>
       )}
-      {me.is_guest && <Ratings />}
-      <Notified />
-      {!me.is_guest && <Blocked />}
-      <Spoken />
-      <Part title={t("Ideas and help")}>
+      <ThisPhone />
+      <Group hasIcons>
+        <Line icon="question" title={t("How it works")} onPress={() => router.push("/how-it-works")} />
         {(["idea", "problem"] as const).map((kind) => (
-          <Row key={kind} title={t(FEEDBACK[kind].title)} detail={t(FEEDBACK[kind].ask)} after={next} onPress={() => router.push({ pathname: "/settings/feedback", params: { kind } })} />
+          <Line key={kind} icon={kind === "idea" ? "idea" : "talk"} title={t(FEEDBACK[kind].title)} onPress={() => router.push({ pathname: "/settings/feedback", params: { kind } })} />
         ))}
-      </Part>
-      <View style={styles.part}>
-        <Row title={t("How it works")} detail={t("Where the ratings and the records come from")} after={next} onPress={() => router.push("/how-it-works")} />
-        <Row title={t("Privacy")} detail={t("What Choosy keeps, and for how long")} after={next} onPress={() => void Linking.openURL(`${SITE}/privacy`)} />
-      </View>
-      <View style={styles.end}>
-        <Button title={t("Sign out")} kind="calm" onPress={leave} />
-        {!me.is_guest && (
-          <Pressable accessibilityRole="button" onPress={() => router.push("/settings/delete")} style={({ pressed }) => [styles.delete, pressed && styles.pressed]}>
-            <Words style={styles.danger}>{t("Delete my account")}</Words>
-          </Pressable>
-        )}
-      </View>
+        <Line icon="lock" title={t("Privacy")} after={<Icon name="out" size={18} color={colors.quiet} />} onPress={() => void Linking.openURL(`${SITE}/privacy`)} />
+      </Group>
+      <Group hasIcons>
+        <Line icon="leave" title={t("Sign out")} isDeed onPress={leave} />
+      </Group>
     </Over>
   );
 }
 
-function Part({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View style={styles.part}>
-      <Words accessibilityRole="header" style={styles.name}>
-        {title}
-      </Words>
-      {children}
-    </View>
-  );
-}
-
-function Ratings() {
-  return (
-    <View style={styles.part}>
-      <OnOff title={t("Show the ratings")} detail={t("The rating of each song, and what each duel changes.")} value={useNumbers()} onChange={showNumbers} />
-    </View>
-  );
-}
-
+/** What others see of me. The sentence says what the choice does. */
 function Privacy({ me }: { me: User }) {
   const change = useMyChange();
+  const { public: everyone, friends, private: nobody } = VISIBILITIES;
   return (
-    <>
-      <Halves among={{ public: t(VISIBILITIES.public.name), friends: t(VISIBILITIES.friends.name), private: t(VISIBILITIES.private.name) }} value={me.visibility} onChange={(visibility) => change({ visibility })} />
-      <Words kind="small" quiet style={styles.said}>
-        {t(VISIBILITIES[me.visibility].about)}
-      </Words>
-      {me.visibility !== "private" && (
-        <View style={styles.suggested}>
-          <OnOff title={t("Suggest me to other people")} value={me.is_suggested} onChange={(is_suggested) => change({ is_suggested })} />
-        </View>
-      )}
-    </>
+    <Group hasIcons note={t(VISIBILITIES[me.visibility].about)}>
+      <ChoiceLine icon="eye" title={t("Who sees my page")} among={{ public: t(everyone.name), friends: t(friends.name), private: t(nobody.name) }} chosen={me.visibility} onChange={(visibility) => change({ visibility })} />
+      {me.visibility !== "private" && <SwitchLine icon="add" title={t("Suggest me to other people")} isOn={me.is_suggested} onChange={(is_suggested) => change({ is_suggested })} />}
+    </Group>
   );
 }
 
-function Spoken() {
-  return (
-    <Part title={t("Language")}>
-      <Halves among={LANGUAGES} value={useLanguage()} onChange={chooseLanguage} />
-    </Part>
-  );
-}
-
-/** One line: what they are about has its own page. */
-function Notified() {
+/** Kept here, whoever signs in. What the notifications are about has its own page. */
+function ThisPhone() {
   const router = useRouter();
   const { permission } = useNotices();
   const { friends, music } = useNoticeSwitches();
-  if (!permission) return null;
-  const state = permission === "yes" && (friends || music) ? t("On // the notifications") : t("Off // the notifications");
+  const isTold = permission === "yes" && (friends || music);
+  const hasNumbers = useNumbers();
+  const language = useLanguage();
   return (
-    <View style={styles.part}>
-      <Row title={t("Notifications")} state={state} after={<View style={styles.state}><Words quiet>{state}</Words>{next}</View>} onPress={() => router.push("/settings/notifications")} />
-    </View>
+    <Group hasIcons>
+      <SwitchLine icon="figures" title={t("Show the ratings")} isOn={hasNumbers} onChange={showNumbers} />
+      {permission && <Line icon="bell" title={t("Notifications")} value={isTold ? t("On // the notifications") : t("Off // the notifications")} isWhole onPress={() => router.push("/settings/notifications")} />}
+      <ChoiceLine icon="world" title={t("Language")} among={LANGUAGES} chosen={language} onChange={chooseLanguage} />
+    </Group>
   );
 }
 
@@ -160,33 +99,19 @@ function Blocked() {
   const unblock = useUnblock();
   if (!people?.length) return null;
   return (
-    <Part title={t("Blocked")}>
+    <Group title={t("Blocked")}>
       {people.map((person) => (
-        <Row
+        <Line
           key={person.user_id}
-          before={<Face person={person} size={44} />}
+          before={<Face person={person} size={36} />}
           title={person.username}
-          after={
-            <Pressable accessibilityRole="button" accessibilityLabel={t("Unblock {name}", { name: person.username })} onPress={() => unblock(person.user_id)} style={styles.unblock}>
-              <Words kind="strong">{t("Unblock")}</Words>
-            </Pressable>
-          }
+          after={<LittleButton title={t("Unblock")} label={t("Unblock {name}", { name: person.username })} kind="calm" onPress={() => unblock(person.user_id)} />}
         />
       ))}
-    </Part>
+    </Group>
   );
 }
 
 const styles = StyleSheet.create({
-  keep: { gap: 12, marginHorizontal: SIDE, padding: 20, borderRadius: 26, backgroundColor: colors.card },
-  part: { paddingTop: 26 },
-  name: { paddingHorizontal: SIDE, paddingBottom: 10, fontSize: 15, lineHeight: 20, fontWeight: "600", color: colors.quiet },
-  said: { paddingTop: 10, paddingHorizontal: SIDE },
-  suggested: { paddingTop: 8 },
-  state: { flexDirection: "row", alignItems: "center", gap: 6 },
-  unblock: { height: 44, justifyContent: "center", paddingLeft: 12 },
-  end: { gap: 6, paddingTop: 34, paddingHorizontal: SIDE },
-  delete: { height: 52, alignItems: "center", justifyContent: "center" },
-  pressed: { opacity: 0.6 },
-  danger: { color: colors.danger },
+  keep: { gap: 12, marginHorizontal: 16, marginBottom: 24, padding: SIDE, borderRadius: TILE_CORNER, backgroundColor: colors.card },
 });

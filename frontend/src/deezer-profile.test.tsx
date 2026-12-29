@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { focusManager } from "@tanstack/react-query";
 import { session, type DeezerList } from "@choosy/shared/api";
 import { MAX_PICKS } from "@/pages/deezer-profile";
 import { contender, fakeApi, playlist, renderApp } from "@/test/render";
@@ -67,6 +68,24 @@ test("nothing is picked at first, then albums and playlists are imported in the 
   await userEvent.click(start());
   await waitFor(() => expect(router.state.location.pathname).toBe("/playlists/50/duel"));
   expect(imports()).toEqual(["https://www.deezer.com/album/3", "https://www.deezer.com/playlist/1"]);
+});
+
+test("a playlist made public meanwhile is there on the way back, and what was picked stays so", async () => {
+  const now = Date.now();
+  const { calls } = setup("/import");
+  await userEvent.click(await tile("Album 3 by Artist 3"));
+  const reads = () => calls.filter((c) => c.key === "GET /users/me/deezer-profile").length;
+  const later = vi.spyOn(Date, "now").mockReturnValue(now + 15_000);
+  const { albums } = PROFILE;
+  PROFILE.albums = [list(99), ...albums];
+  focusManager.setFocused(false);
+  focusManager.setFocused(true);
+  expect(await tile("Album 99 by Artist 99")).toHaveAttribute("aria-pressed", "false");
+  expect(reads()).toBe(2);
+  expect(await tile("Album 3 by Artist 3")).toHaveAttribute("aria-pressed", "true");
+  PROFILE.albums = albums;
+  focusManager.setFocused(undefined);
+  later.mockRestore();
 });
 
 test("what is already there cannot be picked", async () => {

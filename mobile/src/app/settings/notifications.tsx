@@ -2,7 +2,7 @@ import { t } from "@choosy/shared/i18n";
 import { useMe } from "@choosy/shared/queries";
 import { StyleSheet, View } from "react-native";
 import { Button } from "@/design/button";
-import { OnOff } from "@/design/on-off";
+import { Group, SwitchLine } from "@/design/group";
 import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { useNotices } from "@/device/notices";
@@ -23,10 +23,10 @@ export default function NotificationSettings() {
         </View>
       )}
       {permission === "yes" && (
-        <>
-          {me?.is_guest === false && <OnOff title={t("My friends")} detail={t("Requests, answers, new rankings")} value={friends} onChange={(on) => noticeSwitches.set({ friends: on })} />}
-          <OnOff title={t("My music")} detail={t("Records, final, album of the week")} value={music} onChange={(on) => noticeSwitches.set({ music: on })} />
-        </>
+        <Group>
+          {me?.is_guest === false && <SwitchLine title={t("My friends")} detail={t("Requests, answers, new rankings")} isOn={friends} onChange={(on) => noticeSwitches.set({ friends: on })} />}
+          <SwitchLine title={t("My music")} detail={t("Records, final, album of the week")} isOn={music} onChange={(on) => noticeSwitches.set({ music: on })} />
+        </Group>
       )}
     </Over>
   );

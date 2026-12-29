@@ -2,6 +2,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { withDangerousMod, withEntitlementsPlist, withInfoPlist, withXcodeProject } = require("expo/config-plugins");
 
+const WORDS = require("./words");
+
 /** The widget, a small program beside the app. `mobile/ios` is made again for each build: everything the widget needs is put there from here. */
 const NAME = "ChoosyWidget";
 const FONT = "BricolageGrotesque_700Bold.ttf";
@@ -11,6 +13,7 @@ const plist = (content) => `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>${content}</dict></plist>
 `;
+const LANGUAGES = { en: (english) => english, fr: (english) => WORDS[english] };
 const text = (key, value) => `<key>${key}</key><string>${value}</string>`;
 
 const infoOf = (group) =>
@@ -42,6 +45,11 @@ function writeFiles(target, group) {
   // The font and the logo have one source each.
   fs.copyFileSync(require.resolve(`@expo-google-fonts/bricolage-grotesque/700Bold/${FONT}`), path.join(target, FONT));
   fs.copyFileSync(path.join(__dirname, "../../../docs/brand/choosy-symbol.svg"), path.join(eyes, "eyes.svg"));
+  for (const [language, said] of Object.entries(LANGUAGES)) {
+    const folder = path.join(target, `${language}.lproj`);
+    fs.mkdirSync(folder);
+    fs.writeFileSync(path.join(folder, "Localizable.strings"), Object.keys(WORDS).map((words) => `${JSON.stringify(words)} = ${JSON.stringify(said(words))};\n`).join(""));
+  }
   const info = { author: "xcode", version: 1 };
   fs.writeFileSync(path.join(target, "Assets.xcassets", "Contents.json"), JSON.stringify({ info }));
   fs.writeFileSync(path.join(eyes, "Contents.json"), JSON.stringify({ images: [{ filename: "eyes.svg", idiom: "universal" }], info, properties: { "preserves-vector-representation": true } }));
@@ -56,13 +64,16 @@ function addTarget(project, { bundleIdentifier, version, build, deploymentTarget
   const target = project.addTarget(NAME, "app_extension", NAME, bundleIdentifier);
 
   const swift = fs.readdirSync(path.join(__dirname, "drawn"));
+  const languages = Object.keys(LANGUAGES).map((language) => `${language}.lproj`);
   // Without its Info.plist: the library would take the one of the share menu for the same file.
-  const group = project.addPbxGroup([...swift, "Assets.xcassets", FONT], NAME, NAME);
+  const group = project.addPbxGroup([...swift, "Assets.xcassets", FONT, ...languages], NAME, NAME);
+  // The library does not know that these are folders.
+  for (const file of Object.values(project.pbxFileReferenceSection())) if (languages.includes(file.path?.replaceAll('"', ""))) file.lastKnownFileType = "folder";
   const root = project.getFirstProject().firstProject.mainGroup;
   project.addToPbxGroup(group.uuid, root);
   project.addBuildPhase(swift, "PBXSourcesBuildPhase", "Sources", target.uuid);
   project.addBuildPhase([], "PBXFrameworksBuildPhase", "Frameworks", target.uuid);
-  project.addBuildPhase(["Assets.xcassets", FONT], "PBXResourcesBuildPhase", "Resources", target.uuid);
+  project.addBuildPhase(["Assets.xcassets", FONT, ...languages], "PBXResourcesBuildPhase", "Resources", target.uuid);
 
   const lists = project.pbxXCConfigurationList();
   const configurations = project.pbxXCBuildConfigurationSection();

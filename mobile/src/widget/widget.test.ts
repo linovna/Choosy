@@ -108,12 +108,13 @@ test("the album of each week to come, which changes on Monday", () => {
   expect(covers.size).toBe(4);
 });
 
-test("the album of the week leads to my ranking of it, says how far it is, and goes once its record is won", () => {
+test("the album of the week leads to my ranking of it, says how far it is, and is done once its record is won", () => {
   const mine = (over: Partial<Playlist>) => subjects({ playlists: [ranking(9, { kind: "album", deezer_id: 1, role: "owner", ...over })], weeks: [week(1, "2026-12-21")] });
   expect(subjects({ playlists: [], weeks: [week(1, "2026-12-21")] })[0]).toMatchObject({ opens: "/album/1", note: "Someone", bar: null });
   expect(mine({})[0]).toMatchObject({ opens: "/ranking/9", note: "Someone", bar: null });
   expect(mine({ nb_comparisons: 3, record_progress: 0.1 })[0]).toMatchObject({ opens: "/duel/9", bar: { done: 0.1 } });
-  expect(mine({ nb_comparisons: 60, nb_rounds: 5, record_progress: 0.1 })).toEqual([]);
+  expect(mine({ nb_comparisons: 3, record_progress: 0.1 })[0]!.isDone).toBe(false);
+  expect(mine({ nb_comparisons: 60, nb_rounds: 5, record_progress: 0.1 })[0]).toMatchObject({ opens: "/duel/9", isDone: true });
 });
 
 test("what one already has is not to discover, and the others take turns at the same place", () => {
@@ -122,6 +123,12 @@ test("what one already has is not to discover, and the others take turns at the 
   expect(others[0]!.isAny).toBe(true);
   expect(others[0]!.subjects.map(({ opens }) => opens)).toEqual(["/album/2", "/album/3"]);
   expect(others[0]!.subjects[1]!.title).toBe("Abbey Road");
+});
+
+test("a widget can ask for one kind: each is named, as in `drawn/Choice.swift`", () => {
+  const playlists = [ranking(8, { nb_comparisons: 30, nb_rounds: 2, record_progress: 0.9, role: "owner" }), ranking(9)];
+  const { others } = shownOf({ playlists, final, mixes: [{ kind: "classic", playlist_ids: [8, 9] }], albums: [album(5)], weeks: [week(1, "2026-12-21")] }, THURSDAY).shown;
+  expect(others.map(({ kind }) => kind)).toEqual(["news", "week", "news", "mix", "news", "discovery"]);
 });
 
 test("a mix shows four covers, that come back when there are fewer", () => {

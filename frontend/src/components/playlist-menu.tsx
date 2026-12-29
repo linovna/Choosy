@@ -29,8 +29,10 @@ interface PlaylistMenuProps {
 export function PlaylistMenu(props: PlaylistMenuProps) {
   const { data: me } = useMe();
   if (!me) return null;
-  if (props.playlist.role === "viewer") return props.isOnPage ? null : <ListenMenu {...props.playlist} />;
-  return <OwnerMenu {...props} canHide={!me.is_guest} />;
+  // For those who run Choosy, on the ranking of anyone. Not an album: it is of the catalogue.
+  const canDeleteForAll = me.is_admin && props.playlist.kind === "playlist";
+  if (props.playlist.role === "viewer") return props.isOnPage && !canDeleteForAll ? null : <ViewerMenu {...props} canDeleteForAll={canDeleteForAll} />;
+  return <OwnerMenu {...props} canHide={!me.is_guest} canDeleteForAll={canDeleteForAll} />;
 }
 
 function OptionsTrigger({ title }: { title: string }) {
@@ -44,14 +46,51 @@ function OptionsTrigger({ title }: { title: string }) {
 type Music = Pick<Playlist, "title" | "kind" | "deezer_id">;
 
 /** The "…" button of music that is not one's own. */
-function ListenMenu(music: Music) {
+function ViewerMenu({ playlist, onGone, isOnPage, canDeleteForAll }: PlaylistMenuProps & { canDeleteForAll: boolean }) {
+  const [isAsking, setAsking] = useState(false);
   return (
-    <Menu>
-      <OptionsTrigger title={music.title} />
-      <MenuContent>
-        <Listen {...music} />
-      </MenuContent>
-    </Menu>
+    <>
+      <Menu>
+        <OptionsTrigger title={playlist.title} />
+        <MenuContent>
+          {!isOnPage && <Listen {...playlist} />}
+          {canDeleteForAll && <DeleteForAll onClick={() => setAsking(true)} />}
+        </MenuContent>
+      </Menu>
+      {canDeleteForAll && <DeleteForAllDialog playlist={playlist} onGone={onGone} open={isAsking} onOpenChange={setAsking} />}
+    </>
+  );
+}
+
+const DeleteForAll = ({ onClick }: { onClick: () => void }) => (
+  <MenuItem destructive onClick={onClick}>
+    <Trash2Icon /> {t("Delete for everyone")}
+  </MenuItem>
+);
+
+function DeleteForAllDialog({ playlist: { title, deezer_id }, onGone, ...dialog }: Pick<PlaylistMenuProps, "playlist" | "onGone"> & { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const remove = usePlaylistMutation(
+    () => api.deletePlaylistForAll(deezer_id),
+    (client) => keep.goneForAll(client, deezer_id),
+  );
+  return (
+    <ConfirmDialog
+      {...dialog}
+      title={t("Delete {title} for everyone?", { title })}
+      description={t("It leaves Choosy, with the rankings that everyone made of it. This cannot be undone.")}
+      confirmLabel={t("Delete for everyone")}
+      busy={remove.isPending}
+      error={remove.error?.message}
+      onConfirm={() =>
+        remove.mutate(undefined, {
+          onSuccess: () => {
+            toast.success(t("{title} is deleted for everyone", { title }));
+            dialog.onOpenChange(false);
+            onGone?.();
+          },
+        })
+      }
+    />
   );
 }
 
@@ -62,8 +101,8 @@ const Listen = ({ kind, deezer_id }: Music) => (
 );
 
 /** `canHide`: a guest has no profile to hide it from. */
-function OwnerMenu({ playlist, onGone, isOnPage, canHide }: PlaylistMenuProps & { canHide: boolean }) {
-  const [dialog, setDialog] = useState<"edit" | "delete" | "restart" | "skin" | null>(null);
+function OwnerMenu({ playlist, onGone, isOnPage, canHide, canDeleteForAll }: PlaylistMenuProps & { canHide: boolean; canDeleteForAll: boolean }) {
+  const [dialog, setDialog] = useState<"edit" | "delete" | "restart" | "skin" | "everyone" | null>(null);
   // A new dialog each time: it must not keep what was typed and left without saving.
   const [openings, setOpenings] = useState(0);
   const edit = () => {
@@ -121,10 +160,12 @@ function OwnerMenu({ playlist, onGone, isOnPage, canHide }: PlaylistMenuProps & 
           <MenuItem destructive onClick={() => setDialog("delete")}>
             <Trash2Icon /> {t("Delete")}
           </MenuItem>
+          {canDeleteForAll && <DeleteForAll onClick={() => setDialog("everyone")} />}
         </MenuContent>
       </Menu>
 
       {sync.report}
+      {canDeleteForAll && <DeleteForAllDialog playlist={playlist} onGone={onGone} open={dialog === "everyone"} onOpenChange={(open) => setDialog(open ? "everyone" : null)} />}
       <RecordSkinDialog playlist={playlist} open={dialog === "skin"} onOpenChange={(open) => setDialog(open ? "skin" : null)} />
       <EditDialog
         key={openings}

@@ -7,7 +7,7 @@ import pytest
 from conftest import code_of, sign_up
 from sqlalchemy import func, select, update
 from test_accounts import delete_account
-from test_api import API, NEW_ACCOUNT, answer, guest, import_playlist, undo
+from test_api import API, NEW_ACCOUNT, answer, guest, import_playlist, play, undo
 from test_cleanup import clean
 from test_profiles import befriend
 from test_queries import statements  # noqa: F401  (a fixture)
@@ -491,3 +491,30 @@ def test_pages_take_few_statements(client, admin, statements):  # noqa: F811
     assert statements("GET", "/admin/reports", admin) <= 3
     assert statements("GET", "/admin/origins", admin) <= 2
     assert statements("GET", "/admin/evolution?figure=links_opened", admin) <= 3
+
+
+def test_a_playlist_is_deleted_for_everyone(client, auth, admin, deezer, session_factory):
+    def rank_it(headers):
+        return import_playlist(client, headers).json()["playlist"]["playlist_id"]
+
+    mine, theirs = rank_it(auth), rank_it(admin)
+    for ranking, headers in ((mine, auth), (theirs, admin)):
+        play(client, headers, ranking)
+    album = client.post(f"{API}/playlists/import", json={"link": "https://www.deezer.com/album/302127"}, headers=auth)
+    group = client.post(f"{API}/groups", json={"name": "Us", "playlist_id": mine}, headers=auth).json()["code"]
+    kept = album.json()["playlist"]["playlist_id"]
+    assert len(client.get(f"{API}/groups/{group}", headers=auth).json()["proposed"]) == 1
+
+    assert client.delete(f"{API}/admin/playlists/12345", headers=auth).status_code == 404, "only for who runs Choosy"
+    assert client.get(f"{API}/playlists/{mine}", headers=auth).status_code == 200
+
+    assert client.delete(f"{API}/admin/playlists/12345", headers=admin).status_code == 204
+    for ranking, headers in ((mine, auth), (theirs, admin)):
+        assert client.get(f"{API}/playlists/{ranking}", headers=headers).status_code == 404
+    assert [p["playlist_id"] for p in client.get(f"{API}/playlists", headers=auth).json()] == [kept]
+    assert client.get(f"{API}/groups/{group}", headers=auth).json()["proposed"] == []
+    assert client.delete(f"{API}/admin/playlists/12345", headers=admin).status_code == 404
+
+    # It may come back from Deezer, as if it had never been there.
+    back = rank_it(auth)
+    assert client.get(f"{API}/playlists/{back}", headers=auth).json()["nb_comparisons"] == 0

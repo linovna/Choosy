@@ -84,7 +84,7 @@ Encryption: only that of the system (HTTPS), hence `ITSAppUsesNonExemptEncryptio
 > Covers and 30-second previews come from the public API of Deezer.
 >
 > What people write for others is only a name and the titles of their playlists. The ideas and problems they send from the settings are only read by us. A filter refuses slurs; anyone can be reported or blocked from the three dots of their page; we
-> read the reports and suspend accounts. Accounts are deleted from Settings, "Delete my account".
+> read the reports and suspend accounts. Accounts are deleted from Settings, then one's own name at the top, "Delete my account".
 >
 > Signing in with Apple both opens an account and creates it. The name asked just after is the one that friends see: it is filled with the first name that Apple gives, and can be any other.
 
@@ -92,6 +92,6 @@ The test account is made on the public site the day of the review, with a few fr
 
 ## The day a version is sent
 
-1. The version goes up in `mobile/app.json`; the app is built with `EXPO_PUBLIC_SITE`, the address of the site.
+1. The version goes up in `mobile/app.json`: 1.0.x during the beta, 2.0.0 the day the app is on the App Store; the app is built with `EXPO_PUBLIC_SITE`, the address of the site.
 2. `python -m app.core.app_contract` keeps the routes it uses ([why](../backend/README.md#api-conventions)).
 3. `OLDEST_APP` only goes up when an old version can really no longer work: everyone who has it is stopped until they update.

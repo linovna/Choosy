@@ -33,10 +33,37 @@ export function useRankingChoices(playlist: Playlist | undefined, onGone: () => 
     () => api.deletePlaylist(id),
     (client) => keep.gone(client, id),
   );
+  const deezerId = playlist?.deezer_id ?? 0;
+  const removeForAll = usePlaylistMutation(
+    () => api.deletePlaylistForAll(deezerId),
+    (client) => keep.goneForAll(client, deezerId),
+  );
   if (!playlist || !me) return [];
 
   const { title, kind, role, nb_comparisons, is_hidden } = playlist;
-  if (role === "viewer") return [];
+  // For those who run Choosy, on the ranking of anyone. Not an album: it is of the catalogue.
+  const forAll: Choice[] =
+    me.is_admin && kind === "playlist"
+      ? [
+          {
+            title: t("Delete for everyone"),
+            symbol: "trash.fill",
+            isDangerous: true,
+            isApart: true,
+            onPress: () =>
+              ask({ title: t("Delete {title} for everyone?", { title }), detail: t("It leaves Choosy, with the rankings that everyone made of it. This cannot be undone."), yes: t("Delete for everyone") }, () =>
+                removeForAll.mutate(undefined, {
+                  ...failed,
+                  onSuccess: () => {
+                    say(t("{title} is deleted for everyone", { title }));
+                    onGone();
+                  },
+                }),
+              ),
+          },
+        ]
+      : [];
+  if (role === "viewer") return forAll;
   const duels = plural(nb_comparisons, "duel");
   return [
     { title: t("Get people to rank it"), symbol: "person.badge.plus", onPress: () => router.push({ pathname: "/ranking/[id]/invite", params: { id } }) },
@@ -102,6 +129,7 @@ export function useRankingChoices(playlist: Playlist | undefined, onGone: () => 
           });
         }),
     },
+    ...forAll,
   ];
 }
 

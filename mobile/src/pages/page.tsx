@@ -1,6 +1,6 @@
 import { use, useImperativeHandle, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, { Easing, scrollTo, type AnimatedRef, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from "react-native-reanimated";
+import Animated, { scrollTo, type AnimatedRef, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { useInRoom } from "@/design/room";
@@ -8,19 +8,15 @@ import { GlassButtons, type GlassButton } from "@/design/glass";
 import { Late, TURNING } from "@/design/late";
 import { colors, SIDE, soft, UNDER_BAR } from "@/design/theme";
 import { Words } from "@/design/words";
-import { feel } from "@/device/feel";
-import { GLAD, Looking, LOOKS, LOWER, PULLED } from "@/mascot/looking";
+import { Looking } from "@/mascot/looking";
 import { PageScroll } from "@/pages/page-scroll";
 import { useIsCurrent } from "@/pages/pager";
+import { usePull } from "@/pages/pull";
 
 /** The height of the title and its buttons, under the clock. */
 const HEAD = 56;
 /** A finger that moves less than this, in points, hesitates. */
 const HESITATES = 6;
-/** Once pulled enough, a finger that trembles does not change it, in points. */
-const TREMBLES = 8;
-/** Slowly at first, to see the eyes go. */
-const LEAVES = { duration: 340, easing: Easing.bezier(0.5, 0, 0.2, 1) };
 
 interface PageProps {
   /** Without one, it begins right under the clock. */
@@ -61,31 +57,14 @@ export function Page({ title, buttons = [], onRefresh, onMoved, head: instead, c
   const last = useSharedValue(0);
   const at = useSharedValue(0);
   const beyond = useSharedValue(0);
-  const isHeld = useSharedValue(false);
   const away = useSharedValue(0);
   const isCurrent = useIsCurrent();
-  const canRefresh = onRefresh !== undefined;
+  const { taken, moved, letGo, lower, looking } = usePull(at, onRefresh);
   const hasMoved = onMoved !== undefined;
-  const moved = () => onMoved?.();
-  const [isPulled, setPulled] = useState(false);
-  /** The finger has pulled enough: letting go refreshes. */
-  const isReady = useSharedValue(false);
-  /** From 0 to 1: the page stays lower, and the eyes look for what is new. */
-  const lowered = useSharedValue(0);
-  const refresh = async () => {
-    setPulled(true);
-    await Promise.allSettled([onRefresh?.(), new Promise((resolve) => setTimeout(resolve, LOOKS))]);
-    setPulled(false);
-    lowered.value = withDelay(GLAD, withTiming(0, LEAVES));
-  };
+  const wasMoved = () => onMoved?.();
   const onScroll = useAnimatedScrollHandler({
     onScroll: ({ contentOffset: { y }, contentSize, layoutMeasurement }) => {
-      at.value = y;
-      if (canRefresh && isHeld.value && lowered.value === 0) {
-        const isEnough = y <= (isReady.value ? TREMBLES : 0) - PULLED;
-        if (isEnough && !isReady.value) scheduleOnRN(feel.touch);
-        isReady.value = isEnough;
-      }
+      moved(y);
       const bottom = Math.max(0, contentSize.height - layoutMeasurement.height);
       beyond.value = Math.max(0, y - bottom);
       // Beyond both ends, it is the spring of the list that moves, not the finger.
@@ -98,19 +77,11 @@ export function Page({ title, buttons = [], onRefresh, onMoved, head: instead, c
       last.value = y;
     },
     onBeginDrag: () => {
-      isHeld.value = true;
-      if (hasMoved) scheduleOnRN(moved);
+      taken();
+      if (hasMoved) scheduleOnRN(wasMoved);
     },
-    onEndDrag: () => {
-      isHeld.value = false;
-      if (!isReady.value) return;
-      isReady.value = false;
-      lowered.value = withTiming(1, { duration: 260, easing: soft });
-      scheduleOnRN(refresh);
-    },
+    onEndDrag: letGo,
   });
-  // Not `RefreshControl`: with this version of React Native, it does not show.
-  const lower = useAnimatedStyle(() => ({ transform: [{ translateY: LOWER * lowered.value }] }));
   const stays = instead !== undefined;
   const head = useAnimatedStyle(() => ({ transform: [{ translateY: stays ? 0 : -HEAD * away.value }] }));
   const inHead = useAnimatedStyle(() => ({ opacity: 1 - away.value }));
@@ -137,7 +108,7 @@ export function Page({ title, buttons = [], onRefresh, onMoved, head: instead, c
   } as const;
   return (
     <View style={styles.all}>
-      {canRefresh && <Looking at={at} isHeld={isHeld} isReady={isReady} lowered={lowered} isBusy={isPulled} top={above} />}
+      {onRefresh && <Looking {...looking} top={above} />}
       <Animated.View style={[styles.list, lower]}>
         {typeof children === "function" ? (
           // Only handed to the list: nothing reads it here.
@@ -146,7 +117,7 @@ export function Page({ title, buttons = [], onRefresh, onMoved, head: instead, c
         ) : (
           <Animated.ScrollView ref={list} {...scrolls}>
             {children}
-            {EndOf && <End of={EndOf} at={at} beyond={beyond} isHeld={isHeld} toEnd={() => list.current?.scrollToEnd()} />}
+            {EndOf && <End of={EndOf} at={at} beyond={beyond} isHeld={looking.isHeld} toEnd={() => list.current?.scrollToEnd()} />}
           </Animated.ScrollView>
         )}
       </Animated.View>
@@ -161,7 +132,7 @@ export function Page({ title, buttons = [], onRefresh, onMoved, head: instead, c
         )}
       </Animated.View>}
       {/* On the line of the title, between it and the buttons; under what takes the whole line. */}
-      {isCurrent && !isPulled && <Late top={title === undefined ? above + 4 : top + (HEAD - TURNING) / 2} />}
+      {isCurrent && !looking.isBusy && <Late top={title === undefined ? above + 4 : top + (HEAD - TURNING) / 2} />}
       {/* The clock is always read on the ground of the page. */}
       <View style={[styles.clock, { height: top }]} />
     </View>

@@ -22,7 +22,7 @@ export function Halves<T extends string>({ among, value, fresh, onChange }: { am
 const styles = StyleSheet.create({
   halves: { flexDirection: "row", marginHorizontal: SIDE, padding: 3, borderRadius: 21, backgroundColor: colors.card },
   half: { flex: 1, height: 36, borderRadius: 18, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.purple },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.waits },
   on: { backgroundColor: colors.raised },
   words: { fontSize: 16, fontWeight: "600" },
   quiet: { color: colors.quiet },

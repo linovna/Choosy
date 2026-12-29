@@ -28,6 +28,7 @@ struct Goal: Decodable {
 }
 
 struct Turn: Decodable {
+  let kind: String?
   let isAny: Bool
   let subjects: [Subject]
 }
@@ -45,6 +46,7 @@ struct Subject: Decodable {
   let opens: String
   let from: Double?
   let until: Double?
+  let isDone: Bool?
 
   func isTrue(at date: Date) -> Bool {
     let ms = date.timeIntervalSince1970 * 1000
