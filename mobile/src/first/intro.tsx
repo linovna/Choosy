@@ -7,7 +7,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/design/button";
 import { Cover } from "@/design/cover";
 import { Face } from "@/design/face";
-import { Icon } from "@/design/icon";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { FIRST_SONGS } from "@/first/songs";
@@ -23,12 +22,12 @@ interface IntroPage {
   picture: ReactNode;
 }
 
-/** What Choosy is, before anything is asked: what it makes, how, what comes of it, and with whom. */
+/** What Choosy is, before anything is asked: what it makes, and above all with whom. How a duel works is not said here: one practises right after. */
 const pages = (): IntroPage[] => [
   { title: t("Your music, ranked by you"), words: t("Choosy finds out which songs of your albums and playlists you really prefer."), picture: <Ranking /> },
-  { title: t("Two songs, one choice"), words: t("Listen, then swipe towards the one you prefer. Duel after duel, your ranking makes itself."), picture: <Two /> },
   { title: t("Win records"), words: t("The more you play, the more precise your ranking: it goes gold, platinum, then diamond."), picture: <Records /> },
-  { title: t("Even better with friends"), words: t("Compare your rankings, find out who has the same taste, and which songs divide you."), picture: <Friends /> },
+  { title: t("Challenge your friends"), words: t("Send them an album: they rank it too, and you find out which songs divide you."), picture: <Divided /> },
+  { title: t("Find who hears like you"), words: t("See who shares your taste, rank in groups, and discover what your friends love."), picture: <Friends /> },
 ];
 
 /** Pages to turn with a finger or with the button. */
@@ -124,15 +123,27 @@ function Ranking() {
   );
 }
 
-function Two() {
-  const [left, right] = [FIRST_SONGS[2]!, FIRST_SONGS[3]!];
+/** The same three songs, as two friends rank them. */
+const ORDERS = [
+  { person: 4, order: [2, 1, 3] },
+  { person: 11, order: [3, 1, 2] },
+];
+function Divided() {
   return (
-    <View style={styles.beside}>
-      <Cover url={left.cover} size={124} corner={14} style={styles.left} />
-      <Cover url={right.cover} size={156} corner={16} style={styles.right} />
-      <View style={styles.chosen}>
-        <Icon name="check" size={24} width={3} />
-      </View>
+    <View style={styles.sides}>
+      {ORDERS.map(({ person, order }) => (
+        <View key={person} style={styles.side}>
+          <Face person={{ user_id: person, avatar_design: null }} size={64} />
+          {order.map((at, i) => (
+            <View key={at} style={styles.short}>
+              <Words maxFontSizeMultiplier={1} style={styles.number}>
+                {i + 1}
+              </Words>
+              <Cover url={FIRST_SONGS[at]!.cover} size={44} corner={5} />
+            </View>
+          ))}
+        </View>
+      ))}
     </View>
   );
 }
@@ -201,9 +212,9 @@ const styles = StyleSheet.create({
   number: { width: 22, textAlign: "center", fontSize: 20, lineHeight: 24, fontWeight: "700" },
   grows: { flex: 1, minWidth: 0 },
   beside: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
-  left: { opacity: 0.4, transform: [{ rotate: "-7deg" }] },
-  right: { marginLeft: -22, transform: [{ rotate: "5deg" }] },
-  chosen: { position: "absolute", right: -10, bottom: -10, width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", backgroundColor: colors.purple },
+  sides: { flexDirection: "row", gap: 28 },
+  side: { alignItems: "center", gap: 8 },
+  short: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 6, paddingLeft: 8, paddingRight: 12, borderRadius: 14, backgroundColor: colors.card },
   sleeve: { width: SLEEVE + WON.length * OUT, height: SLEEVE, justifyContent: "center" },
   disc: { position: "absolute", borderRadius: DISC, boxShadow: "0 0 14px rgba(0, 0, 0, 0.55)" },
   front: { zIndex: 9, boxShadow: "0 0 18px rgba(0, 0, 0, 0.6)" },

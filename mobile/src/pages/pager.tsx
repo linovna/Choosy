@@ -16,7 +16,9 @@ import { Icon, type IconName } from "@/design/icon";
 import { BAR, colors } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
+import { lessons } from "@/duel/lessons";
 import { PageScroll, type ScrollToTop } from "@/pages/page-scroll";
+import { PagesHint } from "@/pages/pages-hint";
 
 export interface PageOf {
   id: string;
@@ -83,6 +85,13 @@ export function Pager({ pages, first }: { pages: PageOf[]; /** The `id` of the o
     before.current = width;
   }, [width, current, pager]);
 
+  /** The next page looks in, then goes back: one sees that it is there, beside this one. */
+  const nudge = useCallback(() => {
+    const [from, to] = [current * width, (current + (current < pages.length - 1 ? PEEK : -PEEK)) * width];
+    pager.current?.scrollTo({ x: to, animated: true });
+    setTimeout(() => pager.current?.scrollTo({ x: from, animated: true }), 700);
+  }, [current, width, pages.length, pager]);
+
   const openNamed = useCallback((id: string) => open(pages.findIndex((page) => page.id === id)), [open, pages]);
 
   return (
@@ -100,7 +109,10 @@ export function Pager({ pages, first }: { pages: PageOf[]; /** The `id` of the o
         contentOffset={{ x: opening * width, y: 0 }}
         scrollEventThrottle={16}
         onScroll={follow}
-        onScrollBeginDrag={() => [current - 1, current + 1].forEach(draw)}
+        onScrollBeginDrag={() => {
+          lessons.pagesKnown();
+          [current - 1, current + 1].forEach(draw);
+        }}
         onMomentumScrollEnd={stop}
         style={styles.all}
       >
@@ -113,10 +125,14 @@ export function Pager({ pages, first }: { pages: PageOf[]; /** The `id` of the o
         ))}
       </Animated.ScrollView>
       <PagesBar pages={pages} current={current} place={place} onOpen={open} />
+      <PagesHint onNudge={nudge} />
     </View>
     </OpenPage>
   );
 }
+
+/** How much of the next page looks in, of its width. */
+const PEEK = 0.16;
 
 /** The first page has the phone for itself until its pictures are there, in ms. */
 const ALONE = 400;

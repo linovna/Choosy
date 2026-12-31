@@ -10,6 +10,7 @@ import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
 import { player } from "@/device/player";
 import { CHOOSE, DuelCard, STRONG, type Place, type Side } from "@/duel/card";
+import { lessons } from "@/duel/lessons";
 import { sideAt } from "@/duel/seam";
 
 /** In points: before that, the finger only hesitates. */
@@ -94,6 +95,7 @@ export function Deck({ size, height = size, isInside, line, isEmpty = false, isA
     setFast(side !== null);
     player.setFast(side !== null);
     if (side === null) return;
+    lessons.held();
     const { status } = player.getState();
     if (status === "playing" || status === "loading") feel.touch();
     else listen(side);

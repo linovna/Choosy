@@ -24,9 +24,11 @@ import { Deck } from "@/duel/deck";
 import { Fact, type FactOf } from "@/duel/fact";
 import { Climb, GOAL_HEIGHT, useClimb } from "@/duel/goal";
 import { Hesitation, useHesitation } from "@/duel/hesitation";
+import { useReminder } from "@/duel/lessons";
 import { useMusic } from "@/duel/music";
+import { Reminder } from "@/duel/reminder";
 import { StrongTip, useStrongTip } from "@/duel/strong-tip";
-import { goBack, useGoBack } from "@/pages/go-home";
+import { backToPages, goBack, useGoBack } from "@/pages/go-home";
 
 /** Pulled down by this many points, or this fast, in points a second, the screen leaves. */
 const LEAVES = 90;
@@ -34,7 +36,7 @@ const FAST = 900;
 /** Further than a card needs to follow a finger to the side: what goes down on a card is not a choice that starts badly. */
 const PULLS = 16;
 
-const HEAD = 56;
+export const HEAD = 56;
 /** What is touched at the top of the duels goes on above its words. */
 export const UPPER = { paddingTop: 22, marginTop: -22 };
 /** Under the card: what it changed, and the other answers. */
@@ -55,6 +57,23 @@ export function useCardSize() {
   return { size, top: top + 60 + Math.max(0, (height - top - 60 - REST - size) / 2) };
 }
 
+/** The screen follows the finger down, and leaves once it is let go far enough. */
+export function usePull(leave: () => void, isOn = true) {
+  const pulled = useSharedValue(0);
+  // From anywhere: the very top of the phone belongs to the notices of the system.
+  const pull = Gesture.Pan()
+    .enabled(isOn)
+    .activeOffsetY(PULLS)
+    .failOffsetX([-PULLS, PULLS])
+    .onUpdate(({ translationY }) => pulled.set(Math.max(0, translationY - PULLS)))
+    .onEnd(({ translationY, velocityY }) => {
+      if (translationY > LEAVES || velocityY > FAST) scheduleOnRN(leave);
+      else pulled.set(withSpring(0, spring));
+    });
+  const place = useAnimatedStyle(() => ({ transform: [{ translateY: pulled.value }] }));
+  return { pull, place };
+}
+
 interface ScreenProps {
   line: DuelLine;
   title: ReactNode;
@@ -67,19 +86,17 @@ interface ScreenProps {
   hasArtists: boolean;
   /** Behind everything. */
   cover: string | null | undefined;
-  /** A touch on the title goes back where the arrow would: it is not drawn. */
-  isTitleBack?: boolean;
   /** What takes the place of the duels for a while: a pause, a record. */
   over?: ReactNode;
 }
 
 /** The duels over the whole screen, wherever they come from. */
-export function DuelScreen({ line, title, about, under, factOf = albumOf, hasArtists, cover, isTitleBack = false, over }: ScreenProps) {
+export function DuelScreen({ line, title, about, under, factOf = albumOf, hasArtists, cover, over }: ScreenProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { size, top } = useCardSize();
   const { duel, outcome, answers, isPaused, error } = useLine(line);
-  const { knows, choose } = useAnswers(line, { isWhole: true });
+  const { knows, choose, answer } = useAnswers(line, { isWhole: true });
 
   // Under another screen, such as the ranking it opens, it waits as it is.
   const isFocused = useIsFocused();
@@ -91,25 +108,16 @@ export function DuelScreen({ line, title, about, under, factOf = albumOf, hasArt
   const climb = useClimb(answers);
   const isStrongTold = useStrongTip() && isFocused && !over;
   const isHesitating = useHesitation(isFocused && !over && !outcome ? duel?.id : undefined) && !isStrongTold;
-  const hasTip = isStrongTold || isHesitating;
+  const reminder = useReminder();
+  const isReminded = reminder !== null && isFocused && !over;
+  const hasTip = isStrongTold || isReminded || isHesitating;
 
   const playing = usePlayingTrackId();
   const heard = duel?.track_a.track.track_id === playing ? 0 : duel?.track_b.track.track_id === playing ? 1 : null;
   const song = heard === null ? null : [duel!.track_a.track, duel!.track_b.track][heard]!;
   const hasRoom = top - insets.top - HEAD > EYES_ROOM;
 
-  const leave = useGoBack();
-  const pulled = useSharedValue(0);
-  // From anywhere: the very top of the phone belongs to the notices of the system.
-  const pull = Gesture.Pan()
-    .activeOffsetY(PULLS)
-    .failOffsetX([-PULLS, PULLS])
-    .onUpdate(({ translationY }) => pulled.set(Math.max(0, translationY - PULLS)))
-    .onEnd(({ translationY, velocityY }) => {
-      if (translationY > LEAVES || velocityY > FAST) scheduleOnRN(leave);
-      else pulled.set(withSpring(0, spring));
-    });
-  const place = useAnimatedStyle(() => ({ transform: [{ translateY: pulled.value }] }));
+  const { pull, place } = usePull(useGoBack());
 
   const waits = !duel && !error;
   const second = knows ? about : t("Tap to listen, swipe to choose");
@@ -137,16 +145,16 @@ export function DuelScreen({ line, title, about, under, factOf = albumOf, hasArt
             )}
           </View>
           <View style={[styles.under, { top: top + size + 18, width: size, marginLeft: -size / 2 }]} pointerEvents="box-none">
-            {isStrongTold ? <StrongTip /> : isHesitating ? <Hesitation /> : duel && (climb ? <Climb key={climb.of} {...climb} /> : under)}
+            {isStrongTold ? <StrongTip /> : isReminded ? <Reminder of={reminder} /> : isHesitating ? <Hesitation /> : duel && (climb ? <Climb key={climb.of} {...climb} /> : under)}
             {song && !outcome && <Fact key={song.track_id} song={song} factOf={factOf} isHidden={!!climb || hasTip} />}
           </View>
           <Low bottom={Math.max(insets.bottom - 4, 16)}>
             <Round icon="undo" name={t("Undo")} isOff={answers.length === 0} isDim={answers.length === 0} onPress={() => (feel.touch(), line.undo())} />
-            <Round icon="equal" name={t("Equal")} isUndone={duel?.undone === "D" && !outcome} isOff={!duel || !!outcome} isDim={!duel} onPress={() => (feel.touch(), line.decide("D"))} />
-            <Round icon="skip" name={t("Skip")} isUndone={duel?.undone === "S" && !outcome} isOff={!duel || !!outcome} isDim={!duel} onPress={() => (feel.touch(), line.decide("S"))} />
+            <Round icon="equal" name={t("Equal")} isUndone={duel?.undone === "D" && !outcome} isOff={!duel || !!outcome} isDim={!duel} onPress={() => answer("D")} />
+            <Round icon="skip" name={t("Skip")} isUndone={duel?.undone === "S" && !outcome} isOff={!duel || !!outcome} isDim={!duel} onPress={() => answer("S")} />
           </Low>
           <View style={[styles.strip, { height: insets.top + HEAD, paddingTop: insets.top }]}>
-            {isTitleBack ? <View style={styles.balance} /> : <GlassButtons buttons={[{ icon: "down", label: t("Back"), onPress: () => goBack(router) }]} />}
+            <View style={styles.balance} />
             <View style={styles.names}>
               {title}
               {typeof second === "string" ? (
@@ -161,6 +169,10 @@ export function DuelScreen({ line, title, about, under, factOf = albumOf, hasArt
           </View>
         </View>
         {over}
+        {/* Over a pause and a record too. The title leads to the ranking: this leads out, to the page that one had left. */}
+        <View pointerEvents="box-none" style={[styles.out, { top: insets.top, left: insets.left + 12 }]}>
+          <GlassButtons buttons={[{ icon: "back", label: t("Back"), onPress: () => backToPages(router) }]} />
+        </View>
       </Animated.View>
     </GestureDetector>
   );
@@ -193,12 +205,12 @@ export function RankingName({ playlist: { playlist_id: id, title }, isUnder = fa
   );
 }
 
-function Low({ bottom, children }: { bottom: number; children: ReactNode }) {
+export function Low({ bottom, children }: { bottom: number; children: ReactNode }) {
   return <View style={[styles.low, { bottom }]}>{children}</View>;
 }
 
 /** `isDim`: not while a card leaves, where they would blink. `isUndone`: the answer just taken back. */
-function Round({ icon, name, isUndone = false, isOff, isDim, onPress }: { icon: IconName; name: string; isUndone?: boolean; isOff: boolean; isDim: boolean; onPress: () => void }) {
+export function Round({ icon, name, isUndone = false, isOff, isDim, onPress }: { icon: IconName; name: string; isUndone?: boolean; isOff: boolean; isDim: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={name} accessibilityValue={isUndone ? { text: t("Your choice") } : undefined} accessibilityState={{ disabled: isOff }} disabled={isOff} onPress={onPress} style={[styles.answer, isDim && styles.off]}>
       {({ pressed }) => (
@@ -224,6 +236,7 @@ const styles = StyleSheet.create({
   center: { textAlign: "center" },
   under: { position: "absolute", left: "50%", height: GOAL_HEIGHT },
   strip: { position: "absolute", top: 0, left: 0, right: 0, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  out: { position: "absolute", height: HEAD, justifyContent: "center" },
   names: { flex: 1, alignItems: "center", paddingHorizontal: 6 },
   balance: { width: 44 },
   opens: { flexDirection: "row", alignItems: "center", gap: 3, maxWidth: "100%", paddingHorizontal: 10 },

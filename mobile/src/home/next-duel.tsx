@@ -6,6 +6,7 @@ import { recordOf } from "@choosy/shared/ranking";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Button } from "@/design/button";
 import { Cover } from "@/design/cover";
 import { Icon } from "@/design/icon";
 import { LOW, Part, Tile } from "@/design/part";
@@ -57,7 +58,7 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
   const id = playlist.playlist_id;
   const [line] = useState(() => lineOfHome(id));
   const { duel, behind, outcome, answers, error } = useLine(line);
-  const { knows, choose } = useAnswers(line);
+  const { choose } = useAnswers(line);
   const isShown = useIsShown();
   const { width, height } = useShape();
   useSound(isShown);
@@ -76,7 +77,7 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
   }, [isAnswered, router, id]);
 
   // What is above the card waits for its result to be seen: gone at once, the card would move while one looks at it.
-  const above = playlist.nb_comparisons > 0 || !isFirst ? "next" : knows ? "title" : "how";
+  const above = playlist.nb_comparisons > 0 || !isFirst ? "next" : "how";
   const [shownAbove, setShownAbove] = useState(above);
   if (shownAbove !== above && !outcome && !isAnswered) setShownAbove(above);
 
@@ -86,7 +87,7 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
     // Its colours are there until the covers are.
     <Tile url={playlist.picture_med} style={[styles.card, { width }]}>
       <View style={{ height }}>
-        {duel && <Deck isAlone isInside size={width} height={height} line={line} hasArtists={playlist.kind !== "album"} isHint={!knows} onChoose={choose} />}
+        {duel && <Deck isAlone isInside size={width} height={height} line={line} hasArtists={playlist.kind !== "album"} isHint={shownAbove === "how"} onChoose={choose} />}
       </View>
       <View accessibilityHint={t("Opens its ranking")} style={styles.low}>
         <Row
@@ -108,10 +109,16 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
     <Part title={shownAbove === "next" ? t("Your next duel") : t("Your first duel")}>
       {shownAbove === "how" && (
         <Words quiet style={styles.how}>
-          {t("Tap to listen, swipe to choose")}
+          {t("Which of these two songs do you prefer? Swipe the card towards it.")}
         </Words>
       )}
       {inside}
+      {/* For whoever does not dare to touch the card. */}
+      {shownAbove === "how" && (
+        <View style={styles.start}>
+          <Button title={t("Start my ranking")} isDuel onPress={() => router.push({ pathname: "/duel/[id]", params: { id } })} />
+        </View>
+      )}
     </Part>
   );
 }
@@ -120,5 +127,6 @@ const styles = StyleSheet.create({
   card: { alignSelf: "center" },
   toCome: { alignItems: "center", justifyContent: "center" },
   how: { paddingHorizontal: SIDE, marginTop: -4, paddingBottom: 14 },
+  start: { paddingHorizontal: AROUND, paddingTop: 16 },
   low: { backgroundColor: LOW },
 });

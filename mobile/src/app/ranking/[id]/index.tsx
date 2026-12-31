@@ -15,6 +15,7 @@ import { Over } from "@/pages/over";
 import { useRankingChoices } from "@/ranking/choices";
 import { RankingHeader } from "@/ranking/header";
 import { RankingPage } from "@/ranking/page";
+import { Sketch } from "@/ranking/sketch";
 import { keyOf, useVersions } from "@choosy/shared/versions";
 
 /** Once the page has arrived, in ms: making covers ready would hold it on its way. */
@@ -62,6 +63,7 @@ export default function Ranking() {
       header={
         <>
           <RankingHeader playlist={mine ?? opened} isMine={mine !== undefined} />
+          {mine && <Sketch playlist={mine} />}
           {ask && <AskedLine ask={ask} />}
         </>
       }

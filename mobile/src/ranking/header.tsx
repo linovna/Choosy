@@ -11,6 +11,7 @@ import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { Badge } from "@/records/badge";
 import { HowMany } from "@/ranking/how-many";
+import { isSketch } from "@/ranking/sketch";
 import { stateOf } from "@/records/names";
 
 /** A long word must fit beside the cover, and a long title in three lines. */
@@ -53,7 +54,7 @@ export function RankingHeader({ playlist, isMine }: { playlist: Playlist; isMine
         )
       }
     >
-      <HowMany people={playlist.nb_people} kind={playlist.kind} />
+      <HowMany people={playlist.nb_people} kind={playlist.kind} isOnlyAsked={isMine && isSketch(playlist)} />
     </TopOf>
   );
 }

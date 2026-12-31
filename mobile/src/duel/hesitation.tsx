@@ -15,6 +15,9 @@ const MOST = 3;
 /** In ms: long enough to have heard a bit of both songs. */
 const HESITATES = 10000;
 
+/** Already learnt in the practice duels. */
+export const knowOthers = () => kept.setItemSync(TOLD, String(MOST));
+
 /** Whether the other answers are to be explained: the first few times that one stays in front of a duel, until it is answered, unless something else was just explained. `duelId`: none while nothing is asked. */
 export function useHesitation(duelId: number | undefined) {
   const [told, setTold] = useState<number>();
@@ -38,6 +41,15 @@ export function Hesitation() {
       <Words kind="strong" maxFontSizeMultiplier={1.2}>
         {t("Can’t decide?")}
       </Words>
+      <Others />
+    </Animated.View>
+  );
+}
+
+/** What each of the two is for. */
+export function Others() {
+  return (
+    <>
       <View style={styles.answer}>
         <Icon name="equal" size={20} color={colors.lilac} />
         <Words kind="small" maxFontSizeMultiplier={1.2} style={styles.words}>
@@ -50,7 +62,7 @@ export function Hesitation() {
           {t("<b>Skip</b> if you don’t know one of them", { b: strong })}
         </Words>
       </View>
-    </Animated.View>
+    </>
   );
 }
 

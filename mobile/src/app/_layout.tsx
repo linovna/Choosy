@@ -134,6 +134,8 @@ export default function Layout() {
             </Stack.Protected>
             {/* On both sides: one becomes someone while they are open. */}
             <Stack.Screen name="your-music" />
+            {/* A finger goes to the side there, to choose. */}
+            <Stack.Screen name="practice" options={{ animation: "fade", gestureEnabled: false }} />
             <Stack.Screen name="by-heart" />
             <Stack.Screen name="i/[token]" options={{ animation: "fade" }} />
             <Stack.Screen name="g/[code]" options={{ animation: "fade" }} />

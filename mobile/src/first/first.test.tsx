@@ -14,6 +14,7 @@ import YourMusic from "@/app/your-music";
 import { outbox } from "@/device/outbox";
 import { queries } from "@/device/queries";
 import { Search } from "@/pages/search";
+import { lessons } from "@/duel/lessons";
 import { Intro } from "@/first/intro";
 
 jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
@@ -28,7 +29,7 @@ jest.mock("@/device/player", () => ({ player: { toggle: jest.fn(), stop: jest.fn
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn() } }));
 const mockRouter = { canGoBack: () => true, back: jest.fn(), push: jest.fn(), replace: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn() };
 let mockParams: Record<string, string> = {};
-jest.mock("expo-router", () => ({ useIsFocused: () => true, useRouter: () => mockRouter, useLocalSearchParams: () => mockParams }));
+jest.mock("expo-router", () => ({ useIsFocused: () => true, useRouter: () => mockRouter, useLocalSearchParams: () => mockParams, Redirect: ({ href }: { href: string }) => void mockRouter.replace(href) }));
 
 const playlist = (playlist_id: number) => ({ playlist_id, deezer_id: playlist_id * 10, title: `Album ${playlist_id}`, artist: "Someone", kind: "album", role: "owner", nb_comparisons: 0, nb_tracks: 10 }) as unknown as Playlist;
 const report = (id: number) => ({ playlist: playlist(id), status: "imported", skipped: [] }) as never;
@@ -49,14 +50,30 @@ afterEach(() => queries.clear());
 test("the introduction ends with friends, then asks where the music is", async () => {
   const done = jest.fn();
   await inApp(<Intro onDone={done}>{null}</Intro>);
-  for (const title of ["Your music, ranked by you", "Two songs, one choice", "Win records"]) {
+  for (const title of ["Your music, ranked by you", "Win records", "Challenge your friends"]) {
     expect(screen.getByRole("header", { name: title })).toBeOnTheScreen();
     await userEvent.press(screen.getByRole("button", { name: "Next" }));
   }
-  expect(screen.getByRole("header", { name: "Even better with friends" })).toBeOnTheScreen();
+  expect(screen.getByRole("header", { name: "Find who hears like you" })).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: "Skip" })).toBeNull();
   await userEvent.press(screen.getByRole("button", { name: "Let’s go" }));
   expect(done).toHaveBeenCalledTimes(1);
+});
+
+test("the question of the music waits for the practice duels", async () => {
+  await inApp(<YourMusic />);
+  expect(mockRouter.replace).toHaveBeenCalledWith("/practice");
+  expect(screen.queryByRole("button", { name: "Yes, bring my music" })).toBeNull();
+  // Done, or passed: never again.
+  lessons.practised();
+});
+
+test("leaving the way in without signing in goes back to the introduction, not past it", async () => {
+  jest.spyOn(api, "demoStatus").mockResolvedValue({ enabled: false });
+  await inApp(<SignIn />);
+  await userEvent.press(await screen.findByRole("button", { name: "Close" }));
+  expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  expect(mockRouter.push).not.toHaveBeenCalled();
 });
 
 test("someone new is asked for Deezer first, and yes makes a guest of them", async () => {

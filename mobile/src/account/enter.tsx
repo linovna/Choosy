@@ -194,6 +194,8 @@ export function Enter({ isNew: comesForNew, ...cameBy }: { isNew: boolean } & Ca
       setNew(cameForNew);
       go("email", "back");
     }
+    // Nothing is made yet: back to where one was.
+    else if (step === "start") goBack(router);
     // At the name too, the account is there: the settings can give what is missing.
     else void finish();
   };
