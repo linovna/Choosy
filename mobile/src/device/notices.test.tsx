@@ -4,7 +4,7 @@ import { speak } from "@choosy/shared/i18n";
 import { act, waitFor } from "@testing-library/react-native";
 import * as Notifications from "expo-notifications";
 import { AppState } from "react-native";
-import { playlistsQuery } from "@choosy/shared/queries";
+import { dailyQuery, playlistsQuery } from "@choosy/shared/queries";
 import { screenAt } from "@/device/addresses";
 import { Notices } from "@/device/notices";
 import { noticeSwitches } from "@/device/own-notices";
@@ -85,7 +85,7 @@ describe("what my own music says", () => {
       return { remove: () => listeners.delete(listener as never) } as never;
     });
     queries.setQueryData(playlistsQuery.queryKey, [near] as never);
-    noticeSwitches.set({ friends: true, music: true });
+    noticeSwitches.set({ friends: true, music: true, day: true });
   });
   afterEach(() => queries.clear());
 
@@ -103,10 +103,25 @@ describe("what my own music says", () => {
     await waitFor(() => expect(Notifications.cancelAllScheduledNotificationsAsync).toHaveBeenCalled());
   });
 
+  test("the goal of the day has a switch of its own", async () => {
+    queries.setQueryData(dailyQuery().queryKey, { day: "", goal: 10, duels: 10, streak: 3, longest: 3, has_rest: true, week: [] });
+    await inApp(<Notices />);
+    await act(async () => noticeSwitches.set({ music: false }));
+    await go("background");
+    await waitFor(() => expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(1));
+    expect(jest.mocked(Notifications.scheduleNotificationAsync).mock.calls[0]![0].content.data).toMatchObject({ path: "/daily" });
+    await go("active");
+    jest.mocked(Notifications.scheduleNotificationAsync).mockClear();
+    await act(async () => noticeSwitches.set({ day: false }));
+    await go("background");
+    await act(async () => undefined);
+    expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
+  });
+
   test("its switch silences it, that of the friends tells the server", async () => {
     await inApp(<Notices />);
     await waitFor(() => expect(api.rememberDevice).toHaveBeenCalled());
-    await act(async () => noticeSwitches.set({ friends: false, music: false }));
+    await act(async () => noticeSwitches.set({ friends: false, music: false, day: false }));
     expect(api.forgetDevice).toHaveBeenCalledWith("a".repeat(64));
     await go("background");
     await act(async () => undefined);

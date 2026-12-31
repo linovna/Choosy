@@ -81,8 +81,8 @@ function Privacy({ me }: { me: User }) {
 function ThisPhone() {
   const router = useRouter();
   const { permission } = useNotices();
-  const { friends, music } = useNoticeSwitches();
-  const isTold = permission === "yes" && (friends || music);
+  const { friends, music, day } = useNoticeSwitches();
+  const isTold = permission === "yes" && (friends || music || day);
   const hasNumbers = useNumbers();
   const language = useLanguage();
   return (

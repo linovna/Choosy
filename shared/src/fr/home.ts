@@ -158,4 +158,22 @@ export const home: French = {
   "{why} Your turn?": "{why} À ton tour ?",
   "Which one do you prefer? {a}, or {b}": "Lequel préfères-tu ? {a}, ou {b}",
   "duels // under its number": ["duel", "duels"],
+
+  // The goal of the day.
+  "Done for today": "C'est fait pour aujourd'hui",
+  "Done for today: {streak}": "C'est fait pour aujourd'hui : {streak}",
+  "{n} of {goal} duels today": "{n} duels sur {goal} aujourd'hui",
+  "{n} days in a row": ["{n} jour de suite", "{n} jours de suite"],
+  "A streak starts today": "Une série commence aujourd'hui",
+  "Your longest: {n} days": ["Ta plus longue : {n} jour", "Ta plus longue : {n} jours"],
+  "{n} days done of the last seven": ["{n} jour réussi sur les sept derniers", "{n} jours réussis sur les sept derniers"],
+  "Where to play": "Où jouer",
+  "If you want more": "Si tu en veux encore",
+  "{goal} duels a day, in any of your rankings. One day off a week does not end your streak.": "{goal} duels par jour, dans n'importe lequel de tes classements. Un jour de pause par semaine n'arrête pas ta série.",
+  "Remind me": "Me le rappeler",
+  "Once, when a streak is going on": "Une seule fois, quand une série est en cours",
+  "My duels of the day": "Mes duels du jour",
+  "Your duels of the day": "Tes duels du jour",
+  "{streak} so far. Shall we go on?": "Déjà {streak}. On continue ?",
+  "{goal} duels make the next one.": "{goal} duels, et ça fait un de plus.",
 };

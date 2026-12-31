@@ -1,4 +1,5 @@
 import { api, ApiError, session, type DividingDuel, type HomeToday, type MatchupResult } from "@choosy/shared/api";
+import { ownDay } from "@choosy/shared/daily";
 import { Outbox } from "@choosy/shared/outbox";
 import { homeTodayQuery } from "@choosy/shared/queries";
 import { waitFor } from "@testing-library/react-native";
@@ -54,7 +55,7 @@ test("an answer goes where those of any duel go, and the card stays with it", as
   expect(line.get().duel!.id).not.toBe(before);
   expect(line.get().duel!.id % 2).toBe(0);
   expect(chosen()).toBeNull();
-  await waitFor(() => expect(undo).toHaveBeenCalledWith(30));
+  await waitFor(() => expect(undo).toHaveBeenCalledWith(30, ownDay()));
 });
 
 test("an answer that is refused is taken back", async () => {

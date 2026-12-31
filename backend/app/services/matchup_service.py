@@ -5,7 +5,7 @@ import random
 from collections import Counter
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from fastapi import HTTPException, status
 from sqlalchemy import case, func, literal_column, or_, select
@@ -19,7 +19,7 @@ from app.models.invite_answer import InviteAnswer
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
-from app.services import activity_service, figures_service
+from app.services import activity_service, daily_service, figures_service
 from app.services.access import accessible_to, played_by
 from app.services.deezer_service import DeezerService
 from app.services.demo_service import DemoDeezer
@@ -290,8 +290,10 @@ class MatchupService:
         first_heard: str | None = None,
         replaces: int | None = None,
         key: str | None = None,
+        day: date | None = None,
     ) -> SavedDuel:
         """``replaces``: the last duel of this person, which this answer takes the place of, or nothing changes.
+        ``day``: when it was given, on the clock of the person.
         ``key``: made by the device for this answer. With one already saved, gives what was saved, without its move."""
         if track_a_id == track_b_id:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tracks must be distinct")
@@ -340,6 +342,7 @@ class MatchupService:
         # In the place of another, it is the same duel of the same day, unless one of the two was skipped.
         counted = (result != SKIPPED) - (erased is not None and erased.result != SKIPPED)
         activity_service.answered(db, user_id=user_id, duels=counted)
+        daily_service.count(db, user_id=user_id, duels=counted, day=day)
         figures_service.duels_played(db, playlist, pts.values())
         for pt in pts.values():
             if db.is_modified(pt):
@@ -450,7 +453,7 @@ class MatchupService:
         figures_service.duels_played(db, playlist, pts.values())
         db.flush()
 
-    def undo_result(self, db: Session, *, user_id: int, comparison_id: int) -> None:
+    def undo_result(self, db: Session, *, user_id: int, comparison_id: int, day: date | None = None) -> None:
         """Erase the last duel of this person in its playlist: the ratings are computed again without it."""
         playlist_id = db.scalar(
             select(Comparison.playlist_id).where(Comparison.comparison_id == comparison_id, played_by(user_id))
@@ -460,7 +463,9 @@ class MatchupService:
         playlist, pts = self._lock_tracks(db, user_id=user_id, playlist_id=playlist_id)
         erased = self._erase(db, playlist, pts, comparison_id=comparison_id)
         if erased.result != SKIPPED:
-            activity_service.played(db, user_id=user_id, duels=-1, day=activity_service.day_of(erased.created_at))
+            was = activity_service.day_of(erased.created_at)
+            activity_service.played(db, user_id=user_id, duels=-1, day=was)
+            daily_service.count(db, user_id=user_id, duels=-1, day=day or was)
         figures_service.duels_played(db, playlist, pts.values())
         db.commit()
 

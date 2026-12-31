@@ -1,4 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
+import { ownDay } from "./daily";
 import { api, ApiError, type Matchup, type MatchupResult, type Playlist, type RankedTrack } from "./api";
 import { connect } from "./device";
 import { DuelLine, rankingLine, type LineTools } from "./duel-line";
@@ -140,7 +141,7 @@ test("undo brings the duel back at once, whether its answer has left or not", as
   expect(client.getQueryData(playlistQuery(7).queryKey)?.nb_comparisons).toBe(10);
   expect(client.getQueryData(tracksQuery(7).queryKey)?.[0]).toMatchObject({ elo_rating: 800, matches_played: 3 });
   await settle();
-  expect(undo).toHaveBeenCalledWith(100);
+  expect(undo).toHaveBeenCalledWith(100, ownDay());
 
   submit.mockClear();
   submit.mockRejectedValueOnce(new ApiError("No network", 0));

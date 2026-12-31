@@ -28,11 +28,11 @@ Ce qui existe est dans [`social-rules.md`](social-rules.md). La suite, à cadrer
 
 ## Donner envie de revenir
 
-Deux idées de Lino, à cadrer :
+Une idée de Lino, à cadrer :
 
 - **Le récap de l'année** : ce que chacun a classé et préféré dans l'année, à la façon du Wrapped de Spotify.
-- **S'inspirer de Duolingo** pour faire revenir et rendre l'application addictive : étudier ce qui marche chez eux (série de
-  jours, objectif du jour, rappels) et choisir ce qui convient à Choosy.
+
+Inspirés de Duolingo, l'[objectif du jour](ranking-rules.md#the-goal-of-the-day) et la série de jours sont dans l'app. À voir à l'usage : si dix duels est le bon nombre, et s'il faut les montrer aussi sur le site et dans le widget.
 
 ## Interactions à ajouter
 

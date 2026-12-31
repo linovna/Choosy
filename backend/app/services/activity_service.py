@@ -28,7 +28,7 @@ def day_of(moment: datetime) -> date:
     return (moment.astimezone(UTC) if moment.tzinfo else moment).date()
 
 
-def _insert(db: Session, model: type) -> sqlite.Insert | postgresql.Insert:
+def insert(db: Session, model: type) -> sqlite.Insert | postgresql.Insert:
     return (sqlite if db.get_bind().dialect.name == "sqlite" else postgresql).insert(model)
 
 
@@ -44,7 +44,7 @@ def came(db: Session, *, user_id: int, coming: Coming | None) -> None:
     """At each opening of the app. The first one of the day writes. ``coming``: None for a robot. Commits."""
     day = today()
     is_first = db.scalar(
-        _insert(db, Activity)
+        insert(db, Activity)
         .values(user_id=user_id, day=day, nb_duels=0, has_come=True)
         .on_conflict_do_update(
             index_elements=[Activity.user_id, Activity.day],
@@ -58,7 +58,7 @@ def came(db: Session, *, user_id: int, coming: Coming | None) -> None:
         # Everyone writes on the same rows, but once a day, always in this order, and what follows is the commit.
         rows = [("country", coming.country), (coming.by, coming.device)]
         db.execute(
-            _insert(db, Origin)
+            insert(db, Origin)
             .values([{"day": day, "kind": kind, "name": name, "people": 1} for kind, name in rows])
             .on_conflict_do_update(
                 index_elements=[Origin.day, Origin.kind, Origin.name], set_={"people": Origin.people + 1}
@@ -73,7 +73,7 @@ def played(db: Session, *, user_id: int, duels: int = 1, day: date | None = None
     there are that day, 0 when nothing changes."""
     if not duels:
         return 0
-    row = _insert(db, Activity).values(user_id=user_id, day=day or today(), nb_duels=max(duels, 0))
+    row = insert(db, Activity).values(user_id=user_id, day=day or today(), nb_duels=max(duels, 0))
     changed = Activity.nb_duels + duels
     return db.scalar(
         row.on_conflict_do_update(
@@ -95,7 +95,7 @@ def answered(db: Session, *, user_id: int, duels: int) -> None:
 def opened_deezer(db: Session, *, kind: str) -> None:
     """Someone goes to Deezer to listen to an album, a playlist or a track. Commits."""
     db.execute(
-        _insert(db, DeezerOpening)
+        insert(db, DeezerOpening)
         .values(day=today(), kind=kind, times=1)
         .on_conflict_do_update(
             index_elements=[DeezerOpening.day, DeezerOpening.kind], set_={"times": DeezerOpening.times + 1}
@@ -144,7 +144,7 @@ def leaving(db: Session, user_ids: Sequence[int]) -> None:
         totals = {name: n for name, n in days[day].items() if n}
         if totals:
             db.execute(
-                _insert(db, PastDay)
+                insert(db, PastDay)
                 .values(day=day, **totals)
                 .on_conflict_do_update(
                     index_elements=[PastDay.day],

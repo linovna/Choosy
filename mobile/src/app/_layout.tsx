@@ -117,6 +117,7 @@ export default function Layout() {
               <Stack.Screen name="records" />
               <Stack.Screen name="skins" />
               <Stack.Screen name="how-it-works" />
+              <Stack.Screen name="daily" />
               <Stack.Screen name="settings/index" />
               <Stack.Screen name="settings/notifications" />
               <Stack.Screen name="settings/picture" options={SHEET} />

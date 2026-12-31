@@ -63,6 +63,9 @@ export default function HowItWorks() {
           ))}
         </View>
       </Said>
+      <Said title={t("Every day")}>
+        <Words>{t("A few duels a day, in any of your rankings, make a streak. A day ends at midnight, wherever you are, and one day off a week does not end it.")}</Words>
+      </Said>
       <Said title={t("Everyone")}>
         <Words>{t("The popularity of a song is how often someone taken at random prefers it to another song of the album, out of ten. 5 is as often as not, and a 10 is rare.")}</Words>
       </Said>

@@ -1,8 +1,8 @@
-import type { FeaturedMusic, Final, FriendActivity, Playlist } from "@choosy/shared/api";
+import type { Daily, FeaturedMusic, Final, FriendActivity, Playlist } from "@choosy/shared/api";
 import { FRENCH } from "@choosy/shared/fr/french";
 import { speak } from "@choosy/shared/i18n";
 import { newsOf } from "@/notices/news";
-import { type Memory, type News, NOTHING, opened, planOf, usualTime } from "@/notices/plan";
+import { type Memory, type News, NOTHING, opened, planOf, reminderOf, usualTime } from "@/notices/plan";
 
 const at = (hour: number, minute = 0) => hour * 60 + minute;
 const NOW = new Date(2026, 2, 26, 22, 40);
@@ -112,5 +112,35 @@ describe("what my music has to say", () => {
     expect(said([], { final: { ...final, is_decided: true, finalists: [track(9, false), track(1, true)] } as unknown as Final })[0]!.key).toBe("final-9");
     expect(said([], { final: { ...final, is_over: true } })).toEqual([]);
     expect(said([], { final: { ...final, rankings_needed: 1 } })).toEqual([]);
+  });
+});
+
+describe("the goal of the day", () => {
+  const daily = (over: Partial<Daily> = {}): Daily => ({ day: "2026-03-26", goal: 10, duels: 0, streak: 4, longest: 4, has_rest: true, week: [], ...over });
+  const evenings = memory({ openings: [at(19), at(19), at(19)] });
+  const morning = new Date(2026, 2, 26, 8);
+  const when = (now: Date, over: Partial<Daily> = {}, more: Partial<Memory> = {}) => {
+    const told = reminderOf({ ...evenings, ...more }, now, daily(over));
+    return told && [...daysTo([told], now), new Date(told.at).getHours()];
+  };
+
+  test("one reminder at the usual time, today when there is time, else tomorrow", () => {
+    expect(when(morning)).toEqual([0, 19]);
+    expect(when(new Date(2026, 2, 26, 16))).toEqual([1, 19]);
+    expect(when(NOW)).toEqual([1, 19]);
+    expect(when(morning, { duels: 10 })).toEqual([1, 19]);
+  });
+
+  test("nothing without a streak, nor when it would be over by then, nor to who never answers them", () => {
+    expect(when(morning, { streak: 1 })).toBeUndefined();
+    expect(when(NOW, { has_rest: false })).toBeUndefined();
+    expect(when(NOW, { has_rest: false, duels: 12 })).toEqual([1, 19]);
+    expect(when(morning, {}, { ignored: 5 })).toBeUndefined();
+  });
+
+  test("it says what is true, in two ways", () => {
+    expect(reminderOf(evenings, morning, daily())).toMatchObject({ kind: "day", path: "/daily", title: "Your duels of the day", body: "4 days in a row so far. Shall we go on?" });
+    const told = [{ key: "day-before", kind: "day" as const, at: 0 }];
+    expect(reminderOf({ ...evenings, told }, morning, daily())).toMatchObject({ title: "4 days in a row", body: "10 duels make the next one." });
   });
 });

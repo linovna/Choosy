@@ -29,7 +29,7 @@ THEMES = {
     "Groups": "people_group people_group_member people_group_music people_group_invite",
     "Invitations": "invite invite_answer invite_ask",
     "Tastes": "taste_space taste_person taste_track",
-    "Days": "home_day featured activity past_day origin deezer_opening",
+    "Days": "home_day played_day featured activity past_day origin deezer_opening",
 }
 
 

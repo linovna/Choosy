@@ -1,4 +1,5 @@
 import { api, ApiError, session, type FinalResult, type MatchupResult, type Verdict } from "./api";
+import { ownDay } from "./daily";
 import { t } from "./i18n";
 
 /** Where an answer goes: one of my rankings, or my final. */
@@ -11,6 +12,8 @@ export interface Answer {
   result: Verdict;
   /** The side heard first: it may have an advantage, which has to be measured. */
   first_heard?: "A" | "B";
+  /** When it was given, on the clock of the device: it may leave another day. */
+  day?: string;
 }
 
 /** What leaves, in order. `key`: made here, so that an answer sent twice counts once. */
@@ -31,7 +34,7 @@ export interface Store {
 interface Kept {
   letters: Letter[];
   /** What the server calls the last answers saved, for those that undo one. */
-  ids: [key: string, comparisonId: number][];
+  ids: [key: string, comparisonId: number, day?: string][];
 }
 
 /** In ms, after each failure in a row. */
@@ -52,7 +55,7 @@ const newKey = () => `${Date.now().toString(36)}-${(made++).toString(36)}-${Math
 export class Outbox {
   private store: Store;
   private letters: Letter[] = [];
-  private ids = new Map<string, number>();
+  private ids = new Map<string, { id: number; day?: string }>();
   private listeners = new Set<Partial<OutboxEvents>>();
   /** The one being sent: too late to take it back. */
   private sending: string | null = null;
@@ -67,7 +70,7 @@ export class Outbox {
       const kept = JSON.parse(store.read() ?? "null") as Kept | null;
       if (kept) {
         this.letters = kept.letters;
-        this.ids = new Map(kept.ids);
+        this.ids = new Map(kept.ids.map(([key, id, day]) => [key, { id, day }]));
       }
     } catch {
       // Unreadable: nothing to do with it.
@@ -75,7 +78,7 @@ export class Outbox {
   }
 
   private keep() {
-    this.store.write(JSON.stringify({ letters: this.letters, ids: [...this.ids].slice(-IDS) } satisfies Kept));
+    this.store.write(JSON.stringify({ letters: this.letters, ids: [...this.ids].slice(-IDS).map(([key, { id, day }]) => [key, id, day]) } satisfies Kept));
   }
 
   subscribe(events: Partial<OutboxEvents>) {
@@ -103,7 +106,7 @@ export class Outbox {
   }
 
   add(answer: Answer): string {
-    return this.put({ key: newKey(), answer });
+    return this.put({ key: newKey(), answer: { day: ownDay(), ...answer } });
   }
 
   undo(key: string, to: Destination) {
@@ -197,9 +200,9 @@ export class Outbox {
   /** Gives what to tell once it has left the box. */
   private async deliver(letter: Letter): Promise<() => void> {
     if ("undoes" in letter) {
-      const id = this.ids.get(letter.undoes);
+      const saved = this.ids.get(letter.undoes);
       // Without one, it was refused: nothing to undo.
-      if (id !== undefined) await (letter.to === "final" ? api.undoFinalResult(id) : api.undoResult(id));
+      if (saved) await (letter.to === "final" ? api.undoFinalResult(saved.id, saved.day) : api.undoResult(saved.id, saved.day));
       return () => this.tell("undone", letter.undoes);
     }
     const { answer, key } = letter;
@@ -207,7 +210,7 @@ export class Outbox {
     const line = [...this.answersTo(to).map((a) => `${a.track_a_id}-${a.track_b_id}`), ...this.waitingFor(to)].slice(0, 10);
     const more = { ...body, key, waiting: line };
     const result = to === "final" ? await api.submitFinalResult(more) : await api.submitResult({ playlist_id: to.playlist_id, ...more });
-    this.ids.set(key, result.comparison_id);
+    this.ids.set(key, { id: result.comparison_id, day: answer.day });
     return () => this.tell("saved", key, result, answer);
   }
 

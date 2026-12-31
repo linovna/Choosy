@@ -71,6 +71,8 @@ COVER = Limit("cover", person={MINUTE: 20, DAY: 100})
 INVITE_CARD = Limit("invite-card", address={MINUTE: 120})
 # Asked when the home page opens: it compares many rankings the first time of the day.
 HOME = Limit("home", person={MINUTE: 30})
+# Asked again after duels.
+HOME_DAILY = Limit("home-daily", person={MINUTE: 60})
 WEEKS = Limit("weeks", address={MINUTE: 200})
 PUT_AWAY = Limit("put-away", person={MINUTE: 60})
 # More is a machine, which would spoil the figure.

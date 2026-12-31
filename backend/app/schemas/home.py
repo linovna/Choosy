@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -86,3 +87,21 @@ class HomeToday(BaseModel):
     song: LovedSong | None
     day_song: SongOfTheDay | None
     group: ActiveGroup | None
+
+
+class DayPlayed(BaseModel):
+    day: date
+    is_reached: bool
+    is_forgiven: bool = Field(description="Missed, without ending the streak")
+
+
+class DailyPublic(BaseModel):
+    """The goal of the day and the days in a row, on the clock of the person."""
+
+    day: date = Field(description="Today")
+    goal: int = Field(description="How many duels, in any ranking")
+    duels: int = Field(description="Played today")
+    streak: int = Field(description="Days in a row when the goal was reached. Today is in it once it is, never missing")
+    longest: int
+    has_rest: bool = Field(description="The next missed day would not end the streak")
+    week: list[DayPlayed] = Field(description="The last seven days, today last")

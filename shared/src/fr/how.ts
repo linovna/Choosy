@@ -2,6 +2,9 @@ import type { French } from "../i18n";
 
 /** How it works, and the page Privacy. How to write them: docs/french.md. */
 export const how: French = {
+  "Every day": "Chaque jour",
+  "A few duels a day, in any of your rankings, make a streak. A day ends at midnight, wherever you are, and one day off a week does not end it.":
+    "Quelques duels par jour, dans n'importe lequel de tes classements, font une série. Un jour se termine à minuit, où que tu sois, et un jour de pause par semaine ne l'arrête pas.",
   "In short": "En bref",
   "The maths": "Les maths",
   "Tastes": "Les goûts",

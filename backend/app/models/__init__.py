@@ -17,6 +17,7 @@ from app.models.home_day import HomeDay
 from app.models.invite import Invite
 from app.models.invite_answer import InviteAnswer
 from app.models.invite_ask import InviteAsk
+from app.models.played_day import PlayedDay
 from app.models.playlist import Playlist
 from app.models.playlist_cover import PlaylistCover
 from app.models.playlist_track import PlaylistTrack
@@ -53,6 +54,7 @@ __all__ = [
     "InviteAsk",
     "Origin",
     "PastDay",
+    "PlayedDay",
     "Playlist",
     "PlaylistCover",
     "PlaylistTrack",

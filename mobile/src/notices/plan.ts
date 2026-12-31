@@ -1,3 +1,8 @@
+import type { Daily } from "@choosy/shared/api";
+import { isReached } from "@choosy/shared/daily";
+import { tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
+
 /** When my own music may say something on this phone, and whether it still should: docs/social-rules.md#what-a-phone-is-told. */
 
 const DAY_MS = 86_400_000;
@@ -14,11 +19,15 @@ const DAY_MINUTES = 24 * 60;
 const [EARLIEST, LATEST] = [9 * 60, 20.5 * 60];
 /** For who has not opened the app enough to have a habit. */
 const [BY_DEFAULT, HABIT] = [18 * 60, 3];
+/** Fewer days in a row are not a habit to come back to. */
+const STREAK = 2;
+/** Someone who just left without playing is not called back the same day before this long. */
+const BREATH = 4 * 3600_000;
 const MOST_OPENINGS = 20;
 /** Away for a moment, to answer a message: not another opening. */
 const SAME_VISIT = 30 * 60_000;
 
-export type Kind = "final" | "record" | "week";
+export type Kind = "final" | "record" | "week" | "day";
 
 /** Something true of my music. */
 export interface News {
@@ -100,4 +109,25 @@ export function planOf(memory: Memory, now: Date, newsAt: (day: Date) => News[])
     told.push({ key, kind, at });
   }
   return planned;
+}
+
+/**
+ * The goal of the day, once, at the usual time, while a streak is going on: today if it is still to reach and there is time, else tomorrow. Never a second one before the
+ * app is opened, and only what is still true then: a streak that would be over by tomorrow is not told.
+ */
+export function reminderOf(memory: Memory, now: Date, daily: Daily): Planned | undefined {
+  if (memory.ignored >= TOO_MANY || daily.streak < STREAK) return undefined;
+  const minutes = usualTime(memory.openings);
+  const timeOf = (days: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, Math.floor(minutes / 60), minutes % 60).getTime();
+  const isDone = isReached(daily);
+  const isToday = !isDone && timeOf(0) - now.getTime() >= BREATH;
+  if (!isToday && !isDone && !daily.has_rest) return undefined;
+  const at = timeOf(isToday ? 0 : 1);
+  const streak = tn(daily.streak, "{n} day in a row", "{n} days in a row");
+  const ways = [
+    { title: t("Your duels of the day"), body: t("{streak} so far. Shall we go on?", { streak }) },
+    { title: streak, body: t("{goal} duels make the next one.", { goal: daily.goal }) },
+  ];
+  const way = ways[memory.told.filter(({ kind }) => kind === "day").length % ways.length]!;
+  return { key: `day-${new Date(at).toDateString()}`, kind: "day", path: "/daily", ...way, at };
 }

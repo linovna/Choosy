@@ -134,7 +134,13 @@ The duel has no place at the bottom: it takes the whole screen, over any of the 
 
 ## What changes the most
 
-**Home.** Its top never changes places, the rest does. At the very top, a row of rings, as stories do: a bit of everything, the rankings begun, then what waits for its first duel, and a "+" at the end, which opens the wall of albums one knows by heart, without those I have and with Deezer first, to bring many at once; Search adds one. Right under it, [one piece of news](pages.md#home) in one line, only when someone waits for me or when I just won skins. Then the final, when there is something to play: the first one, one left halfway, or new songs that want a place in the five. It is rare, so it goes before the rest: the covers of its songs, one question, one button. Otherwise it is not there, and I play it again from my page. One that opens while I am on Home, after my answer to the duel of my friends, waits until I come back, or the page would jump under my finger.
+**Home.** Its top never changes places, the rest does. At the very top, a row of rings, as stories do: a bit of everything, the rankings begun, then what waits for its first duel, and a "+" at the end, which opens the wall of albums one knows by heart, without those I have and with Deezer first, to bring many at once; Search adds one. Right under it, [one piece of news](pages.md#home) in one line, only when someone waits for me or when I just won skins. Then the [goal of the day](#what-changes-the-most), in one line too, once a first duel was played. Then the final, when there is something to play: the first one, one left halfway, or new songs that want a place in the five. It is rare, so it goes before the rest: the covers of its songs, one question, one button. Otherwise it is not there, and I play it again from my page. One that opens while I am on Home, after my answer to the duel of my friends, waits until I come back, or the page would jump under my finger.
+
+**The goal of the day.** A [few duels](ranking-rules.md#the-goal-of-the-day), and the days in a row. On Home, one line: a ring that fills up around the number of days, how many duels of today are done, and how many days it makes. It has the same height and the same place reached or not: it is a mark that one is glad to see full, not a button that calls. It is not there before the first duel, which has to be understood alone. A touch opens a page with the ring, large, the last seven days, where a day off has its own mark rather than a hole, and three ways to play, taken from Home: the next duel, the mix, and the album of the week until it is ranked. Under them, the rule in one sentence, and the switch of the reminder.
+
+- Reached during the duels, one short message says so in passing, and nothing stops. The very first day it says nothing: Home does, afterwards.
+- A streak that ended is not told. The line says that one starts today, and the page keeps the longest one.
+- No points, no lives, no friends to beat at it, nothing to buy or to repair: what brings one back is the music, and the streak only makes a place for it in the day.
 
 Then, large, the album of the week: the same for everyone, a rendezvous rather than a suggestion. Its cover is almost whole, hardly cut at the top and at the bottom, without a word over it. Under it, in the same card, on its colours, are its name, one line and the button: the line is its artist, or the friends who ranked it, or, once begun, the duels left before gold. The card stays higher than that of the next duel. Once mine is ranked, one line is left of it, with my favourite and everyone's. Under it, a duel on the music closest to its next record, or on one that waits for its first duel when nothing is under way, under "Your next duel", or "Your first duel" the very first time: a card on the page, its picture sharp up to its edges, and at its bottom, in the same card, on the colours of the cover, the line of its music, which leads to its ranking. Its two titles and its seam are there from the first image, on the colours of the cover until it comes: the phone keeps the duel that waits (`mobile/src/home/waiting-duel.ts`). There, the card stays in place and only its seam follows the finger. The first answer counts, and the rest goes on over the whole screen. Until the first record, that duel comes before the album of the week: see [the first minute](#what-changes-the-most).
 
@@ -186,7 +192,7 @@ name under it opens the ranking. The final has no such name.
 
 "Much better" is felt in the cover itself: it is struck, rings of light leave the finger like the grooves of a record, and the title jumps.
 
-What makes one want another one, without points nor a streak to keep:
+What makes one want another one, without points:
 
 - **The next record comes closer** with each duel. Everywhere, a bar or a ring is in the colour of what one has, not of what comes next: purple until gold, then gold until platinum. Only the word names the metal to come.
 - **Each answer says what it changed**, from the first duel: the winner takes its place among its neighbours, under the card. It goes on while the next duel is already there.
@@ -362,7 +368,7 @@ of others that one follows come after one's own, under their name, rather than b
 - Me: my picture, my name and my email open my account. A guest has the button to create one instead, and neither of the next two.
 - Who sees my page, in the menu of the system, with what the choice does under it; and being suggested to others, unless nobody sees my page.
 - The people blocked, if any.
-- What this phone keeps: [Show the ratings](#what-changes-the-most); the [notifications](social-rules.md#what-a-phone-is-told), on their own page, with a switch for each kind ("My friends", "My music"; a guest only has the second); the language, that of the phone until another one is chosen, and the screens change at once.
+- What this phone keeps: [Show the ratings](#what-changes-the-most); the [notifications](social-rules.md#what-a-phone-is-told), on their own page, with a switch for each kind ("My friends", "My music", "My duels of the day"; a guest has all but the first); the language, that of the phone until another one is chosen, and the screens change at once.
 - How it works, [ideas and help](pages.md#settings), each on its own sheet, and the privacy page of the site.
 - Signing out.
 

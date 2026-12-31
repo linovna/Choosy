@@ -13,7 +13,7 @@ import { Over } from "@/pages/over";
 export default function NotificationSettings() {
   const { data: me } = useMe();
   const { permission, ask } = useNotices();
-  const { friends, music } = useNoticeSwitches();
+  const { friends, music, day } = useNoticeSwitches();
   return (
     <Over title={t("Notifications")}>
       {permission && permission !== "yes" && (
@@ -26,6 +26,7 @@ export default function NotificationSettings() {
         <Group>
           {me?.is_guest === false && <SwitchLine title={t("My friends")} detail={t("Requests, answers, new rankings")} isOn={friends} onChange={(on) => noticeSwitches.set({ friends: on })} />}
           <SwitchLine title={t("My music")} detail={t("Records, final, album of the week")} isOn={music} onChange={(on) => noticeSwitches.set({ music: on })} />
+          <SwitchLine title={t("My duels of the day")} detail={t("Once, when a streak is going on")} isOn={day} onChange={(on) => noticeSwitches.set({ day: on })} />
         </Group>
       )}
     </Over>

@@ -1,6 +1,7 @@
 import { keepPreviousData, MutationCache, QueryClient, queryOptions, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 import { api, ApiError, session, type DeezerKind, type GroupPage, type AdminDays, type AdminFigureName, type Friends, type Playlist, type Profile, type User } from "./api";
+import { ownDay } from "./daily";
 import { t } from "./i18n";
 import { idsOf, isTired, useHomeMemory } from "./home-memory";
 
@@ -53,6 +54,9 @@ export const toRankQuery = queryOptions({ queryKey: ["playlists", "to-rank"], qu
 /** Another artist each day: no need to ask again before. */
 /** Under its day, that of the server: what was chosen the day before never shows first. */
 export const homeTodayQuery = (day = new Date().toISOString().slice(0, 10)) => queryOptions({ queryKey: [...HOME_TODAY, day], queryFn: () => api.homeToday() });
+export const DAILY = ["daily"] as const;
+/** Under its day: at midnight, another one begins. */
+export const dailyQuery = (day = ownDay()) => queryOptions({ queryKey: [...DAILY, day], queryFn: () => api.daily(day) });
 export const weeksQuery = queryOptions({ queryKey: ["weeks"], queryFn: () => api.weeks(), staleTime: 60 * 60_000 });
 export const moreFromArtistQuery = queryOptions({ queryKey: ["more-from-artist"], queryFn: () => api.moreFromArtist(), staleTime: 60 * 60_000, retry: false });
 export const albumQuery = (id: number) => queryOptions({ queryKey: ["albums", id], queryFn: () => api.album(id) });
