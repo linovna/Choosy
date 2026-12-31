@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useRoom } from "@/design/room";
-import { Bars } from "@/design/bars";
+import { Sounding } from "@/design/bars";
 import { Cover } from "@/design/cover";
 import { Icon } from "@/design/icon";
 import { Part, Tile } from "@/design/part";
@@ -59,17 +59,17 @@ function useHeard({ track_id, preview_url }: Track) {
     feel.touch();
     player.toggle(track_id, preview_url);
   };
-  return { isHeard, toggle, hint: isHeard ? t("Stops it") : t("Plays it") };
+  return { status, toggle, hint: isHeard ? t("Stops it") : t("Plays it") };
 }
 
 function First({ track, isMine }: { track: Track; isMine: boolean }) {
-  const { isHeard, toggle, hint } = useHeard(track);
+  const { status, toggle, hint } = useHeard(track);
   return (
     <Tile url={track.cover_url} accessibilityLabel={t(isMine ? "My number one: {title}, {artist}" : "Your number one: {title}, {artist}", { title: track.title, artist: track.artist })} accessibilityHint={hint} onPress={toggle} style={styles.first}>
       <View>
         <Cover url={track.cover_url} size={128} corner={6} />
         {/* Says once, on the largest, what a touch does to all of them. */}
-        <View style={styles.sign}>{isHeard ? <Bars /> : <Icon name="play" size={18} />}</View>
+        <View style={styles.sign}><Sounding status={status} instead={<Icon name="play" size={18} />} /></View>
       </View>
       <View style={styles.words}>
         <Words kind="small" quiet>
@@ -79,7 +79,7 @@ function First({ track, isMine }: { track: Track; isMine: boolean }) {
           {track.title}
         </Words>
         <Words kind="small" numberOfLines={1}>
-          {track.artist}
+          {status === "error" ? t("Cannot be heard for now") : track.artist}
         </Words>
       </View>
     </Tile>
@@ -87,24 +87,25 @@ function First({ track, isMine }: { track: Track; isMine: boolean }) {
 }
 
 function Other({ track, place, size }: { track: Track; place: number; size: number }) {
-  const { isHeard, toggle, hint } = useHeard(track);
+  const { status, toggle, hint } = useHeard(track);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${place}. ${track.title}, ${track.artist}`} accessibilityHint={hint} onPress={toggle} style={({ pressed }) => [{ width: size }, pressed && styles.pressed]}>
       <View>
         <Cover url={track.cover_url} size={size} corner={5} />
         {/* The bars take the room of the place while the song is heard. */}
         <View style={[styles.sign, styles.little]}>
-          {isHeard ? (
-            <Bars />
-          ) : (
-            <Words maxFontSizeMultiplier={1.2} style={styles.place}>
-              {place}
-            </Words>
-          )}
+          <Sounding
+            status={status}
+            instead={
+              <Words maxFontSizeMultiplier={1.2} style={styles.place}>
+                {place}
+              </Words>
+            }
+          />
         </View>
       </View>
       <Words numberOfLines={2} maxFontSizeMultiplier={1.2} style={styles.title}>
-        {track.title}
+        {status === "error" ? t("Cannot be heard for now") : track.title}
       </Words>
     </Pressable>
   );

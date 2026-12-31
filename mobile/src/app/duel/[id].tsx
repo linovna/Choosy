@@ -67,10 +67,10 @@ function DuelOf({ id, pair }: { id: number; pair: string | undefined }) {
   /** In an album, everything but the song itself is known: its place, and when. */
   const factOf: FactOf | undefined =
     playlist?.kind === "album"
-      ? ({ track_id }) => {
+      ? ({ track_id }, known) => {
           const position = rows?.find(({ track }) => track.track_id === track_id)?.position;
-          const year = playlist.release_date?.slice(0, 4);
-          return position ? [year, t("{nth} song of the album", { nth: nth(position) })].filter(Boolean).join(", ") : null;
+          const year = playlist.release_date?.slice(0, 4) ?? known;
+          return [year, position && t("{nth} song of the album", { nth: nth(position) })].filter(Boolean).join(", ") || null;
         }
       : undefined;
 

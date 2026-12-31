@@ -9,6 +9,7 @@ import { useEffect } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Face } from "@/design/face";
 import { Fade } from "@/design/fade";
+import { Dots, useIsLate } from "@/design/bars";
 import { Icon } from "@/design/icon";
 import { Part } from "@/design/part";
 import { Ring } from "@/design/progress";
@@ -37,6 +38,7 @@ export function DaySong({ song }: { song: SongOfTheDay }) {
   }, [isShown, id]);
   const { status, progress } = usePreview(track.track_id);
   const isOn = status === "playing" || status === "loading";
+  const isLate = useIsLate(status);
   const listen = () => {
     feel.touch();
     if (me) heardNow(me.user_id, track.track_id);
@@ -65,7 +67,7 @@ export function DaySong({ song }: { song: SongOfTheDay }) {
             <View style={styles.why}>
               {friend && <Face person={friend} size={26} />}
               <Words kind="small" style={styles.grows}>
-                {daySongLine(song)}
+                {status === "error" ? t("Cannot be heard for now") : daySongLine(song)}
               </Words>
             </View>
           </View>
@@ -78,7 +80,7 @@ export function DaySong({ song }: { song: SongOfTheDay }) {
           >
             <Ring record={undefined} done={isOn ? progress : 0} size={PLAY + 10} thickness={3}>
               <View style={styles.play}>
-                <Icon name={isOn ? "pause" : "play"} size={28} color={colors.page} />
+                {isLate ? <Dots color={colors.page} /> : <Icon name={isOn ? "pause" : "play"} size={28} color={colors.page} />}
               </View>
             </Ring>
           </Pressable>

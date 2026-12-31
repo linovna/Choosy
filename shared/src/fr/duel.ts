@@ -9,6 +9,7 @@ export const duel: French = {
   "Left one is much better": "Celui de gauche est bien mieux",
   "Right one is much better": "Celui de droite est bien mieux",
   "This one": "Celui-ci",
+  "Your choice": "Ton choix",
   "A long swipe puts this song far above the other. If you only like it a little more, swipe less far.":
     "Un swipe long place ce titre loin devant l'autre. Si tu le préfères juste un peu, swipe moins loin.",
   "Can’t decide?": "Tu hésites ?",

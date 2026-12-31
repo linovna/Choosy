@@ -622,6 +622,8 @@ export interface Track {
   duration_sec: number;
   preview_url: string | null;
   cover_url: string | null;
+  /** Null, or left out: ask `trackRelease`. */
+  release_date?: string | null;
 }
 
 export interface RankedTrack {
@@ -1275,6 +1277,8 @@ export const api = {
   restore: (code: string) => request<null>("DELETE", `/admin/suspended/${encodeURIComponent(code)}`),
 
   trackPreview: (trackId: number) => request<{ preview_url: string }>("GET", `/tracks/${trackId}/preview`),
+  /** When its album came out. Null: Deezer does not know. */
+  trackRelease: (trackId: number) => request<{ release_date: string | null }>("GET", `/tracks/${trackId}/release`),
   /** I go to Deezer to listen: only counted, neither who nor what. */
   openedDeezer: (kind: DeezerKind) => request<null>("POST", `/tracks/deezer/${kind}`),
   /** `waiting`: the duels already on the device, as "12-31", oldest first. This one comes after them. */

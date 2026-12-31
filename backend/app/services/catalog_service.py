@@ -82,7 +82,9 @@ def catalog_tracks(payload: list[dict[str, Any]], issues: ImportIssues) -> dict[
     return rows
 
 
-def save_tracks(db: Session, rows: dict[int, dict[str, Any]], *, album_id: int | None = None) -> None:
+def save_tracks(
+    db: Session, rows: dict[int, dict[str, Any]], *, album_id: int | None = None, released: date | None = None
+) -> None:
     """Creates or refreshes the tracks; with an album, `rows` are all its tracks, in order."""
     if not rows:
         return
@@ -91,7 +93,7 @@ def save_tracks(db: Session, rows: dict[int, dict[str, Any]], *, album_id: int |
     for position, (track_id, t) in enumerate(rows.items(), start=1):
         values = {"track_id": track_id, **track_values(t)}
         if album_id is not None:
-            values |= {"album_id": album_id, "album_position": position}
+            values |= {"album_id": album_id, "album_position": position, "release_date": released}
         # A link without an end date may be dead: only a later date, or no new link, is a reason to keep the old one.
         new_end = expires_at(values["preview_url"]) if values["preview_url"] else 0
         if float("inf") > expires_at(known.get(track_id)) > new_end:
@@ -109,7 +111,7 @@ def save_tracks(db: Session, rows: dict[int, dict[str, Any]], *, album_id: int |
     )
 
 
-def _release_date(info: dict[str, Any]) -> date | None:
+def release_date_of(info: dict[str, Any]) -> date | None:
     try:
         return date.fromisoformat(str(info.get("release_date")))
     except ValueError:  # "0000-00-00" when Deezer does not know
@@ -121,7 +123,7 @@ def save_album(db: Session, album_id: int, info: dict[str, Any], rows: dict[int,
     album = db.get(Album, album_id, with_for_update=True) or Album(album_id=album_id)
     label = _label(info)
     album.title, album.artist = label["title"], label["artist"]
-    album.release_date = _release_date(info)
+    album.release_date = release_date_of(info)
     album.cover_med = info.get("cover_medium")
     album.cover_big = info.get("cover_big")
     album.synced_at = func.current_timestamp()
@@ -132,7 +134,7 @@ def save_album(db: Session, album_id: int, info: dict[str, Any], rows: dict[int,
         .where(Track.album_id == album_id, Track.track_id.not_in(rows))
         .values(album_id=None, album_position=None)
     )
-    save_tracks(db, rows, album_id=album_id)
+    save_tracks(db, rows, album_id=album_id, released=album.release_date)
     db.flush()
     return album
 

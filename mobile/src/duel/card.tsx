@@ -1,18 +1,22 @@
+import type { Verdict } from "@choosy/shared/api";
 import type { LineAnswer, LineDuel } from "@choosy/shared/duel-line";
 import { drawTitles, LINE, PARTS_GAP, TITLE_ROOM, type TitleDrawn } from "@choosy/shared/duel-title";
 import { t } from "@choosy/shared/i18n";
+import type { PlayerState } from "@choosy/shared/player";
 import { useEffect, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
   cancelAnimation, Easing, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, type SharedValue,
 } from "react-native-reanimated";
-import { Bars } from "@/design/bars";
+import { Sounding } from "@/design/bars";
+import { Icon } from "@/design/icon";
 import { soft, TITLE_FONT } from "@/design/theme";
 import { Words } from "@/design/words";
 import { usePreviewStatus } from "@/device/player";
 import { useCoverImage } from "@/duel/covers";
 import { ListeningEyes } from "@/duel/listening-eyes";
-import { CardPicture, cornerOf, LEAN } from "@/duel/picture";
+import { CardPicture, cornerOf } from "@/duel/picture";
+import { isFlipped as isFlippedOf, LEAN } from "@/duel/seam";
 
 export type Side = 0 | 1;
 /** `now`: on top, one can choose. `behind`: waits. Otherwise it leaves, towards the song chosen, or up when none was. */
@@ -72,14 +76,15 @@ interface CardProps {
 export function DuelCard({ duel, size, height = size, isInside = false, place, outcome, drag, spot, hasArtists, isHint = false, eyes, onListen, onChoose }: CardProps) {
   const sides = [duel.track_a, duel.track_b] as const;
   const covers: [ReturnType<typeof useCoverImage>, ReturnType<typeof useCoverImage>] = [useCoverImage(sides[0].track.cover_url), useCoverImage(sides[1].track.cover_url)];
-  const heard = [usePreviewStatus(sides[0].track.track_id), usePreviewStatus(sides[1].track.track_id)].map((status) => status === "playing" || status === "loading");
+  const statuses = [usePreviewStatus(sides[0].track.track_id), usePreviewStatus(sides[1].track.track_id)] as const;
+  const heard = statuses.map((status) => status === "playing" || status === "loading");
   const [titleA, titleB] = [sides[0].track.title, sides[1].track.title];
   // Only one song is heard at a time.
   const taken = size - height + 2 * HIGH + NOTE + GAP + APART + (hasArtists ? 2 * (GAP + ARTIST.line * ARTIST.grows) : 0);
   const largest = isInside ? ON_PAGE : 1;
   const titles = useMemo(() => drawTitles([titleA, titleB], size, taken, largest), [titleA, titleB, size, taken, largest]);
   const corner = isInside ? 0 : cornerOf(height);
-  const isFlipped = duel.id % 2 === 1;
+  const isFlipped = isFlippedOf(duel.id);
   const isStill = useReducedMotion();
   const { verdict } = outcome ?? {};
   const won: Side | null = verdict === "A" || verdict === "A+" ? 0 : verdict === "B" || verdict === "B+" ? 1 : null;
@@ -161,14 +166,15 @@ export function DuelCard({ duel, size, height = size, isInside = false, place, o
     ring.set(isStill ? 0 : withSequence(withTiming(0, { duration: 0 }), withTiming(1, { duration: 800, easing: Easing.linear })));
   }, [isStrong, isStill, struck, ring]);
 
-  // One that is heard beats, and the other one steps back.
+  // One that is heard beats, not before, and the other one steps back.
   const [first, second] = heard;
+  const playing = statuses[0] === "playing" ? 0 : statuses[1] === "playing" ? 1 : null;
   useEffect(() => {
     for (const side of [0, 1] as const) {
       const isHeard = side ? second : first;
       const isOther = side ? first : second;
       lit[side].set(withTiming(isOther && !isHeard && won === null ? 0.55 : 1, { duration: 300 }));
-      if (isHeard && !isStill) beat[side].set(withRepeat(withTiming(1.022, { duration: 520, easing: Easing.inOut(Easing.quad) }), -1, true));
+      if (playing === side && !isStill) beat[side].set(withRepeat(withTiming(1.022, { duration: 520, easing: Easing.inOut(Easing.quad) }), -1, true));
       else {
         cancelAnimation(beat[side]);
         beat[side].set(withTiming(1, { duration: 200 }));
@@ -176,7 +182,7 @@ export function DuelCard({ duel, size, height = size, isInside = false, place, o
     }
     // The values of a card stay the same as long as it lives.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [first, second, won, isStill]);
+  }, [first, second, playing, won, isStill]);
 
   useEffect(() => {
     if (!isHint || isStill) return;
@@ -219,7 +225,9 @@ export function DuelCard({ duel, size, height = size, isInside = false, place, o
             title={titles[i]!}
             artist={hasArtists ? track.artist : undefined}
             isLow={(i === 0) === isFlipped}
-            isHeard={heard[i]!}
+            status={statuses[i]!}
+            isSilent={place === "now" && !outcome && !heard[i] && (statuses[i] === "error" || (duel.isAudible && !track.preview_url))}
+            undone={place === "now" && !outcome && duel.undone?.[0] === "AB"[i] ? duel.undone : undefined}
             grows={won === i ? (isStrong ? 1.3 : 1.12) : 1}
             isLost={won !== null && won !== i}
           />
@@ -232,7 +240,8 @@ export function DuelCard({ duel, size, height = size, isInside = false, place, o
             accessibilityRole="button"
             accessibilityLabel={hasArtists ? `${track.title}, ${track.artist}` : track.title}
             accessibilityHint={heard[i] ? t("Stops the preview") : t("Plays a preview")}
-            accessibilityState={{ selected: heard[i] }}
+            accessibilityState={{ selected: heard[i], busy: statuses[i] === "loading" }}
+            accessibilityValue={duel.undone?.[0] === "AB"[i] ? { text: undoneIn(duel.undone!) } : undefined}
             accessibilityActions={[
               { name: "activate", label: heard[i] ? t("Stop") : t("Listen") },
               { name: "choose", label: t("Choose this one") },
@@ -248,24 +257,47 @@ export function DuelCard({ duel, size, height = size, isInside = false, place, o
   );
 }
 
+const undoneIn = (verdict: Verdict) => (verdict.endsWith("+") ? t("Much better") : t("Your choice"));
+
 interface TitleProps {
   side: Side;
   title: TitleDrawn;
   artist: string | undefined;
   /** At the bottom of its side. */
   isLow: boolean;
-  isHeard: boolean;
+  status: PlayerState["status"];
+  /** It cannot be heard: one still answers. */
+  isSilent: boolean;
+  /** The answer just taken back, if it was for this song. */
+  undone: Verdict | undefined;
   grows: number;
   isLost: boolean;
 }
 
-function Title({ side, title: { name, more, size, moreSize, lines, moreLines }, artist, isLow, isHeard, grows, isLost }: TitleProps) {
+function Title({ side, title: { name, more, size, moreSize, lines, moreLines }, artist, isLow, status, isSilent, undone, grows, isLost }: TitleProps) {
   const isStill = useReducedMotion();
   const scale = useSharedValue(1);
   useEffect(() => scale.set(isStill ? 1 : withSpring(grows, grows > 1.2 ? { stiffness: 260, damping: 11 } : FORWARD)), [grows, isStill, scale]);
   const grown = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const align = side ? "right" : "left";
-  const note = <View style={styles.note}>{isHeard && <Bars />}</View>;
+  const note = (
+    <View style={styles.note}>
+      {undone && (
+        <View style={styles.undone}>
+          <Icon name="check" size={15} width={2.6} />
+          <Words maxFontSizeMultiplier={1} style={styles.said}>
+            {undoneIn(undone)}
+          </Words>
+        </View>
+      )}
+      <Sounding status={status} />
+      {isSilent && (
+        <Words maxFontSizeMultiplier={1} numberOfLines={1} style={[styles.said, styles.silent]}>
+          {t("Cannot be heard for now")}
+        </Words>
+      )}
+    </View>
+  );
   return (
     <Animated.View
       // The side it is on says it.
@@ -313,5 +345,8 @@ const styles = StyleSheet.create({
   parts: { maxWidth: "100%", gap: PARTS_GAP },
   name: { fontFamily: TITLE_FONT, textShadowColor: "rgba(0, 0, 0, 0.45)", textShadowRadius: 18, textShadowOffset: { width: 0, height: 2 } },
   artist: { fontSize: 15, lineHeight: ARTIST.line, fontWeight: "600", textShadowColor: "rgba(0, 0, 0, 0.6)", textShadowRadius: 8, textShadowOffset: { width: 0, height: 1 } },
-  note: { height: NOTE, justifyContent: "center" },
+  note: { height: NOTE, flexDirection: "row", alignItems: "center", gap: 10, maxWidth: "100%" },
+  undone: { flexDirection: "row", alignItems: "center", gap: 4 },
+  said: { fontSize: 13.5, lineHeight: 18, fontWeight: "600", textShadowColor: "rgba(0, 0, 0, 0.6)", textShadowRadius: 8, textShadowOffset: { width: 0, height: 1 } },
+  silent: { flexShrink: 1, opacity: 0.8 },
 });

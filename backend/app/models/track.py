@@ -1,6 +1,7 @@
+from datetime import date
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, ForeignKey, Index, Integer, Text
+from sqlalchemy import BigInteger, Date, ForeignKey, Index, Integer, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -25,6 +26,8 @@ class Track(Base):
         ForeignKey("album.album_id", ondelete="SET NULL", name="fk_track_album"), nullable=True
     )
     album_position: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # That of its album. A playlist of Deezer does not tell it: `TrackService.release_date` asks once someone listens.
+    release_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     duration_sec: Mapped[int] = mapped_column(Integer, nullable=False)
     preview_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     cover_url: Mapped[str | None] = mapped_column(Text, nullable=True)

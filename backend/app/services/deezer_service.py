@@ -7,7 +7,7 @@ import time
 from collections import deque
 from collections.abc import Callable
 from typing import Any
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 import httpx
 from fastapi import HTTPException, status
@@ -281,6 +281,11 @@ class DeezerService:
 
     def get_track(self, track_id: int) -> dict[str, Any]:
         return self._get_json(f"{DEEZER_API_BASE}/track/{track_id}")
+
+    def get_same_recording(self, isrc: str) -> dict[str, Any]:
+        """The track that Deezer gives today for a recording. An album put online again has new tracks, and the former
+        ones, still in the playlists, can no longer be heard here."""
+        return self._get_json(f"{DEEZER_API_BASE}/track/isrc:{quote(isrc, safe='')}")
 
 
 class ImportDeezer(DeezerService):

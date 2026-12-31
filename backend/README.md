@@ -211,6 +211,7 @@ erDiagram
         text album "its name"
         bigint album_id FK "nullable"
         int album_position "nullable"
+        date release_date "nullable, asked once someone listens"
         int duration_sec
         text preview_url "nullable"
         text cover_url "nullable"

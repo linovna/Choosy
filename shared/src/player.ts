@@ -10,6 +10,7 @@ export interface PlayerState {
 }
 
 const IDLE: PlayerState = { trackId: null, status: "idle", progress: 0, fast: false };
+const FAILED: PlayerState = { ...IDLE, status: "error" };
 
 /** What plays a sound on a device. */
 export interface Sound {
@@ -34,6 +35,8 @@ export class PreviewPlayer {
   private state = IDLE;
   private listeners = new Set<() => void>();
   private endedListeners = new Set<(trackId: number) => void>();
+  /** Those that could not be heard, until they are tried again or one leaves: something else may be heard since. */
+  private silent = new Set<number>();
   /** Bumped by each play or stop, so a slow URL lookup cannot start an abandoned track. */
   private request = 0;
 
@@ -55,7 +58,7 @@ export class PreviewPlayer {
       progress: (progress) => this.update({ progress }),
       // While loading, `start` handles the failure: it may still try a fresh link.
       failed: () => {
-        if (this.state.status === "playing") this.update({ status: "error" });
+        if (this.state.status === "playing") this.fail();
       },
     });
   }
@@ -65,7 +68,15 @@ export class PreviewPlayer {
     this.listeners.forEach((l) => l());
   }
 
+  private fail() {
+    if (this.state.trackId !== null) this.silent.add(this.state.trackId);
+    this.update({ status: "error" });
+  }
+
   getState = () => this.state;
+
+  /** Of one track, whatever is heard now. */
+  getStateOf = (trackId: number) => (this.state.trackId === trackId ? this.state : this.silent.has(trackId) ? FAILED : IDLE);
 
   /** The track being heard right now: not one that is loading, paused or finished. */
   getPlayingTrackId = () => (this.state.status === "playing" ? this.state.trackId : null);
@@ -88,6 +99,7 @@ export class PreviewPlayer {
   /** `url` is the link already known, if any. */
   play(trackId: number, url?: string | null) {
     this.sound.pause();
+    this.silent.delete(trackId);
     this.update({ trackId, status: "loading", progress: 0 });
     return this.start(trackId, url && (() => this.sound.play(url)));
   }
@@ -138,29 +150,24 @@ export class PreviewPlayer {
       const url = await this.freshUrl(trackId);
       if (request === this.request) await this.sound.play(url);
     } catch (error) {
-      if (!failed(error)) this.update({ status: "error" });
+      if (!failed(error)) this.fail();
     }
   }
 
   stop() {
     this.request++;
     this.sound.pause();
+    this.silent.clear();
     this.update({ ...IDLE, fast: this.state.fast });
   }
 }
 
-/** State of one track's preview; other tracks always read "idle". */
+/** State of one track's preview; other tracks read "idle", or "error" when they could not be heard. */
 export function usePreviewOf(player: PreviewPlayer, trackId: number): PlayerState {
-  return useSyncExternalStore(player.subscribe, () => {
-    const state = player.getState();
-    return state.trackId === trackId ? state : IDLE;
-  });
+  return useSyncExternalStore(player.subscribe, () => player.getStateOf(trackId));
 }
 
 /** Like `usePreviewOf`, for what does not show the progress: it changes several times a second. */
 export function usePreviewStatusOf(player: PreviewPlayer, trackId: number): PlayerState["status"] {
-  return useSyncExternalStore(player.subscribe, () => {
-    const state = player.getState();
-    return state.trackId === trackId ? state.status : "idle";
-  });
+  return useSyncExternalStore(player.subscribe, () => player.getStateOf(trackId).status);
 }

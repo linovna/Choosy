@@ -23,6 +23,7 @@ import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
 import { useNumbers } from "@/device/numbers";
 import { useSound, usePlayingTrackId } from "@/device/player";
+import { useNextSongs } from "@/ranking/next-songs";
 import { Over, OVER_HEAD, OVER_SIDE } from "@/pages/over";
 import { WithBubbles } from "@/ranking/bubble";
 import { ListenBubble, listenTo } from "@/ranking/listen";
@@ -127,6 +128,7 @@ export function RankingPage({ title, kind, id, picture, header, versions, starts
     if (chart === "time" && stop !== null && history && stop < history.duels.length - 1) return orderAt([...ranked, ...waiting], history.ratings, stop);
     return [...ranked, ...waiting];
   }, [search, chart, disc, ranked, waiting, stop, history]);
+  useNextSongs(lines);
   const isInOrder = !search?.trim() && chart !== "tracks";
   const isAtMoment = chart === "time" && stop !== null;
 

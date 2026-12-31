@@ -43,8 +43,8 @@ const REST = 240;
 /** What the eyes need between the title and the card, in points. */
 const EYES_ROOM = 34;
 
-/** On its own, a song is best known by its album; one that has the name of its album says nothing more. */
-const albumOf: FactOf = ({ title, album }) => (plain(album) === plain(title) ? null : album);
+/** On its own, a song is best known by its album, and when it came out; the name of an album that has that of the song says nothing more. */
+const albumOf: FactOf = ({ title, album }, year) => [plain(album) !== plain(title) && album, year].filter(Boolean).join(", ") || null;
 const plain = (text: string) => normalize(text.replace(/\s*[([].*$/, ""));
 
 /** The place of a card, square, on this screen. */
@@ -96,7 +96,6 @@ export function DuelScreen({ line, title, about, under, factOf = albumOf, hasArt
   const playing = usePlayingTrackId();
   const heard = duel?.track_a.track.track_id === playing ? 0 : duel?.track_b.track.track_id === playing ? 1 : null;
   const song = heard === null ? null : [duel!.track_a.track, duel!.track_b.track][heard]!;
-  const fact = song && !outcome ? factOf(song) : null;
   const hasRoom = top - insets.top - HEAD > EYES_ROOM;
 
   const leave = useGoBack();
@@ -137,14 +136,14 @@ export function DuelScreen({ line, title, about, under, factOf = albumOf, hasArt
               </View>
             )}
           </View>
-          <View style={[styles.under, { top: top + size + 18, width: size, marginLeft: -size / 2 }]} pointerEvents="none">
+          <View style={[styles.under, { top: top + size + 18, width: size, marginLeft: -size / 2 }]} pointerEvents="box-none">
             {isStrongTold ? <StrongTip /> : isHesitating ? <Hesitation /> : duel && (climb ? <Climb key={climb.of} {...climb} /> : under)}
-            {fact && !climb && !hasTip && <Fact key={song!.track_id} words={fact} />}
+            {song && !outcome && <Fact key={song.track_id} song={song} factOf={factOf} isHidden={!!climb || hasTip} />}
           </View>
           <Low bottom={Math.max(insets.bottom - 4, 16)}>
             <Round icon="undo" name={t("Undo")} isOff={answers.length === 0} isDim={answers.length === 0} onPress={() => (feel.touch(), line.undo())} />
-            <Round icon="equal" name={t("Equal")} isOff={!duel || !!outcome} isDim={!duel} onPress={() => (feel.touch(), line.decide("D"))} />
-            <Round icon="skip" name={t("Skip")} isOff={!duel || !!outcome} isDim={!duel} onPress={() => (feel.touch(), line.decide("S"))} />
+            <Round icon="equal" name={t("Equal")} isUndone={duel?.undone === "D" && !outcome} isOff={!duel || !!outcome} isDim={!duel} onPress={() => (feel.touch(), line.decide("D"))} />
+            <Round icon="skip" name={t("Skip")} isUndone={duel?.undone === "S" && !outcome} isOff={!duel || !!outcome} isDim={!duel} onPress={() => (feel.touch(), line.decide("S"))} />
           </Low>
           <View style={[styles.strip, { height: insets.top + HEAD, paddingTop: insets.top }]}>
             {isTitleBack ? <View style={styles.balance} /> : <GlassButtons buttons={[{ icon: "down", label: t("Back"), onPress: () => goBack(router) }]} />}
@@ -198,13 +197,13 @@ function Low({ bottom, children }: { bottom: number; children: ReactNode }) {
   return <View style={[styles.low, { bottom }]}>{children}</View>;
 }
 
-/** `isDim`: not while a card leaves, where they would blink. */
-function Round({ icon, name, isOff, isDim, onPress }: { icon: IconName; name: string; isOff: boolean; isDim: boolean; onPress: () => void }) {
+/** `isDim`: not while a card leaves, where they would blink. `isUndone`: the answer just taken back. */
+function Round({ icon, name, isUndone = false, isOff, isDim, onPress }: { icon: IconName; name: string; isUndone?: boolean; isOff: boolean; isDim: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={name} accessibilityState={{ disabled: isOff }} disabled={isOff} onPress={onPress} style={[styles.answer, isDim && styles.off]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={name} accessibilityValue={isUndone ? { text: t("Your choice") } : undefined} accessibilityState={{ disabled: isOff }} disabled={isOff} onPress={onPress} style={[styles.answer, isDim && styles.off]}>
       {({ pressed }) => (
         <>
-          <View style={[styles.round, pressed && styles.pressed]}>
+          <View style={[styles.round, isUndone && styles.undone, pressed && styles.pressed]}>
             <Icon name={icon} />
           </View>
           <Words maxFontSizeMultiplier={1.2} style={styles.name}>
@@ -237,6 +236,7 @@ const styles = StyleSheet.create({
   answer: { width: 88, alignItems: "center", gap: 5 },
   off: { opacity: 0.35 },
   round: { width: 58, height: 58, borderRadius: 29, alignItems: "center", justifyContent: "center", backgroundColor: "#38343f", boxShadow: "inset 0 0.5px 0 rgba(255, 255, 255, 0.3)" },
+  undone: { borderWidth: 2, borderColor: colors.text },
   pressed: { backgroundColor: "#55505e" },
   name: { fontSize: 13, lineHeight: 16, fontWeight: "600" },
 });

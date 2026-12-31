@@ -15,7 +15,7 @@ import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useInRoom, useRoom } from "@/design/room";
 import { ask } from "@/design/ask";
-import { Bars } from "@/design/bars";
+import { Bars, Dots, useIsLate } from "@/design/bars";
 import { Cover } from "@/design/cover";
 import { Face } from "@/design/face";
 import type { GlassButton } from "@/design/glass";
@@ -174,6 +174,7 @@ function Favourites({ songs }: { songs: Track[] }) {
 function Favourite({ track }: { track: Track }) {
   const status = usePreviewStatus(track.track_id);
   const isHeard = status === "playing" || status === "loading";
+  const isLate = useIsLate(status);
   return (
     <Pressable
       accessibilityRole="button"
@@ -186,16 +187,16 @@ function Favourite({ track }: { track: Track }) {
       style={({ pressed }) => [styles.favourite, pressed && styles.pressed]}
     >
       <Cover url={track.cover_url} size={FAVOURITE} corner={6} />
-      {isHeard && (
+      {(status === "playing" || isLate) && (
         <View style={styles.heard}>
-          <Bars />
+          {isLate ? <Dots /> : <Bars />}
         </View>
       )}
       <Words kind="strong" numberOfLines={1} style={styles.song}>
         {track.title}
       </Words>
       <Words kind="small" quiet numberOfLines={1}>
-        {track.artist}
+        {status === "error" ? t("Cannot be heard for now") : track.artist}
       </Words>
     </Pressable>
   );

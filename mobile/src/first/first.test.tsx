@@ -24,11 +24,11 @@ jest.mock("@/records/record", () => ({ Record: () => null }));
 jest.mock("@/ranking/over-time", () => ({ FIVE: [], OverTime: () => null }));
 jest.mock("@/ranking/track-by-track", () => ({ TrackByTrack: () => null }));
 jest.mock("@/device/deezer-preview", () => ({ previewFromDeezer: async () => null }));
-jest.mock("@/device/player", () => ({ player: { toggle: jest.fn(), stop: jest.fn(), getPlayingTrackId: () => null }, usePlayingTrackId: () => null, usePreviewStatus: () => "idle", useSound: jest.fn() }));
+jest.mock("@/device/player", () => ({ player: { toggle: jest.fn(), stop: jest.fn(), subscribe: () => () => undefined, onEnded: () => () => undefined, getPlayingTrackId: () => null }, usePlayingTrackId: () => null, usePreviewStatus: () => "idle", useSound: jest.fn() }));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn() } }));
 const mockRouter = { canGoBack: () => true, back: jest.fn(), push: jest.fn(), replace: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn() };
 let mockParams: Record<string, string> = {};
-jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => mockParams }));
+jest.mock("expo-router", () => ({ useIsFocused: () => true, useRouter: () => mockRouter, useLocalSearchParams: () => mockParams }));
 
 const playlist = (playlist_id: number) => ({ playlist_id, deezer_id: playlist_id * 10, title: `Album ${playlist_id}`, artist: "Someone", kind: "album", role: "owner", nb_comparisons: 0, nb_tracks: 10 }) as unknown as Playlist;
 const report = (id: number) => ({ playlist: playlist(id), status: "imported", skipped: [] }) as never;

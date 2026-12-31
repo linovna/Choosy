@@ -25,6 +25,8 @@ RETRY_SECONDS = 30
 # A duel does not need its previews: it waits less than an import.
 DEEZER_TIMEOUT_SECONDS = 4.0
 LOCK_WAIT_SECONDS = 5.0
+# Tracks without a cover are rare: in one refresh, no more than these are looked for elsewhere.
+MAX_TWINS = 3
 
 # By kind and Deezer id.
 _refreshed_at: dict[tuple[str, int], float] = {}
@@ -65,7 +67,8 @@ def media_of(payload: dict[str, Any]) -> dict[str, str | None]:
     cover = album.get("cover_big") or album.get("cover_medium")
     return {
         "preview_url": preview if isinstance(preview, str) and preview else None,
-        "cover_url": cover if isinstance(cover, str) else None,
+        # Without a picture, Deezer gives an address with a hole in it, which leads to a grey square.
+        "cover_url": cover if isinstance(cover, str) and "/cover//" not in cover else None,
     }
 
 
@@ -116,6 +119,23 @@ class PreviewService:
         for track in db.scalars(select(Track).where(Track.track_id.in_(payloads))):
             self._store(track, payloads[track.track_id])
         db.commit()
+        self._find_covers(db, payloads=payloads, deezer=deezer)
+
+    def _find_covers(self, db: Session, *, payloads: dict[int, dict[str, Any]], deezer: DeezerService) -> None:
+        """A track taken off Deezer may have lost its cover: the same recording, put online again, has one. For a
+        preview alone, the device asks, since what can be heard depends on the country (ADR-003)."""
+        bare = db.scalars(select(Track).where(Track.track_id.in_(payloads), Track.cover_url.is_(None)).limit(MAX_TWINS))
+        for track in bare.all():
+            isrc = payloads[track.track_id].get("isrc")
+            if not isinstance(isrc, str) or not isrc:
+                continue
+            db.commit()
+            try:
+                self._store(track, deezer.get_same_recording(isrc))
+            except HTTPException as exc:
+                if exc.status_code != 404:
+                    raise
+            db.commit()
 
     def _refresh_tracks(self, db: Session, *, tracks: Sequence[Track], deezer: DeezerService) -> None:
         for track in tracks:

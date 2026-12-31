@@ -4,11 +4,13 @@ import { rankingLine } from "@choosy/shared/duel-line";
 import { FRENCH } from "@choosy/shared/fr/french";
 import { speak } from "@choosy/shared/i18n";
 import { doses } from "@choosy/shared/doses";
+import { useState } from "react";
 import { makeMutable } from "react-native-reanimated";
 import { inApp } from "@/test/in-app";
 import { lineOf } from "@/duel/lines";
 import { showNumbers } from "@/device/numbers";
 import { DuelCard } from "@/duel/card";
+import { Fact, type FactOf } from "@/duel/fact";
 import { Climb, climbOf } from "@/duel/goal";
 import { Rest } from "@/duel/rest";
 import { Hesitation, useHesitation } from "@/duel/hesitation";
@@ -215,6 +217,51 @@ test("in French, what is left before the record, the answers, and what the last 
     showNumbers(false);
     speak("en");
   });
+});
+
+test("after Undo, the card says what the answer was, until another one is given", async () => {
+  const card = (undone?: "A+" | "B") => <DuelCard duel={{ ...pair(1, 2), id: 1, to: { playlist_id: 7 }, isPause: false, starts: 0, isAudible: true, undone }} size={382} place="now" outcome={null} drag={makeMutable(0)} spot={makeMutable({ x: 0, y: 0 })} hasArtists onListen={jest.fn()} onChoose={jest.fn()} />;
+  const { rerender } = await inApp(card("B"));
+  expect(screen.getByRole("button", { name: "Song 2, Someone" })).toHaveAccessibilityValue({ text: "Your choice" });
+  expect(screen.getByText("Your choice", { includeHiddenElements: true })).toBeOnTheScreen();
+  await rerender(card("A+"));
+  expect(screen.getByRole("button", { name: "Song 1, Someone" })).toHaveAccessibilityValue({ text: "Much better" });
+  await rerender(card());
+  expect(screen.queryByText("Much better", { includeHiddenElements: true })).toBeNull();
+});
+
+test("a song without an excerpt says so on the card, and can still be chosen", async () => {
+  const silent = pair(1, 2);
+  silent.track_b.track.preview_url = null;
+  const choose = jest.fn();
+  await inApp(<DuelCard duel={{ ...silent, id: 1, to: { playlist_id: 7 }, isPause: false, starts: 0, isAudible: true }} size={382} place="now" outcome={null} drag={makeMutable(0)} spot={makeMutable({ x: 0, y: 0 })} hasArtists onListen={jest.fn()} onChoose={choose} />);
+  expect(screen.getAllByText("Cannot be heard for now", { includeHiddenElements: true })).toHaveLength(1);
+  await fireEvent(screen.getByRole("button", { name: "Song 2, Someone" }), "accessibilityAction", { nativeEvent: { actionName: "choose" } });
+  expect(choose).toHaveBeenCalledWith(1, false);
+});
+
+test("a few seconds into a song, its album and its year, asked for when they are not known", async () => {
+  jest.useFakeTimers();
+  const asked = jest.spyOn(api, "trackRelease").mockResolvedValue({ release_date: "2013-03-12" });
+  const track = { ...song(1).track, album: "Cardboard Castles" };
+  const factOf: FactOf = ({ album }, year) => [album, year].filter(Boolean).join(", ");
+  let hide: (isHidden: boolean) => void;
+  const Shown = () => {
+    const [isHidden, setHidden] = useState(false);
+    hide = setHidden;
+    return <Fact song={track} factOf={factOf} isHidden={isHidden} />;
+  };
+  await inApp(<Shown />);
+  expect(asked).not.toHaveBeenCalled();
+  await act(async () => jest.advanceTimersByTimeAsync(2000));
+  await act(async () => jest.advanceTimersByTimeAsync(2100));
+  expect(screen.getByRole("link", { name: "Cardboard Castles, 2013" })).toBeOnTheScreen();
+  // Something else takes its place, and leaves it: the time listened to counts.
+  await act(async () => hide(true));
+  expect(screen.queryByRole("link")).toBeNull();
+  await act(async () => hide(false));
+  expect(screen.getByRole("link")).toBeOnTheScreen();
+  jest.useRealTimers();
 });
 
 test("a title keeps only the brackets that help to choose, on their own line, and a screen reader hears the whole", async () => {

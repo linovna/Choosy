@@ -23,6 +23,8 @@ export type LineDuel = Pair & {
   starts: 0 | 1;
   /** Which of its songs can be heard is known. */
   isAudible: boolean;
+  /** The answer taken back, for a duel that undo brings back. */
+  undone?: Verdict;
 };
 
 type Found = Omit<LineDuel, "id" | "starts" | "isAudible">;
@@ -300,7 +302,7 @@ export class DuelLine {
     this.tools.player.stop();
     this.tools.outbox.undo(last.key, last.duel.to);
     if (this.state.outcome) this.duels.shift();
-    const duel = { ...last.duel, isPause: false, id: found++ };
+    const duel = { ...last.duel, isPause: false, id: found++, undone: last.verdict };
     const heard = this.firstHeard.get(last.duel.id);
     if (heard) this.firstHeard.set(duel.id, heard);
     this.duels.unshift(duel);

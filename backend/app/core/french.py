@@ -100,6 +100,7 @@ FRENCH = {
     "No preview for this track": "Pas d'extrait pour ce titre",
     "Not enough tracks to rank": "Pas assez de titres à classer",
     "Tracks must be distinct": "Il faut deux titres différents",
+    "Track not found": "Titre introuvable",
     "Track not found in playlist": "Ce titre n'est pas dans la playlist",
     "Track not found in your final": "Ce titre n'est pas dans ta finale",
     "Duel not found": "Duel introuvable",

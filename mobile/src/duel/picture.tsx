@@ -2,6 +2,7 @@ import { Canvas, Circle, ColorMatrix, Fill, Group, Image, Paint, RadialGradient,
 import { StyleSheet } from "react-native";
 import { useDerivedValue, type SharedValue } from "react-native-reanimated";
 import { colors } from "@/design/theme";
+import { LEAN } from "@/duel/seam";
 
 /** How the picture is at a moment. Everything a card does goes through these. */
 export interface CardLook {
@@ -18,8 +19,7 @@ export interface CardLook {
   spot: SharedValue<{ x: number; y: number }>;
 }
 
-/** How much the seam leans, on each side of its middle, in % of the width, and half of what separates the two pictures, in points. */
-export const LEAN = 16;
+/** Half of what separates the two pictures, in points. */
 const GAP = 2;
 const OUT = 14;
 /** A card has the same shape whatever its size. */

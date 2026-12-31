@@ -10,6 +10,7 @@ import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
 import { player } from "@/device/player";
 import { CHOOSE, DuelCard, STRONG, type Place, type Side } from "@/duel/card";
+import { sideAt } from "@/duel/seam";
 
 /** In points: before that, the finger only hesitates. */
 const HESITATES = 8;
@@ -119,9 +120,12 @@ export function Deck({ size, height = size, isInside, line, isEmpty = false, isA
       else onChoose(side, isStrong);
     };
     /** On a card that leaves, it comes too late for its song, and too soon for the next one. */
-    const touch = (side: Side) => {
-      if (!line.get().outcome) listen(side);
+    const touch = (x: number, y: number) => {
+      if (!line.get().outcome) listen(sideOf(x, y));
     };
+    /** What is under the finger: the card that is drawn leans one way or the other. */
+    const sideOf = (x: number, y: number) => sideAt({ x, y }, { size, height, duelId: line.get().duel?.id ?? 0 });
+    const holdAt = (x: number, y: number) => hold(sideOf(x, y));
     const swipe = Gesture.Pan()
       .activeOffsetX([-HESITATES, HESITATES])
       .failOffsetY([-24, 24])
@@ -157,13 +161,13 @@ export function Deck({ size, height = size, isInside, line, isEmpty = false, isA
           return;
         }
         spot.set({ x: x / size, y: y / height });
-        scheduleOnRN(touch, x > size / 2 ? 1 : 0);
+        scheduleOnRN(touch, x, y);
       });
     const press = Gesture.LongPress()
       .minDuration(HOLDS)
       .maxDistance(HESITATES)
-      .onStart(({ x }) => {
-        scheduleOnRN(hold, x > size / 2 ? 1 : 0);
+      .onStart(({ x, y }) => {
+        scheduleOnRN(holdAt, x, y);
       });
     // A finger that rests moves a little, and `press` stops there: only this one knows when it leaves.
     const lift = Gesture.Manual()

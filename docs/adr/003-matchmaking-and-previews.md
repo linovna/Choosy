@@ -12,6 +12,7 @@ in the United States, as if its address were American.
 renews the whole playlist, and the result is stored for everyone. All requests of the server go through one gate that stays
 under the quota and stops when Deezer refuses. A preview that the server does not have is asked for by the browser, which
 has the country and the quota of the visitor. Without Deezer, duels go on without sound.
+A track taken off Deezer is heard from the one that has its ISRC, the same recording, asked by the phone: never from a search.
 
 **Price.** The gate lives in memory: several backend processes would each have their own. Deezer only answers a browser with
 a script: it runs in a frame without access to the page. What the browser finds is not shared with others.

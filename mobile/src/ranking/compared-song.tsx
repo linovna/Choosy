@@ -2,7 +2,7 @@ import type { ComparedTrack } from "@choosy/shared/api";
 import { nth } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Bars } from "@/design/bars";
+import { Sounding } from "@/design/bars";
 import { Cover } from "@/design/cover";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
@@ -30,10 +30,10 @@ export function ComparedSong({ song: { track, my_place, their_place }, name }: {
           {track.title}
         </Words>
         <Words kind="small" quiet numberOfLines={1}>
-          {places}
+          {status === "error" ? t("Cannot be heard for now") : places}
         </Words>
       </View>
-      {isHeard && <Bars />}
+      <Sounding status={status} />
     </Pressable>
   );
 }

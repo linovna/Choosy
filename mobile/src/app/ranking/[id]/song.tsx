@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { ask } from "@/design/ask";
-import { Bars } from "@/design/bars";
+import { Bars, Dots, useIsLate } from "@/design/bars";
 import { Cover } from "@/design/cover";
 import { Deed } from "@/design/deed";
 import { Missing } from "@/design/missing";
@@ -29,6 +29,7 @@ export default function Song() {
   const songs = useQuery(tracksQuery(id));
   const tracks = songs.data;
   const status = usePreviewStatus(trackId);
+  const isLate = useIsLate(status);
   const remove = useRemoveSong(id);
   const row = tracks?.find((t) => t.track.track_id === trackId);
   if (!row || !playlist || !tracks) return <Missing of={tracks ? [mine] : [mine, songs]} none={t("This song is not in the ranking any more")} />;
@@ -48,9 +49,9 @@ export default function Song() {
       >
         <View>
           <Cover url={track.cover_url ?? playlist.picture_med} size={76} corner={5} />
-          {isHeard && (
+          {(status === "playing" || isLate) && (
             <View style={styles.heard}>
-              <Bars />
+              {isLate ? <Dots /> : <Bars />}
             </View>
           )}
         </View>
@@ -59,6 +60,7 @@ export default function Song() {
             {track.title}
           </Words>
           <Words quiet>{track.artist}</Words>
+          {status === "error" && <Words kind="small">{t("Cannot be heard for now")}</Words>}
         </View>
       </Pressable>
       <Places playlist={playlist} trackId={trackId} />
