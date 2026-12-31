@@ -69,6 +69,12 @@ test("each duel starts with the song drawn for it, and the next one is loaded me
   expect(heard()).toEqual([null, "idle"]);
 });
 
+test("the duel after a pause has its song ahead like any other", async () => {
+  const { line } = lineOf({ duel: duel(0), behind: { ...duel(1), isPause: true } });
+  await listenTo(line);
+  expect(phone.prepare.mock.lastCall![0].map((song: { track_id: number }) => song.track_id)).toEqual([2, 3, 1]);
+});
+
 test("a song that ends leaves the place to the other one, back and forth", async () => {
   const { line } = lineOf({ duel: duel(0) });
   await listenTo(line);
