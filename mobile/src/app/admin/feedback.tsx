@@ -61,12 +61,15 @@ function Written({ feedback_id, kind, words, app, author, created_at }: Feedback
       <Row
         before={author ? <Face person={author} size={42} /> : undefined}
         title={author?.username ?? "A guest"}
-        detail={[kind === "idea" ? "Idea" : "Problem", formatDaysAgo(created_at), app ? `App ${app}` : "Site"].join(" · ")}
+        detail={[kind === "idea" ? "Idea" : "Problem", formatDaysAgo(created_at)].join(" · ")}
         after={author && <Icon name="next" size={18} color={colors.quiet} />}
         onPress={author ? () => router.push({ pathname: "/person/[code]", params: { code: author.code } }) : undefined}
       />
       <View style={styles.inside}>
         <Words selectable>{words}</Words>
+        <Words kind="small" quiet>
+          {app ? `App ${app}` : "Site"}
+        </Words>
         <LittleButton
           title="Close"
           label={`Close the message of ${author?.username ?? "a guest"}`}

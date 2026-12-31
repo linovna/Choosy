@@ -7,6 +7,8 @@ import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 
 const HEIGHT = 240;
+/** For the scale, left of the days. */
+const GUTTER = 36;
 
 /** A figure for each day, up to today. The day under the finger is read above, and stays once it is lifted. */
 export function Days({ days, isShare = false }: { days: AdminDayFigure[]; isShare?: boolean }) {
@@ -18,7 +20,7 @@ export function Days({ days, isShare = false }: { days: AdminDayFigure[]; isShar
   const ticks = isShare ? [0, 0.5, 1] : scaleOf(Math.max(...days.map(({ value }) => value ?? 0)));
   const top = ticks.at(-1) ?? 1;
   const say = (value: number | null) => (value === null ? "–" : isShare ? percent(value) : exact(value));
-  const follow = (x: number) => width > 0 && point(Math.max(0, Math.min(last, Math.floor((x / width) * days.length))));
+  const follow = (x: number) => width > 0 && point(Math.max(0, Math.min(last, Math.floor(((x - GUTTER) / (width - GUTTER)) * days.length))));
   if (!read) return null;
   return (
     <View style={styles.all}>
@@ -79,11 +81,11 @@ const styles = StyleSheet.create({
   figure: { fontSize: 44, lineHeight: 50 },
   plot: { height: HEIGHT },
   tick: { position: "absolute", left: 0, right: 0, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
-  columns: { flex: 1, flexDirection: "row", alignItems: "flex-end" },
+  columns: { flex: 1, flexDirection: "row", alignItems: "flex-end", marginLeft: GUTTER },
   column: { flex: 1, height: "100%", justifyContent: "flex-end", paddingHorizontal: 1.5 },
   thin: { paddingHorizontal: 0.5 },
   bar: { minHeight: 1, borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: colors.lilac },
   other: { opacity: 0.5 },
-  names: { flexDirection: "row", justifyContent: "space-between", marginTop: -8 },
+  names: { flexDirection: "row", justifyContent: "space-between", marginTop: -8, marginLeft: GUTTER },
   small: { fontSize: 12, lineHeight: 16 },
 });

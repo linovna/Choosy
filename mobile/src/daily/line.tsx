@@ -12,7 +12,7 @@ export function DailyLine({ daily, isUnderNews }: { daily: Daily; isUnderNews: b
   const router = useRouter();
   return (
     <View style={[styles.line, isUnderNews && styles.under]}>
-      <Row before={<DailyRing daily={daily} size={44} />} title={sayToday(daily)} detail={sayStreak(daily)} after={<Icon name="next" size={20} color={colors.quiet} />} onPress={() => router.push("/daily")} />
+      <Row before={<DailyRing daily={daily} size={46} />} title={sayToday(daily)} detail={sayStreak(daily)} after={<Icon name="next" size={20} color={colors.quiet} />} onPress={() => router.push("/daily")} />
     </View>
   );
 }

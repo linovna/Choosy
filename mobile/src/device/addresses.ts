@@ -21,8 +21,8 @@ const SCREENS: [RegExp, (part: string) => string][] = [
   [/^\/collection\/eyes$/, () => "/skins?kind=eyes"],
   [/^\/collection(?:\/\w+)?$/, () => "/skins"],
   [/^\/how-it-works(?:\/\w+)?$/, () => "/how-it-works"],
-  [/^\/admin(?:\/(?:featured|visits|music|growth|system))?$/, () => "/admin"],
-  [/^\/admin\/(reports|feedback)$/, (tab) => `/admin/${tab}`],
+  [/^\/admin(?:\/featured)?$/, () => "/admin"],
+  [/^\/admin\/(growth|music|visits|system|reports|feedback)$/, (tab) => `/admin/${tab}`],
   // Only in the app: its own reminder.
   [/^\/daily$/, () => "/daily"],
   // What the share menu of another app gave: `expo-sharing` opens this one with it.
