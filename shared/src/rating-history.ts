@@ -1,26 +1,38 @@
 import type { RankedTrack, RatingHistory } from "./api";
 
+/** What draws a line: a path of a canvas, or the text of one. */
+interface Pen {
+  moveTo: (x: number, y: number) => void;
+  cubicTo: (x1: number, y1: number, x2: number, y2: number, x: number, y: number) => void;
+}
+
 /**
- * An SVG path, one unit per duel across and 0 to 1 down. Its angles are rounded, through every rating and never past one:
+ * One unit per duel across and 0 to 1 down. Its angles are rounded, through every rating and never past one:
  * between two duels, it stays between their ratings (monotone cubic).
  */
+export function drawCurve(pen: Pen, curve: number[], duels: number[], place: (rating: number) => number) {
+  // One pass and nothing kept: a playlist may have thousands of curves.
+  let [x, y] = [duels[0]!, 1 - place(curve[0]!)];
+  pen.moveTo(x, y);
+  let tilt = 0;
+  for (let i = 1; i < curve.length; i++) {
+    const [toX, toY] = [duels[i]!, 1 - place(curve[i]!)];
+    const slope = (toY - y) / (toX - x);
+    const after = i + 1 < curve.length ? (1 - place(curve[i + 1]!) - toY) / (duels[i + 1]! - toX) : 0;
+    // Flat at a peak, a hollow, and both ends.
+    const next = slope * after > 0 ? (2 * slope * after) / (slope + after) : 0;
+    const third = (toX - x) / 3;
+    pen.cubicTo(x + third, y + third * tilt, toX - third, toY - third * next, toX, toY);
+    [x, y, tilt] = [toX, toY, next];
+  }
+}
+
+/** The same, as an SVG path. */
 export function curvePath(curve: number[], duels: number[], place: (rating: number) => number): string {
-  const points = curve.map((rating, i) => ({ x: duels[i]!, y: 1 - place(rating) }));
-  const slopes = points.slice(1).map((to, i) => (to.y - points[i]!.y) / (to.x - points[i]!.x));
-  // Flat at a peak, a hollow, and both ends.
-  const tilt = (i: number) => {
-    const [before = 0, after = 0] = [slopes[i - 1], slopes[i]];
-    return before * after > 0 ? (2 * before * after) / (before + after) : 0;
-  };
   const at = (x: number, y: number) => `${+x.toFixed(2)} ${y.toFixed(4)}`;
-  return points
-    .map((to, i) => {
-      if (i === 0) return `M${at(to.x, to.y)}`;
-      const from = points[i - 1]!;
-      const third = (to.x - from.x) / 3;
-      return `C${at(from.x + third, from.y + third * tilt(i - 1))} ${at(to.x - third, to.y - third * tilt(i))} ${at(to.x, to.y)}`;
-    })
-    .join("");
+  let path = "";
+  drawCurve({ moveTo: (x, y) => (path += `M${at(x, y)}`), cubicTo: (a, b, c, d, x, y) => (path += `C${at(a, b)} ${at(c, d)} ${at(x, y)}`) }, curve, duels, place);
+  return path;
 }
 
 /** The moment closest to that many duels. */
@@ -56,7 +68,10 @@ export function leaderAt(ratings: RatingHistory["ratings"], ids: number[], momen
 export function orderAt<T extends Pick<RankedTrack, "position" | "track">>(tracks: T[], ratings: RatingHistory["ratings"], moment: number): T[] {
   const at = ({ track }: T) => (moment === 0 ? 0 : (ratings[track.track_id]?.[moment] ?? -Infinity));
   // Two without a rating: their difference would not be a number.
-  return [...tracks].sort((a, b) => (at(a) === at(b) ? a.position - b.position : at(b) - at(a)));
+  return tracks
+    .map((track) => ({ track, at: at(track) }))
+    .sort((a, b) => (a.at === b.at ? a.track.position - b.track.position : b.at - a.at))
+    .map(({ track }) => track);
 }
 
 /** Moves labels apart, along an axis from 0 to 1, as little as needed. Gives their places in the order received. */
