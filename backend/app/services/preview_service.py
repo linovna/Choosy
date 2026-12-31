@@ -122,8 +122,8 @@ class PreviewService:
         self._find_covers(db, payloads=payloads, deezer=deezer)
 
     def _find_covers(self, db: Session, *, payloads: dict[int, dict[str, Any]], deezer: DeezerService) -> None:
-        """A track taken off Deezer may have lost its cover: the same recording, put online again, has one. For a preview
-        alone, the device asks, since what can be heard depends on the country (ADR-003)."""
+        """A track taken off Deezer may have lost its cover: the same recording, put online again, has one. For a
+        preview alone, the device asks, since what can be heard depends on the country (ADR-003)."""
         bare = db.scalars(select(Track).where(Track.track_id.in_(payloads), Track.cover_url.is_(None)).limit(MAX_TWINS))
         for track in bare.all():
             isrc = payloads[track.track_id].get("isrc")

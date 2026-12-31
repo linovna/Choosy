@@ -37,7 +37,7 @@ class TrackService:
 
     @staticmethod
     def _seen_by(db: Session, *, viewer: AppUser, track_id: int) -> tuple[Track | None, tuple[Kind, int] | None]:
-        """The track, and the album or the playlist to ask Deezer for it with. No source: this person may not look at it."""
+        """The track, and the album or the playlist it comes from. No source: this person may not look at it."""
         playlist = db.scalar(
             select(Playlist)
             .join(PlaylistTrack, PlaylistTrack.playlist_id == Playlist.playlist_id)
