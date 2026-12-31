@@ -1,3 +1,4 @@
+import { ownDay } from "@choosy/shared/daily";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { session, type RankedTrack, type Verdict } from "@choosy/shared/api";
@@ -58,7 +59,7 @@ describe("duel", () => {
   test("clicking a song saves the choice, brings the next pair, and shows what it changed in the ranking", async () => {
     const { answers } = setup();
     await userEvent.click(await screen.findByRole("button", { name: "Prefer Song 12 by Artist 12" }));
-    expect(answers()).toEqual([{ playlist_id: 1, track_a_id: 11, track_b_id: 12, result: "B" }]);
+    expect(answers()).toEqual([{ playlist_id: 1, track_a_id: 11, track_b_id: 12, result: "B", day: ownDay() }]);
     expect(await screen.findByRole("button", { name: /Prefer Song 21/ }, { timeout: 3000 })).toBeInTheDocument();
     // Still there, under the next pair, until another choice.
     const ranking = screen.getByRole("region", { name: "Your ranking" });

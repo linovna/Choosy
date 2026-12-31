@@ -1,3 +1,4 @@
+import { ownDay } from "@choosy/shared/daily";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { session, type Final, type FinalMatchup, type FinalResult, type Profile } from "@choosy/shared/api";
@@ -54,7 +55,7 @@ test("the final goes from its opening to the five favourites, and can be taken b
   expect(calls.some((c) => c.key === "GET /final/next")).toBe(false);
   await userEvent.click(screen.getByRole("button", { name: "Start" }));
   await userEvent.click(await screen.findByRole("button", { name: "Prefer Song 1 by Artist 1" }));
-  expect(calls.find((c) => c.key === "POST /final/result")?.body).toEqual({ track_a_id: 1, track_b_id: 2, result: "A" });
+  expect(calls.find((c) => c.key === "POST /final/result")?.body).toEqual({ track_a_id: 1, track_b_id: 2, result: "A", day: ownDay() });
 
   expect(await screen.findByRole("heading", { name: "Your five favourites" }, { timeout: 4000 })).toBeInTheDocument();
   await waitFor(() => expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(5));

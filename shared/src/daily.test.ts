@@ -43,7 +43,7 @@ test("an answer that waits for the network keeps its day, and so does its undo",
   const store = { read: () => kept.text, write: (text: string) => void (kept.text = text) };
   const submit = vi.spyOn(api, "submitResult").mockResolvedValue({ comparison_id: 7 } as MatchupResult);
   const undo = vi.spyOn(api, "undoResult").mockResolvedValue({ ok: true });
-  session.set(null);
+  session.clear();
   const key = new Outbox(store).add({ to: { playlist_id: 1 }, track_a_id: 1, track_b_id: 2, result: "A" });
   // The app is opened again the day after.
   vi.setSystemTime(new Date(2026, 2, 29, 9));
