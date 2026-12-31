@@ -1,7 +1,7 @@
 import { useMe } from "@choosy/shared/queries";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet } from "react-native";
-import Animated, { Easing, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { feel } from "@/device/feel";
 import { useBeat } from "@/duel/beat";
@@ -134,7 +134,6 @@ function Standing({ heard, won, isChosen, size, over, pokes, skin, isOut, onGone
     return () => clearTimeout(timer);
   }, [pokes, isOut, isStill, up]);
 
-  const lids = useDerivedValue(() => ({ top: 0, bottom: 0, across: 1 + beat.value * SQUASH * 0.6, high: 1 - beat.value * SQUASH }));
   /** They stay on the straight part of the edge. */
   const least = cornerOf(size) + WIDTH / 2 - 8;
   const place = useAnimatedStyle(() => ({
@@ -142,11 +141,14 @@ function Standing({ heard, won, isChosen, size, over, pokes, skin, isOut, onGone
     transform: [
       { translateX: Math.max(least, Math.min(size - least, (size * over.value) / 100)) - WIDTH / 2 },
       { translateY: -HEIGHT * (1 - BEHIND) * (isStill ? 1 : up.value) + beat.value * NODS },
+      // The whole of them, not their drawing: that would be made again at each nod.
+      { scaleX: 1 + beat.value * SQUASH * 0.6 },
+      { scaleY: 1 - beat.value * SQUASH },
     ],
   }));
   return (
     <Animated.View hitSlop={10} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.eyes, place]}>
-      <Eyes ref={eyes} height={HEIGHT} skin={skin} life="calm" lids={lids} isOnlySeen />
+      <Eyes ref={eyes} height={HEIGHT} skin={skin} life="calm" isOnlySeen />
     </Animated.View>
   );
 }
