@@ -178,7 +178,7 @@ function OwnerMenu({ playlist, onGone, isOnPage, canHide, canDeleteForAll }: Pla
         open={dialog === "restart"}
         onOpenChange={(open) => setDialog(open ? "restart" : null)}
         title={t("Start {title} over?", { title: playlist.title })}
-        description={t("Its ranking and {duels} will be forgotten. This cannot be undone.", { duels })}
+        description={t(playlist.kind === "album" ? "You lose your ranking of this album, and {duels}. This cannot be undone." : "You lose your ranking of this playlist, and {duels}. This cannot be undone.", { duels })}
         confirmLabel={t("Start over")}
         busy={startOver.isPending}
         error={startOver.error?.message}
@@ -188,7 +188,7 @@ function OwnerMenu({ playlist, onGone, isOnPage, canHide, canDeleteForAll }: Pla
         open={dialog === "delete"}
         onOpenChange={(open) => setDialog(open ? "delete" : null)}
         title={t("Delete {title}?", { title: playlist.title })}
-        description={t(playlist.kind === "album" ? "Its ranking and {duels} will be lost. The album on Deezer is not touched." : "Its ranking and {duels} will be lost. The playlist on Deezer is not touched.", { duels })}
+        description={t(playlist.kind === "album" ? "You lose your ranking of this album, and {duels}. Nothing changes on Deezer." : "You lose your ranking of this playlist, and {duels}. Nothing changes on Deezer.", { duels })}
         confirmLabel={t("Delete")}
         busy={remove.isPending}
         error={remove.error?.message}

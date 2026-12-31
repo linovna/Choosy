@@ -15,6 +15,10 @@ class AlbumPublic(BaseModel):
     nb_friends: int = Field(description="Friends of the current user who rank it, counted in the common ratings or not")
 
 
+class ArtistAlbum(AlbumPublic):
+    release_date: date | None = None
+
+
 class AlbumTrackPublic(BaseModel):
     track: TrackPublic
     position: int = Field(description="Its place on the album, from 1")

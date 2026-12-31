@@ -46,7 +46,7 @@ export default function AlbumByEveryone() {
       picture={picture}
       header={
         <>
-          <TopOf title={name} by={[by, album?.release_date?.slice(0, 4)].filter(Boolean).join(", ")} sleeve={<Cover url={picture} size={COVER} corner={6} />}>
+          <TopOf title={name} artist={by} by={[by, album?.release_date?.slice(0, 4)].filter(Boolean).join(", ")} sleeve={<Cover url={picture} size={COVER} corner={6} />}>
             {/* Known already by the page that led here: it is there from the first image. */}
             <HowMany people={album?.nb_people ?? mine?.nb_people ?? Number(people ?? 0)} kind="album" />
           </TopOf>

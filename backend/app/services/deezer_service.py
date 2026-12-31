@@ -36,6 +36,8 @@ SERVICE_BUSY_ERROR_CODE = 700
 # One answer holds a long playlist; beyond, Deezer gives the link to the next page.
 PAGE_SIZE = 2000
 MAX_PAGES = 10
+# More than any artist one ranks has: only composers and "Various Artists" go beyond.
+MOST_ALBUMS = 500
 
 # Each waiting request holds a thread of the server: better refuse a few than block everyone.
 MAX_WAIT_SECONDS = 5.0
@@ -226,6 +228,16 @@ class DeezerService:
         """Best matches first, each with its album."""
         found = self._get_json(f"{DEEZER_API_BASE}/search/track?{urlencode({'q': text, 'limit': limit})}").get("data")
         return [t for t in found if isinstance(t, dict)] if isinstance(found, list) else []
+
+    def search_artists(self, name: str, *, limit: int) -> list[dict[str, Any]]:
+        """Best matches first."""
+        found = self._get_json(f"{DEEZER_API_BASE}/search/artist?{urlencode({'q': name, 'limit': limit})}").get("data")
+        return [a for a in found if isinstance(a, dict)] if isinstance(found, list) else []
+
+    def get_artist_albums(self, artist_id: int) -> list[dict[str, Any]]:
+        """Singles included; they do not say how many tracks they have."""
+        found = self._get_json(f"{DEEZER_API_BASE}/artist/{artist_id}/albums?limit={MOST_ALBUMS}").get("data")
+        return [a for a in found if isinstance(a, dict)] if isinstance(found, list) else []
 
     def get_artist(self, artist_id: int) -> dict[str, Any]:
         return self._get_json(f"{DEEZER_API_BASE}/artist/{artist_id}")

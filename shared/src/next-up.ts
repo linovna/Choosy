@@ -1,5 +1,5 @@
 import type { Playlist, Suggestions } from "./api";
-import { plural } from "./format";
+import { percent, plural } from "./format";
 import { t } from "./i18n";
 import { duelsLeft, recordOf } from "./ranking";
 import { goalOf } from "./record-names";
@@ -14,6 +14,14 @@ const NEARLY = 10;
 export function duelsToNext(playlist: Parameters<typeof duelsLeft>[0]): string {
   const { next } = recordOf(playlist);
   return next ? t("{duels} to {record}", { duels: plural(duelsLeft(playlist), "duel"), record: goalOf(next.name) }) : "";
+}
+
+/** How far the next record is, for who touches the ring. After the last one, there is none. */
+export function wayToNext(playlist: Parameters<typeof duelsLeft>[0]): string {
+  const { next, progress } = recordOf(playlist);
+  return next
+    ? t("{share} of the way to {record}, {duels} left", { share: percent(progress), record: goalOf(next.name), duels: plural(duelsLeft(playlist), "duel") })
+    : t("Diamond, the highest one");
 }
 
 /** Whether the next record of a ranking is a few duels away. */

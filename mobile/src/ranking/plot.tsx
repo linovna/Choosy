@@ -1,5 +1,5 @@
 import { Canvas } from "@shopify/react-native-skia";
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
@@ -8,6 +8,8 @@ import { useRoom } from "@/design/room";
 import { SIDE } from "@/design/theme";
 
 export const PLOT_HEIGHT = 180;
+/** A finger may rest before it leaves, in ms: it is still a touch. */
+const HELD = 5000;
 /** Around the drawing, for a thick line or a dot at its edge. */
 export const EDGE = 8;
 
@@ -18,16 +20,21 @@ interface PlotProps {
   label: string;
   /** Where the finger can stop, from 0 to 1, in order. */
   stops: number[];
-  /** The stop under the finger; null once it leaves. It has to stay the same function. */
-  onStop: (stop: number | null) => void;
+  /** Where the line is: it stays there once the finger has left. Null: nowhere. */
+  at: number | null;
+  /** The stop under the finger. It has to stay the same function. */
+  onStop: (stop: number) => void;
   /** Drawn with Skia, from `EDGE`. */
   children: ReactNode;
 }
 
-/** A chart that a finger goes along: the list under it follows. */
-export function Plot({ label, stops, onStop, children }: PlotProps) {
+/** A chart that a finger goes along, or touches: the list under it follows, and stays there. */
+export function Plot({ label, stops, at: asked, onStop, children }: PlotProps) {
   const width = usePlotWidth();
   const at = useSharedValue(-1);
+  useEffect(() => {
+    if (asked === null) at.set(-1);
+  }, [asked, at]);
   const gesture = useMemo(() => {
     const follow = (x: number) => {
       "worklet";
@@ -38,18 +45,16 @@ export function Plot({ label, stops, onStop, children }: PlotProps) {
       at.set(best);
       scheduleOnRN(onStop, best);
     };
-    return (
+    return Gesture.Race(
       Gesture.Pan()
-        // Before the swipe that goes back; a finger that goes up or down scrolls the page.
+        // Before the swipe that goes back; a finger that goes up or down scrolls the page, and moves nothing here.
         .activeOffsetX([-4, 4])
         .failOffsetY([-12, 12])
-        .onBegin(({ x }) => follow(x))
-        .onUpdate(({ x }) => follow(x))
-        .onFinalize(() => {
-          if (at.get() < 0) return;
-          at.set(-1);
-          scheduleOnRN(onStop, null);
-        })
+        .onStart(({ x }) => follow(x))
+        .onUpdate(({ x }) => follow(x)),
+      Gesture.Tap()
+        .maxDuration(HELD)
+        .onEnd(({ x }) => follow(x)),
     );
   }, [width, stops, onStop, at]);
   const cursor = useAnimatedStyle(() => ({ opacity: at.value < 0 ? 0 : 1, transform: [{ translateX: (stops[at.value] ?? 0) * width - 0.75 }] }));

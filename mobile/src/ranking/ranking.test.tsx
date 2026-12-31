@@ -3,25 +3,41 @@ import { FRENCH } from "@choosy/shared/fr/french";
 import { speak } from "@choosy/shared/i18n";
 import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
 import kept from "expo-sqlite/kv-store";
-import { Alert, Linking } from "react-native";
+import { Alert, Linking, Share } from "react-native";
 import { inApp } from "@/test/in-app";
 import { showNumbers } from "@/device/numbers";
 import Ranking from "@/app/ranking/[id]/index";
+import Export from "@/app/ranking/[id]/export";
 import Song from "@/app/ranking/[id]/song";
 import WhoseRanking from "@/app/ranking/whose";
 import { whoseListed } from "@/ranking/whose-list";
 
 jest.mock("@/design/menu", () => ({ Menu: require("@/test/no-native").OpenMenu }));
 jest.mock("@/records/record", () => ({ Record: () => null }));
-jest.mock("@/ranking/over-time", () => ({ FIVE: [], OverTime: () => null }));
-jest.mock("@/ranking/track-by-track", () => ({ TrackByTrack: () => null }));
+// A finger on the drawing is told by hand.
+const mockChart: { onStop?: (at: number) => void; onToday?: () => void; at?: number | null } = {};
+jest.mock("@/ranking/over-time", () => ({ FIVE: [], OverTime: (props: object) => { Object.assign(mockChart, props); return null; } }));
+jest.mock("@/ranking/track-by-track", () => ({ TrackByTrack: (props: object) => { Object.assign(mockChart, props); return null; } }));
 jest.mock("@/device/player", () => ({ player: { toggle: jest.fn() }, usePlayingTrackId: () => null, usePreviewStatus: () => "idle", useSound: jest.fn() }));
+const mockCopied = jest.fn(async (_text: string) => true);
+jest.mock("expo-clipboard", () => ({ setStringAsync: (text: string) => mockCopied(text) }));
+const mockWritten = jest.fn((_text: string) => undefined);
+jest.mock("expo-file-system", () => ({
+  Paths: { cache: "file:///cache" },
+  Directory: class { create() {} },
+  File: class {
+    uri: string;
+    constructor(_folder: unknown, name: string) { this.uri = `file:///cache/${name}`; }
+    create() {}
+    write(text: string) { mockWritten(text); }
+  },
+}));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn() } }));
 const mockRouter = { canGoBack: () => true, back: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
 jest.mock("expo-router", () => ({ Redirect: () => null, useRouter: () => mockRouter, useLocalSearchParams: () => ({ id: "7", track: "2" }) }));
 
 const song = (track_id: number, matches_played: number, more = {}) =>
-  ({ track: { track_id, title: `Song ${track_id}`, artist: "Someone", preview_url: null, cover_url: null }, position: track_id, elo_rating: 1000 - track_id, matches_played, wins: 2, draws: 0, tie_group: null, one_in: null, ...more }) as unknown as RankedTrack;
+  ({ track: { track_id, title: `Song ${track_id}`, artist: "Someone", album: "An album", preview_url: null, cover_url: null }, position: track_id, elo_rating: 1000 - track_id, matches_played, wins: 2, draws: 0, tie_group: null, one_in: null, ...more }) as unknown as RankedTrack;
 const ALBUM = {
   playlist_id: 7, deezer_id: 70, title: "An album", artist: "Someone", kind: "album", role: "owner", nb_tracks: 3, nb_comparisons: 4, placement_progress: 0.4, nb_rounds: 0, record_progress: 0.4, picture_med: null, picture_big: null,
 } as unknown as Playlist;
@@ -112,6 +128,42 @@ test("the ratings are only there for who asks for them", async () => {
   // Without a duel, it means nothing.
   expect(screen.queryByText("998")).toBeNull();
   await act(async () => showNumbers(false));
+});
+
+test("a moment of the past stays once touched, until one comes back to today", async () => {
+  jest.spyOn(api, "history").mockResolvedValue({ duels: [1, 2, 3], dates: [], ratings: { 1: [990, 1010, 990], 3: [1010, 990, 1010] } } as never);
+  await show({}, [song(3, 3), song(1, 3)]);
+  await waitFor(() => expect(screen.getByRole("button", { name: "1. Song 3" })).toBeOnTheScreen());
+  await userEvent.press(await screen.findByRole("button", { name: "Show the chart" }));
+  await act(async () => mockChart.onStop!(1));
+  expect(screen.getByText("After 2 duels")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: /^1\. Song 1/ })).toBeOnTheScreen();
+  expect(mockChart.at).toBe(1);
+  await act(async () => mockChart.onToday!());
+  expect(screen.queryByText("After 2 duels")).toBeNull();
+  expect(screen.getByRole("button", { name: /^1\. Song 3/ })).toBeOnTheScreen();
+});
+
+test("the ring says how far the next record is", async () => {
+  await show({}, [song(3, 3), song(1, 3)]);
+  await userEvent.press(await screen.findByHintText("Says how far the next record is"));
+  expect(screen.getByText(/^40% of the way to gold, \d+ duels left$/)).toBeOnTheScreen();
+});
+
+test("the name of the artist opens all their albums", async () => {
+  await show({}, [song(3, 3)]);
+  await userEvent.press(await screen.findByHintText("See all their albums"));
+  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/artist", params: { name: "Someone" } });
+});
+
+test("a ranking leaves as a file, in its order", async () => {
+  const shared = jest.spyOn(Share, "share").mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
+  await show({}, [song(3, 3), song(2, 0), song(1, 3)], <Export />);
+  await userEvent.press(await screen.findByRole("button", { name: "Copy the list as text" }));
+  expect(mockCopied).toHaveBeenCalledWith("Someone - Song 3\nSomeone - Song 1\nSomeone - Song 2");
+  await userEvent.press(screen.getByRole("button", { name: "Save the file" }));
+  expect(shared).toHaveBeenCalledWith({ url: "file:///cache/An album.csv" });
+  expect(mockWritten.mock.calls[0]![0].split("\r\n")[1]).toMatch(/^"Song 3","Someone"/);
 });
 
 test("before the first duel, no place is given", async () => {

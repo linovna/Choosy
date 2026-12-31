@@ -23,6 +23,7 @@ import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
 import { useNumbers } from "@/device/numbers";
 import { useSound, usePlayingTrackId } from "@/device/player";
+import { useForget } from "@/pages/forget";
 import { Over, OVER_HEAD, OVER_SIDE } from "@/pages/over";
 import { WithBubbles } from "@/ranking/bubble";
 import { ListenBubble, listenTo } from "@/ranking/listen";
@@ -69,7 +70,7 @@ export function RankingPage({ title, kind, id, picture, header, versions, starts
   const [against, setAgainst] = useState<Version["key"] | null>();
   const [isCharted, setCharted] = useState(false);
   const [chosen, setChosen] = useState<Chart>("time");
-  /** Under the finger, on the chart: a moment, or the place of a song on the album. */
+  /** What was touched on the chart, and stays: a moment, or the place of a song on the album. */
   const [stop, setStop] = useState<number | null>(null);
   const [search, setSearch] = useState<string | null>(null);
   const [headingAt, setHeadingAt] = useState(0);
@@ -79,6 +80,10 @@ export function RankingPage({ title, kind, id, picture, header, versions, starts
   const onScroll = useAnimatedScrollHandler(({ contentOffset }) => scrolled.set(contentOffset.y));
   const list = useAnimatedRef<Animated.FlatList<Song>>();
   useSound();
+  useForget(() => {
+    setSearch(null);
+    setStop(null);
+  });
 
   // A ranking still to discover is not shown here.
   const open = versions.filter((v) => v.toReveal === undefined);
@@ -114,30 +119,42 @@ export function RankingPage({ title, kind, id, picture, header, versions, starts
   const past = version && historyOf(version);
   const { data: history } = useQuery({ ...(past ?? historyQuery(0)), enabled: past !== undefined && isCharted } as ReturnType<typeof historyQuery>);
   const hasTime = past !== undefined;
+  // After more duels, the same place on the chart is another moment. And a song that starts is the one to look at.
+  const played = history?.duels.at(-1);
+  const [stoppedAt, setStoppedAt] = useState({ played, heardId });
+  if (stoppedAt.played !== played || stoppedAt.heardId !== heardId) {
+    setStoppedAt({ played, heardId });
+    if (stoppedAt.played !== played || chosen === "tracks") setStop(null);
+  }
   // Track by track: an album whose songs all have a place.
   const hasTracks = kind === "album" && waiting.length === 0 && ranked.length > 1;
   const chart = !isCharted ? null : hasTracks && (chosen === "tracks" || !hasTime) ? "tracks" : hasTime ? "time" : null;
 
+  /** Before today: the end of the chart is the ranking as it is. */
+  const isAtMoment = chart === "time" && stop !== null && history !== undefined && stop < history.duels.length - 1;
   const lines = useMemo<Song[]>(() => {
     if (search?.trim()) {
       const needle = normalize(search);
       return [...ranked, ...waiting].filter(({ track }) => normalize(`${track.title} ${track.artist}`).includes(needle));
     }
     if (chart === "tracks") return disc;
-    if (chart === "time" && stop !== null && history && stop < history.duels.length - 1) return orderAt([...ranked, ...waiting], history.ratings, stop);
+    if (isAtMoment) return orderAt([...ranked, ...waiting], history!.ratings, stop!);
     return [...ranked, ...waiting];
-  }, [search, chart, disc, ranked, waiting, stop, history]);
+  }, [search, chart, disc, ranked, waiting, stop, history, isAtMoment]);
   const isInOrder = !search?.trim() && chart !== "tracks";
-  const isAtMoment = chart === "time" && stop !== null;
 
   // One vibration when the first songs change, not at each duel: there may be hundreds.
   const leaders = isAtMoment ? lines.slice(0, 5).map((l) => l.track.track_id).join() : null;
   useEffect(() => {
     if (leaders !== null) feel.touch();
   }, [leaders]);
-  const onStop = useCallback((at: number | null) => setStop(at), []);
-  const onSong = useCallback((at: number | null) => {
-    if (at !== null) feel.touch();
+  const onStop = useCallback((at: number) => setStop(at), []);
+  const onToday = useCallback(() => {
+    feel.touch();
+    setStop(null);
+  }, []);
+  const onSong = useCallback((at: number) => {
+    feel.touch();
     setStop(at);
   }, []);
   const colorOf = useMemo(() => new Map(chart === "time" ? ranked.slice(0, FIVE.length).map((t, i) => [t.track.track_id, FIVE[i]!]) : []), [chart, ranked]);
@@ -173,9 +190,9 @@ export function RankingPage({ title, kind, id, picture, header, versions, starts
 
   const under = chart === "tracks" ? disc[stop ?? -1] : undefined;
   const told = under
-    ? `${under.track.title}, ${nth(places.get(under.track.track_id)!)}${hasNumbers ? `, ${under.figure}` : ""}`
-    : isAtMoment && history && stop < history.duels.length - 1
-      ? stop === 0 ? t("Before the first duel") : t("After {duels}", { duels: plural(history.duels[stop]!, "duel") })
+    ? `${under.track.title}, ${nth(places.get(under.track.track_id)!)}${under.figure ? `, ${under.figure}` : ""}`
+    : isAtMoment
+      ? stop === 0 ? t("Before the first duel") : t("After {duels}", { duels: plural(history.duels[stop!]!, "duel") })
       : undefined;
   // Once arrows were asked for or taken away, the line stays a button: it is where they come back from.
   const canCompare = rivals.length > 0 && (rival !== undefined || against !== undefined);
@@ -200,8 +217,8 @@ export function RankingPage({ title, kind, id, picture, header, versions, starts
     const { track_id } = item.track;
     const place = isAtMoment ? (item.matches_played > 0 ? index + 1 : null) : (places.get(track_id) ?? null);
     const theirs = rivalPlaces?.get(track_id);
-    // On the chart, that of the moment under the finger.
-    const then = isAtMoment ? history?.ratings[track_id]?.[stop] : undefined;
+    // That of the moment touched on the chart.
+    const then = isAtMoment ? history.ratings[track_id]?.[stop!] : undefined;
     return (
       <SongRow
         row={item}
@@ -212,7 +229,7 @@ export function RankingPage({ title, kind, id, picture, header, versions, starts
         color={colorOf.get(track_id)}
         isMixed={kind === "playlist"}
         isAhead={isInOrder && !isAtMoment && place === 1 && item.isAhead}
-        figure={!hasNumbers || !isRanked || place === null ? undefined : then === undefined ? item.figure : ratingOf(then)}
+        figure={!(hasNumbers || chart === "tracks") || !isRanked || place === null ? undefined : then === undefined ? item.figure : ratingOf(then)}
         isLit={under === item}
         onMore={isTheirs ? undefined : onMore}
       />
@@ -307,9 +324,9 @@ export function RankingPage({ title, kind, id, picture, header, versions, starts
                     </View>
                   )}
                   {chart === "tracks" ? (
-                    <TrackByTrack songs={heights} litId={under?.track.track_id ?? heardId} onStop={onSong} />
+                    <TrackByTrack songs={heights} litId={under?.track.track_id ?? heardId} at={stop} onStop={onSong} />
                   ) : history && history.duels.length > 1 ? (
-                    <OverTime tracks={ranked} history={history} heardId={heardId} onStop={onStop} />
+                    <OverTime tracks={ranked} history={history} heardId={heardId} at={stop} onStop={onStop} onToday={onToday} />
                   ) : (
                     <ActivityIndicator color={colors.text} style={styles.drawing} />
                   )}

@@ -166,3 +166,35 @@ def test_a_playlist_says_who_made_it_on_deezer(client, auth, deezer):
     playlist = import_playlist(client, auth, ref=PLAYLIST).json()["playlist"]
     assert playlist["creator"] == "Deezer Charts"
     assert import_playlist(client, auth, ref=ALBUM).json()["playlist"]["creator"] is None
+
+
+def test_all_the_albums_of_an_artist(client, auth, deezer):
+    deezer.artists = [
+        {"id": 1, "name": "Tanae", "nb_fan": 900},
+        {"id": 2, "name": "Tanaë", "nb_fan": 10},
+        {"id": 3, "name": "Tanaë", "nb_fan": 20},
+        {"id": 4, "name": "Tanaë Trio", "nb_fan": 5000},
+    ]
+    deezer.released = {
+        3: [
+            {"id": 30, "title": "Old", "record_type": "album", "release_date": "2001-03-07", "cover_medium": "m"},
+            {"id": 31, "title": "A song", "record_type": "single", "release_date": "2026-01-01"},
+            {"id": 32, "title": "Short", "record_type": "ep", "release_date": "2025-01-01"},
+            {"id": 33, "title": "New", "record_type": "album", "release_date": "2020-05-01"},
+            {"id": 34, "title": "No date", "record_type": "album", "release_date": "0000-00-00"},
+        ],
+        1: [],
+    }
+    found = client.get(f"{API}/albums/artist", params={"name": "Tanaë"}, headers=auth).json()
+    assert [(a["title"], a["release_date"]) for a in found] == [
+        ("New", "2020-05-01"),
+        ("Old", "2001-03-07"),
+        ("No date", None),
+        ("Short", "2025-01-01"),
+    ]
+    assert {a["artist"] for a in found} == {"Tanaë"}
+    assert deezer.calls == ["artist Tanaë", "albums of 3"]
+    # Written another way, it is still someone; a part of a name is not.
+    assert client.get(f"{API}/albums/artist", params={"name": "TANAE"}, headers=auth).json() == []
+    assert client.get(f"{API}/albums/artist", params={"name": "Tana"}, headers=auth).json() == []
+    assert deezer.calls[2:] == ["artist TANAE", "albums of 1", "artist Tana"]

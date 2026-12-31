@@ -16,6 +16,7 @@ import { Words } from "@/design/words";
 import { openDeezer } from "@/device/deezer";
 import { feel } from "@/device/feel";
 import { player, usePreviewStatus } from "@/device/player";
+import { isSomeone } from "@/music/artist";
 import { goBack } from "@/pages/go-home";
 import { Places } from "@/ranking/places";
 
@@ -66,6 +67,16 @@ export default function Song() {
         {duelsOf(row, tracks)}
       </Words>
       <View>
+        {isSomeone(track.artist) && (
+          <Deed
+            icon="covers"
+            title={t("All the albums of {artist}", { artist: track.artist })}
+            onPress={() => {
+              goBack(router);
+              router.push({ pathname: "/artist", params: { name: track.artist } });
+            }}
+          />
+        )}
         <Deed icon="out" title={t("Listen on Deezer")} onPress={() => openDeezer("track", trackId)} />
         {playlist.role === "owner" && (
           <Deed

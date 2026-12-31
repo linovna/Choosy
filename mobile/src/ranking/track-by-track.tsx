@@ -16,16 +16,18 @@ export interface Height {
 
 interface TrackByTrackProps {
   songs: Height[];
-  /** Lit: the one heard, or the one under the finger. */
+  /** Lit: the one heard, or the one touched. */
   litId: number | null;
-  onStop: (index: number | null) => void;
+  /** The one touched. */
+  at: number | null;
+  onStop: (index: number) => void;
 }
 
 /** Up to this many songs, each number has its place under the chart. */
 const ALL_NUMBERS = 20;
 
 /** The ranking in the order of the album: where it peaks, where it dips. */
-export function TrackByTrack({ songs, litId, onStop }: TrackByTrackProps) {
+export function TrackByTrack({ songs, litId, at, onStop }: TrackByTrackProps) {
   const width = usePlotWidth();
   const { stops, points, line, mine } = useMemo(() => {
     const stops = songs.map((_, i) => (i + 0.5) / songs.length);
@@ -46,7 +48,7 @@ export function TrackByTrack({ songs, litId, onStop }: TrackByTrackProps) {
   const every = Math.ceil(songs.length / ALL_NUMBERS);
   return (
     <>
-      <Plot label={t("Each song in the order of the album, higher when it is ranked higher")} stops={stops} onStop={onStop}>
+      <Plot label={t("Each song in the order of the album, higher when it is ranked higher")} stops={stops} at={at} onStop={onStop}>
         {mine && (
           <Path path={mine} style="stroke" strokeWidth={2} strokeCap="round" color="rgba(255, 255, 255, 0.4)">
             <DashPathEffect intervals={[2, 5]} />

@@ -85,12 +85,13 @@ export const how: French = {
   "Two exceptions: a song added to a ranking already settled may play more, to find its place. And a short first dose may last one more duel, so that it ends with a top three.":
     "Deux exceptions : un titre ajouté à un classement déjà stable peut jouer plus, pour trouver sa place. Et une première dose courte peut durer un duel de plus, pour finir avec un top 3.",
 
-  "A ranking wins a record once every one of its songs has played enough.": "Un classement gagne un disque quand tous ses titres ont assez joué.",
+  "A ranking wins a record once every one of its songs has played enough. A duel counts for both of its songs, so for an album of {songs} songs:":
+    "Un classement gagne un disque quand tous ses titres ont assez joué. Un duel compte pour ses deux titres, donc pour un album de {songs} titres :",
   "A ranking earns a record once every one of its songs has played enough: {gold}, then {platinum}, then {diamond} duels. The song that played least decides.":
     "Un classement gagne un disque quand tous ses titres ont assez joué : {gold}, puis {platinum}, puis {diamond} duels. C'est le titre qui a le moins joué qui décide.",
   "{record}: {rounds} duels for each song, {duels} in all for {songs} songs": "{record} : {rounds} duels par titre, {duels} en tout pour {songs} titres",
   "{n} duels for each song": ["{n} duel par titre", "{n} duels par titre"],
-  "for {n} songs": ["pour {n} titre", "pour {n} titres"],
+  "in all": "en tout",
   "With {songs} songs, {duels} duels before the first pause": "Avec {songs} titres, {duels} duels avant la première pause",
   "Number of songs": "Nombre de titres",
   "Record": "Disque",
