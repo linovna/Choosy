@@ -51,6 +51,10 @@ def test_a_long_history_keeps_few_moments(client, auth, playlist_id, monkeypatch
     assert {len(ratings) for ratings in shown["ratings"].values()} == {4}
 
 
+def test_thousands_of_songs_have_fewer_moments():
+    assert [history_service.moments_for(n) for n in (0, 12, 800, 1200, 4000)] == [150, 150, 150, 100, 60]
+
+
 def test_whoever_sees_the_ranking_sees_how_it_moved(client, auth, playlist_id):
     max_ = sign_up(client, "max")
     answer(client, auth, playlist_id, 101, 102, "A")

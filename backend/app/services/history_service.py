@@ -21,6 +21,14 @@ from app.services.playlist_service import PlaylistService
 
 # Enough for the whole width of a screen.
 MOST_MOMENTS = 150
+# With thousands of songs, as many moments would make an answer of several megabytes, to draw lines that nobody could
+# tell apart: so many points in all, and never fewer moments than the chart of friends has.
+MOST_POINTS = 120_000
+FEWEST_MOMENTS = 60
+
+
+def moments_for(nb_tracks: int) -> int:
+    return max(min(MOST_MOMENTS, FEWEST_MOMENTS), min(MOST_MOMENTS, MOST_POINTS // max(1, nb_tracks)))
 
 
 class Stay(NamedTuple):
@@ -43,7 +51,8 @@ class History:
 class HistoryService:
     def get_history(self, db: Session, *, user: AppUser, playlist_id: int) -> History:
         """For whoever may see the ranking."""
-        PlaylistService().get_visible_playlist(db, user=user, playlist_id=playlist_id)
+        playlist, _ = PlaylistService().get_visible_playlist(db, user=user, playlist_id=playlist_id)
+        most = moments_for(playlist.nb_tracks)
         numbered = (
             select(
                 Comparison,
@@ -54,7 +63,7 @@ class HistoryService:
             .cte("numbered")
         )
         duel = numbered.c
-        step = (duel.total + MOST_MOMENTS - 1) // MOST_MOMENTS
+        step = (duel.total + most - 1) // most
         sides = union_all(
             *(
                 select(

@@ -84,6 +84,20 @@ def test_pages_take_few_statements(client, auth, deezer, playlist_id, session_fa
     assert statements("GET", f"/profiles/playlists?code={code}&kind=playlist", max_) <= 4
 
 
+def test_the_end_of_a_round_takes_as_many_statements_whatever_the_size(client, auth, deezer, statements):
+    """Every rating may change then, and those that never played do not: they are still saved in one trip."""
+    counts = []
+    for size, ref in ((8, 1), (60, 2)):
+        deezer.tracks = [deezer_track(i) for i in range(ref * 1000, ref * 1000 + size)]
+        copy = import_playlist(client, auth, ref=f"https://www.deezer.com/playlist/{ref}").json()["playlist"]
+        for i in range(size // 2):
+            # Two songs in a row out of three.
+            a, b = ref * 1000 + (3 * i) % size, ref * 1000 + (3 * i + 1) % size
+            last = answer(client, auth, copy["playlist_id"], a, b, "A")
+        counts.append(statements("DELETE", f"/matchups/{last}", auth))
+    assert counts[0] == counts[1] <= 12
+
+
 def test_an_update_takes_as_many_statements_whatever_changed(client, auth, deezer, playlist_id, statements):
     counts = []
     for first, last in ((200, 210), (300, 340)):  # everything is replaced, by more and more tracks

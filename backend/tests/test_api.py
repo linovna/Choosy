@@ -312,6 +312,42 @@ def test_hidden_tracks_are_out_of_duels_and_progress(client, auth, deezer, playl
     assert client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()["placement_progress"] == 1
 
 
+def test_what_left_deezer_still_explains_the_ratings_and_shows_nowhere(
+    client, auth, deezer, playlist_id, session_factory
+):
+    """Its duels still say who its opponents are, so its rating goes on moving with theirs: it is as right as the others
+    if it comes back. Whatever is counted or shown leaves it out."""
+    deezer.tracks = [deezer_track(i) for i in range(101, 109)]
+    sync(client, auth, playlist_id)
+    for a, b in ((101, 102), (102, 103), (103, 104), (104, 105), (105, 106), (106, 107), (107, 108), (101, 108)):
+        answer(client, auth, playlist_id, a, b, "A")
+
+    def saved() -> dict[int, float]:
+        with session_factory() as db:
+            rows = select(PlaylistTrack.track_id, PlaylistTrack.elo_rating)
+            return {i: r for i, r in db.execute(rows.where(PlaylistTrack.playlist_id == playlist_id))}
+
+    before, everything = saved(), deezer.tracks
+    deezer.tracks = everything[1:]
+    assert sync(client, auth, playlist_id)["gone"] == [101]
+    assert saved() == before, "an update changes no rating"
+    for a, b in ((102, 104), (102, 105), (102, 106), (103, 106)):  # a whole round
+        answer(client, auth, playlist_id, a, b, "A+")
+    assert saved()[101] > before[101], "it beat the one that now wins"
+
+    history = client.get(f"{API}/playlists/{playlist_id}/history", headers=auth).json()
+    shown = client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()
+    ids = {str(i) for i in range(102, 109)}
+    assert history["ratings"].keys() == ids and {str(i) for i in ranking(client, auth, playlist_id)} == ids
+    assert history["duels"][-1] == shown["nb_comparisons"] == 12, "the duels were played: they stay"
+    assert (shown["nb_tracks"], shown["nb_rounds"]) == (7, 2)
+
+    deezer.tracks = everything
+    now = saved()
+    assert sync(client, auth, playlist_id)["returned"] == [101]
+    assert ranking(client, auth, playlist_id)[101]["elo_rating"] == now[101]
+
+
 def test_update_brings_back_a_removed_track_still_on_deezer(client, auth, deezer, playlist_id):
     for _ in range(6):
         play(client, auth, playlist_id)
