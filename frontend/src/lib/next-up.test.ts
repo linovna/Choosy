@@ -42,3 +42,10 @@ test("how many duels are left counts each one for two tracks, except the last on
   expect(duelsLeft({ nb_tracks: 12, nb_rounds: 5, record_progress: 0 })).toBe(32);
   expect(duelsLeft({ nb_tracks: 12, nb_rounds: 20, record_progress: 1 })).toBe(0);
 });
+
+
+test("what is archived is neither to go on with nor to start", () => {
+  const away = [ranking(1, { is_archived: true }), ranking(2, { is_archived: true, nb_comparisons: 0 })];
+  const { started, untouched } = nextUp([...away, ranking(3, {})], [{ playlist_id: 2, reason: null }], () => false, NOW);
+  expect([...started, ...untouched].map((p) => p.playlist_id)).toEqual([3]);
+});

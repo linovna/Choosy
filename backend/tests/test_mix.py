@@ -265,3 +265,36 @@ def test_a_guest_can_play_a_mix_at_once(client, deezer):
     headers = guest(client)
     duel = next_in_mix(client, headers).json()
     assert answer(client, headers, duel)["nb_comparisons"] == 1
+
+
+def archive(client, auth, playlist_id, is_archived=True) -> None:
+    res = client.patch(f"{API}/playlists/{playlist_id}", json={"is_archived": is_archived}, headers=auth)
+    assert res.status_code == 200 and res.json()["is_archived"] is is_archived
+
+
+def test_an_archived_ranking_is_not_suggested_but_can_still_be_played(client, auth, library):
+    first, *others = library
+    archive(client, auth, first)
+    assert {next_in_mix(client, auth).json()["playlist_id"] for _ in range(20)} == set(others)
+    suggested = client.get(f"{API}/suggestions", headers=auth).json()
+    assert first not in {i for mix in suggested["mixes"] for i in mix["playlist_ids"]}
+
+    # Opened by itself, it is a ranking like any other, and playing it does not take it out.
+    duel = client.get(f"{API}/matchups/next", params={"playlist_id": first}, headers=auth).json()
+    answer(client, auth, duel)
+    shown = {p["playlist_id"]: p for p in client.get(f"{API}/playlists", headers=auth).json()}
+    assert (shown[first]["nb_comparisons"], shown[first]["is_archived"], shown[others[0]]["is_archived"]) == (
+        1,
+        True,
+        False,
+    )
+    archive(client, auth, first, False)
+    # The mix does not ask twice in a row about the same one.
+    answer(client, auth, next_in_mix(client, auth).json())
+    assert first in {next_in_mix(client, auth).json()["playlist_id"] for _ in range(60)}
+
+
+def test_only_its_owner_archives_a_ranking(client, auth, library):
+    max_ = sign_up(client, "max")
+    res = client.patch(f"{API}/playlists/{library[0]}", json={"is_archived": True}, headers=max_)
+    assert res.status_code == 404

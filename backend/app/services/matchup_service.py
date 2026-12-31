@@ -47,6 +47,11 @@ SESSION_MAX_AGE = timedelta(days=1)
 
 SKIPPED = "S"
 UNDO_SWEEPS = 30
+# What a duel may change on a song.
+SAVED_TOGETHER = (
+    *("elo_rating", "doubt", "start_rating", "start_doubt"),
+    *("matches_played", "wins", "losses", "draws"),
+)
 ANSWERS = {"A+": 2, "A": 1, "D": 0, "B": -1, "B+": -2}
 MONTH = timedelta(days=365.25 / 12)
 
@@ -341,12 +346,7 @@ class MatchupService:
         counted = (result != SKIPPED) - (erased is not None and erased.result != SKIPPED)
         activity_service.answered(db, user_id=user_id, duels=counted)
         figures_service.duels_played(db, playlist, pts.values())
-        for pt in pts.values():
-            if db.is_modified(pt):
-                # The same columns for all the songs: they are saved in one trip instead of one for each kind of change.
-                for count in ("matches_played", "wins", "losses", "draws"):
-                    flag_modified(pt, count)
-        db.flush()
+        self._flush(db)
         # Out of the session, it keeps its values after the commit instead of being read again.
         db.expunge(comparison)
         is_finished = rounds < RECORDS["gold"] <= playlist.nb_rounds
@@ -448,7 +448,7 @@ class MatchupService:
             playlist.since_refit = 0
             self._save(ranking, playlist, pts)
         figures_service.duels_played(db, playlist, pts.values())
-        db.flush()
+        self._flush(db)
 
     def undo_result(self, db: Session, *, user_id: int, comparison_id: int) -> None:
         """Erase the last duel of this person in its playlist: the ratings are computed again without it."""
@@ -462,6 +462,7 @@ class MatchupService:
         if erased.result != SKIPPED:
             activity_service.played(db, user_id=user_id, duels=-1, day=activity_service.day_of(erased.created_at))
         figures_service.duels_played(db, playlist, pts.values())
+        self._flush(db)
         db.commit()
 
     def _erase(
@@ -561,14 +562,22 @@ class MatchupService:
         playlist.spread = ranking.spread
         for track_id, track in ranking.tracks.items():
             pt = pts[track_id]
-            pt.elo_rating, pt.doubt, pt.start_rating, pt.start_doubt = (
-                track.rating,
-                track.doubt,
-                track.start,
-                track.start_doubt,
-            )
+            now = track.rating, track.doubt, track.start, track.start_doubt
+            # An answer moves two songs: writing the others again, as they are, takes most of the time of a long list.
+            if now != (pt.elo_rating, pt.doubt, pt.start_rating, pt.start_doubt):
+                pt.elo_rating, pt.doubt, pt.start_rating, pt.start_doubt = now
         voice = ranking.voices[playlist.playlist_id]
         playlist.strong_gap, playlist.draw_gap, playlist.repeat = voice.strong_gap, voice.draw_gap, voice.repeat
+
+    @staticmethod
+    def _flush(db: Session) -> None:
+        """The same columns for all the songs that changed: they are saved in one trip, instead of one each time two
+        songs in a row did not change in the same way. With 4000 songs, a round took two thousand."""
+        for row in db.dirty:
+            if isinstance(row, PlaylistTrack):
+                for column in SAVED_TOGETHER:
+                    flag_modified(row, column)
+        db.flush()
 
     def _close_period(
         self,

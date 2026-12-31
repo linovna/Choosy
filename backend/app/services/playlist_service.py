@@ -253,6 +253,7 @@ class PlaylistService:
         playlist_id: int,
         title: str | None,
         is_hidden: bool | None,
+        is_archived: bool | None = None,
     ) -> Playlist:
         playlist = self.get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
         self.lock(db, playlist_id)
@@ -265,6 +266,8 @@ class PlaylistService:
             if refusal := why_not_titled(title):
                 raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=refusal)
             playlist.own_title = title
+        if is_archived is not None:
+            playlist.is_archived = is_archived
         if is_hidden is not None:
             playlist.is_hidden = is_hidden
             figures_service.recount(db, Playlist.playlist_id == playlist_id)

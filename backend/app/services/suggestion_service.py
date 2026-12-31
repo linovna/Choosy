@@ -154,7 +154,7 @@ class SuggestionService:
         untouched = [
             (p, scored(p.album_id, plain(p.artist or ""), p.album.nb_people))
             for p in mine.values()
-            if not p.nb_comparisons
+            if not p.nb_comparisons and not p.is_archived
         ]
         away = {
             album_id: (title, artist)

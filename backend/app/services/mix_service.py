@@ -272,7 +272,7 @@ class MixService:
             )
             .outerjoin(Album, Album.album_id == Playlist.album_id)
             .outerjoin(before, before.c.playlist_id == Playlist.playlist_id)
-            .where(accessible_to(user_id), Playlist.nb_tracks >= 2)
+            .where(accessible_to(user_id), Playlist.is_archived.is_(False), Playlist.nb_tracks >= 2)
         )
 
         def days_since(moment: datetime) -> float:

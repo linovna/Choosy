@@ -179,10 +179,10 @@ Everything one ranks, with its figures: as much as possible on one screen.
 - Two tabs: albums, where it opens, and playlists. They are never mixed, and someone who has only one kind sees no tab. A line gives the cover, title, artist and year of an album or Deezer creator of
   a playlist, how far the ranking is, then the tracks, the duels and the last one. Narrow screens keep the first ones.
 - The menu edits (title, cover: an image to send, or the one of
-  Deezer), hides from the profile or deletes. A small sign says what is hidden.
+  Deezer), hides from the profile, [archives](ranking-rules.md#archived-rankings) or deletes. A small sign says what is hidden.
 - Covers instead of lines, for who prefers them: the choice is remembered on this device.
 - The search also finds the songs, with the place of each one in its ranking.
-- Filters: the search, and a menu for those not started, in progress, ranked (with a record), or with a given record. Each
+- Filters: the search, and a menu for those not started, in progress, ranked (with a record), with a given record, or archived: these show nowhere else, except in the search. Each
   choice and each tab counts what it would show. On a phone, one button opens this menu and the order together.
 - Sorted by the last duel at first. Progress goes on past the first record: gold comes after a ranking without one, and before
   platinum. The header of the list sorts it, or a menu where there is none. Choosing the same order again reverses it.
@@ -270,7 +270,7 @@ The rating of each track along the duels: the ratings the ranking showed at the 
   It stops when the pointer leaves. Crossing the chart quickly starts nothing.
 - The chart goes from the first duel to now. Every track starts at the same rating, keeps it until its first duel, then goes its way. The ratings
   are those the ranking showed, even when a first "much better" throws a track far and the next duels bring it back.
-  Its angles are rounded, without ever going past a rating. At most 150 moments are drawn, however many duels there are.
+  Its angles are rounded, without ever going past a rating. At most 150 moments are drawn, however many duels there are, and down to 60 when there are thousands of songs.
 - Full screen, from a button next to the tabs, to study it: the list goes beside the chart, and every curve has its title when there is room for all.
 
 ### Around the ranking

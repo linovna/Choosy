@@ -81,6 +81,10 @@ describe("what my music has to say", () => {
     expect(others.map((n) => n.key)).toEqual(["record-1-gold"]);
   });
 
+  test("nothing about what I archived", () => {
+    expect(said([album(2, { is_archived: true })])).toEqual([]);
+  });
+
   test("the album of the week only when it means something to me", () => {
     const friend = { kind: "album", deezer_id: week.deezer_id, nb_friends: 1 } as FriendActivity;
     expect(said([])).toEqual([]);

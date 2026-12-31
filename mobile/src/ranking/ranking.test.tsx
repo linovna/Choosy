@@ -54,6 +54,15 @@ test("the songs in my order, those without a duel at the end, and the duels one 
   expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/duel/[id]", params: { id: 7 } });
 });
 
+test("a ranking is archived from its menu, and comes back the same way", async () => {
+  const update = jest.spyOn(api, "updatePlaylist").mockImplementation(async (_, change) => ({ ...ALBUM, ...change }) as Playlist);
+  await show({}, [song(1, 3)]);
+  await userEvent.press(await screen.findByRole("menuitem", { name: "Archive" }));
+  expect(update).toHaveBeenCalledWith(7, { is_archived: true });
+  await userEvent.press(await screen.findByRole("menuitem", { name: "Take out of the archive" }));
+  expect(update).toHaveBeenLastCalledWith(7, { is_archived: false });
+});
+
 test("Deezer is one touch away, and counted; a bubble says it once", async () => {
   jest.useFakeTimers();
   const opened = jest.spyOn(Linking, "openURL").mockResolvedValue();

@@ -1,4 +1,5 @@
 import type { Playlist } from "@choosy/shared/api";
+import { useRankingChange } from "@choosy/shared/changes";
 import { nth, plural } from "@choosy/shared/format";
 import type { SongFound } from "@choosy/shared/api";
 import { t } from "@choosy/shared/i18n";
@@ -21,19 +22,21 @@ import { colors } from "@/design/theme";
 import { Words } from "@/design/words";
 import { stateOf } from "@/records/names";
 import { Record } from "@/records/record";
-import { listenOnDeezer } from "@/ranking/choices";
+import { archiveOrNot, listenOnDeezer } from "@/ranking/choices";
 
 /** What can be done with a ranking from a list: behind its three dots, and held under the finger. */
 export function useEntryChoices(playlist: Playlist): Choice[] {
   const router = useRouter();
+  const change = useRankingChange(playlist.playlist_id);
   return useMemo(() => {
     const params = { id: playlist.playlist_id };
     return [
       { title: playlist.nb_comparisons > 0 ? t("Keep ranking") : t("Rank it"), symbol: "rectangle.split.2x1", onPress: () => router.push({ pathname: "/duel/[id]", params }) },
       { title: t("See the ranking"), symbol: "list.number", onPress: () => router.push({ pathname: "/ranking/[id]", params }) },
       listenOnDeezer(playlist),
+      ...(playlist.role === "viewer" ? [] : [archiveOrNot(playlist, change)]),
     ];
-  }, [router, playlist]);
+  }, [router, playlist, change]);
 }
 
 function saidOf(p: Playlist) {

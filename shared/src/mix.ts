@@ -30,9 +30,9 @@ export function useMixes(): MixOffer[] {
   return useMemo(() => offersOf(mixes ?? [], playlists ?? []), [mixes, playlists]);
 }
 
-/** A ranking just deleted may still be in a mix, and one just added not be in the list yet. */
+/** A ranking just deleted or archived may still be in a mix, and one just added not be in the list yet. */
 export function offersOf(mixes: MixSummary[], playlists: Playlist[]): MixOffer[] {
-  const known = new Map(playlists.map((p) => [p.playlist_id, p]));
+  const known = new Map(playlists.filter((p) => !p.is_archived).map((p) => [p.playlist_id, p]));
   return mixes.map(({ kind, playlist_ids }) => ({ kind, music: playlist_ids.flatMap((id) => known.get(id) ?? []) })).filter(({ music }) => music.length > 1);
 }
 

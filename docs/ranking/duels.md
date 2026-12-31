@@ -146,6 +146,24 @@ point of order for close tastes and at most 5 points of distance. At × 2 the pr
 *uneven* playlists) and the ranking gains nothing. It also finds a standout a little better: 87% of its lead at 20
 duels per track instead of 78%.
 
+**Would a stronger accent make the first tracks more precise?** `simulations/favourites.py` plays the code in use, 1000 playlists
+for each kind, the same listeners for each rule. On an album of 12 tracks, nothing changes, whatever the accent: everyone has to
+play about as much within a dose, and the top 5 gets the same duels. On 50 tracks, after 10 duels per track, close tastes / marked ones, against today
+(± two standard errors):
+
+| | Today | No accent | Fifth × 2 | Fifth × 3 | Tenth × 3 |
+| --- | --- | --- | --- | --- | --- |
+| Tracks of the true top 3 found | 62.9 / 81.6% | −5.7 / −2.9 ± 1.9 | +0.7 / +1.8 ± 1.8 | +3.1 / +2.5 ± 1.8 | +2.4 / +3.4 ± 1.9 |
+| Tracks of the true top 5 found | 67.6 / 84.9% | −4.1 / −1.8 ± 1.4 | +1.4 / +1.6 ± 1.2 | +2.6 / +1.8 ± 1.3 | +1.6 / +1.0 ± 1.3 |
+| All pairs in order | 83.9 / 92.9% | +0.2 / +0.3 ± 0.2 | −0.4 / −0.2 ± 0.2 | −0.8 / −0.5 ± 0.2 | −0.4 / −0.3 ± 0.2 |
+| Answers to gold | 142 / 142 | −1 / −1 | +1 / +1 | +3 / +2 | +1 / +1 |
+| Answers to platinum | 292 / 290 | −25 / −23 | +31 / +29 | +99 / +88 | +31 / +27 |
+
+After 5 duels per track, no stronger accent is better than today beyond the margin. Today's accent is therefore worth keeping, and a stronger one buys
+two or three points on the top 3 of a long playlist, late, for a longer way to platinum: a tenth more answers, or a third more
+with the best fifth at × 3. If the top had to weigh more, the best tenth at × 3 is the one to take: the gain of the fifth at × 3 on the top 3
+for the price of × 2. Not retained: the rule stays as it is until Lino decides.
+
 ### Far duels, for the scale
 
 A duel between distant tracks says almost nothing about the order and a lot about the scale

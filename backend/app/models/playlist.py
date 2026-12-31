@@ -68,6 +68,8 @@ class Playlist(Base):
     cover_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Left out of the profile: only its owner can open it.
     is_hidden: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
+    # Put aside by its owner: still there, but nothing suggests it, and it is neither in the mix nor in the final.
+    is_archived: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     # The skin of its record, chosen by the owner among those they earned; without one, the skin they wear.
     record_skin: Mapped[str | None] = mapped_column(Text, nullable=True)
     # The one it has when its owner wears "One of each", kept so that it stays the same: `core.skins.one_of_each`.

@@ -33,7 +33,7 @@ export function newsOf({ playlists, final, friends = [], weeks }: Mine, day: Dat
   }
 
   // Ranked with others, it goes on without me: the figure would be false.
-  const near = playlists.filter((p) => p.role === "owner" && p.nb_tracks >= 2 && isNearlyThere(p)).sort((a, b) => duelsLeft(a) - duelsLeft(b));
+  const near = playlists.filter((p) => p.role === "owner" && !p.is_archived && p.nb_tracks >= 2 && isNearlyThere(p)).sort((a, b) => duelsLeft(a) - duelsLeft(b));
   for (const playlist of near) {
     const { title, playlist_id } = playlist;
     const next = recordOf(playlist).next!.name;

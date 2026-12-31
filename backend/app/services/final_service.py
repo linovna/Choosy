@@ -232,9 +232,11 @@ class FinalService:
     def _contenders(db: Session, *, user_id: int, known: Collection[int]) -> list[Contender]:
         """The first tracks of each ranking, enough to fill a profile, and those ``known`` from the final.
 
-        Only the rankings that the profile shows: the favourites are shown to everyone who sees it.
+        Only the rankings that the profile shows: the favourites are shown to everyone who sees it. Nor those archived.
         """
-        ranked = placed_among(Playlist.user_id == user_id, Playlist.is_hidden.is_(False))
+        ranked = placed_among(
+            Playlist.user_id == user_id, Playlist.is_hidden.is_(False), Playlist.is_archived.is_(False)
+        )
         rows = db.execute(
             select(ranked, Track.title, Track.artist)
             .join(Track, Track.track_id == ranked.c.track_id)

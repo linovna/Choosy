@@ -16,6 +16,17 @@ export const listenOnDeezer = ({ kind, deezer_id }: Pick<Playlist, "kind" | "dee
   onPress: () => openDeezer(kind, deezer_id),
 });
 
+/** Puts it aside, or takes it back. `change`: that of `useRankingChange`. */
+export const archiveOrNot = ({ is_archived }: Playlist, change: ReturnType<typeof useRankingChange>): Choice => ({
+  title: t(is_archived ? "Take out of the archive" : "Archive"),
+  detail: is_archived ? undefined : t("No longer suggested, nor in the mix or the final"),
+  symbol: is_archived ? "tray.and.arrow.up" : "archivebox",
+  onPress: () => {
+    change({ is_archived: !is_archived });
+    say(t(is_archived ? "Suggested again" : "Archived: find it in Music, under Archived"));
+  },
+});
+
 const failed = { onError: (error: Error) => say(error.message) };
 
 /** All that can be done with a ranking besides ranking it and listening to it on Deezer, according to what I am in it. `onGone`: it is no longer mine to see. */
@@ -95,6 +106,7 @@ export function useRankingChoices(playlist: Playlist | undefined, onGone: () => 
             },
           },
         ] satisfies Choice[])),
+    archiveOrNot(playlist, change),
     ...(nb_comparisons > 0
       ? ([
           {

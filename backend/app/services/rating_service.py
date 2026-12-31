@@ -13,7 +13,7 @@ import math
 import statistics
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
-from itertools import pairwise
+from heapq import heappop, heappush
 
 import choosy_native  # compiled from native/, see its README
 
@@ -206,23 +206,38 @@ def tie_groups(tracks: Sequence[TrackRating]) -> list[int | None]:
     The closest tracks are put together first, then the groups that they make, as long as all the tracks of a group are
     tied with each other. So the groups are cut where the gaps are wide, and never hold two settled tracks.
     """
-    groups = [[track] for track in tracks]
+    groups: list[list[TrackRating]] = [[track] for track in tracks]
+    # The group that follows each one, and the one before, by the place of their first track.
+    after, before = list(range(1, len(tracks) + 1)), list(range(-1, len(tracks) - 1))
 
     def width(above: list[TrackRating], below: list[TrackRating]) -> float:
         """How many points the two would span together, without end when they cannot be."""
         tied = all(are_tied(a, b) for a in above for b in below)
         return above[0].rating - below[-1].rating if tied else math.inf
 
-    widths = [width(*two) for two in pairwise(groups)]
-    while widths and (closest := min(widths)) < math.inf:
-        i = widths.index(closest)
-        groups[i] += groups.pop(i + 1)
-        del widths[i]
-        for near in (i - 1, i):
-            if 0 <= near < len(widths):
-                widths[near] = width(groups[near], groups[near + 1])
+    # The closest pair first, without looking at all of them each time: a list may have thousands of tracks. A pair
+    # whose groups have grown since is no longer one: its sizes tell.
+    pairs: list[tuple[float, int, int, int, int]] = []
+
+    def propose(i: int, j: int) -> None:
+        if i >= 0 and j < len(tracks) and (points := width(groups[i], groups[j])) < math.inf:
+            heappush(pairs, (points, i, j, len(groups[i]), len(groups[j])))
+
+    for i in range(len(tracks) - 1):
+        propose(i, i + 1)
+    while pairs:
+        _, i, j, *sizes = heappop(pairs)
+        if sizes != [len(groups[i]), len(groups[j])]:
+            continue
+        groups[i] += groups[j]
+        groups[j] = []
+        after[i] = after[j]
+        if after[i] < len(tracks):
+            before[after[i]] = i
+        propose(before[i], i)
+        propose(i, after[i])
     numbers: list[int | None] = []
-    for group in groups:
+    for group in filter(None, groups):
         numbers += [len(numbers) if len(group) > 1 else None] * len(group)
     return numbers
 

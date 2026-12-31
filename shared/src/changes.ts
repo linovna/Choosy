@@ -109,15 +109,15 @@ export function useMyChange() {
 // --- my rankings ---
 
 const afterRanking = (client: QueryClient) => {
-  outdate(client, ["profile"], finalQuery.queryKey, toRankQuery.queryKey);
+  outdate(client, ["profile"], finalQuery.queryKey, toRankQuery.queryKey, HOME_TODAY);
   void client.invalidateQueries({ queryKey: playlistsQuery.queryKey, exact: true });
 };
 
 const known = (client: QueryClient, id: number) => client.getQueryData(playlistQuery(id).queryKey) ?? listed(client, id);
 
-/** Whether others see one of my rankings, and what its record wears. */
+/** Whether others see one of my rankings, whether it is archived, and what its record wears. */
 export function useRankingChange(id: number) {
-  return useInstant<Playlist, Partial<Pick<Playlist, "is_hidden" | "record_skin">>>({
+  return useInstant<Playlist, Partial<Pick<Playlist, "is_hidden" | "is_archived" | "record_skin">>>({
     family: ["ranking", id],
     read: (client) => known(client, id),
     guess: (playlist, change) => ({ ...playlist, ...change }),
