@@ -15,10 +15,10 @@ jest.mock("@/design/menu", () => ({ Menu: require("@/test/no-native").OpenMenu }
 jest.mock("@/records/record", () => ({ Record: () => null }));
 jest.mock("@/ranking/over-time", () => ({ FIVE: [], OverTime: () => null }));
 jest.mock("@/ranking/track-by-track", () => ({ TrackByTrack: () => null }));
-jest.mock("@/device/player", () => ({ player: { toggle: jest.fn() }, usePlayingTrackId: () => null, usePreviewStatus: () => "idle", useSound: jest.fn() }));
+jest.mock("@/device/player", () => ({ player: { toggle: jest.fn(), subscribe: () => () => undefined, onEnded: () => () => undefined }, usePlayingTrackId: () => null, usePreviewStatus: () => "idle", useSound: jest.fn() }));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn() } }));
 const mockRouter = { canGoBack: () => true, back: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
-jest.mock("expo-router", () => ({ Redirect: () => null, useRouter: () => mockRouter, useLocalSearchParams: () => ({ id: "7", track: "2" }) }));
+jest.mock("expo-router", () => ({ Redirect: () => null, useIsFocused: () => true, useRouter: () => mockRouter, useLocalSearchParams: () => ({ id: "7", track: "2" }) }));
 
 const song = (track_id: number, matches_played: number, more = {}) =>
   ({ track: { track_id, title: `Song ${track_id}`, artist: "Someone", preview_url: null, cover_url: null }, position: track_id, elo_rating: 1000 - track_id, matches_played, wins: 2, draws: 0, tie_group: null, one_in: null, ...more }) as unknown as RankedTrack;

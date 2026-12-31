@@ -9,7 +9,7 @@ import { AppleButton } from "@/account/apple-button";
 import { NumbersQuestion } from "@/account/numbers";
 import { ask } from "@/design/ask";
 import { Badge } from "@/design/badge";
-import { Bars } from "@/design/bars";
+import { Bars, Dots } from "@/design/bars";
 import { Button, LittleButton } from "@/design/button";
 import { Cover } from "@/design/cover";
 import { Deed } from "@/design/deed";
@@ -177,6 +177,7 @@ export default function Pieces() {
       <View style={styles.across}>
         <Eyes height={44} life="asked" />
         <Bars />
+        <Dots />
         <View>
           <Icon name="people" />
           <Badge count={2} />

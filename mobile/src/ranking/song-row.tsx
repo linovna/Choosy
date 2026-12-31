@@ -3,7 +3,7 @@ import { tn } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { memo, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Bars } from "@/design/bars";
+import { Sounding } from "@/design/bars";
 import { Cover } from "@/design/cover";
 import { Icon } from "@/design/icon";
 import { colors, SIDE } from "@/design/theme";
@@ -44,7 +44,7 @@ export const SongRow = memo(function SongRow({ row, place, whyNone = t("Not in a
   const isHeard = status === "playing" || status === "loading";
   const isFirst = place !== undefined && place !== null && place <= 3;
   const isWaiting = place === null;
-  const under = isMixed ? track.artist : isAhead ? t("Far ahead of the others") : status === "error" ? t("Cannot be heard for now") : undefined;
+  const under = status === "error" ? t("Cannot be heard for now") : isMixed ? track.artist : isAhead ? t("Far ahead of the others") : undefined;
   return (
     <View style={[styles.row, { minHeight: isMixed ? SONG.mixed : SONG.alone }, isLit && styles.lit, isApart && styles.apart, !onMore && styles.alone]}>
       <Pressable
@@ -72,12 +72,12 @@ export const SongRow = memo(function SongRow({ row, place, whyNone = t("Not in a
             {track.title}
           </Words>
           {under !== undefined && (
-            <Words kind="small" numberOfLines={1} style={isAhead && !isMixed ? styles.ahead : styles.quiet}>
+            <Words kind="small" numberOfLines={1} style={isAhead && !isMixed && status !== "error" ? styles.ahead : styles.quiet}>
               {under}
             </Words>
           )}
         </View>
-        {isHeard && <Bars color={colors.lilac} />}
+        <Sounding status={status} color={colors.lilac} />
         {figure !== undefined && (
           <Words maxFontSizeMultiplier={1.2} style={styles.figure}>
             {figure}

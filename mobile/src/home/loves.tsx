@@ -8,6 +8,7 @@ import { LittleButton } from "@/design/button";
 import { Cover } from "@/design/cover";
 import { Face } from "@/design/face";
 import { Held } from "@/design/held";
+import { Dots, useIsLate } from "@/design/bars";
 import { Icon } from "@/design/icon";
 import { Part, Tile } from "@/design/part";
 import { colors } from "@/design/theme";
@@ -28,6 +29,7 @@ export function Loves({ song, onPutAway }: { song: LovedSong; onPutAway: () => v
   useSound(useIsShown());
   const { status, progress } = usePreview(track.track_id);
   const isOn = status === "playing" || status === "loading";
+  const isLate = useIsLate(status);
   const href: Href =
     kind === "album" ? { pathname: "/album/[id]", params: { id: deezer_id, title, artist: track.artist, cover: track.cover_url ?? undefined } } : { pathname: "/ranking/[id]", params: { id: playlist_id } };
   const listen = () => {
@@ -64,7 +66,7 @@ export function Loves({ song, onPutAway }: { song: LovedSong; onPutAway: () => v
               onPress={listen}
               style={({ pressed }) => [styles.play, pressed && styles.pressed]}
             >
-              <Icon name={isOn ? "pause" : "play"} size={26} color={colors.page} />
+              {isLate ? <Dots color={colors.page} /> : <Icon name={isOn ? "pause" : "play"} size={26} color={colors.page} />}
             </Pressable>
             {status === "error" ? (
               <Words kind="small" quiet style={styles.grows}>
