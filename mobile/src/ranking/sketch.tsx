@@ -8,10 +8,13 @@ import { Bar } from "@/design/progress";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 
+/** Begun, and without a record yet. */
+export const isSketch = (playlist: Playlist) => playlist.nb_comparisons > 0 && !recordOf(playlist).record;
+
 /** On a ranking of mine without a record yet: its order will still move, and what settles it. */
 export function Sketch({ playlist }: { playlist: Playlist }) {
   const { record, next, progress } = recordOf(playlist);
-  if (record || !next || playlist.nb_comparisons === 0) return null;
+  if (!isSketch(playlist) || !next) return null;
   return (
     <View style={styles.sketch} accessible>
       <Words kind="strong">{t("Only a first sketch")}</Words>

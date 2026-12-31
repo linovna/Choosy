@@ -12,10 +12,10 @@ const ICON = 19;
 /** How far the bubble starts before the icon. */
 const BEFORE = 14;
 
-/** How many people rank a music, from two on: a touch says it in words. */
-export function HowMany({ people, kind }: { people: number; kind: Playlist["kind"] }) {
+/** How many people rank a music, from two on: a touch says it in words. `isOnlyAsked`: never by itself, something else is explained under it. */
+export function HowMany({ people, kind, isOnlyAsked = false }: { people: number; kind: Playlist["kind"]; isOnlyAsked?: boolean }) {
   const isThere = people > 1;
-  const { isOpen, toggle, close } = useBubble("people", isThere);
+  const { isOpen, toggle, close } = useBubble("people", isThere && !isOnlyAsked);
   if (!isThere) return null;
   const words = peopleRank(people, kind);
   return (

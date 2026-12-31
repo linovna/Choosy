@@ -71,10 +71,20 @@ test("Deezer is one touch away, and counted; a bubble says it once", async () =>
   expect(kept.getItemSync("listen-told")).toBe("yes");
 });
 
-test("how many people rank it is said in words once, then on a touch", async () => {
+test("an order that has only begun says that it is a sketch, and no bubble covers it", async () => {
   jest.useFakeTimers();
   kept.setItemSync("listen-told", "yes");
   await show({ nb_people: 277 }, [song(1, 3)]);
+  expect(await screen.findByText("Only a first sketch")).toBeOnTheScreen();
+  await act(async () => void jest.advanceTimersByTime(1000));
+  expect(screen.queryByText("277 people rank this album")).toBeNull();
+  jest.useRealTimers();
+});
+
+test("how many people rank it is said in words once, then on a touch", async () => {
+  jest.useFakeTimers();
+  kept.setItemSync("listen-told", "yes");
+  await show({ nb_people: 277, placement_progress: 1, nb_rounds: 30, record_progress: 1 }, [song(1, 3)]);
   const count = await screen.findByLabelText("277 people rank this album");
   await act(async () => void jest.advanceTimersByTime(1000));
   expect(screen.getByText("277 people rank this album")).toBeOnTheScreen();
