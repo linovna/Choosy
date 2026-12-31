@@ -52,7 +52,7 @@ From the three dots of the [profile](pages.md#profile) of anyone, friend or not.
 ## Administrators
 
 Those who run Choosy, named by the email address of their account in the settings of the server: nothing in the app gives this right.
-On the [trial site](../README.md#run-it), whose people are made up, every account sees these pages.
+On the [trial site](../README.md#run-it), whose people are made up, every account sees these pages. They are on the site and in the app, which only shows the way to them: the server answers nobody else.
 
 - They see totals: how many people came, joined, played and came back, the albums ranked most in public rankings, and how many times Deezer was opened from here. Never what someone in
   particular does, nor their email address, nor a ranking they keep for themselves.
@@ -123,7 +123,7 @@ it.
 
 ## What a phone is told
 
-A notice is worth something only if it is rare. It says one thing that is true, new and about this person, and opens exactly that. No streak, no reproach, no
+A notice is worth something only if it is rare. It says one thing that is true, new and about this person, and opens exactly that. No reproach, no
 false hurry, and nothing that the app would like rather than the person. It speaks the language of the app on this phone.
 
 **My friends**, told by the server at once:
@@ -144,6 +144,12 @@ nothing and has none.
 - After three days without opening the app, then seven, then twenty, then silence until the next time. Each one says something else.
 - One that leads to nothing makes the next ones start further apart; after five in a row there are none, until one is touched or the switch is turned on again.
 - At the time of day when one usually opens the app, between 9:00 and 20:30.
+
+**The goal of the day**, planned by the phone too, for who has a [streak](ranking-rules.md#the-goal-of-the-day) of two days at least:
+
+- One reminder, at the usual time: today if the goal is still to reach and there are four hours left before it, else the day after. Then nothing more until the app is opened.
+- It says how many days there are, never what would be lost, nor how long is left. A streak that would be over by then is not told, and nobody hears that one ended.
+- It counts as one of the notices that lead to nothing: after five in a row, silence.
 
 **For all of them:**
 

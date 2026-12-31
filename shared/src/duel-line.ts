@@ -4,7 +4,7 @@ import { api, ApiError, type Change, type FinalResult, type MatchupResult, type 
 import { t } from "./i18n";
 import type { Destination, Outbox } from "./outbox";
 import { withPreviews } from "./previews";
-import { finalQuery, HOME_TODAY, playlistQuery, playlistsQuery, tracksQuery } from "./queries";
+import { DAILY, finalQuery, HOME_TODAY, playlistQuery, playlistsQuery, tracksQuery } from "./queries";
 import { duelsLeft, RECORD_NAMES, recordOf } from "./ranking";
 import { prepareCovers, type DuelTools } from "./use-duel";
 
@@ -390,7 +390,7 @@ function showRatings(client: QueryClient, duel: LineDuel, change: Change, when: 
 }
 
 /** What any duel puts out of date. The pages behind stay on screen: they ask again once, when the last answer has arrived. */
-const CHANGED: QueryKey[] = [["playlists"], ["profile"], finalQuery.queryKey, ["friend-tastes"], ["taste-map"], ["skins"], ["suggestions"], HOME_TODAY];
+const CHANGED: QueryKey[] = [["playlists"], ["profile"], finalQuery.queryKey, ["friend-tastes"], ["taste-map"], ["skins"], ["suggestions"], HOME_TODAY, DAILY];
 
 export function refreshOnceSaved({ client, outbox }: Pick<LineTools, "client" | "outbox">) {
   const refresh = () => {

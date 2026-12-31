@@ -3,32 +3,9 @@ import { Answer } from "@/components/admin-answer";
 import { DayColumns, Tile, type TileProps } from "@/components/admin-charts";
 import { Skeleton } from "@/components/feedback";
 import { usePeriod } from "@/lib/admin";
+import { FIGURES } from "@choosy/shared/admin";
 import type { AdminDayFigure, AdminFigureName } from "@choosy/shared/api";
 import { adminEvolutionQuery } from "@choosy/shared/queries";
-
-/** The name of each figure, and what it counts each day. */
-const FIGURES: Record<AdminFigureName, { name: string; unit: string }> = {
-  active: { name: "Active people", unit: "People with an account" },
-  accounts: { name: "New accounts", unit: "Accounts" },
-  duels: { name: "Duels", unit: "Duels, with those of guests" },
-  came_back: { name: "Came back within a week", unit: "Share of the accounts of seven days, once their week is over" },
-  guests: { name: "Tried Choosy", unit: "Guests, by the day they arrived" },
-  guests_playing: { name: "Played a duel", unit: "Guests, by the day they arrived" },
-  guests_joining: { name: "Accounts from guests", unit: "Accounts, by the day the guest arrived" },
-  direct_accounts: { name: "Accounts created directly", unit: "Accounts" },
-  links_sent: { name: "Links created", unit: "Links" },
-  links_opened: { name: "People who started from a link", unit: "People" },
-  links_answered: { name: "Answered a link", unit: "People, by the day they started" },
-  links_joining: { name: "Accounts from links", unit: "Accounts, by the day the link was opened" },
-  friendships: { name: "New friendships", unit: "Friendships" },
-  nb_albums: { name: "Albums being ranked", unit: "Rankings, by the day they were added" },
-  nb_playlists: { name: "Playlists being ranked", unit: "Rankings, by the day they were added" },
-  nb_finished: { name: "Of them, finished", unit: "Rankings, by the day they were added" },
-  visits: { name: "Visits", unit: "People" },
-  by_app: { name: "On the app", unit: "People" },
-  by_site: { name: "On the site", unit: "People" },
-  all_duels: { name: "Duels since the beginning", unit: "Duels, all those up to that day" },
-};
 
 interface Choice {
   chosen: AdminFigureName | null;

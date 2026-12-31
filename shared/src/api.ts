@@ -1,5 +1,6 @@
 /** Typed client for the REST API, for every app. Types mirror backend/app/schemas. */
 
+import { ownDay } from "./daily";
 import { device } from "./device";
 import { language, t, type Language } from "./i18n";
 
@@ -824,6 +825,22 @@ export interface HomeToday {
   group: ActiveGroup | null;
 }
 
+/** The goal of the day and the days in a row, on my own clock. */
+export interface Daily {
+  /** Today. */
+  day: string;
+  /** How many duels, in any ranking. */
+  goal: number;
+  duels: number;
+  /** Today is in it once its goal is reached, and is never missing. */
+  streak: number;
+  longest: number;
+  /** The next missed day would not end the streak. */
+  has_rest: boolean;
+  /** The last seven days, today last. */
+  week: { day: string; is_reached: boolean; is_forgiven: boolean }[];
+}
+
 /** Which of my rankings a mix draws its duels from. */
 export type MixKind = "classic" | "records" | "forgotten" | "new";
 
@@ -846,6 +863,8 @@ export interface AnswerSent {
   result: Verdict;
   replaces?: number;
   key?: string;
+  /** When it was given, on the clock of the device. Now, when nothing says it. */
+  day?: string;
   waiting?: string[];
 }
 
@@ -1140,6 +1159,8 @@ export const api = {
 
   toRank: () => request<Suggestions>("GET", "/suggestions"),
   homeToday: () => request<HomeToday>("GET", "/home/today"),
+  /** `day`: today, on the clock of the device. */
+  daily: (day: string) => request<Daily>("GET", `/home/daily?day=${day}`),
   /** The album of the week, and those of the weeks around it. */
   weeks: () => request<FeaturedMusic[]>("GET", "/home/weeks"),
   /** May ask Deezer. Null when there is nothing to show. */
@@ -1289,12 +1310,13 @@ export const api = {
   nextInMix: (kind: MixKind, after?: number, waiting: string[] = []) =>
     request<MixMatchup>("GET", `/matchups/mix?${ahead({ kind, ...(after && { after: String(after) }) }, waiting)}`),
   submitResult: (body: AnswerSent & { playlist_id: number; first_heard?: "A" | "B" }) =>
-    request<MatchupResult>("POST", "/matchups/result", body),
-  undoResult: (comparisonId: number) => request<{ ok: true }>("DELETE", `/matchups/${comparisonId}`),
+    request<MatchupResult>("POST", "/matchups/result", { day: ownDay(), ...body }),
+  /** `day`: the one said with the answer. */
+  undoResult: (comparisonId: number, day = ownDay()) => request<{ ok: true }>("DELETE", `/matchups/${comparisonId}?day=${day}`),
 
   final: () => request<Final>("GET", "/final"),
   clearestFavourite: () => request<ClearestFavourite | null>("GET", "/final/clearest"),
   nextFinalDuel: (waiting: string[] = []) => request<FinalMatchup>("GET", `/final/next?${ahead({}, waiting)}`),
-  submitFinalResult: (body: AnswerSent) => request<FinalResult>("POST", "/final/result", body),
-  undoFinalResult: (comparisonId: number) => request<{ ok: true }>("DELETE", `/final/${comparisonId}`),
+  submitFinalResult: (body: AnswerSent) => request<FinalResult>("POST", "/final/result", { day: ownDay(), ...body }),
+  undoFinalResult: (comparisonId: number, day = ownDay()) => request<{ ok: true }>("DELETE", `/final/${comparisonId}?day=${day}`),
 };

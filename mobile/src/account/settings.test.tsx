@@ -58,6 +58,16 @@ test("someone with an account finds their settings in French", async () => {
   expect(await screen.findByRole("button", { name: "Débloquer Hugo" })).toBeOnTheScreen();
 });
 
+test("the way to the admin pages is only there for who runs Choosy", async () => {
+  const seen = await show({ is_guest: false, is_admin: false });
+  expect(await screen.findByRole("switch", { name: "Suggest me to other people" })).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Admin" })).toBeNull();
+  await seen.unmount();
+  await show({ is_guest: false, is_admin: true });
+  await userEvent.press(await screen.findByRole("button", { name: "Admin" }));
+  expect(mockPush).toHaveBeenCalledWith("/admin");
+});
+
 test("nobody sees my page: it says what that does, and I am no longer suggested", async () => {
   const save = jest.spyOn(api, "updateMe").mockImplementation((change) => Promise.resolve({ user_id: 1, username: "Ana", is_guest: false, is_suggested: true, ...change } as never));
   await show({ is_guest: false });

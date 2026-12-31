@@ -9,13 +9,15 @@ import { homeOrder, homeOrderSoFar, idleDaysOf, type HomePart } from "@choosy/sh
 import { t } from "@choosy/shared/i18n";
 import { useMixes } from "@choosy/shared/mix";
 import { begunOf, nextUp } from "@choosy/shared/next-up";
-import { clearestQuery, finalQuery, friendActivityQuery, homeTodayQuery, moreFromArtistQuery, playlistsQuery, toRankQuery, useMe } from "@choosy/shared/queries";
+import { clearestQuery, dailyQuery, finalQuery, friendActivityQuery, homeTodayQuery, moreFromArtistQuery, playlistsQuery, toRankQuery, useMe } from "@choosy/shared/queries";
 import { recordOf } from "@choosy/shared/ranking";
 import { useWeeklyAlbum } from "@choosy/shared/weekly-album";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
+import { useDailyCount } from "@/daily/count";
+import { DailyLine } from "@/daily/line";
 import { Button } from "@/design/button";
 import { Part, PartToCome } from "@/design/part";
 import { SIDE } from "@/design/theme";
@@ -59,6 +61,9 @@ export function Home() {
   const { data: today, isLoading: isChoosing } = useQuery({ ...homeTodayQuery(), enabled: isKnown || hasBegun });
   // At the end of the page, and Deezer may be slow to answer: asked after the rest.
   const { data: more } = useQuery({ ...moreFromArtistQuery, enabled: hasBegun && found !== undefined && fetchStatus === "idle" });
+  // Nothing of it before the first duel, which has to be understood first.
+  const { data: daily } = useQuery({ ...dailyQuery(), enabled: hasBegun });
+  useDailyCount();
   const { news, opened } = useHomeNews(isShown);
   const memory = useHomeMemory(me?.user_id ?? 0);
 
@@ -146,6 +151,7 @@ export function Home() {
       {hasRings && <Rings begun={begun.slice(0, MAX_RINGS)} waiting={waiting.slice(0, MAX_RINGS)} coming={coming} mixed={mixed} />}
       <View style={hasRings ? styles.afterRings : styles.first}>
         {news && <News news={news} onOpen={opened} />}
+        {daily && hasBegun && <DailyLine daily={daily} isUnderNews={news !== undefined} />}
         {isNew && (duel ?? (coming[0] && <NextDuelToCome cover={coming[0].cover} />))}
         {final && <FinalDoor final={final} />}
         {album ? <Weekly album={album} mine={ofTheWeek} /> : isWeekUnknown && <WeeklyToCome />}

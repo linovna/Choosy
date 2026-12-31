@@ -9,8 +9,6 @@ from pathlib import Path
 from typing import Any
 
 PUBLISHED = Path(__file__).parents[2] / "app_contract.json"
-# The mobile app has no admin pages.
-LEFT_OUT = "/api/v1/admin"
 
 Schema = dict[str, Any]
 
@@ -31,8 +29,6 @@ def routes_of(openapi: Schema) -> dict[str, Schema]:
     among = openapi.get("components", {}).get("schemas", {})
     routes: dict[str, Schema] = {}
     for path, methods in openapi["paths"].items():
-        if path.startswith(LEFT_OUT):
-            continue
         for method, route in methods.items():
             sent = route.get("requestBody", {}).get("content", {}).get("application/json", {}).get("schema", {})
             answer = next((r for code, r in sorted(route["responses"].items()) if code.startswith("2")), {})

@@ -1,12 +1,12 @@
 import { session } from "@choosy/shared/api";
-import { finalQuery, friendActivityQuery, playlistsQuery, weeksQuery } from "@choosy/shared/queries";
+import { dailyQuery, finalQuery, friendActivityQuery, playlistsQuery, weeksQuery } from "@choosy/shared/queries";
 import * as Notifications from "expo-notifications";
 import kept from "expo-sqlite/kv-store";
 import { useEffect, useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 import { queries } from "@/device/queries";
 import { newsOf } from "@/notices/news";
-import { type Memory, NOTHING, opened, planOf } from "@/notices/plan";
+import { type Memory, NOTHING, opened, planOf, reminderOf } from "@/notices/plan";
 
 /**
  * What my own music says: planned by the phone when the app is left, cancelled when it comes back. The server has no part in it.
@@ -28,8 +28,10 @@ const remember = (memory: Memory) => kept.setItemSync(MEMORY, JSON.stringify(mem
 export interface Switches {
   friends: boolean;
   music: boolean;
+  /** The goal of the day. */
+  day: boolean;
 }
-const ON: Switches = { friends: true, music: true };
+const ON: Switches = { friends: true, music: true, day: true };
 let switches = read(SWITCHES, ON);
 const listeners = new Set<() => void>();
 
@@ -39,7 +41,7 @@ export const noticeSwitches = {
     switches = { ...switches, ...change };
     kept.setItemSync(SWITCHES, JSON.stringify(switches));
     // Asked for again: what was ignored before no longer counts.
-    if (change.music) remember({ ...read(MEMORY, NOTHING), ignored: 0 });
+    if (change.music || change.day) remember({ ...read(MEMORY, NOTHING), ignored: 0 });
     listeners.forEach((listener) => listener());
   },
 };
@@ -79,16 +81,19 @@ function come() {
 
 function leave() {
   const playlists = queries.getQueryData(playlistsQuery.queryKey);
-  if (session.get() === null || !switches.music || !playlists) return;
+  if (session.get() === null || !playlists) return;
   const final = queries.getQueryData(finalQuery.queryKey);
   const friends = queries.getQueryData(friendActivityQuery.queryKey);
   const weeks = queries.getQueryData(weeksQuery.queryKey);
+  const daily = queries.getQueryData(dailyQuery().queryKey);
   void inTurn(async () => {
     const { granted } = await Notifications.getPermissionsAsync();
     // Already back.
     if (!granted || AppState.currentState !== "background") return;
     const memory = read(MEMORY, NOTHING);
-    const planned = planOf(memory, new Date(), (day) => newsOf({ playlists, final, friends, weeks }, day));
+    const reminder = switches.day && daily ? reminderOf(memory, new Date(), daily) : undefined;
+    const ofMusic = switches.music ? planOf(memory, new Date(), (day) => newsOf({ playlists, final, friends, weeks }, day)) : [];
+    const planned = [...(reminder ? [reminder] : []), ...ofMusic];
     remember({ ...memory, told: [...memory.told, ...planned.map(({ key, kind, at }) => ({ key, kind, at }))] });
     for (const { title, body, path, at } of planned) {
       const day = new Date(at);

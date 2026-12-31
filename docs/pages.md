@@ -120,6 +120,7 @@ What to do now, in few covers: everything one has is in [Your music](#your-music
 invitation, one or two next to it, what is under way, then all that has something to say, the most useful at the moment first, [as in the app](mobile-design.md#what-changes-the-most). The top
 waits for nothing but my rankings. Under it, the parts come together when the server is quick; otherwise each shows once it is there, a late one under the others: nothing that is read moves. The logo, top left, is lively here as on the landing page, unless bigger eyes are there (below).
 
+- The [goal of the day](ranking-rules.md#the-goal-of-the-day) shows in the app only; duels played here count for it.
 - **At the top, one piece of news**, only when there is one, in one line: a friend who [ranked what one sent them](#invitation), without the score, which is for the page it leads to; else those who ask to be friends;
   else what friends ask to rank. Seen on two visits without a touch, or touched once, a kind is not shown again until something newer of its kind comes (`shared/src/home-news.ts`). A [red dot](#ui-specifications) says
   the first one from the other pages, as long as it is shown there.
@@ -681,6 +682,8 @@ guests there are now, the people on the taste map, the size of the database. Cou
 - **Feedback**: the ideas and the problems people wrote, the latest first, all or one kind: who wrote, or a guest, when, and from the app its version and the
   phone. "Close" erases it. The tab has the number of those to read.
 - **System**: size of the database against its limit and its largest tables, state of the taste map, version.
+
+**In the app**, the same figures and the same decisions, from the end of the settings, [as a phone needs them](mobile-design.md#what-changes-the-most).
 
 Days are those of universal time, for everyone: in France, they end at one or two in the morning.
 

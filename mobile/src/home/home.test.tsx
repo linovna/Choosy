@@ -1,10 +1,12 @@
 import { api, session, type DividingDuel, type FriendActivity, type HomeToday, type LovedSong, type Playlist } from "@choosy/shared/api";
+import { ownDay } from "@choosy/shared/daily";
 import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
 import { finalQuery } from "@choosy/shared/queries";
 import { duelsLeft } from "@choosy/shared/ranking";
 import { mondayOf } from "@choosy/shared/weekly-album";
 import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { Undoing } from "@/design/undone";
+import { outbox } from "@/device/outbox";
 import { player } from "@/device/player";
 import { inApp, testClient } from "@/test/in-app";
 import { came, willCome } from "@/music/coming";
@@ -44,6 +46,7 @@ beforeEach(() => {
   jest.spyOn(api, "clearestFavourite").mockResolvedValue(null);
   jest.spyOn(api, "homeToday").mockReset().mockResolvedValue(NOTHING_TODAY);
   jest.spyOn(api, "weeks").mockResolvedValue([{ day: mondayOf(new Date()).toLocaleDateString("sv"), deezer_id: 700, title: "Weekly", artist: "Someone known", album_id: 700, album: "Weekly", cover_url: null }]);
+  jest.spyOn(api, "daily").mockReset().mockResolvedValue({ day: ownDay(), goal: 10, duels: 6, streak: 3, longest: 5, has_rest: true, week: [] });
   jest.spyOn(api, "moreFromArtist").mockReset().mockResolvedValue(null);
 });
 
@@ -72,6 +75,24 @@ test("skins just won are told in one line, to a guest too, which opens where the
   await userEvent.press(screen.getByRole("button", { name: "2 new skins" }));
   expect(mockPush).toHaveBeenCalledWith({ pathname: "/skins", params: { kind: "eyes" } });
   skins.mockRestore();
+});
+
+test("the goal of the day waits for the first duel, then moves with the answers", async () => {
+  const lists = jest.spyOn(api, "playlists").mockResolvedValue([album(1)]);
+  const first = await inApp(<Home />);
+  await waitFor(() => expect(screen.getByText("Your first duel")).toBeOnTheScreen());
+  expect(api.daily).not.toHaveBeenCalled();
+  await first.unmount();
+  lists.mockResolvedValue([album(1, { nb_comparisons: 6 })]);
+  jest.spyOn(api, "submitResult").mockResolvedValue({ comparison_id: 1 } as never);
+  await inApp(<Home />);
+  await waitFor(() => expect(screen.getByRole("button", { name: /6 of 10 duels today/ })).toBeOnTheScreen());
+  expect(screen.getByText("3 days in a row")).toBeOnTheScreen();
+  for (const result of ["S", "A", "B", "D", "A+"] as const) outbox.add({ to: { playlist_id: 1 }, track_a_id: 1, track_b_id: 2, result });
+  await waitFor(() => expect(screen.getByText("Done for today")).toBeOnTheScreen());
+  expect(screen.getByText("4 days in a row")).toBeOnTheScreen();
+  await userEvent.press(screen.getByRole("button", { name: /Done for today/ }));
+  expect(mockPush).toHaveBeenCalledWith("/daily");
 });
 
 test("someone new only sees what has something to say", async () => {

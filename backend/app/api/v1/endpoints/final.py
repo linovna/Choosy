@@ -1,3 +1,5 @@
+from datetime import date
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -100,6 +102,7 @@ def submit_result(
         result=payload.result,
         replaces=payload.replaces,
         key=payload.key,
+        day=payload.day,
         waiting=payload.waiting,
     )
     return SubmitFinalResultResponse(
@@ -117,10 +120,13 @@ def submit_result(
 
 @router.delete("/{comparison_id}")
 def undo_result(
-    comparison_id: int, db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)
+    comparison_id: int,
+    day: date | None = Query(None, description="The one said with the answer"),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
 ) -> dict[str, bool]:
     """Erase one's last duel in the final. `409` once another one was played."""
-    FinalService().undo_result(db, user_id=current_user.user_id, comparison_id=comparison_id)
+    FinalService().undo_result(db, user_id=current_user.user_id, comparison_id=comparison_id, day=day)
     return {"ok": True}
 
 

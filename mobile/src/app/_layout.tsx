@@ -117,6 +117,7 @@ export default function Layout() {
               <Stack.Screen name="records" />
               <Stack.Screen name="skins" />
               <Stack.Screen name="how-it-works" />
+              <Stack.Screen name="daily" />
               <Stack.Screen name="settings/index" />
               <Stack.Screen name="settings/notifications" />
               <Stack.Screen name="settings/picture" options={SHEET} />
@@ -127,6 +128,18 @@ export default function Layout() {
               <Stack.Screen name="settings/network" options={SHEET} />
               <Stack.Screen name="settings/feedback" options={SHEET} />
               <Stack.Screen name="settings/delete" options={SHEET} />
+              {/* For those who run Choosy: `AdminPage` sends the others home, and the server answers nobody else. */}
+              <Stack.Screen name="admin/index" />
+              {/* A finger goes along the days: only the edge of the screen goes back. */}
+              <Stack.Screen name="admin/figure/[name]" options={{ fullScreenGestureEnabled: false }} />
+              <Stack.Screen name="admin/growth" />
+              <Stack.Screen name="admin/music" />
+              <Stack.Screen name="admin/visits" />
+              <Stack.Screen name="admin/system" />
+              <Stack.Screen name="admin/reports" />
+              <Stack.Screen name="admin/feedback" />
+              <Stack.Screen name="admin/featured/[kind]" />
+              <Stack.Screen name="admin/replace" options={CARD} />
               <Stack.Screen name="record/[id]" options={{ presentation: "fullScreenModal", animation: "fade" }} />
             </Stack.Protected>
             <Stack.Protected guard={!isSignedIn}>

@@ -1,3 +1,5 @@
+from datetime import date
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
@@ -109,6 +111,7 @@ def submit_matchup_result(
         first_heard=payload.first_heard,
         replaces=payload.replaces,
         key=payload.key,
+        day=payload.day,
     )
     if saved.is_finished:
         AskService().tell_who_ranks_it_too(db, user=current_user, playlist_id=playlist_id, tell=tell)
@@ -136,9 +139,10 @@ def submit_matchup_result(
 @router.delete("/{comparison_id}")
 def undo_matchup_result(
     comparison_id: int,
+    day: date | None = Query(None, description="The one said with the answer"),
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
 ) -> dict[str, bool]:
     """Erase one's last duel in a playlist. `409` once another duel depends on it."""
-    MatchupService().undo_result(db, user_id=current_user.user_id, comparison_id=comparison_id)
+    MatchupService().undo_result(db, user_id=current_user.user_id, comparison_id=comparison_id, day=day)
     return {"ok": True}

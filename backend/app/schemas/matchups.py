@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from datetime import date
 from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel, Field
@@ -57,6 +58,7 @@ class SubmitMatchupResultRequest(BaseModel):
     key: str | None = Field(
         None, min_length=8, max_length=64, description="Made by the device for this answer: sent twice, it counts once"
     )
+    day: date | None = Field(None, description="When it was given, on the clock of the person")
     waiting: list[Waiting] = Field(
         [], max_length=MAX_WAITING, description="The duels already on the device, oldest first: `next` comes after them"
     )

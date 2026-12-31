@@ -58,6 +58,11 @@ export default function Settings() {
         ))}
         <Line icon="lock" title={t("Privacy")} after={<Icon name="out" size={18} color={colors.quiet} />} onPress={() => void Linking.openURL(`${SITE}/privacy`)} />
       </Group>
+      {me.is_admin && (
+        <Group hasIcons>
+          <Line icon="chart" title={t("Admin")} onPress={() => router.push("/admin")} />
+        </Group>
+      )}
       <Group hasIcons>
         <Line icon="leave" title={t("Sign out")} isDeed onPress={leave} />
       </Group>
@@ -81,8 +86,8 @@ function Privacy({ me }: { me: User }) {
 function ThisPhone() {
   const router = useRouter();
   const { permission } = useNotices();
-  const { friends, music } = useNoticeSwitches();
-  const isTold = permission === "yes" && (friends || music);
+  const { friends, music, day } = useNoticeSwitches();
+  const isTold = permission === "yes" && (friends || music || day);
   const hasNumbers = useNumbers();
   const language = useLanguage();
   return (

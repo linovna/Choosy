@@ -19,7 +19,7 @@ from app.models.invite_answer import InviteAnswer
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.models.user_skin import UserSkin
-from app.services import figures_service
+from app.services import daily_service, figures_service
 from app.services.friend_service import blocked_with
 from app.services.matchup_service import MatchupService
 from app.services.put_away_service import PutAwayService
@@ -92,6 +92,7 @@ class GuestService:
         user.eyes_skin = user.eyes_skin or guest.eyes_skin
         user.deezer_profile_id = user.deezer_profile_id or guest.deezer_profile_id
         self._give_answers(db, guest_id=guest_id, user_id=user_id)
+        daily_service.give(db, guest_id=guest_id, user_id=user_id)
         PutAwayService().give(db, guest_id=guest_id, user_id=user_id)
         db.execute(
             update(Feedback).where(Feedback.user_id == guest_id).values(user_id=user_id), execution_options=UNSYNCED

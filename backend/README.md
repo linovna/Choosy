@@ -51,6 +51,7 @@ erDiagram
     people_group ||--o{ people_group_invite : "is joined by"
     app_user ||--o{ people_group_invite : "receives, sends"
     app_user ||--o| home_day : "has on Home"
+    app_user ||--o{ played_day : "plays on"
 
     app_user {
         int user_id PK
@@ -175,6 +176,11 @@ erDiagram
         text album
         text cover_url "nullable"
         boolean is_planned "by an administrator"
+    }
+    played_day {
+        int user_id PK, FK
+        date day PK "on the clock of the person"
+        int nb_duels "for the goal of the day"
     }
     home_day {
         int user_id PK, FK
@@ -390,6 +396,7 @@ erDiagram
   adds or takes back a duel calls `activity_service.py`. `past_day` keeps the totals of the people deleted since, added by
   `user_service.delete_users`: delete accounts through it only ([ADR-017](../docs/adr/017-activity-by-day.md)). `origin` has the countries and the
   devices of a day, as totals from the start, and `deezer_opening` how many times Deezer was opened from here.
+- `played_day` has the duels of a person by their own days, for their goal: `daily_service.py`, called wherever `activity_service.py` counts an answer.
 - A guest's `playlist` is created without its `playlist_track` rows, so that the demo opens quickly. They come the first
   time someone opens it or plays a duel: `nb_tracks` above zero without any row means "not loaded yet".
 - A track or an album that no playlist uses any more is deleted, like the guests of the day before (a month for those who answered a link): a few at a time, when a

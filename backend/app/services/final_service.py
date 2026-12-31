@@ -4,6 +4,7 @@ import random
 from collections import Counter
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
+from datetime import date
 from functools import cached_property
 from typing import Any
 
@@ -25,7 +26,7 @@ from app.models.final_comparison import FinalComparison
 from app.models.playlist import Playlist
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.track import Track
-from app.services import activity_service
+from app.services import activity_service, daily_service
 from app.services.deezer_service import DeezerService
 from app.services.matchmaking_service import DuelSession, MatchmakingCandidate, MatchmakingService, PairKey, to_rest
 from app.services.matchup_service import ANSWERS, SKIPPED
@@ -315,9 +316,11 @@ class FinalService:
         result: str,
         replaces: int | None = None,
         key: str | None = None,
+        day: date | None = None,
         waiting: Sequence[PairKey] = (),
     ) -> SavedAnswer:
         """``replaces``: the last duel of this person, which this answer takes the place of, or nothing changes.
+        ``day``: when it was given, on the clock of the person.
         ``key``: made by the device for this answer. With one already saved, the ratings no longer move.
         ``waiting``: see `Final.choose_duel`."""
         if key and (known := self._id_of(db, user_id=user_id, key=key)):
@@ -351,6 +354,7 @@ class FinalService:
         db.add(saved)
         counted = (result != SKIPPED) - (erased is not None and erased.result != SKIPPED)
         activity_service.answered(db, user_id=user_id, duels=counted)
+        daily_service.count(db, user_id=user_id, duels=counted, day=day)
         db.flush()
         comparison_id = saved.comparison_id
         db.commit()
@@ -387,11 +391,13 @@ class FinalService:
             select(FinalComparison.comparison_id).where(FinalComparison.user_id == user_id, FinalComparison.key == key)
         )
 
-    def undo_result(self, db: Session, *, user_id: int, comparison_id: int) -> None:
+    def undo_result(self, db: Session, *, user_id: int, comparison_id: int, day: date | None = None) -> None:
         """Erase the last duel of this person in their final."""
         erased = self._erase(db, user_id=user_id, comparison_id=comparison_id)
         if erased.result != SKIPPED:
-            activity_service.played(db, user_id=user_id, duels=-1, day=activity_service.day_of(erased.created_at))
+            was = activity_service.day_of(erased.created_at)
+            activity_service.played(db, user_id=user_id, duels=-1, day=was)
+            daily_service.count(db, user_id=user_id, duels=-1, day=day or was)
         db.commit()
 
     @staticmethod

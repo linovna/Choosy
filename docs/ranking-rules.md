@@ -162,6 +162,20 @@ It is kept from the first visit of the day on. Nobody may rank its album here ye
 With it comes one thing about me: the place that [a friend](social-rules.md#the-song-of-the-day) gives it, and mine, each once the ranking has a top three (`PODIUM_FROM`) and the song two duels. Without
 either, one of my own first three songs of a ranking, by the same artist.
 
+## The goal of the day
+
+Ten duels a day (`GOAL`), and the days in a row when they were played. It asks nothing new: any duel counts, of a ranking, a mix, the final or the duel that divides, and it changes no rating. The rule is in
+`backend/app/core/daily.py`, the same on every device, for a guest too, whose days follow them to their account.
+
+- **A day is that of the person**: from midnight to midnight on the clock of the device that answers, wherever it is. Someone who flies west has a longer day; who loses one by flying east has it forgiven, as below.
+- **An answer given without the network** counts for the day it was given, up to a week late (`LATEST`), even if it mends a streak. A clock that shows a day no place on Earth has is not followed.
+- **Not counted**: a duel skipped, or taken back, from the day it was given to, even past midnight. The goal can then be to reach again. Deleting a ranking or starting it over takes nothing back.
+- **One missed day is forgiven**, by itself, when no other was in the seven days before (`REST_EVERY`). It is not counted as a day. Two in a row, or a second one in the same week, end the streak.
+- **What is kept**: how many duels each day, for as long as the account.
+- **Today is never missing**: until it is over, the streak is what it was yesterday.
+
+Ten is one round of an ordinary album: about two minutes, and half of what comes before a [pause](#dose) in a long playlist. More would make a chore of it, and tire the ears.
+
 ## The final
 
 Ratings of two rankings are not on the same scale, and no duel links them: nothing says whether one's favourite of an album
