@@ -26,6 +26,18 @@ test("the closest to a record first, then those to begin, then those with nothin
   expect(listed(MINE, { order: "last", kind: null, step: null }).map((p) => p.title)).toEqual(["Begun", "Golden", "Done", "Fresh"]);
 });
 
+test("what is archived shows only among the archived ones", async () => {
+  session.set("a-token");
+  jest.spyOn(api, "me").mockResolvedValue({ is_guest: false } as never);
+  jest.spyOn(api, "playlists").mockResolvedValue([...MINE, music(5, "Put aside", { is_archived: true })]);
+  await inApp(<Music />);
+  await waitFor(() => expect(screen.getByText("Fresh")).toBeOnTheScreen());
+  expect(screen.queryByText("Put aside")).toBeNull();
+  await userEvent.press(screen.getByRole("menuitem", { name: "Archived" }));
+  expect(screen.getByText("Put aside")).toBeOnTheScreen();
+  expect(screen.queryByText("Fresh")).toBeNull();
+});
+
 test("a filter leaves some lines, and the search finds a song", async () => {
   session.set("a-token");
   jest.spyOn(api, "me").mockResolvedValue({ is_guest: false } as never);

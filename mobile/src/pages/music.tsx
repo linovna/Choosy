@@ -44,13 +44,15 @@ export function Music() {
   const sought = useDebounced(text, 250);
   const { data: songs = [] } = useQuery({ ...songSearchQuery(sought), enabled: sought.length > 0, placeholderData: keepPreviousData });
 
+  // The last one may have left the archive meanwhile.
+  const isArchived = (shown.isArchived && playlists?.some((p) => p.is_archived)) ?? false;
   const items = useMemo<Item[]>(() => {
     if (!playlists) return [];
     if (text) return searched(playlists, songs, text);
-    const list = listed(playlists, shown);
+    const list = listed(playlists, { ...shown, isArchived });
     if (!inCovers) return list.map((playlist) => ({ playlist }));
     return Array.from({ length: Math.ceil(list.length / COLUMNS) }, (_, i) => list.slice(i * COLUMNS, (i + 1) * COLUMNS));
-  }, [playlists, shown, inCovers, text, songs]);
+  }, [playlists, shown, isArchived, inCovers, text, songs]);
 
   const look = () => {
     kept.setItemSync(VIEW, inCovers ? "lines" : "covers");
@@ -92,7 +94,7 @@ export function Music() {
           }
           initialNumToRender={10}
           windowSize={7}
-          ListHeaderComponent={typed === null && playlists?.length ? <Filters playlists={playlists} shown={shown} onChange={setShown} inCovers={inCovers} onLook={look} /> : <View style={styles.gap} />}
+          ListHeaderComponent={typed === null && playlists?.length ? <Filters playlists={playlists} shown={{ ...shown, isArchived }} onChange={setShown} inCovers={inCovers} onLook={look} /> : <View style={styles.gap} />}
           ListEmptyComponent={
             text ? (
               <View style={styles.none}>
@@ -110,6 +112,13 @@ export function Music() {
                   {t("The one you know by heart, for instance.")}
                 </Words>
                 <Button title={t("Find an album")} onPress={toSearch} />
+              </View>
+            ) : playlists?.every((p) => p.is_archived) ? (
+              <View style={styles.none}>
+                <Words kind="heading" style={styles.center}>
+                  {t("All your music is archived")}
+                </Words>
+                <Button title={t("See the archive")} kind="calm" onPress={() => setShown({ order: shown.order, kind: null, step: null, isArchived: true })} />
               </View>
             ) : playlists ? undefined : (
               <Missing of={[asked]} />
@@ -131,11 +140,11 @@ interface FiltersProps {
 
 /** In what order, and which ones. */
 function Filters({ playlists, shown, onChange, inCovers, onLook }: FiltersProps) {
-  const { order, kind, step } = shown;
+  const { order, kind, step, isArchived = false } = shown;
   const orders = (Object.keys(ORDERS) as Order[]).map((key): Choice => ({ title: t(ORDERS[key].label), isOn: key === order, onPress: () => onChange({ ...shown, order: key }) }));
-  const ofKind = playlists.filter((p) => !kind || p.kind === kind);
+  const ofKind = playlists.filter((p) => Boolean(p.is_archived) === isArchived && (!kind || p.kind === kind));
   const parts: Choice[] = [
-    { title: t("Everything"), isOn: !kind && !step, onPress: () => onChange({ order, kind: null, step: null }) },
+    { title: t("Everything"), isOn: !kind && !step && !isArchived, onPress: () => onChange({ order, kind: null, step: null }) },
     ...(Object.keys(KINDS) as Kind[]).map((key) => ({ title: t(KINDS[key]), isOn: key === kind, isOff: !playlists.some((p) => p.kind === key), onPress: () => onChange({ ...shown, kind: key === kind ? null : key }) })),
     ...(Object.keys(STEPS) as Step[]).map((key, i) => ({
       title: t(STEPS[key].label),
@@ -144,13 +153,15 @@ function Filters({ playlists, shown, onChange, inCovers, onLook }: FiltersProps)
       isOff: !ofKind.some(STEPS[key].has),
       onPress: () => onChange({ ...shown, step: key === step ? null : key }),
     })),
+    // Shown once there is one: most people have none.
+    ...(playlists.some((p) => p.is_archived) ? [{ title: t("Archived"), isOn: isArchived, isApart: true, onPress: () => onChange({ order, kind: null, step: null, isArchived: !isArchived }) }] : []),
   ];
-  const said = [kind && t(KINDS[kind]), step && (kind ? t(STEPS[step].label).toLowerCase() : t(STEPS[step].label))].filter(Boolean).join(", ") || t("Everything");
+  const said = [isArchived && t("Archived"), kind && t(KINDS[kind]), step && (kind || isArchived ? t(STEPS[step].label).toLowerCase() : t(STEPS[step].label))].filter(Boolean).join(", ") || t("Everything");
   const { label, short } = { short: undefined, ...ORDERS[order] };
   return (
     <Choices
       order={{ title: t(short ?? label), said: t(label), isSet: order !== "last", choices: orders }}
-      parts={{ title: said, isSet: kind !== null || step !== null, color: step ? STEPS[step].color : undefined, choices: parts }}
+      parts={{ title: said, isSet: kind !== null || step !== null || isArchived, color: step ? STEPS[step].color : undefined, choices: parts }}
       inCovers={inCovers}
       onLook={onLook}
     />

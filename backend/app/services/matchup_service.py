@@ -563,7 +563,7 @@ class MatchupService:
         for track_id, track in ranking.tracks.items():
             pt = pts[track_id]
             now = track.rating, track.doubt, track.start, track.start_doubt
-            # An answer moves two songs: writing the others again, as they are, takes most of the time of a long playlist.
+            # An answer moves two songs: writing the others again, as they are, takes most of the time of a long list.
             if now != (pt.elo_rating, pt.doubt, pt.start_rating, pt.start_doubt):
                 pt.elo_rating, pt.doubt, pt.start_rating, pt.start_doubt = now
         voice = ranking.voices[playlist.playlist_id]
@@ -571,7 +571,7 @@ class MatchupService:
 
     @staticmethod
     def _flush(db: Session) -> None:
-        """The same columns for all the songs that changed: they are saved in one trip, instead of one each time that two
+        """The same columns for all the songs that changed: they are saved in one trip, instead of one each time two
         songs in a row did not change in the same way. With 4000 songs, a round took two thousand."""
         for row in db.dirty:
             if isinstance(row, PlaylistTrack):

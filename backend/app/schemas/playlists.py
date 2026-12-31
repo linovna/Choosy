@@ -42,6 +42,7 @@ class PlaylistPublic(BaseModel):
     owner: UserSummary
     role: Role = Field(default="owner", description="What the current user is in this playlist; a viewer only looks")
     is_hidden: bool = Field(description="Left out of the profile of its owner")
+    is_archived: bool = Field(default=False, description="No longer suggested, in the mix or in the final")
     record_skin: str | None = Field(default=None, description="Of its record, for all; null: the one its owner wears")
     mixed_skin: str | None = Field(default=None, description="Of its record, when its owner wears `mixed`: one of each")
     synced_at: datetime = Field(description="Last time the tracks were taken from Deezer")
@@ -82,6 +83,7 @@ class PlaylistUpdateRequest(BaseModel):
         default=None, description="An image of Deezer; null goes back to the cover the playlist has there"
     )
     is_hidden: bool | None = None
+    is_archived: bool | None = None
     record_skin: str | None = Field(
         default=None, description="A skin of records the owner earned; null goes back to the one they wear"
     )

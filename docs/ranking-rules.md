@@ -113,6 +113,17 @@ comfort: what one plays these days, moving towards its next record, without hear
   [several ready](#duels-ready-ahead).
 - What was played comes from the saved duels, as for a dose: a session ends with an hour without any, in any ranking.
 
+## Archived rankings
+
+A ranking that one is done with for now can be **archived**, from its menu. Nothing suggests it any more: neither the mix, the final, the next duel
+and the rings of Home, the duel that divides, what comes after a dose, the notices of the phone nor its widget.
+
+- It loses nothing: it opens, is ranked and counts for others as before, and playing it does not take it out of the archive. Its records stay.
+- Its songs leave the [final](#the-final), hence the favourites of the profile, and come back as they were with it.
+- Others see it as before: archiving is about what is suggested to me, [hiding](social-rules.md#who-sees-a-profile) about who sees it. What is
+  "put away" is music that I do not have, and that is no longer proposed.
+- In Music, it only shows under the filter "Archived", or when it is looked for by its name. "Start over" takes it out.
+
 ## The duel that divides
 
 Once a day, Home asks the duel of one of my rankings that divides people most (`division_service.py`, `home_service.py`):
@@ -161,7 +172,7 @@ figures: [the study](ranking/final.md).
 - **Who enters**: the tracks least likely to be that far ahead of the rest of their ranking (`standout_chance`). A wide lead
   counts most, against the spread of the others and the doubt on the ratings. A long ranking helps, without deciding. At most
   `FINALISTS` tracks, `FINALISTS_PER_RANKING` of each ranking, and one version of a song.
-- **From which rankings**: not hidden, and far enough to have a podium (`PODIUM_FROM`). The
+- **From which rankings**: neither hidden nor [archived](#archived-rankings), and far enough to have a podium (`PODIUM_FROM`). The
   final opens with `MIN_FINALISTS` tracks, which takes three rankings.
 - **Its end**: every finalist has played `FINAL_DUELS` duels of it. One can go on, to be more precise.
 - **Challengers**: once it is over, a track that stands out more than a finalist takes its place and has to play its own

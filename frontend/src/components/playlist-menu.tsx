@@ -1,4 +1,4 @@
-import { EllipsisIcon, ExternalLinkIcon, EyeIcon, EyeOffIcon, PaletteIcon, PencilIcon, RefreshCwIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
+import { ArchiveIcon, ArchiveRestoreIcon, EllipsisIcon, ExternalLinkIcon, EyeIcon, EyeOffIcon, PaletteIcon, PencilIcon, RefreshCwIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -153,6 +153,13 @@ function OwnerMenu({ playlist, onGone, isOnPage, canHide, canDeleteForAll }: Pla
               {playlist.is_hidden ? <EyeIcon /> : <EyeOffIcon />} {t(playlist.is_hidden ? "Show on profile" : "Hide from profile")}
             </MenuItem>
           )}
+          <MenuItem onClick={() => change({ is_archived: !playlist.is_archived })}>
+            {playlist.is_archived ? <ArchiveRestoreIcon /> : <ArchiveIcon />}
+            <span>
+              {t(playlist.is_archived ? "Take out of the archive" : "Archive")}
+              {!playlist.is_archived && <span className="block text-xs font-normal text-muted-foreground">{t("No longer suggested, nor in the mix or the final")}</span>}
+            </span>
+          </MenuItem>
           {playlist.nb_comparisons > 0 && (
             <MenuItem onClick={() => setDialog("restart")}>
               <RotateCcwIcon /> {t("Start over")}

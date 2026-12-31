@@ -22,7 +22,7 @@ import { compact, exact, formatDaysAgo, nth, percent } from "@choosy/shared/form
 import { onIntent } from "@/lib/intent";
 import { phrase, t } from "@choosy/shared/i18n";
 import { authorOf, byKind } from "@choosy/shared/kinds";
-import { found, sorted, SORTS, STATUSES, type Sort, type Status } from "@choosy/shared/music-list";
+import { found, isListed, sorted, SORTS, STATUSES, type Sort, type Status } from "@choosy/shared/music-list";
 import { readFilters, writeFilters, type Filters } from "@/lib/music-filters";
 import { usePreference } from "@/lib/preferences";
 import { thumbnail } from "@choosy/shared/cover-size";
@@ -85,15 +85,15 @@ function Music({ playlists }: { playlists: Playlist[] }) {
   // Someone who has only playlists sees them, whatever the address says.
   const kind = (kinds.find((k) => k.value === filters.kind) ?? kinds[0]!).value;
   const matching = found(playlists, useDeferredValue(typed));
-  const ofKind = matching.filter((p) => p.kind === kind);
-  const ofStatus = matching.filter((p) => !status || STATUSES[status].has(p));
+  const listed = (as: Status | null) => matching.filter((p) => isListed(p, as, typed.trim()) && (!as || STATUSES[as].has(p)));
+  const ofStatus = listed(status);
   const shown = sorted(ofStatus.filter((p) => p.kind === kind), filters);
   const sortBy = (sort: Sort) => show({ sort, reversed: sort === filters.sort && !filters.reversed });
 
   const statusItems = [null, ...(Object.keys(STATUSES) as Status[])].map((value) => (
     <MenuItem key={value} onClick={() => show({ status: value })} className={cn("justify-between gap-6", value === status && "bg-foreground/8")}>
       {t(value ? STATUSES[value].label : ANY_STATUS)}
-      <span className="text-muted-foreground tabular-nums">{compact(value ? ofKind.filter(STATUSES[value].has).length : ofKind.length)}</span>
+      <span className="text-muted-foreground tabular-nums">{compact(listed(value).filter((p) => p.kind === kind).length)}</span>
     </MenuItem>
   ));
   const sortItems = (Object.keys(SORTS) as Sort[]).map((s) => (

@@ -215,8 +215,8 @@ def tie_groups(tracks: Sequence[TrackRating]) -> list[int | None]:
         tied = all(are_tied(a, b) for a in above for b in below)
         return above[0].rating - below[-1].rating if tied else math.inf
 
-    # The closest pair first, without looking at all of them each time: a list may have thousands of tracks. A pair whose
-    # groups have grown since is no longer one: its sizes tell.
+    # The closest pair first, without looking at all of them each time: a list may have thousands of tracks. A pair
+    # whose groups have grown since is no longer one: its sizes tell.
     pairs: list[tuple[float, int, int, int, int]] = []
 
     def propose(i: int, j: int) -> None:

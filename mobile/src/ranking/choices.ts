@@ -39,7 +39,7 @@ export function useRankingChoices(playlist: Playlist | undefined, onGone: () => 
   );
   if (!playlist || !me) return [];
 
-  const { title, kind, role, nb_comparisons, is_hidden } = playlist;
+  const { title, kind, role, nb_comparisons, is_hidden, is_archived } = playlist;
   // For those who run Choosy, on the ranking of anyone.
   const forAll: Choice[] =
     me.is_admin
@@ -95,6 +95,15 @@ export function useRankingChoices(playlist: Playlist | undefined, onGone: () => 
             },
           },
         ] satisfies Choice[])),
+    {
+      title: t(is_archived ? "Take out of the archive" : "Archive"),
+      detail: is_archived ? undefined : t("No longer suggested, nor in the mix or the final"),
+      symbol: is_archived ? "tray.and.arrow.up" : "archivebox",
+      onPress: () => {
+        change({ is_archived: !is_archived });
+        say(t(is_archived ? "Suggested again" : "Archived: find it in Music, under Archived"));
+      },
+    },
     ...(nb_comparisons > 0
       ? ([
           {

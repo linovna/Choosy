@@ -132,6 +132,14 @@ def test_a_duel_that_divides_friends(client, auth, split):
     assert (duel["share_a"], duel["chosen"], duel["comparison_id"]) == (None, None, None)
 
 
+def test_an_archived_ranking_is_not_asked_about(client, auth, split):
+    """Even when its duel was already chosen for the day."""
+    assert home(client, auth)["duel"]
+    for is_archived in (True, False):
+        client.patch(f"{API}/playlists/{split}", json={"is_archived": is_archived}, headers=auth)
+        assert (home(client, auth)["duel"] is None) is is_archived
+
+
 def test_the_answer_is_an_ordinary_duel_and_the_part_stays(client, auth, split):
     before = home(client, auth)["duel"]
     # The other way round, as an ordinary duel may ask it.

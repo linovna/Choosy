@@ -19,20 +19,20 @@ export function duelsToNext(playlist: Parameters<typeof duelsLeft>[0]): string {
 /** Whether the next record of a ranking is a few duels away. */
 export const isNearlyThere = (p: Playlist) => p.nb_comparisons > 0 && recordOf(p).next !== undefined && duelsLeft(p) <= NEARLY;
 
-/** What I have begun, the closest to its next record first. One that just had its dose waits at the end. */
+/** What I have begun and not archived, the closest to its next record first. One that just had its dose waits at the end. */
 export const begunOf = (playlists: Playlist[], isResting: (id: number) => boolean) =>
   playlists
-    .filter((p) => p.nb_tracks >= 2 && p.nb_comparisons > 0 && recordOf(p).next)
+    .filter((p) => p.nb_tracks >= 2 && !p.is_archived && p.nb_comparisons > 0 && recordOf(p).next)
     .sort((a, b) => Number(isResting(a.playlist_id)) - Number(isResting(b.playlist_id)) || duelsLeft(a) - duelsLeft(b));
 
 /**
  * My rankings, sorted into what to do next. `started`: to go on with. Those a few duels away from a record come first, then
  * those without one before those that only have a better one to earn, the close ones and those played lately first. One that
- * just had its dose waits.
+ * just had its dose waits. An archived one is in neither.
  * `untouched`: to start, as the server sorts them, then the latest import.
  */
 export function nextUp(playlists: Playlist[], toStart: Suggestions["to_start"], isResting: (id: number) => boolean, now = Date.now()) {
-  const playable = playlists.filter((p) => p.nb_tracks >= 2);
+  const playable = playlists.filter((p) => p.nb_tracks >= 2 && !p.is_archived);
   const worth = (p: Playlist) => {
     const { record } = recordOf(p);
     const days = p.last_duel_at ? Math.max(0, now - Date.parse(p.last_duel_at)) / DAY_MS : Infinity;

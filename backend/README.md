@@ -229,6 +229,7 @@ erDiagram
         text picture_big "nullable"
         text cover_url "chosen by the owner, nullable"
         boolean is_hidden
+        boolean is_archived
         text record_skin "nullable"
         text mixed_skin "of One of each, nullable"
         timestamptz created_at

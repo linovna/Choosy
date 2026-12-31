@@ -4,10 +4,10 @@ const SUGGESTIONS = 3;
 
 /**
  * What to rank instead of `current`: one to finish, one never started, and any other, in an order that is drawn too.
- * A place nothing fits goes to any other. `others` are those that may be suggested, without `current`.
+ * A place nothing fits goes to any other. `others` are those that may be suggested, without `current`; the archived ones are left out.
  */
 export function drawSuggestions(current: Playlist | undefined, others: Playlist[], random = Math.random): Playlist[] {
-  const left = shuffled(others, random);
+  const left = shuffled(others.filter((p) => !p.is_archived), random);
   const take = (fits: (p: Playlist) => boolean) => {
     const fitting = left.filter(fits);
     const taken = fitting.find((p) => p.kind === current?.kind) ?? fitting[0];

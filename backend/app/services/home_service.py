@@ -97,6 +97,8 @@ class Shared:
     """Of each ranking, all its tracks, in the order of its page."""
     duels: Mapping[int, Mapping[int, int]] = field(repr=False)
     """How many each of these tracks played."""
+    archived: Collection[int] = ()
+    """Of my rankings, those not to ask about. They still tell my taste."""
 
     def rated(self, playlist_id: int, at_least: int) -> dict[int, TrackRating]:
         played = self.duels.get(playlist_id, {})
@@ -168,7 +170,7 @@ class HomeService:
     def _choose_duel(
         self, db: Session, viewer: AppUser, shared: Shared, day: date, last: dict[str, Any] | None
     ) -> dict[str, Any] | None:
-        """Among my friends, or else among everyone."""
+        """Among my friends, or else among everyone. Not on a ranking that I archived."""
         pair = tuple(last["pair"]) if last else None
         since = datetime.now(UTC) - RESTS
         played: dict[int, set[frozenset[int]]] = defaultdict(set)
@@ -180,8 +182,9 @@ class HomeService:
             played[playlist_id].add(frozenset(duel))
 
         hidden = {tuple(row) for row in db.execute(to_reveal(viewer))}
+        asked = {music: i for music, i in shared.mine.items() if i not in shared.archived}
         found = []
-        for music, playlist_id in shared.mine.items():
+        for music, playlist_id in asked.items():
             friends = {
                 friend_id: shared.rated(rankings[music], PLACEMENT_MATCH_THRESHOLD)
                 for friend_id, rankings in shared.theirs.items()
@@ -191,7 +194,7 @@ class HomeService:
         if best := division_of_the_day(found, day, last=pair):
             return _kept(best, camps=[sorted(camp, key=shared.closest) for camp in best.camps])
 
-        for album_id, playlist_id in self._albums_of_the_day(db, shared, day):
+        for album_id, playlist_id in self._albums_of_the_day(db, asked, day):
             people = self._people(db, viewer, album_id)
             mine = shared.ratings.get(playlist_id, {})
             found = [
@@ -204,9 +207,9 @@ class HomeService:
         return None
 
     @staticmethod
-    def _albums_of_the_day(db: Session, shared: Shared, day: date) -> list[tuple[int, int]]:
+    def _albums_of_the_day(db: Session, asked: Mapping[Music, int], day: date) -> list[tuple[int, int]]:
         """Those that enough people rank, starting with another one each day."""
-        mine = {album_id: playlist_id for (album_id, _), playlist_id in shared.mine.items() if album_id is not None}
+        mine = {album_id: playlist_id for (album_id, _), playlist_id in asked.items() if album_id is not None}
         rows = db.execute(
             select(Playlist.album_id)
             .where(Playlist.playlist_id.in_(mine.values()), Playlist.album.has(Album.nb_people >= ENOUGH_PEOPLE))
@@ -246,6 +249,7 @@ class HomeService:
             .join(Playlist, Playlist.playlist_id == PlaylistTrack.playlist_id)
             .where(
                 accessible_to(viewer.user_id),
+                Playlist.is_archived.is_(False),
                 PlaylistTrack.playlist_id == kept["playlist_id"],
                 PlaylistTrack.track_id.in_(kept["pair"]),
                 PlaylistTrack.hidden.is_(None),
@@ -456,13 +460,16 @@ class HomeService:
     def _shared(db: Session, viewer: AppUser, *, among: Collection[int] | None = None) -> Shared:
         """``among``: these friends only."""
         mine: dict[Music, int] = {}
-        for playlist_id, *music in db.execute(
-            select(Playlist.playlist_id, Playlist.album_id, Playlist.deezer_playlist_id)
+        archived = set()
+        for playlist_id, is_archived, *music in db.execute(
+            select(Playlist.playlist_id, Playlist.is_archived, Playlist.album_id, Playlist.deezer_playlist_id)
             .where(accessible_to(viewer.user_id), Playlist.nb_comparisons > 0)
             .order_by(Playlist.last_duel_at.desc(), Playlist.playlist_id)
             .limit(MOST_OF_MINE)
         ):
             mine[tuple(music)] = playlist_id
+            if is_archived:
+                archived.add(playlist_id)
         theirs: dict[int, dict[Music, int]] = defaultdict(dict)
         for playlist_id, user_id, *music in db.execute(
             select(Playlist.playlist_id, Playlist.user_id, Playlist.album_id, Playlist.deezer_playlist_id)
@@ -494,4 +501,4 @@ class HomeService:
         ):
             ratings[playlist_id][track_id] = TrackRating(rating, doubt)
             duels[playlist_id][track_id] = played
-        return Shared(mine, theirs, ratings, duels)
+        return Shared(mine, theirs, ratings, duels, archived)

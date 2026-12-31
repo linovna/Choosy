@@ -12,8 +12,12 @@ export const STATUSES = {
   gold: { label: phrase("Gold"), has: (p: Playlist) => recordOf(p).record === "gold" },
   platinum: { label: phrase("Platinum"), has: (p: Playlist) => recordOf(p).record === "platinum" },
   diamond: { label: phrase("Diamond"), has: (p: Playlist) => recordOf(p).record === "diamond" },
+  archived: { label: phrase("Archived"), has: (p: Playlist) => p.is_archived },
 } as const;
 export type Status = keyof typeof STATUSES;
+
+/** An archived ranking only shows among the archived ones, or when it is looked for by its name. */
+export const isListed = (p: Playlist, status: Status | null, search: string) => status === "archived" || search !== "" || !p.is_archived;
 
 /** Each record is worth a whole ranking: 1.5 is half way from gold to platinum. */
 export const completionOf = (p: Playlist) => {

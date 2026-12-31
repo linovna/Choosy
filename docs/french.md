@@ -41,6 +41,7 @@ one is chosen in the settings. How it works is in `shared/src/i18n.ts`; this pag
 | challenge | défi | |
 | reveal | découvrir | |
 | put away | ne plus proposer | |
+| to archive a ranking, the archive | archiver, les archives | never "cacher", which is about who sees it |
 | to ask a friend to rank something | proposer | "demander" stays for becoming friends |
 | swipe | swipe, swiper | the word people use for a gesture on a phone |
 | preview | extrait | |

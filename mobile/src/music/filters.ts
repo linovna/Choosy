@@ -34,7 +34,9 @@ export interface Shown {
   order: Order;
   kind: Kind | null;
   step: Step | null;
+  /** The archived ones, which show nowhere else in the list. */
+  isArchived?: boolean;
 }
 
-export const listed = (playlists: Playlist[], { order, kind, step }: Shown) =>
-  playlists.filter((p) => (!kind || p.kind === kind) && (!step || STEPS[step].has(p))).sort((a, b) => ORDERS[order].order(a, b) || b.playlist_id - a.playlist_id);
+export const listed = (playlists: Playlist[], { order, kind, step, isArchived = false }: Shown) =>
+  playlists.filter((p) => Boolean(p.is_archived) === isArchived && (!kind || p.kind === kind) && (!step || STEPS[step].has(p))).sort((a, b) => ORDERS[order].order(a, b) || b.playlist_id - a.playlist_id);

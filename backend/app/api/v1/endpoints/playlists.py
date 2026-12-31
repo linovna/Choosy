@@ -85,7 +85,12 @@ def update_playlist(
     user_id = current_user.user_id
     # First: a title may be refused, and nothing must then have changed.
     playlist = PlaylistService().update_playlist(
-        db, user_id=user_id, playlist_id=playlist_id, title=payload.title, is_hidden=payload.is_hidden
+        db,
+        user_id=user_id,
+        playlist_id=playlist_id,
+        title=payload.title,
+        is_hidden=payload.is_hidden,
+        is_archived=payload.is_archived,
     )
     if "cover_url" in payload.model_fields_set:
         CoverService().choose(db, user_id=user_id, playlist_id=playlist_id, url=payload.cover_url)

@@ -231,6 +231,7 @@ the duels keeps its own corners, since it is held and thrown.
 **The lines of Music.** As compact as in Deezer, which Lino gave as an example: a small cover, the title, the artist or the number of songs, the bar of progress, the record won in its skin, if there is one, and three dots for what else can be done. The page is the same
 whatever the filter, which only takes lines away: an earlier version opened on a shelf of large covers and changed its shape with each filter, and the filters were hard to understand. The button of the order turns
 the lines into covers, three to a row and close to each other, with the bar on them and the name on one line, so that all the rows are as high. Lino chose it among seven looks.
+What is [archived](ranking-rules.md#archived-rankings) is one more choice at the end of the filters, there only once something is.
 
 **No record behind a cover.** Nowhere, in the app, on the site or in a picture that is sent: a cover is shown alone, and nothing slides out of it as from a sleeve. A record is only seen for itself: in its ring, at the end of a line of Music, or on the screen that gives it.
 

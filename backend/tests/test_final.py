@@ -228,6 +228,12 @@ def test_the_profile_shows_the_winners(client, auth, rankings):
     hide(client, auth, rankings[1], False)
     assert [t["track_id"] for t in profile(client, zoe, "lea")["favourites"]] == winners
 
+    # So does an archived one.
+    for is_archived in (True, False):
+        client.patch(f"{API}/playlists/{rankings[1]}", json={"is_archived": is_archived}, headers=auth)
+        assert any(f["track"]["track_id"] // 10 == 2 for f in final_of(client, auth)["finalists"]) is not is_archived
+    assert [t["track_id"] for t in profile(client, zoe, "lea")["favourites"]] == winners
+
     # One can go on, then take it all back, up to the end of the final itself.
     more = submit(client, auth, client.get(f"{API}/final/next", headers=auth).json()).json()
     undo = lambda i: client.delete(f"{API}/final/{i}", headers=auth).status_code  # noqa: E731

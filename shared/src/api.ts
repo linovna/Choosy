@@ -595,6 +595,8 @@ export interface Playlist {
   role: "owner" | "viewer";
   /** Left out of its owner's profile. */
   is_hidden: boolean;
+  /** I no longer want it suggested, in the mix or in the final. */
+  is_archived: boolean;
   /** Of its record, chosen by its owner, for everyone; null: the one its owner wears. */
   record_skin: string | null;
   /** Of its record, when its owner wears `ONE_OF_EACH`. Null before its first duel. */
@@ -1119,7 +1121,7 @@ export const api = {
   songsInOrder: (deezerId: number) => request<Track[]>("GET", `/playlists/deezer/${deezerId}`),
   importPlaylist: (link: string, overwrite: boolean) =>
     request<ImportReport>("POST", "/playlists/import", { link, overwrite }),
-  updatePlaylist: (id: number, body: { title?: string; cover_url?: string | null; is_hidden?: boolean; record_skin?: string | null }) =>
+  updatePlaylist: (id: number, body: { title?: string; cover_url?: string | null; is_hidden?: boolean; is_archived?: boolean; record_skin?: string | null }) =>
     request<Playlist>("PATCH", `/playlists/${id}`, body),
   uploadCover: (id: number, image: Blob) => request<Playlist>("PUT", `/playlists/${id}/cover`, image),
   deletePlaylist: (id: number) => request<{ ok: true }>("DELETE", `/playlists/${id}`),
