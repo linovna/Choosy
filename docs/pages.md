@@ -270,7 +270,7 @@ The rating of each track along the duels: the ratings the ranking showed at the 
   It stops when the pointer leaves. Crossing the chart quickly starts nothing.
 - The chart goes from the first duel to now. Every track starts at the same rating, keeps it until its first duel, then goes its way. The ratings
   are those the ranking showed, even when a first "much better" throws a track far and the next duels bring it back.
-  Its angles are rounded, without ever going past a rating. At most 150 moments are drawn, however many duels there are.
+  Its angles are rounded, without ever going past a rating. At most 150 moments are drawn, however many duels there are, and down to 60 when there are thousands of songs.
 - Full screen, from a button next to the tabs, to study it: the list goes beside the chart, and every curve has its title when there is room for all.
 
 ### Around the ranking
