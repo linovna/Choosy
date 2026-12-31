@@ -28,6 +28,7 @@ from app.schemas.invites import (
     InviteNews,
     InvitePublic,
     InviteStarted,
+    LinkPerson,
 )
 from app.schemas.profiles import PodiumTrack
 from app.schemas.social import UserSummary
@@ -182,7 +183,7 @@ class InviteService:
         is_sender = invite.user_id == user.user_id
         mine = invite.playlist if is_sender else self._ranking_of(db, invite, user.user_id)
         answer = db.get(InviteAnswer, (token, user.user_id))
-        people = {invite.user_id: UserSummary.model_validate(invite.user)}
+        people = {invite.user_id: LinkPerson.model_validate(invite.user)}
         if with_id is not None and (is_sender or (answer and answer.answered_at)):
             people |= {a.user_id: _named(a) for a in self._answers(db, invite, viewer=user)}
         other_id = invite.user_id if with_id is None else with_id
@@ -245,7 +246,7 @@ class InviteService:
         """Everyone around the links of this sender for this ranking. For those who are part of it."""
         invite = self.read(db, token=token, reader=user)
         answers = self._answers(db, invite, viewer=user)
-        people = {invite.user_id: UserSummary.model_validate(invite.user), **{a.user_id: _named(a) for a in answers}}
+        people = {invite.user_id: LinkPerson.model_validate(invite.user), **{a.user_id: _named(a) for a in answers}}
         if user.user_id not in people:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="You have not answered this link")
         if user.is_guest:
@@ -392,7 +393,7 @@ def common_taste(opinions: Mapping[int, list[Opinion]]) -> tuple[int | None, int
     return favourite, max(others, key=spread) if others else None
 
 
-def _named(answer: InviteAnswer) -> UserSummary:
+def _named(answer: InviteAnswer) -> LinkPerson:
     """A guest goes by the name they gave."""
-    person = UserSummary.model_validate(answer.user)
+    person = LinkPerson.model_validate(answer.user)
     return person.model_copy(update={"username": answer.name}) if answer.user.is_guest and answer.name else person

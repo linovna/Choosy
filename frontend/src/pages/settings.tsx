@@ -18,6 +18,7 @@ import type { User } from "@choosy/shared/api";
 import { preferences, usePreference } from "@/lib/preferences";
 import { t } from "@choosy/shared/i18n";
 import { useMe } from "@choosy/shared/queries";
+import { closesAt, sayOpenUntil } from "@choosy/shared/visibility";
 import { signOut } from "@/lib/sign-out";
 
 export function SettingsPage() {
@@ -115,9 +116,17 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Privacy({ user }: { user: User }) {
   const change = useMyChange();
+  const end = closesAt(user);
   return (
     <>
       <VisibilityField value={user.visibility} onChange={(visibility) => change({ visibility })} />
+      {/* Opened from the app, to send it to someone. */}
+      {end && (
+        <div className="flex items-center justify-between gap-3 text-sm">
+          <p>{sayOpenUntil(end)}</p>
+          <Button variant="ghost" onClick={() => change({ open_hours: 0 })}>{t("Close my page now")}</Button>
+        </div>
+      )}
       {user.visibility !== "private" && (
         <SwitchField
           label={t("Suggest me to other people")}

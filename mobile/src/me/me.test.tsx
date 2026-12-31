@@ -2,10 +2,11 @@ import "@/device/connect";
 import { api, session, type Final as FinalOf, type Playlist, type Profile } from "@choosy/shared/api";
 import { FRENCH } from "@choosy/shared/fr/french";
 import { speak } from "@choosy/shared/i18n";
+import { NUMBERS } from "@choosy/shared/sign-up";
 import type { Story } from "@choosy/shared/story";
 import { mondayOf } from "@choosy/shared/weekly-album";
-import { screen, userEvent, waitFor } from "@testing-library/react-native";
-import { Share } from "react-native";
+import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { Alert, Share } from "react-native";
 import Final from "@/app/final";
 import StoryScreen from "@/app/story";
 import { queries } from "@/device/queries";
@@ -26,7 +27,7 @@ jest.mock("expo-clipboard", () => ({ setStringAsync: (text: string) => mockCopie
 const mockRouter = { canGoBack: () => true, back: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
 jest.mock("expo-router", () => ({ useRouter: () => mockRouter, Redirect: () => null }));
 
-const ALICE = { user_id: 1, username: "Alice", code: "alice", avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false };
+const ALICE = { user_id: 1, username: "Alice", code: "alice", avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, visibility: "public" };
 const song = (track_id: number, title: string) => ({ track_id, title, artist: "Someone", preview_url: null, cover_url: null });
 const finalist = (track_id: number, title: string) => ({ track: song(track_id, title), playlist_title: "OK Computer", is_new: false, rating: 800, matches_played: 0 });
 const FINAL = { rankings_needed: 0, progress: 0, is_over: false, is_decided: false, nb_new: 0, finalists: [finalist(1, "Airbag"), finalist(2, "Lucky")] } as unknown as FinalOf;
@@ -75,12 +76,12 @@ test("a guest has something to keep only after a duel, and no page to share", as
   const { unmount } = await inApp(<Me />);
   await waitFor(() => expect(screen.getByText("No duel yet")).toBeOnTheScreen());
   await waitFor(() => expect(screen.getByText("Your first record")).toBeOnTheScreen());
-  expect(screen.queryByRole("button", { name: "Create an account to keep it all" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Keep it all with an account" })).toBeNull();
   expect(screen.queryByLabelText("Share my page")).toBeNull();
   await unmount();
   jest.spyOn(api, "playlists").mockResolvedValue([DIAMOND]);
   await inApp(<Me />);
-  await waitFor(() => expect(screen.getByRole("button", { name: "Create an account to keep it all" })).toBeOnTheScreen());
+  await waitFor(() => expect(screen.getByRole("button", { name: "Keep it all with an account" })).toBeOnTheScreen());
   expect(screen.getByText("120 duels so far")).toBeOnTheScreen();
 });
 
@@ -117,4 +118,27 @@ test("one image is chosen, and its link is copied before the menu of the phone o
   await userEvent.press(screen.getByRole("button", { name: "Share the image" }));
   expect(mockCopied).toHaveBeenCalledWith("https://choosy.test/i/a-token");
   expect(share).toHaveBeenCalledWith({ url: "file:///duel.jpg" });
+});
+
+test("a closed page is opened for a day before it is sent", async () => {
+  jest.spyOn(api, "me").mockResolvedValue({ ...ALICE, visibility: "private" } as never);
+  const open = jest.spyOn(api, "updateMe").mockResolvedValue({ ...ALICE, visibility: "private", open_until: new Date(Date.now() + 86_000_000).toISOString() } as never);
+  const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction", activityType: undefined });
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  await inApp(<Me />);
+  await userEvent.press(await screen.findByRole("menuitem", { name: "Send my page" }));
+  expect(share).not.toHaveBeenCalled();
+  await act(async () => alert.mock.calls[0]![2]!.find(({ text }) => text === "Open it for 24 hours")!.onPress!());
+  expect(open).toHaveBeenCalledWith({ open_hours: 24 });
+  expect(share).toHaveBeenCalledWith({ url: expect.stringContaining("alice") }, expect.anything());
+  expect(await screen.findByText(/^Open to everyone until /)).toBeOnTheScreen();
+});
+
+test("whoever left the sign-up early is asked for a name, and once whether they want the ratings", async () => {
+  jest.spyOn(api, "me").mockResolvedValue({ ...ALICE, username: "Velvet Encore", has_drawn_name: true } as never);
+  await inApp(<Me />);
+  await userEvent.press(await screen.findByRole("button", { name: /Choose your name/ }));
+  expect(mockRouter.push).toHaveBeenCalledWith("/settings/name");
+  await userEvent.press(await screen.findByRole("button", { name: NUMBERS.no }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: NUMBERS.no })).toBeNull());
 });

@@ -1,3 +1,4 @@
+import { tn } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import type { ReactElement } from "react";
 import { memo, useCallback, useMemo, useState } from "react";
@@ -10,6 +11,8 @@ import { Cover } from "@/design/cover";
 import { Foot, FOOT } from "@/design/foot";
 import { Icon } from "@/design/icon";
 import { Late, TURNING } from "@/design/late";
+import { OnOff } from "@/design/on-off";
+import { TILE_CORNER } from "@/design/part";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
@@ -22,12 +25,16 @@ import { usePull } from "@/pages/pull";
 export interface Pickable extends Pick {
   author: string | null;
   cover: string | null;
+  /** The favourite tracks of a profile: personal, so hidden unless one chooses. */
+  isLoved?: boolean;
   /** Already in my music. */
   isMine?: boolean;
 }
 
 const COLUMNS = 3;
 const GAP = 3;
+/** What the choice about the playlists takes, above the button. */
+const CHOICE = 88;
 
 interface PickWallProps {
   items: Pickable[];
@@ -61,6 +68,11 @@ export function PickWall({ items, after, most, hasNames = false, header, footer,
   const picked = useMemo(() => new Set(picks.map(keyOf)), [picks]);
   // Someone new arrives on Home with them. Else the first duel opens.
   const [isNew] = useState(isEmpty);
+  // What a playlist says of someone is theirs to show. Not told, only their favourite tracks are kept from the others.
+  const playlists = picks.filter((p) => p.kind === "playlist");
+  const [chosen, setChosen] = useState<boolean>();
+  const isShown = chosen ?? !playlists.some((p) => p.isLoved);
+  const add = () => start.mutate(picks.map((pick) => (pick.kind === "playlist" ? { ...pick, isHidden: !isShown } : pick)));
   const isFull = picks.length >= most;
   const size = (width - (COLUMNS - 1) * GAP) / COLUMNS;
 
@@ -74,6 +86,8 @@ export function PickWall({ items, after, most, hasNames = false, header, footer,
       feel.touch();
       beReady();
       reset();
+      // A choice made for other playlists says nothing of the favourite tracks.
+      if (item.isLoved) setChosen(undefined);
       setPicks((all) => (all.some((p) => keyOf(p) === keyOf(item)) ? all.filter((p) => keyOf(p) !== keyOf(item)) : [...all, item]));
     },
     [reset],
@@ -111,7 +125,7 @@ export function PickWall({ items, after, most, hasNames = false, header, footer,
         showsVerticalScrollIndicator={false}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[inRoom, { paddingBottom: FOOT + bottom }]}
+        contentContainerStyle={[inRoom, { paddingBottom: FOOT + bottom + (playlists.length > 0 ? CHOICE : 0) }]}
       />
       {/* Lowered, the edge of the list would show there. */}
       {pull && <Animated.View pointerEvents="none" style={[styles.clock, { height: pull.top - OVER_HEAD }, isLower]} />}
@@ -123,7 +137,17 @@ export function PickWall({ items, after, most, hasNames = false, header, footer,
           ) : (
             isFull && <Words style={styles.said}>{t("That’s plenty to start with")}</Words>
           )}
-          <Button title={`${isNew ? t("Add to my music") : t("Start ranking")} (${picks.length})`} isDuel={!isNew} isBusy={isPending} onPress={() => start.mutate(picks)} />
+          {playlists.length > 0 && (
+            <View style={styles.choice}>
+              <OnOff
+                title={tn(playlists.length, "Show the playlist on my page", "Show the playlists on my page")}
+                detail={isShown ? t("Whoever sees your page sees how you rank it.") : t("Only you see it. Its menu changes that at any time.")}
+                value={isShown}
+                onChange={setChosen}
+              />
+            </View>
+          )}
+          <Button title={`${isNew ? t("Add to my music") : t("Start ranking")} (${picks.length})`} isDuel={!isNew} isBusy={isPending} onPress={add} />
         </Foot>
       )}
     </>
@@ -194,5 +218,6 @@ const styles = StyleSheet.create({
   name: { fontSize: 13.5, fontWeight: "600" },
   author: { fontSize: 13 },
   clock: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: colors.page },
+  choice: { marginBottom: 12, borderRadius: TILE_CORNER, backgroundColor: colors.card },
   said: { textAlign: "center", fontWeight: "600", paddingBottom: 12 },
 });

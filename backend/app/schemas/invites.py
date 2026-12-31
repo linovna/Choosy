@@ -73,6 +73,10 @@ class InvitePublic(BaseModel):
     nb_tracks: int
 
 
+class LinkPerson(UserSummary):
+    is_guest: bool = Field(default=False, description="Without a profile to open")
+
+
 class InviteStarted(BaseModel):
     playlist_id: int = Field(description="The ranking of the person invited, new or not")
     access_token: str | None = Field(default=None, description="Of the guest account, for someone signed out")
@@ -82,7 +86,7 @@ class InviteComparison(BaseModel):
     is_sender: bool
     has_joined: bool = Field(description="Agreed to be compared: before that, nothing is told to anyone")
     needs_name: bool = Field(default=False, description="A guest says who they are before seeing the result")
-    person: UserSummary = Field(description="Whom the current user is compared with")
+    person: LinkPerson = Field(description="Whom the current user is compared with")
     relation: Relation
     playlist_id: int | None = Field(description="The current user's ranking of the same music, if there is one")
     waiting_for: Literal["me", "sender"] | None = Field(description="Who has to play more duels before comparing")
@@ -98,7 +102,7 @@ class InviteComparison(BaseModel):
     their_top: list[PodiumTrack] = Field(default_factory=list)
 
 
-class GroupPerson(UserSummary):
+class GroupPerson(LinkPerson):
     is_sender: bool
     compatibility: float = Field(description="With the current user, 0 to 1")
 

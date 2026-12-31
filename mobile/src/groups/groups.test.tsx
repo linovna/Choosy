@@ -96,7 +96,7 @@ test("a manager invites, removes someone and ends it", async () => {
   await toMembers();
   // Without a friend to choose, it is the link at once.
   await userEvent.press(await screen.findByRole("button", { name: "Invite a friend" }));
-  expect(share).toHaveBeenCalledWith({ message: expect.stringContaining("/g/g") });
+  expect(share).toHaveBeenCalledWith({ url: expect.stringContaining("/g/g") }, expect.anything());
   await userEvent.press(screen.getAllByRole("menuitem", { name: "Remove" })[0]!);
   expect(remove).not.toHaveBeenCalled();
   await yes(alert, "Remove");

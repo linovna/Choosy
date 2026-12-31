@@ -204,6 +204,7 @@ bury the home page and the profile, and take the quota of Deezer from everyone.
 - "Start ranking" imports them a few at once, says how far it is, then opens the first duel, like the first albums.
 - The profile is remembered, to come back without its link; "Change" takes another, "Forget" erases it. Only its id is kept, and
   [nobody else sees it](social-rules.md#what-a-profile-shows).
+- Someone's favourite tracks come in [hidden](social-rules.md#who-sees-a-profile), here and by a link; the app asks for every playlist. The menu of the playlist changes it.
 - Coming back to the page asks Deezer again: a playlist made public there meanwhile shows, and what was picked stays so.
 - A private profile shows nothing: the message says to make it public on Deezer, or to paste the link of an album.
 
@@ -446,7 +447,7 @@ Where a [link](social-rules.md#inviting-by-link) leads. It must make a stranger 
 
 - In a message, the link shows a picture: the cover, the eyes looking at it, "Do we hear the same thing?", and who asks.
 - The page: the same cover under the eyes, the sender, "I ranked Discovery. Would you agree?", and one button, "Start", which opens the first duel.
-  "I have an account" signs in on the spot. The sender is led to the page of the group, or to their own ranking while nobody answered.
+  It makes both friends when the [link offers it](social-rules.md#inviting-by-link). "I have an account" signs in on the spot. The sender is led to the page of the group, or to their own ranking while nobody answered.
 - Someone who ranked it already has one button, to see how much they agree. A guest says who they are first, when the result is ready.
 - Too early to compare, the same page says who still has to play.
 - The result: the [compatibility](#profile) on this music alone, in large, then the main action before the details. It is to become friends, or, for someone
@@ -630,7 +631,7 @@ From top to bottom:
 - Where to find you: Instagram, TikTok and Snapchat. Each one given is a card: a press changes the name, the arrow opens the page to check
   it, the cross removes it. The others are buttons to add them. One types a name or pastes the address of the page. On the
   [profile](#profile), each is a label with its logo, which opens the page.
-- Privacy: who sees my page (everyone, friends, nobody), with a sentence on what the choice does ([rules](social-rules.md#who-sees-a-profile)); be suggested to other people, unless nobody sees it; the people blocked, if any, with a button to unblock.
+- Privacy: who sees my page (everyone, friends, nobody), with a sentence on what the choice does ([rules](social-rules.md#who-sees-a-profile)), and until when it is open to everyone if the app opened it for a day, with a button to close it; be suggested to other people, unless nobody sees it; the people blocked, if any, with a button to unblock.
 - Rankings: show the ratings, and the margin of each one. Kept in the browser.
 - Language, for guests too: English or Français, each by its own name. That of the browser until one is chosen, then kept in the browser.
 - Ideas and help, for guests too: "Suggest an idea" and "Get help" each open a window with one field, then a thank-you. Nobody answers inside the app:

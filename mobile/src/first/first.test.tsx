@@ -331,3 +331,20 @@ test("a guest signs in with what they ranked, once their last answer is saved", 
   await waitFor(() => expect(session.get()).toBe("account"));
   expect(mockRouter.dismissTo).toHaveBeenCalledWith("/");
 });
+
+test("the favourite tracks of a profile are kept from the others unless one chooses, and what one chooses is sent", async () => {
+  session.set("a-token");
+  queries.setQueryData(playlistsQuery.queryKey, [playlist(9)]);
+  const listed = (id: number, is_loved: boolean) => ({ kind: "playlist", deezer_id: id, title: `playlist ${id}`, author: null, picture_big: null, picture_med: null, is_followed: false, is_loved });
+  jest.spyOn(api, "me").mockResolvedValue({ is_guest: false, user_id: 1, deezer_profile_id: 5 } as never);
+  jest.spyOn(api, "deezerProfile").mockResolvedValue({ deezer_id: 5, name: "Nova", albums: [], playlists: [listed(2, false), listed(3, true)] } as never);
+  const bring = jest.spyOn(api, "importPlaylist").mockResolvedValue(report(2));
+  await inApp(<FromDeezer />);
+  await userEvent.press(await screen.findByRole("checkbox", { name: "playlist 2" }));
+  expect(screen.getByRole("switch", { name: "Show the playlist on my page" }).props.value).toBe(true);
+  await userEvent.press(screen.getByRole("checkbox", { name: "playlist 3" }));
+  expect(screen.getByRole("switch", { name: "Show the playlists on my page" }).props.value).toBe(false);
+  await userEvent.press(screen.getByRole("checkbox", { name: "playlist 2" }));
+  await userEvent.press(screen.getByRole("button", { name: "Start ranking (1)" }));
+  await waitFor(() => expect(bring).toHaveBeenCalledWith("https://www.deezer.com/playlist/3", false, true));
+});

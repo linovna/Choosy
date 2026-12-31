@@ -27,6 +27,7 @@ class UserPublic(Socials):
     email: str
     is_guest: bool = False
     has_password: bool = Field(default=True, description="False for an account that only opens with Apple")
+    has_drawn_name: bool = Field(default=False, description="They left before choosing one: see `core/usernames.py`")
     is_admin: bool = False
     is_suggested: bool = True
     visibility: Visibility = "public"

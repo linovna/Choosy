@@ -223,6 +223,8 @@ function Members({ group, onInvite }: { group: GroupPage; onInvite: (() => void)
           before={<View style={styles.pale}><Face person={friend} size={46} /></View>}
           title={friend.username}
           detail={waitingText(friend)}
+          onPressIn={() => ahead.person(friend)}
+          onPress={() => router.push({ pathname: "/person/[code]", params: { code: friend.code } })}
           aside={<View style={styles.end}><Cross label={t("Take back the invitation of {name}", { name: friend.username })} onPress={() => change({ takeBack: friend.user_id })} /></View>}
         />
       ))}

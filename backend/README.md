@@ -68,6 +68,7 @@ erDiagram
         boolean is_active
         boolean is_suggested
         text visibility "private, friends or public"
+        timestamptz open_until "nullable"
         boolean is_guest
         date joined_on "null for a guest"
         boolean was_guest "before the account"

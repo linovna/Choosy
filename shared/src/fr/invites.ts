@@ -95,4 +95,7 @@ export const invites: French = {
   "Your favourite together": "Votre préféré commun",
   "What divides you": "Ce qui vous divise",
   "Ask more friends": "Proposer à d'autres amis",
+
+  "You also become friends.": "Vous devenez aussi amis.",
+  "With an account, you also become friends.": "Avec un compte, vous devenez aussi amis.",
 };

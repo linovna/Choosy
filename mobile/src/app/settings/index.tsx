@@ -1,9 +1,10 @@
+import { GUEST_KEPT, HIDDEN_BY_APPLE, isHiddenByApple } from "@choosy/shared/account";
 import type { User } from "@choosy/shared/api";
 import { useMyChange, useUnblock } from "@choosy/shared/changes";
 import { FEEDBACK } from "@choosy/shared/feedback";
 import { LANGUAGES, t, useLanguage } from "@choosy/shared/i18n";
 import { blockedQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
-import { VISIBILITIES } from "@choosy/shared/visibility";
+import { closesAt, OPEN_HOURS, sayOpenUntil, VISIBILITIES } from "@choosy/shared/visibility";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { Linking, StyleSheet, View } from "react-native";
@@ -38,13 +39,14 @@ export default function Settings() {
         <View style={styles.keep}>
           <Words kind="heading">{t("Keep what you rank")}</Words>
           <Words quiet>{t("With an account, you find it on any phone and on the site, and your friends can compare with you.")}</Words>
+          <Words quiet>{t(GUEST_KEPT)}</Words>
           <Button title={t("Create an account")} onPress={() => router.push("/account")} />
           <Button title={t("I already have one")} kind="calm" onPress={() => router.push("/sign-in")} />
         </View>
       ) : (
         <>
           <Group>
-            <Line before={<Face person={me} size={52} />} title={me.username} detail={me.email} onPress={() => router.push("/settings/account")} />
+            <Line before={<Face person={me} size={52} />} title={me.username} detail={isHiddenByApple(me.email) ? t(HIDDEN_BY_APPLE) : me.email} onPress={() => router.push("/settings/account")} />
           </Group>
           <Privacy me={me} />
           <Blocked />
@@ -68,10 +70,17 @@ export default function Settings() {
 /** What others see of me. The sentence says what the choice does. */
 function Privacy({ me }: { me: User }) {
   const change = useMyChange();
+  const end = closesAt(me);
   const { public: everyone, friends, private: nobody } = VISIBILITIES;
   return (
     <Group hasIcons note={t(VISIBILITIES[me.visibility].about)}>
       <ChoiceLine icon="eye" title={t("Who sees my page")} among={{ public: t(everyone.name), friends: t(friends.name), private: t(nobody.name) }} chosen={me.visibility} onChange={(visibility) => change({ visibility })} />
+      {me.visibility !== "public" &&
+        (end ? (
+          <Line icon="world" title={sayOpenUntil(end)} after={<LittleButton title={t("Close")} label={t("Close my page now")} kind="calm" onPress={() => change({ open_hours: 0 })} />} />
+        ) : (
+          <Line icon="world" title={t("Open it to everyone for {n} hours", { n: OPEN_HOURS })} isDeed onPress={() => change({ open_hours: OPEN_HOURS })} />
+        ))}
       {me.visibility !== "private" && <SwitchLine icon="add" title={t("Suggest me to other people")} isOn={me.is_suggested} onChange={(is_suggested) => change({ is_suggested })} />}
     </Group>
   );

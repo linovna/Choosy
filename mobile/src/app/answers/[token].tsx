@@ -8,7 +8,6 @@ import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import { Button } from "@/design/button";
 import { Cover } from "@/design/cover";
-import { Face } from "@/design/face";
 import { Missing } from "@/design/missing";
 import { Part } from "@/design/part";
 import { Row } from "@/design/row";
@@ -16,6 +15,7 @@ import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { linkTo, sendInvite } from "@/invite/link";
 import { Over } from "@/pages/over";
+import { FaceTo } from "@/people/face-to";
 import { useShowStory } from "@/story/show";
 
 /** Everyone who answered a link: who agrees with me, and what divides us. */
@@ -58,7 +58,7 @@ export default function Answers() {
           {people.map((person) => (
             <Row
               key={person.user_id}
-              before={<Face person={person} size={48} />}
+              before={<FaceTo person={person} size={48} />}
               title={person.username}
               detail={person.is_sender ? t("Sent the link") : undefined}
               after={<Words kind="heading">{percent(person.compatibility)}</Words>}

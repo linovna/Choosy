@@ -104,7 +104,11 @@ export default function Reveal() {
         </>
       }
     >
-      <Pair people={[other, me]} size={104} />
+      <Pair
+        people={[other, me]}
+        size={104}
+        opens={me.is_guest || other.is_guest ? undefined : { label: t("See the page of {name}", { name: other.username }), onPress: () => router.push({ pathname: "/person/[code]", params: { code: other.code } }) }}
+      />
       <View style={styles.score}>
         <Score to={score} onThere={() => setTold(true)} />
         <Words style={styles.center}>{t("the same, on {title}", { title: invite.title })}</Words>

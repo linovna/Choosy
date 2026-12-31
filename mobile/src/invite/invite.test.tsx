@@ -113,7 +113,8 @@ describe("who else should rank it", () => {
     await userEvent.press(await screen.findByRole("button", { name: "Link" }));
     expect(screen.getByText("No account needed to answer")).toBeOnTheScreen();
     await userEvent.press(screen.getByRole("button", { name: "Send" }));
-    expect(share).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining("/i/abc") }));
+    // Alone: words beside it would make AirDrop send a file of text.
+    expect(share).toHaveBeenCalledWith({ url: expect.stringContaining("/i/abc") }, { subject: "I ranked Mine. Would you agree?" });
   });
 
   test("it is proposed to one of my groups", async () => {

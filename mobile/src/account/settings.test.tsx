@@ -59,7 +59,7 @@ test("someone with an account finds their settings in French", async () => {
 });
 
 test("nobody sees my page: it says what that does, and I am no longer suggested", async () => {
-  const save = jest.spyOn(api, "updateMe").mockImplementation((change) => Promise.resolve({ user_id: 1, username: "Ana", is_guest: false, is_suggested: true, ...change } as never));
+  const save = jest.spyOn(api, "updateMe").mockImplementation((change) => Promise.resolve({ user_id: 1, username: "Ana", email: "ana@example.com", is_guest: false, is_suggested: true, ...change } as never));
   await show({ is_guest: false });
   expect(await screen.findByRole("switch", { name: "Suggest me to other people" })).toBeOnTheScreen();
   await userEvent.press(screen.getByRole("menuitem", { name: "Nobody" }));
@@ -78,4 +78,18 @@ test("my account shows what it holds, and is where it is deleted", async () => {
   expect(mockPush).toHaveBeenCalledWith({ pathname: "/settings/network", params: { key: "tiktok" } });
   await userEvent.press(screen.getByRole("button", { name: "Delete my account" }));
   expect(mockPush).toHaveBeenCalledWith("/settings/delete");
+});
+
+test("a closed page opens for a day, says until when, and closes sooner", async () => {
+  const me = { user_id: 1, username: "Ana", email: "x1@privaterelay.appleid.com", is_guest: false, visibility: "private", is_suggested: true };
+  const save = jest.spyOn(api, "updateMe").mockImplementation(async ({ open_hours }) => ({ ...me, open_until: open_hours ? new Date(Date.now() + open_hours * 3_600_000).toISOString() : null }) as never);
+  await show(me);
+  // An address that Apple made up says nothing to anyone.
+  expect(await screen.findByText("Address hidden by Apple")).toBeOnTheScreen();
+  await userEvent.press(screen.getByRole("button", { name: "Open it to everyone for 24 hours" }));
+  expect(await screen.findByText(/^Open to everyone until tomorrow, /)).toBeOnTheScreen();
+  expect(save).toHaveBeenLastCalledWith({ open_hours: 24 });
+  await userEvent.press(screen.getByRole("button", { name: "Close my page now" }));
+  expect(await screen.findByRole("button", { name: "Open it to everyone for 24 hours" })).toBeOnTheScreen();
+  expect(save).toHaveBeenLastCalledWith({ open_hours: 0 });
 });

@@ -75,7 +75,7 @@ export const duel: French = {
 
   "{record} on {title}": "{record} pour {title}",
   "Every track has played {n} duels.": "Chaque titre a joué {n} duels.",
-  "Create an account to keep it": "Créer un compte pour le garder",
+  "Create an account to keep it": "Le garder avec un compte",
   "Challenge a friend": "Lancer un défi",
   "{record} on {title}. Would you agree with my ranking?": "J'ai décroché {record} sur {title}. Tu serais d'accord avec mon classement ?",
   "New eyes": "Nouveaux yeux",

@@ -113,6 +113,9 @@ const day = dated({ day: "numeric", month: "short", year: "numeric" });
 /** "Dec 16, 2026" */
 export const formatDay = (date: string) => day(new Date(date));
 
+/** "6:30 PM" */
+export const formatHour = dated({ hour: "numeric", minute: "2-digit" });
+
 // A day of the calendar without an hour, which must not move with the time zone of the reader.
 const shortDay = dated({ day: "numeric", month: "short", timeZone: "UTC" });
 

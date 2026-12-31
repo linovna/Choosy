@@ -154,4 +154,13 @@ export const music: French = {
   "{tracks}, {duels} played": "{tracks}, {duels}",
   "Want to hear the whole album? This opens it on Deezer.": "Envie d'écouter tout l'album ? Ce bouton l'ouvre sur Deezer.",
   "Want to hear the whole playlist? This opens it on Deezer.": "Envie d'écouter toute la playlist ? Ce bouton l'ouvre sur Deezer.",
+
+  // Who sees a playlist, as it is added.
+  "Show the playlists on my page": ["Montrer la playlist sur ma page", "Montrer les playlists sur ma page"],
+  "Whoever sees your page sees how you rank it.": "Qui voit ta page voit ton classement.",
+  "Only you see it. Its menu changes that at any time.": "Il n'y a que toi qui la vois. Ça se change à tout moment dans son menu.",
+  "Show this playlist on your page?": "Montrer cette playlist sur ta page ?",
+  "Whoever sees your page then sees how you rank it. Its menu changes that at any time.": "Qui voit ta page voit alors ton classement. Ça se change à tout moment dans son menu.",
+  "Show it": "La montrer",
+  "Only me": "Moi seulement",
 };

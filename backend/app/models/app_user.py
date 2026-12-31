@@ -20,6 +20,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.config import get_settings
 from app.core.security import NO_PASSWORD
+from app.core.usernames import is_drawn
 from app.db.base import Base
 
 if TYPE_CHECKING:
@@ -100,6 +101,10 @@ class AppUser(Base):
     @property
     def has_password(self) -> bool:
         return not self.password_hash.startswith(NO_PASSWORD)
+
+    @property
+    def has_drawn_name(self) -> bool:
+        return is_drawn(self.username)
 
     @property
     def runs_choosy(self) -> bool:

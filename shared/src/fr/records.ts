@@ -110,7 +110,7 @@ export const records: French = {
   "Share my page": "Partager ma page",
   "Make a story of my favourites": "Faire une story de mes préférés",
   "Change my picture": "Changer d'avatar",
-  "Create an account to keep it all": "Créer un compte pour tout garder",
+  "Keep it all with an account": "Tout garder avec un compte",
   "See all {n}": "Voir les {n}",
   "Give your records another look": "Change le look de tes disques",
   "Your first record": "Ton premier disque",
