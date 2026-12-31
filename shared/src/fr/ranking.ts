@@ -191,6 +191,8 @@ export const ranking: French = {
   "{title} is out of the ranking": "{title} n'est plus dans le classement",
   "{title} removed": "{title} n'est plus dans le classement",
 
+  "Only a first sketch": "Ce n'est qu'une ébauche",
+  "The order still moves a lot: each duel makes it more precise. {duels} to {record}.": "L'ordre bouge encore beaucoup : chaque duel le précise. {duels} avant {record}.",
   // Someone to rank it with.
   "Share your ranking": "Partager ton classement",
   "Rank it with a friend": "Classer à deux",

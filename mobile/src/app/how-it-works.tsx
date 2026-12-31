@@ -3,6 +3,7 @@ import { t } from "@choosy/shared/i18n";
 import { MIX_DUELS } from "@choosy/shared/mix";
 import { nameOf } from "@choosy/shared/record-names";
 import { duelsForRecords, RULES } from "@choosy/shared/rules";
+import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 import { Button } from "@/design/button";
@@ -21,6 +22,7 @@ const SONGS = 12;
  * docs/ranking-rules.md and docs/social-rules.md: a change there changes this page too.
  */
 export default function HowItWorks() {
+  const router = useRouter();
   return (
     <Over title={t("How it works")}>
       <Said title={t("Your answers")}>
@@ -31,6 +33,7 @@ export default function HowItWorks() {
           <Answer name={t("Equal")}>{t("They are worth about the same.")}</Answer>
           <Answer name={t("Skip")}>{t("You don’t know one of them. Nothing changes, and both stay away for {duels} duels.", { duels: RULES.SKIP_REST })}</Answer>
         </View>
+        <Button title={t("Practise in a few duels")} kind="calm" onPress={() => router.push({ pathname: "/practice", params: { again: "yes" } })} />
       </Said>
       <Said title={t("Ratings")}>
         <Words>{t("Every song starts at {start}. The app looks for the ratings that best explain all your answers at once: your last duel counts as much as your first.", { start: RULES.START_RATING })}</Words>

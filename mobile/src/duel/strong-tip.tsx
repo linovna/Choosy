@@ -31,6 +31,8 @@ export const strongTip = {
     lessons.told();
     setDue(true);
   },
+  /** Already learnt in the practice duels. */
+  known: () => kept.setItemSync(TOLD, String(MOST)),
 };
 
 /** Whether what "much better" does is to be said now. */
@@ -50,12 +52,24 @@ const at = (points: number) => (points / STRONG) * (TRACK - DOT);
 
 /** Under the card, for a while: what "much better" is, and how to do it, or not. */
 export function StrongTip() {
-  const isStill = useReducedMotion();
-  const x = useSharedValue(isStill ? at(STRONG) : 0);
   useEffect(() => {
     const timer = setTimeout(() => setDue(false), STAYS);
     return () => clearTimeout(timer);
   }, []);
+  return (
+    <Animated.View entering={FadeInDown.duration(300).easing(soft)} exiting={FadeOut.duration(200)} style={styles.tip}>
+      <Words kind="small" maxFontSizeMultiplier={1.2} style={styles.words}>
+        {t("A long swipe puts this song far above the other. If you only like it a little more, swipe less far.")}
+      </Words>
+      <HowFar />
+    </Animated.View>
+  );
+}
+
+/** A finger that goes as far as "This one", then as far as "Much better". */
+export function HowFar() {
+  const isStill = useReducedMotion();
+  const x = useSharedValue(isStill ? at(STRONG) : 0);
   useEffect(() => {
     if (isStill) return;
     const to = (points: number) => withTiming(at(points), { duration: 550, easing: soft });
@@ -63,22 +77,17 @@ export function StrongTip() {
   }, [isStill, x]);
   const moved = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   return (
-    <Animated.View entering={FadeInDown.duration(300).easing(soft)} exiting={FadeOut.duration(200)} style={styles.tip}>
-      <Words kind="small" maxFontSizeMultiplier={1.2} style={styles.words}>
-        {t("A long swipe puts this song far above the other. If you only like it a little more, swipe less far.")}
+    <View style={styles.line} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={styles.track} />
+      <View style={[styles.mark, { left: at(CHOOSE) + DOT / 2 - 1 }]} />
+      <Animated.View style={[styles.dot, moved]} />
+      <Words maxFontSizeMultiplier={1} style={[styles.name, { left: at(CHOOSE) + DOT / 2 - 50 }]}>
+        {t("This one")}
       </Words>
-      <View style={styles.line} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <View style={styles.track} />
-        <View style={[styles.mark, { left: at(CHOOSE) + DOT / 2 - 1 }]} />
-        <Animated.View style={[styles.dot, moved]} />
-        <Words maxFontSizeMultiplier={1} style={[styles.name, { left: at(CHOOSE) + DOT / 2 - 50 }]}>
-          {t("This one")}
-        </Words>
-        <Words maxFontSizeMultiplier={1} style={[styles.name, styles.strong, { left: at(STRONG) + DOT / 2 - 50 }]}>
-          {t("Much better")}
-        </Words>
-      </View>
-    </Animated.View>
+      <Words maxFontSizeMultiplier={1} style={[styles.name, styles.strong, { left: at(STRONG) + DOT / 2 - 50 }]}>
+        {t("Much better")}
+      </Words>
+    </View>
   );
 }
 

@@ -33,7 +33,7 @@ jest.mock("@/story/draw", () => ({ drawChallenge: async () => "file:///record.jp
 jest.mock("@/device/deezer-preview", () => ({ previewFromDeezer: async () => null }));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn(), choice: jest.fn(), win: jest.fn() } }));
 let mockRoutes: { name: string; params?: object }[] = [];
-const mockRouter = { canGoBack: () => true, back: jest.fn(), push: jest.fn(), replace: jest.fn() };
+const mockRouter = { canGoBack: () => true, canDismiss: () => true, back: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissAll: jest.fn() };
 jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({ id: "7" }), useIsFocused: () => true }));
 jest.mock("expo-router/react-navigation", () => ({ useNavigationState: (select: (state: object) => unknown) => select({ routes: mockRoutes }) }));
 
@@ -84,15 +84,22 @@ test("a song chosen leaves for the server, the next duel comes, and the pause su
 });
 
 test("the pause of a very first set is only a beginning: the album does not rest", async () => {
+  jest.spyOn(api, "skins").mockResolvedValue([{ name: "doughnut", how: null, is_earned: true, is_new: true }]);
   const mine = { ...ALBUM, playlist_id: 9 };
   jest.mocked(api.playlists).mockResolvedValue([mine, { ...ALBUM, nb_comparisons: 0 }]);
   const { unmount } = await inApp(<Rest playlist={{ ...mine, nb_comparisons: 5 }} onKeepGoing={jest.fn()} />);
   await waitFor(() => expect(screen.getByText("A good start")).toBeOnTheScreen());
   expect(doses.isResting(9)).toBe(false);
+  // There is something to keep, and nothing else to understand yet.
+  expect(screen.getByRole("button", { name: "Create an account" })).toBeOnTheScreen();
+  expect(screen.queryByText("New skin: Doughnut")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Rank An album" })).toBeNull();
   await unmount();
   await inApp(<Rest playlist={mine} onKeepGoing={jest.fn()} />);
   await waitFor(() => expect(screen.getByText("Let An album rest")).toBeOnTheScreen());
   await waitFor(() => expect(doses.isResting(9)).toBe(true));
+  expect(await screen.findByText("New skin: Doughnut")).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Create an account" })).toBeNull();
 });
 
 /** Enough choices for something to be explained. */
@@ -152,12 +159,13 @@ test("whoever stays in front of a duel learns what the other answers are for, th
   jest.useRealTimers();
 });
 
-test("the name of the album goes back to its page when it is right under, and there is then no other way out", async () => {
+test("the name of the album goes back to its page when it is right under, and the arrow leaves for the pages of the app", async () => {
   mockRoutes = [{ name: "index" }, { name: "ranking/[id]/index", params: { id: "7" } }, { name: "duel/[id]", params: { id: "7" } }];
   await inApp(<Duel />);
   await userEvent.press(await screen.findByRole("button", { name: "An album" }));
   expect(mockRouter.back).toHaveBeenCalled();
-  expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+  await userEvent.press(screen.getByRole("button", { name: "Back" }));
+  expect(mockRouter.dismissAll).toHaveBeenCalledTimes(1);
   mockRoutes = [];
   await act(async () => undefined);
 });

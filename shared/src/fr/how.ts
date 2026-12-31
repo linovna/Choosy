@@ -16,6 +16,7 @@ export const how: French = {
   "You never give a song a mark. You only say which of two you prefer, and each answer says something about the gap between them.":
     "Tu ne mets jamais de note à un titre. Tu dis juste lequel des deux tu préfères, et chaque réponse en dit un peu plus sur l'écart entre eux.",
   "A swipe": "Un swipe",
+  "Practise in a few duels": "M'entraîner sur quelques duels",
   "A longer swipe": "Un swipe plus long",
   "Better": "Mieux",
   "This song goes above the other.": "Ce titre passe au-dessus de l'autre.",

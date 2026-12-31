@@ -79,7 +79,6 @@ function DuelOf({ id, pair }: { id: number; pair: string | undefined }) {
       line={line}
       factOf={factOf}
       title={playlist && <RankingName playlist={playlist} isBack={isOverRanking} />}
-      isTitleBack={isOverRanking}
       about={duel && playlist && rows && stakesOf(playlist, rows, duel)}
       under={playlist && <Under playlist={playlist} />}
       hasArtists={playlist?.kind !== "album"}

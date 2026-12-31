@@ -14,6 +14,12 @@ export function goBack(router: Router) {
   else goHome(router);
 }
 
+/** Closes everything that is over the five pages: the one that was open is there, as it was left. */
+export function backToPages(router: Router) {
+  if (router.canDismiss()) router.dismissAll();
+  else goHome(router);
+}
+
 export function useGoBack() {
   const router = useRouter();
   return () => goBack(router);

@@ -11,6 +11,9 @@ export const duel: French = {
   "This one": "Celui-ci",
   "A long swipe puts this song far above the other. If you only like it a little more, swipe less far.":
     "Un swipe long place ce titre loin devant l'autre. Si tu le préfères juste un peu, swipe moins loin.",
+  "You like one <b>much better</b>? Swipe further.": "Tu en préfères un <b>de loin</b> ? Swipe plus loin.",
+  "<b>Equal</b> is an answer too, when you like them as much.": "<b>Égalité</b> est aussi une réponse, quand tu les aimes autant.",
+  "<b>Hold a cover</b>: the song goes twice as fast.": "<b>Maintiens une pochette</b> : le titre passe en vitesse ×2.",
   "Can’t decide?": "Tu hésites ?",
   "<b>Equal</b> if you like them as much": "<b>Égalité</b> si tu les aimes autant",
   "<b>Skip</b> if you don’t know one of them": "<b>Passer</b> si tu ne connais pas l'un des deux",
@@ -65,6 +68,9 @@ export const duel: French = {
   "Let {title} rest": "Laisse reposer {title}",
   "A good start": "C'est un bon début",
   "A few duels at a time are enough: your ranking gets more precise each time you come back.": "Quelques duels à la fois suffisent : ton classement devient plus précis chaque fois que tu reviens.",
+  "Keep what you just ranked": "Garde ce que tu viens de classer",
+  "With an account, your rankings are saved, you find them on any device, and your friends can compare theirs with yours.":
+    "Avec un compte, tes classements sont sauvegardés, tu les retrouves sur tous tes appareils, et tes amis peuvent les comparer aux leurs.",
   "Fresh ears choose better.": "On choisit mieux avec les oreilles reposées.",
   "Your number one: {title}": "Ton numéro un : {title}",
   "Your number one so far: {title}.": "Ton numéro un pour l'instant : {title}.",

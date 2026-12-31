@@ -1,12 +1,14 @@
 import { t } from "@choosy/shared/i18n";
 import { useMutation } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Button } from "@/design/button";
 import { Cover } from "@/design/cover";
 import { Icon } from "@/design/icon";
 import { say } from "@/design/message";
 import { colors } from "@/design/theme";
+import { lessons } from "@/duel/lessons";
 import { FIRST_SONGS } from "@/first/songs";
 import { Question } from "@/first/question";
 import { beSomeone } from "@/music/bring";
@@ -15,6 +17,8 @@ import { goHome } from "@/pages/go-home";
 /** Asked once of someone new, alone on its page: beside a wall of albums, nobody saw that their own music could come. */
 export default function YourMusic() {
   const router = useRouter();
+  // Whoever made an account first has not practised yet.
+  const [isToPractise] = useState(lessons.isToPractise);
   const bring = useMutation({
     mutationFn: beSomeone,
     onSuccess: () => {
@@ -23,6 +27,7 @@ export default function YourMusic() {
     },
     onError: ({ message }) => say(message),
   });
+  if (isToPractise) return <Redirect href="/practice" />;
   return (
     <Question title={t("Is your music on Deezer?")} words={t("Bring your playlists and your albums in one go.")} picture={<Bringing />}>
       <Button title={t("Yes, bring my music")} icon="deezer" isBusy={bring.isPending} onPress={() => bring.mutate()} />
