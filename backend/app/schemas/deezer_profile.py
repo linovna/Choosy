@@ -25,4 +25,6 @@ class DeezerProfilePublic(BaseModel):
     deezer_id: int
     name: str
     albums: list[DeezerListPublic] = Field(description="Favourite albums, the latest added first")
-    playlists: list[DeezerListPublic] = Field(description="Public playlists: the songs they love, their own, then the others")
+    playlists: list[DeezerListPublic] = Field(
+        description="Public playlists: the songs they love, their own, then the others"
+    )

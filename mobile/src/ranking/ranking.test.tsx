@@ -19,9 +19,9 @@ const mockChart: { onStop?: (at: number) => void; onToday?: () => void; at?: num
 jest.mock("@/ranking/over-time", () => ({ FIVE: [], OverTime: (props: object) => { Object.assign(mockChart, props); return null; } }));
 jest.mock("@/ranking/track-by-track", () => ({ TrackByTrack: (props: object) => { Object.assign(mockChart, props); return null; } }));
 jest.mock("@/device/player", () => ({ player: { toggle: jest.fn() }, usePlayingTrackId: () => null, usePreviewStatus: () => "idle", useSound: jest.fn() }));
-const mockCopied = jest.fn(async (_text: string) => true);
+const mockCopied = jest.fn<Promise<boolean>, [string]>(async () => true);
 jest.mock("expo-clipboard", () => ({ setStringAsync: (text: string) => mockCopied(text) }));
-const mockWritten = jest.fn((_text: string) => undefined);
+const mockWritten = jest.fn<void, [string]>();
 jest.mock("expo-file-system", () => ({
   Paths: { cache: "file:///cache" },
   Directory: class { create() {} },
