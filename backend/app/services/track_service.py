@@ -12,7 +12,7 @@ from app.schemas.playlists import Kind
 from app.services.access import counted_for_everyone, played_in_groups_of, visible_to
 from app.services.catalog_service import release_date_of
 from app.services.deezer_service import DeezerService
-from app.services.preview_service import PreviewService, is_stale
+from app.services.preview_service import PreviewService, is_stale, isrc_of
 
 
 class TrackService:
@@ -31,7 +31,8 @@ class TrackService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Track not found")
         if track.release_date is None:
             db.commit()  # gives the connection back while Deezer answers
-            track.release_date = release_date_of(deezer.get_track(track_id))
+            found = deezer.get_track(track_id)
+            track.release_date, track.isrc = release_date_of(found), isrc_of(found) or track.isrc
             db.commit()
         return track.release_date
 

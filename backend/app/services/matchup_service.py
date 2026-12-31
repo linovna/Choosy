@@ -38,6 +38,7 @@ from app.services.rating_service import (
     refit_pair,
     start_period,
 )
+from app.services.recording_service import numbers_of_today
 from app.services.skin_service import SkinService
 
 logger = logging.getLogger(__name__)
@@ -300,14 +301,14 @@ class MatchupService:
         """``replaces``: the last duel of this person, which this answer takes the place of, or nothing changes.
         ``day``: when it was given, on the clock of the person.
         ``key``: made by the device for this answer. With one already saved, gives what was saved, without its move."""
-        if track_a_id == track_b_id:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tracks must be distinct")
-
         playlist, pts = self._lock_tracks(db, user_id=user_id, playlist_id=playlist_id)
         # Read under the lock: the same answer sent twice at once waited.
         if key and (saved := self._saved(db, playlist_id=playlist_id, key=key)):
             return SavedDuel(saved, None)
-        pair = (track_a_id, track_b_id)
+        pair = numbers_of_today(pts, (track_a_id, track_b_id))
+        track_a_id, track_b_id = pair
+        if track_a_id == track_b_id:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tracks must be distinct")
         # A track gone from Deezer while its duel was on screen keeps its rating: the answer still counts.
         if any(track_id not in pts or pts[track_id].hidden == "removed" for track_id in pair):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Track not found in playlist")
