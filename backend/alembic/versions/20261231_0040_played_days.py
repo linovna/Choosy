@@ -1,7 +1,7 @@
 """The duels of each person by their own days, for the goal of the day and the days in a row.
 
 Revision ID: 20261231_0040
-Revises: 20261229_0038
+Revises: 20261231_0039
 Create Date: 2026-12-31
 """
 
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "20261231_0040"
-down_revision = "20261229_0038"
+down_revision = "20261231_0039"
 branch_labels = None
 depends_on = None
 
