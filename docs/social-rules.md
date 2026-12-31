@@ -96,8 +96,9 @@ how [compatible](#compatibility) they are on it. It is the way in for people who
 - The comparison comes once both have played enough. It shows the compatibility on this music, both top
   threes, and the songs that bring them together or divide them.
 - Sending the link is agreeing to this, even with a hidden ranking or a closed profile: the link opens only this, not the profile.
-- The link offers the friendship of the sender, unless they choose otherwise. If it does, anyone with an account who opens it can become their
-  friend at once, without a request. A guest creates an account first.
+- The link offers the friendship of the sender, unless they choose otherwise. If it does, anyone with an account who starts from it, or agrees to be compared, becomes their
+  friend at once, without a request: the sender chose it, and the page of the link says so before the button. A guest does as soon as they have an account. Reading the page of the
+  link makes no friend, nor does its preview in a messaging app. It happens once: whoever ends this friendship may still use the link.
 - A person always has the same link for a ranking and each of these two choices. It cannot be turned off; it ends with the ranking
   or the account.
 - Answering is agreeing to be compared, with the sender and with everyone who answers the same person about the same ranking. It is a social
@@ -177,7 +178,11 @@ One choice for the whole account:
 | `friends` | friends |
 | `private` | nobody else |
 
+- A profile that is not `public` can be **opened to everyone for 24 hours**, to send it to someone. It closes by itself, since the server looks at the time whenever someone asks to see it, and its
+  owner may close it sooner. The lasting choice does not change: meanwhile the rankings do not count for everyone, and nobody is suggested for it.
 - A playlist can be **hidden**: it leaves the profile, and only its owner can open it.
+- Whoever brings a playlist from Deezer chooses then whether it is hidden, and may change it at any time. The favourite tracks of a Deezer profile are hidden unless one chooses otherwise: they
+  were gathered for oneself. Any other playlist, and an album, shows. Starting over keeps the choice.
 - To the others, a closed profile is a name, a picture and a button to ask for friendship. Nothing else shows, not even by a
   direct link to a playlist.
 - A visitor sees the ranking with its [history](pages.md#history), its progress and the [groups](#groups) of the person, plays the previews, and can import the
@@ -317,8 +322,8 @@ An album, a playlist or a person that is offered to me can be put away, and does
 
 A guest has no friends, shares nothing, sees no profile and has none. They only compare with someone whose
 [link](#inviting-by-link) they opened, with the others who answered it, and with a [group](#groups) they joined by its link. They are deleted after a day, or after thirty if they came by a link: the
-sender would otherwise lose them at once. A guest of the mobile app is kept as long as they come back, and sixty days after: a phone is only theirs, and nobody
-expects an app to forget what they did. Once they create an account, they keep
+sender would otherwise lose them at once. A guest of the mobile app, by a link or not, is kept as long as they come back, and sixty days after: a phone is only theirs, and nobody
+expects an app to forget what they did. The app says so where it offers an account. Once they create an account, they keep
 their rankings and become someone like the others.
 
 A guest who signs in to an account they already had brings it what they did, and disappears:

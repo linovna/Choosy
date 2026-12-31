@@ -7,7 +7,6 @@ import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { LittleButton } from "@/design/button";
 import { Cover } from "@/design/cover";
-import { Face } from "@/design/face";
 import { say } from "@/design/message";
 import { Alone } from "@/design/part";
 import { Round } from "@/design/round";
@@ -15,6 +14,7 @@ import { Row } from "@/design/row";
 import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { pendingInvite } from "@/invite/pending";
+import { FaceTo } from "@/people/face-to";
 
 /** What a friend asked me to rank: one touch starts the duels, or leads to how much we agree once they are played. */
 export function useAnswer(ask: AskReceived | undefined) {
@@ -82,8 +82,8 @@ export function AskedRow({ ask }: { ask: AskReceived }) {
 /** On the page of the music: why it is worth ranking now. Its main button answers. */
 export function AskedLine({ ask: { sender } }: { ask: AskReceived }) {
   return (
-    <View style={styles.line} accessible>
-      <Face person={sender} size={36} />
+    <View style={styles.line}>
+      <FaceTo person={sender} size={36} />
       <Words style={styles.grows}>{t("{name} asks you to rank it, then you see how much you agree.", { name: sender.username })}</Words>
     </View>
   );

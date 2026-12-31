@@ -165,4 +165,13 @@ export const music: French = {
   "No album by that name on Deezer": "Aucun album à ce nom sur Deezer",
   "Loved tracks // on Deezer": "Coups de cœur",
   "{songs}: gold takes about {duels}. You can start anyway and stop whenever you like, your ranking is kept.": "{songs} : il faut environ {duels} pour l'or. Tu peux commencer quand même et t'arrêter quand tu veux, ton classement est gardé.",
+
+  // Who sees a playlist, as it is added.
+  "Show the playlists on my page": ["Montrer la playlist sur ma page", "Montrer les playlists sur ma page"],
+  "Whoever sees your page sees how you rank it.": "Qui voit ta page voit ton classement.",
+  "Only you see it. Its menu changes that at any time.": "Il n'y a que toi qui la vois. Ça se change à tout moment dans son menu.",
+  "Show this playlist on your page?": "Montrer cette playlist sur ta page ?",
+  "Whoever sees your page then sees how you rank it. Its menu changes that at any time.": "Qui voit ta page voit alors ton classement. Ça se change à tout moment dans son menu.",
+  "Show it": "La montrer",
+  "Only me": "Moi seulement",
 };

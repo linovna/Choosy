@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, status
@@ -12,6 +13,7 @@ from app.models.block import Block
 from app.models.friendship import Friendship
 from app.models.group import GroupInvite
 from app.models.invite import Invite
+from app.models.invite_answer import InviteAnswer
 from app.models.invite_ask import InviteAsk
 from app.schemas.social import FriendsResponse, Relation, SuggestedFriend, UserSummary
 from app.services.push_service import Tell, asked, tell_nobody
@@ -218,6 +220,23 @@ class FriendService:
             db.rollback()
             if (link := self._link(db, user_id, other_id)) and not link.accepted_at:
                 self._accept(db, link)
+
+    def befriend_by_links(self, db: Session, *, user_id: int, tokens: Collection[str] | None = None) -> None:
+        """With those whose links offered it, once the guest who answered has an account. ``tokens``: only these."""
+        answered = (
+            select(Invite.user_id)
+            .join(InviteAnswer, InviteAnswer.token == Invite.token)
+            .where(
+                InviteAnswer.user_id == user_id,
+                Invite.befriends,
+                Invite.user_id != user_id,
+                Invite.user_id.not_in(blocked_with(user_id)),
+            )
+        )
+        if tokens is not None:
+            answered = answered.where(Invite.token.in_(tokens))
+        for sender_id in db.scalars(answered.distinct()).all():
+            self.befriend(db, user_id=user_id, other_id=sender_id)
 
     def remove(self, db: Session, *, user_id: int, other_id: int) -> None:
         """Ends a friendship, declines a request or takes one back. A request stays, out of sight: see `Friendship`."""

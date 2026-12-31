@@ -104,6 +104,13 @@ def new_guest(db: Session, *, ttl: timedelta | None = None) -> tuple[AppUser, st
     return user, token_of(user, expires_delta=ttl or _guest_ttl())
 
 
+def invited_guest(db: Session, *, in_app: bool) -> tuple[AppUser, str]:
+    """Who came by a link. In the app, they are kept as long as its other guests: see `create_phone_guest`."""
+    user, token = new_guest(db, ttl=PHONE_GUEST_TTL if in_app else INVITED_GUEST_TTL)
+    user.last_login_at = datetime.now(UTC) if in_app else None
+    return user, token
+
+
 class DemoService:
     """Throwaway guest accounts for the public demo: no sign-up, a few albums and playlists to rank."""
 

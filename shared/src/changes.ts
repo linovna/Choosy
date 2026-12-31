@@ -77,7 +77,13 @@ const outdate = (client: QueryClient, ...keys: QueryKey[]) => keys.forEach((quer
 
 // --- me ---
 
-type MyChange = Partial<Pick<User, "avatar_design" | "record_skin" | "eyes_skin" | "visibility" | "is_suggested">>;
+/** `open_hours`: everyone sees my page for that long; 0 closes it now. */
+type MyChange = Partial<Pick<User, "avatar_design" | "record_skin" | "eyes_skin" | "visibility" | "is_suggested">> & { open_hours?: number };
+
+function changed(me: User, { open_hours, ...change }: MyChange): User {
+  const open_until = open_hours ? new Date(Date.now() + open_hours * 3_600_000).toISOString() : open_hours === 0 || change.visibility ? null : me.open_until;
+  return { ...me, ...change, open_until };
+}
 
 function send({ avatar_design, record_skin, eyes_skin, ...rest }: MyChange) {
   if (avatar_design) return api.chooseAvatar(avatar_design);
@@ -96,7 +102,7 @@ export function useMyChange() {
   return useInstant<User, MyChange>({
     family: ["me"],
     read: (client) => client.getQueryData(meQuery.queryKey),
-    guess: (me, change) => ({ ...me, ...change }),
+    guess: changed,
     send,
     show: showMe,
     kept: meQuery.queryKey,

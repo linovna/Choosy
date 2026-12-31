@@ -30,7 +30,6 @@ jest.mock("@/device/player", () => ({
   usePlayingTrackId: () => null,
   useSound: jest.fn(),
 }));
-jest.mock("@/story/draw", () => ({ drawChallenge: async () => "file:///record.jpg" }));
 jest.mock("@/device/deezer-preview", () => ({ previewFromDeezer: async () => null }));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn(), choice: jest.fn(), win: jest.fn() } }));
 let mockRoutes: { name: string; params?: object }[] = [];

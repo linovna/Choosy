@@ -53,6 +53,7 @@ def update_me(
         current_password=payload.current_password,
         is_suggested=payload.is_suggested,
         visibility=payload.visibility,
+        open_hours=payload.open_hours,
         socials=payload.model_dump(include=set(Socials.model_fields)),
     )
 

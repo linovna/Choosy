@@ -1,3 +1,4 @@
+import { HIDDEN_BY_APPLE, isHiddenByApple } from "@choosy/shared/account";
 import { t } from "@choosy/shared/i18n";
 import { NETWORKS } from "@choosy/shared/networks";
 import { useMe } from "@choosy/shared/queries";
@@ -21,7 +22,7 @@ export default function Account() {
       </View>
       <Group>
         <Line title={t("Name")} value={me.username} onPress={() => router.push("/settings/name")} />
-        <Line title={t("Email")} value={me.email} onPress={() => router.push("/settings/email")} />
+        <Line title={t("Email")} value={isHiddenByApple(me.email) ? t(HIDDEN_BY_APPLE) : me.email} onPress={() => router.push("/settings/email")} />
         <Line title={t("Password")} detail={me.has_password === false ? t("None: you sign in with Apple") : undefined} onPress={() => router.push("/settings/password")} />
       </Group>
       <Group title={t("Where to write to me")} note={t("Whoever can see your profile sees these too, and can write to you there.")} hasIcons>

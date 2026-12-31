@@ -18,7 +18,7 @@ class DeezerListPublic(BaseModel):
     picture_med: str | None = None
     picture_big: str | None = None
     is_followed: bool = Field(default=False, description="A playlist made by someone else")
-    is_loved: bool = Field(default=False, description="The playlist where Deezer puts all the songs they love")
+    is_loved: bool = Field(default=False, description="The favourite tracks of someone: hidden unless they choose")
 
 
 class DeezerProfilePublic(BaseModel):

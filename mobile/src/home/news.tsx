@@ -1,6 +1,7 @@
 import { sayNews, type HomeNews } from "@choosy/shared/home-news";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
+import { Badge } from "@/design/badge";
 import { Cover } from "@/design/cover";
 import { Faces } from "@/design/face";
 import { Icon } from "@/design/icon";
@@ -9,8 +10,8 @@ import { Words } from "@/design/words";
 import { useAnswer } from "@/invite/asked";
 import { SkinPictures, useOpenNew } from "@/records/new-skins";
 
-/** Someone waits for me, or I won something, in one line: the only one, above the rest. */
-export function News({ news, onOpen }: { news: HomeNews; onOpen?: () => void }) {
+/** Someone waits for me, or I won something, in one line: the only one, above the rest. `isMarked`: with the dot that led here, to know what it is about. */
+export function News({ news, onOpen, isMarked = false }: { news: HomeNews; onOpen?: () => void; isMarked?: boolean }) {
   const router = useRouter();
   const ask = useAnswer(news.kind === "ask" ? news.latest : undefined);
   const openNew = useOpenNew();
@@ -30,7 +31,10 @@ export function News({ news, onOpen }: { news: HomeNews; onOpen?: () => void }) 
   };
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={detail ? `${title}. ${detail}` : title} onPress={open} style={({ pressed }) => [styles.line, pressed && styles.pressed]}>
-      {news.kind === "skin" ? <SkinPictures names={news.names} size={44} /> : <Faces people={news.people.slice(0, 3)} size={44} />}
+      <View>
+        {news.kind === "skin" ? <SkinPictures names={news.names} size={44} /> : <Faces people={news.people.slice(0, 3)} size={44} />}
+        {isMarked && <Badge count={news.kind === "skin" ? news.names.length : news.people.length} at={{ top: -4, right: -4, left: "auto" }} />}
+      </View>
       <View style={styles.words}>
         <Words kind="strong" numberOfLines={1}>
           {title}

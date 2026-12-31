@@ -1,7 +1,7 @@
 import { isStatus } from "@choosy/shared/account";
 import { api, MAX_NAME_LENGTH, type Invite, type InviteComparison } from "@choosy/shared/api";
 import { t } from "@choosy/shared/i18n";
-import { inviteComparisonQuery, inviteQuery, useIsSignedIn } from "@choosy/shared/queries";
+import { inviteComparisonQuery, inviteQuery, useIsSignedIn, useMe } from "@choosy/shared/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -18,6 +18,7 @@ import { Stage } from "@/duel/stage";
 import { pendingInvite } from "@/invite/pending";
 import { Eyes, type EyesHandle } from "@/mascot/eyes";
 import { goHome } from "@/pages/go-home";
+import { FaceTo } from "@/people/face-to";
 
 /** Where the link of someone leads: a few duels on the same music, then how much we agree. */
 export default function Invitation() {
@@ -58,6 +59,7 @@ function Welcome({ token, invite, comparison }: { token: string; invite: Invite;
   const router = useRouter();
   const client = useQueryClient();
   const isSignedIn = useIsSignedIn();
+  const isGuest = useMe().data?.is_guest ?? true;
   const { height } = useWindowDimensions();
   const width = useRoom();
   const eyes = useRef<EyesHandle>(null);
@@ -65,6 +67,8 @@ function Welcome({ token, invite, comparison }: { token: string; invite: Invite;
     const timer = setTimeout(() => eyes.current?.play("eager"), 900);
     return () => clearTimeout(timer);
   }, []);
+  /** Starting makes us friends: they chose it with the link, and it is said before. */
+  const befriends = invite.befriends && comparison?.has_joined !== true && comparison?.relation !== "friends";
   const isUnderWay = comparison?.has_joined === true && comparison.waiting_for === "me";
   /** They started over: only they can change it. */
   const waits = comparison?.waiting_for === "sender";
@@ -83,6 +87,7 @@ function Welcome({ token, invite, comparison }: { token: string; invite: Invite;
       return started;
     },
     onSuccess: async ({ playlist_id }) => {
+      if (befriends && isSignedIn) for (const key of ["friends", "profile", "suggestions", "similar-people", "friend-rankings", "friend-activity"]) void client.invalidateQueries({ queryKey: [key] });
       if (isReady) return client.invalidateQueries({ queryKey: ["invites", token] });
       void client.invalidateQueries({ queryKey: ["playlists"] });
       if (!waits) pendingInvite.remember(playlist_id, token);
@@ -110,7 +115,7 @@ function Welcome({ token, invite, comparison }: { token: string; invite: Invite;
       <Eyes ref={eyes} height={56} style={styles.eyes} />
       <Cover url={invite.picture_big ?? invite.picture_med} size={size} corner={8} />
       <View style={styles.sender}>
-        <Face person={sender} size={32} />
+        <FaceTo person={sender} size={32} />
         <Words kind="strong" numberOfLines={1} style={styles.name}>
           {sender.username}
         </Words>
@@ -129,6 +134,11 @@ function Welcome({ token, invite, comparison }: { token: string; invite: Invite;
                 ? t("{name} ranked {title} by {artist}. Pick your favourites two songs at a time, then see how much you agree.", { name: sender.username, title, artist })
                 : t("{name} ranked {title}. Pick your favourites two songs at a time, then see how much you agree.", { name: sender.username, title })}
       </Words>
+      {befriends && (
+        <Words kind="small" quiet style={[styles.center, styles.friends]}>
+          {isSignedIn && !isGuest ? t("You also become friends.") : t("With an account, you also become friends.")}
+        </Words>
+      )}
     </Stage>
   );
 }
@@ -161,5 +171,6 @@ const styles = StyleSheet.create({
   eyes: { marginBottom: -14.5 },
   sender: { flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 14, maxWidth: "100%" },
   name: { flexShrink: 1 },
+  friends: { paddingTop: 8 },
   field: { alignSelf: "stretch", paddingTop: 18 },
 });

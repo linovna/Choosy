@@ -6,7 +6,6 @@ import { useRouter, type Href } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { LittleButton } from "@/design/button";
 import { Cover } from "@/design/cover";
-import { Face } from "@/design/face";
 import { Held } from "@/design/held";
 import { Dots, useIsLate } from "@/design/bars";
 import { Icon } from "@/design/icon";
@@ -17,6 +16,7 @@ import { feel } from "@/device/feel";
 import { player, usePreview, useSound } from "@/device/player";
 import { notInterested } from "@/home/from-friends";
 import { useIsShown } from "@/pages/pager";
+import { FaceTo } from "@/people/face-to";
 
 const COVER = 118;
 const PLAY = 56;
@@ -46,7 +46,7 @@ export function Loves({ song, onPutAway }: { song: LovedSong; onPutAway: () => v
             <View>
               <Cover url={track.cover_url} size={COVER} corner={6} />
               <View style={styles.face}>
-                <Face person={friend} size={44} />
+                <FaceTo person={friend} size={44} />
               </View>
             </View>
             <View style={styles.words}>

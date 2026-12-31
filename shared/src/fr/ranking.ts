@@ -230,7 +230,7 @@ export const ranking: French = {
   "No account needed to answer": "Pas besoin de compte pour répondre",
   "Nobody by that name": "Personne à ce nom",
   "Offer to be friends": "Proposer d'être amis",
-  "Whoever opens the link can add you as a friend.": "Qui ouvre le lien peut t'ajouter en ami.",
+  "Whoever starts from the link becomes your friend, once they have an account.": "Vous devenez amis dès que la personne répond au lien avec un compte.",
   "Tell me when they answer": "Me prévenir des réponses",
   "You will know at once. The rest is in the settings": "Tu le sauras tout de suite. Le reste est dans les réglages",
   "{n} people answered": ["{n} personne a répondu", "{n} personnes ont répondu"],

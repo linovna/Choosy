@@ -17,7 +17,6 @@ import { Stage } from "@/duel/stage";
 import { sendInvite } from "@/invite/link";
 import { NewSkins } from "@/records/new-skins";
 import { RecordInHand } from "@/records/record-in-hand";
-import { drawChallenge } from "@/story/draw";
 
 const SIZE = 290;
 /** In ms: the cover shows, then turns over, and its other side is the record. */
@@ -33,9 +32,6 @@ export function RecordWon({ playlist, record, onKeepGoing }: { playlist: Playlis
   const { data: link } = useQuery({ ...inviteLinkQuery(id, true), enabled: me?.is_guest === false });
   const cover = playlist.picture_big ?? playlist.picture_med;
   const skin = dressOf(playlist, me?.record_skin);
-  const won = { record, skin, ranking: id, title: playlist.title, cover };
-  // Drawn while the record turns: the share menu opens at once. Without it, the link is still sent.
-  const { data: picture } = useQuery({ queryKey: ["challenge", won], queryFn: () => drawChallenge(won), enabled: me?.is_guest === false, staleTime: Infinity, retry: false });
   const isStill = useReducedMotion();
   const turn = useSharedValue(isStill ? 180 : 0);
   useEffect(() => {
@@ -56,7 +52,7 @@ export function RecordWon({ playlist, record, onKeepGoing }: { playlist: Playlis
       actions={
         <>
           <Button title={t("See my ranking")} onPress={() => router.replace({ pathname: "/ranking/[id]", params: { id } })} />
-          {me?.is_guest === false && <Button title={t("Challenge a friend")} kind="calm" isOff={!link} onPress={() => link && sendInvite(link.token, playlist, record, picture)} />}
+          {me?.is_guest === false && <Button title={t("Challenge a friend")} kind="calm" isOff={!link} onPress={() => link && sendInvite(link.token, playlist, record)} />}
           {/* Something worth keeping, for the first time. */}
           {me?.is_guest && <Button title={t("Create an account to keep it")} kind="calm" onPress={() => router.push("/account")} />}
           <Button title={t("Keep going")} kind="plain" onPress={onKeepGoing} />

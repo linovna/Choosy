@@ -37,12 +37,16 @@ export interface User extends Socials {
   is_suggested: boolean;
   /** Who sees the profile, with the playlists and albums that are not hidden. */
   visibility: Visibility;
+  /** Everyone sees the profile until then, whatever `visibility` says: visibility.ts. */
+  open_until?: string | null;
+  /** Nobody chose this name: it was drawn by lot with the account. */
+  has_drawn_name?: boolean;
   /** On Deezer: where they choose what to import. Nobody else sees it. */
   deezer_profile_id: number | null;
 }
 
 /** What other people see of an account. */
-export type Person = Pick<User, "user_id" | "code" | "username" | "avatar_design" | "record_skin">;
+export type Person = Pick<User, "user_id" | "code" | "username" | "avatar_design" | "record_skin"> & { /** Without a profile to open. */ is_guest?: boolean };
 
 /** What is wrong with someone. */
 export type ReportReason = "content" | "impersonation" | "harassment" | "spam" | "other";
@@ -979,7 +983,7 @@ export interface DeezerList {
   picture_big: string | null;
   /** A playlist made by someone else. */
   is_followed: boolean;
-  /** Where Deezer puts all the songs they love. Unknown to an older server. */
+  /** The favourite tracks of someone: hidden unless they choose otherwise. Unknown to an older server. */
   is_loved?: boolean;
 }
 
@@ -1121,7 +1125,7 @@ export const api = {
   convertGuest: (body: { email: string; password: string }) =>
     request<Token>("POST", "/auth/convert", body),
   me: () => request<User>("GET", "/users/me"),
-  updateMe: (body: { username?: string; email?: string; current_password?: string; is_suggested?: boolean; visibility?: Visibility } & { [network in keyof Socials]?: string }) => request<User>("PATCH", "/users/me", body),
+  updateMe: (body: { username?: string; email?: string; current_password?: string; is_suggested?: boolean; visibility?: Visibility; open_hours?: number } & { [network in keyof Socials]?: string }) => request<User>("PATCH", "/users/me", body),
   chooseAvatar: (design: string) => request<User>("PUT", "/users/me/avatar", { design }),
   /** For an account just created, whose session is not open yet. */
   chooseName: (username: string, token: string) => request<User>("PATCH", "/users/me", { username }, token),
@@ -1147,8 +1151,9 @@ export const api = {
   playlistTracks: (id: number) => request<RankedTrack[]>("GET", `/playlists/${id}/tracks`),
   /** Those of any public playlist of Deezer, in its order, whether I rank it or not. */
   songsInOrder: (deezerId: number) => request<Track[]>("GET", `/playlists/deezer/${deezerId}`),
-  importPlaylist: (link: string, overwrite: boolean) =>
-    request<ImportReport>("POST", "/playlists/import", { link, overwrite }),
+  /** `isHidden`: only I see it. Not told, the server hides the favourite tracks of someone only. */
+  importPlaylist: (link: string, overwrite: boolean, isHidden?: boolean) =>
+    request<ImportReport>("POST", "/playlists/import", { link, overwrite, is_hidden: isHidden }),
   updatePlaylist: (id: number, body: { title?: string; cover_url?: string | null; is_hidden?: boolean; is_archived?: boolean; record_skin?: string | null }) =>
     request<Playlist>("PATCH", `/playlists/${id}`, body),
   uploadCover: (id: number, image: Blob) => request<Playlist>("PUT", `/playlists/${id}/cover`, image),

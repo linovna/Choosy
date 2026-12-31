@@ -200,4 +200,22 @@ export const account: French = {
   "Need an answer? Write to {email}": "Besoin d'une réponse ? Écris à {email}",
   "An idea to make Choosy better?": "Une idée pour améliorer Choosy ?",
   "No idea for now": "Pas d'idée pour l'instant",
+
+  // A closed page, opened for a while.
+  "Open to everyone until {time}": "Ouverte à tout le monde jusqu'à {time}",
+  "Open to everyone until tomorrow, {time}": "Ouverte à tout le monde jusqu'à demain, {time}",
+  "Open it to everyone for {n} hours": "L'ouvrir à tout le monde pendant {n} h",
+  "Close my page now": "Fermer ma page maintenant",
+  "Your page is closed": "Ta page est fermée",
+  "Whoever gets the link would only see your name and picture. You can open it to everyone for {n} hours: it closes by itself.":
+    "Avec le lien, on ne verrait que ton nom et ton image. Tu peux l'ouvrir à tout le monde pendant {n} h : elle se referme toute seule.",
+  "Open it for {n} hours": "L'ouvrir pendant {n} h",
+  "Send it closed": "L'envoyer fermée",
+
+  // What an account changes.
+  "Without an account, it is all erased after two months without opening the app.": "Sans compte, tout s'efface après deux mois sans ouvrir l'app.",
+  "Choose your name": "Choisir ton nom",
+  "For your friends to find you": "Pour que tes amis te trouvent",
+  "Address hidden by Apple": "Adresse masquée par Apple",
+  "Apple made this address to hide yours: {email}. It leads to your own.": "Apple a créé cette adresse pour cacher la tienne : {email}. Elle mène à la tienne.",
 };

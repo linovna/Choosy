@@ -131,6 +131,7 @@ def import_playlist(
         user_id=current_user.user_id,
         link=payload.link,
         overwrite=payload.overwrite,
+        is_hidden=payload.is_hidden,
         deezer=ImportDeezer(db),
         count_songs=count_songs,
     )

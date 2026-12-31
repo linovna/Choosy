@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Path, Query, Response, status
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_current_user, get_registered_user, limited
+from app.core.dependencies import get_current_user, get_registered_user, is_in_app, limited
 from app.core.language import Language
 from app.core.limits import ASK, INVITE_CARD, NEW_ACCOUNT, OPEN_INVITE
 from app.db.session import get_db
@@ -113,9 +113,11 @@ def get_card(token: str = Token, language: Language = "en", db: Session = Depend
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(limited(NEW_ACCOUNT))],
 )
-def start_as_guest(token: str = Token, db: Session = Depends(get_db)) -> InviteStarted:
+def start_as_guest(
+    token: str = Token, db: Session = Depends(get_db), in_app: bool = Depends(is_in_app)
+) -> InviteStarted:
     """A guest account with this music to rank, for someone signed out."""
-    return InviteService().start_as_guest(db, token=token)
+    return InviteService().start_as_guest(db, token=token, in_app=in_app)
 
 
 @router.post("/invites/{token}/start", response_model=InviteStarted, dependencies=[Depends(limited(OPEN_INVITE))])

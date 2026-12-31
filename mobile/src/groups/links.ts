@@ -3,13 +3,13 @@ import { t } from "@choosy/shared/i18n";
 import { friendsQuery, useMe } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { Share } from "react-native";
+import { shareLink } from "@/device/share";
 import { SITE } from "@/device/site";
 
 /** The share menu of the system, with the link that lets anyone in. */
 export function sendGroupLink({ code, name, proposed: [music] }: Pick<GroupPage, "code" | "name" | "proposed">) {
   const what = music ? t("Rank {title} with us, in {name}.", { title: music.title, name }) : t("Join {name}: we rank music together.", { name });
-  return Share.share({ message: `${what} ${SITE}/g/${encodeURIComponent(code)}` }).catch(() => undefined);
+  return shareLink(`${SITE}/g/${encodeURIComponent(code)}`, what);
 }
 
 /** Brings people in: my friends who are not there, or the link at once when there is none. */

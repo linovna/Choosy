@@ -28,12 +28,13 @@ from app.schemas.invites import (
     InviteNews,
     InvitePublic,
     InviteStarted,
+    LinkPerson,
 )
 from app.schemas.profiles import PodiumTrack
 from app.schemas.social import UserSummary
 from app.services.access import compared_by_link, opened_by_link
 from app.services.compatibility_service import MIN_TRACKS, Compatibility, Opinion, compare, opinions
-from app.services.demo_service import INVITED_GUEST_TTL, clean_up, new_guest
+from app.services.demo_service import clean_up, invited_guest
 from app.services.friend_service import FriendService, blocked_with
 from app.services.playlist_service import PlaylistService
 from app.services.profile_service import ProfileService
@@ -137,23 +138,30 @@ class InviteService:
         )
 
     def start(self, db: Session, *, user: AppUser, token: str) -> InviteStarted:
-        """From now on, the sender and those who answer can compare with them."""
+        """
+        From now on, the sender and those who answer can compare with them. Friends at once if the link offers it, the
+        first time only: whoever ended this friendship may still use the link. A guest is, once they have an account.
+        """
         invite = self.read(db, token=token, reader=user)
-        sender_id = invite.user_id
+        sender_id, befriends = invite.user_id, invite.befriends and not user.is_guest
         playlist_id = PlaylistService().same_for(db, source=invite.playlist, user_id=user.user_id).playlist_id
         if user.user_id != sender_id and not db.get(InviteAnswer, (token, user.user_id)):
-            db.add(InviteAnswer(token=token, user_id=user.user_id))
+            user_id = user.user_id
+            db.add(InviteAnswer(token=token, user_id=user_id))
             try:
                 db.commit()
             except IntegrityError:
                 db.rollback()  # pressed twice
+            else:
+                if befriends:
+                    FriendService().befriend(db, user_id=user_id, other_id=sender_id)
         return InviteStarted(playlist_id=playlist_id)
 
-    def start_as_guest(self, db: Session, *, token: str) -> InviteStarted:
+    def start_as_guest(self, db: Session, *, token: str, in_app: bool = False) -> InviteStarted:
         """Even without the demo: a guest who was invited comes for this music only."""
         self.read(db, token=token)
         clean_up(db)
-        user, access_token = new_guest(db, ttl=INVITED_GUEST_TTL)
+        user, access_token = invited_guest(db, in_app=in_app)
         started = self.start(db, user=user, token=token)
         return InviteStarted(playlist_id=started.playlist_id, access_token=access_token)
 
@@ -175,7 +183,7 @@ class InviteService:
         is_sender = invite.user_id == user.user_id
         mine = invite.playlist if is_sender else self._ranking_of(db, invite, user.user_id)
         answer = db.get(InviteAnswer, (token, user.user_id))
-        people = {invite.user_id: UserSummary.model_validate(invite.user)}
+        people = {invite.user_id: LinkPerson.model_validate(invite.user)}
         if with_id is not None and (is_sender or (answer and answer.answered_at)):
             people |= {a.user_id: _named(a) for a in self._answers(db, invite, viewer=user)}
         other_id = invite.user_id if with_id is None else with_id
@@ -238,7 +246,7 @@ class InviteService:
         """Everyone around the links of this sender for this ranking. For those who are part of it."""
         invite = self.read(db, token=token, reader=user)
         answers = self._answers(db, invite, viewer=user)
-        people = {invite.user_id: UserSummary.model_validate(invite.user), **{a.user_id: _named(a) for a in answers}}
+        people = {invite.user_id: LinkPerson.model_validate(invite.user), **{a.user_id: _named(a) for a in answers}}
         if user.user_id not in people:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="You have not answered this link")
         if user.is_guest:
@@ -385,7 +393,7 @@ def common_taste(opinions: Mapping[int, list[Opinion]]) -> tuple[int | None, int
     return favourite, max(others, key=spread) if others else None
 
 
-def _named(answer: InviteAnswer) -> UserSummary:
+def _named(answer: InviteAnswer) -> LinkPerson:
     """A guest goes by the name they gave."""
-    person = UserSummary.model_validate(answer.user)
+    person = LinkPerson.model_validate(answer.user)
     return person.model_copy(update={"username": answer.name}) if answer.user.is_guest and answer.name else person

@@ -106,6 +106,10 @@ class ImportPlaylistRequest(BaseModel):
         max_length=500,
     )
     overwrite: bool = Field(default=False, description="Import again and erase the ranking")
+    is_hidden: bool | None = Field(
+        default=None,
+        description="Only its owner sees the ranking. By default, that of the favourite tracks of someone is hidden",
+    )
 
 
 class ImportIssuePublic(BaseModel):

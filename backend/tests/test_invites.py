@@ -4,12 +4,13 @@ from types import SimpleNamespace
 import pytest
 from conftest import deezer_track, sign_up
 from PIL import Image
+from test_accounts import PASSWORD
 from test_api import API, import_playlist, play
 from test_profiles import hide, profile, rate, show_to
 from test_social import ask, my_id, names
 
 from app.api.link_preview import _site
-from app.models import Invite, Playlist
+from app.models import AppUser, Invite, Playlist
 from app.services.deezer_service import DeezerService
 
 ALBUM = "https://www.deezer.com/album/302127"
@@ -334,3 +335,50 @@ def test_networks_show_with_the_profile_only(client, auth):
     assert profile(client, max_auth, "lea")["socials"] == {"instagram": "lea", "tiktok": None, "snapchat": None}
     show_to(client, auth, "friends")
     assert "instagram" not in str(profile(client, max_auth, "lea"))
+
+
+# --- friends as soon as the link is followed ---
+
+
+def test_starting_from_a_link_makes_friends_at_once(client, auth, ranked, token):
+    zoe = sign_up(client, "zoe")
+    client.get(f"{API}/invites/{token}", headers=zoe)
+    client.get(f"/i/{token}")
+    assert names(client, zoe)["friends"] == [], "reading it is not following it"
+    join(client, zoe, token)
+    assert names(client, zoe)["friends"] == names(client, zoe)["friends"] == ["lea"]
+    # Whoever ends the friendship may still use the link.
+    client.delete(f"{API}/friends/{my_id(client, auth)}", headers=zoe)
+    join(client, zoe, token)
+    assert names(client, zoe)["friends"] == []
+
+
+def test_a_link_without_friendship_makes_none(client, auth, ranked):
+    alone = send(client, auth, ranked, befriends=False).json()["token"]
+    zoe = sign_up(client, "zoe")
+    join(client, zoe, alone)
+    assert names(client, zoe)["friends"] == []
+
+
+def test_a_guest_is_a_friend_as_soon_as_they_have_an_account(client, auth, token):
+    guest, _ = open_as_guest(client, token)
+    assert names(client, auth)["friends"] == []
+    body = {"email": "nina@example.com", "password": "password123"}
+    new = client.post(f"{API}/auth/convert", json=body, headers=guest).json()["access_token"]
+    assert names(client, {"Authorization": f"Bearer {new}"})["friends"] == ["lea"]
+
+
+def test_a_guest_who_had_an_account_is_a_friend_when_they_sign_in(client, token):
+    zoe = sign_up(client, "zoe")
+    guest, _ = open_as_guest(client, token)
+    body = {"email": "zoe@example.com", "password": PASSWORD, "guest": guest["Authorization"].split()[1]}
+    assert client.post(f"{API}/auth/login", json=body).json()["guest_came_along"] is True
+    assert names(client, zoe)["friends"] == ["lea"]
+
+
+def test_a_guest_of_the_app_is_kept_since_their_last_visit(client, token, session_factory):
+    for headers, is_kept in (({}, False), ({"X-App-Version": "1.0.2"}, True)):
+        res = client.post(f"{API}/invites/{token}/guest", headers=headers)
+        guest = {"Authorization": f"Bearer {res.json()['access_token']}"}
+        with session_factory() as db:
+            assert (db.get(AppUser, my_id(client, guest)).last_login_at is not None) is is_kept

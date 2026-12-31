@@ -43,10 +43,17 @@ from app.schemas.home import ActiveGroup, MovingTrack
 from app.schemas.playlists import Kind
 from app.schemas.social import UserSummary
 from app.schemas.tracks import TrackPublic
-from app.services.access import counted_in_group, group_listed_to, invited_to_group, member_of, open_to
+from app.services.access import (
+    counted_in_group,
+    group_listed_to,
+    invited_to_group,
+    member_of,
+    open_to,
+    open_to_everyone,
+)
 from app.services.catalog_service import ImportIssues, get_album
 from app.services.deezer_service import DeezerService
-from app.services.demo_service import INVITED_GUEST_TTL, clean_up, new_guest
+from app.services.demo_service import clean_up, invited_guest
 from app.services.friend_service import blocked_with, friends_of
 from app.services.matchup_service import SKIPPED
 from app.services.playlist_service import PlaylistService, same_music
@@ -321,11 +328,11 @@ class GroupService:
                 db.rollback()  # pressed twice
         return self.page(db, viewer=user, code=code)
 
-    def join_as_guest(self, db: Session, *, code: str) -> GuestJoined:
+    def join_as_guest(self, db: Session, *, code: str, in_app: bool = False) -> GuestJoined:
         """For someone signed out, who creates an account later if they want. They have something to rank at once."""
         self.read(db, code=code)
         clean_up(db)
-        user, access_token = new_guest(db, ttl=INVITED_GUEST_TTL)
+        user, access_token = invited_guest(db, in_app=in_app)
         self.join(db, user=user, code=code)
         first = self._give_music(db, user=user, group=self.read(db, code=code))
         return GuestJoined(playlist_id=first, access_token=access_token)
@@ -780,7 +787,7 @@ class GroupService:
         ids = [g.group_id for g in groups]
         if not ids:
             return people
-        may_see = open_to(viewer) if viewer else (AppUser.visibility == "public") & AppUser.is_guest.is_(False)
+        may_see = open_to(viewer) if viewer else open_to_everyone()
         blocked = AppUser.user_id.in_(blocked_with(viewer.user_id)) if viewer else false()
         rows = db.execute(
             select(GroupMember.group_id, AppUser, may_see, blocked, GroupMember.is_manager)

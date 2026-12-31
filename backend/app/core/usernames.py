@@ -39,5 +39,11 @@ SECOND_WORDS = (
 )
 
 
+def is_drawn(username: str) -> bool:
+    """Nobody chose it, as far as one can tell: someone may have typed the same two words."""
+    first, _, second = username.partition(" ")
+    return first in FIRST_WORDS and second in SECOND_WORDS
+
+
 def draw_username() -> str:
     return f"{secrets.choice(FIRST_WORDS)} {secrets.choice(SECOND_WORDS)}"

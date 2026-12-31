@@ -221,6 +221,7 @@ the album: its songs in their order, and everyone's ranking only when asked, so 
 
 **Bringing music from Deezer.** The link of a profile, asked once, then the same wall as the first minute, with the names under the covers: playlists or albums, side by side with how many there are, and the playlists that one only follows apart. It opens on the playlists, which people missed, unless there are fewer than four of them and more albums. A playlist that is missing is private on Deezer: under the wall, a line says to make it public, and it is there on the way back, without anything to touch. Pulling the wall down asks again too. Where the link is, four
 small drawings show it, after the real screens of Deezer: drawn, since a real one shows someone and their music. One touches what one wants to rank, and one button starts with the first while the others are added behind.
+As soon as a playlist is picked, a switch above the button says whether it will show on my page: on, unless it is my favourite tracks, which are [hidden at first](social-rules.md#who-sees-a-profile). A playlist that comes by a link asks the same in a question of the system.
 
 **The top of Music.** Albums and playlists are in one list, what one played last first: one mostly opens this page to go on with something. So there is no choice between the two up there, only the title, *Music*, and the glass with the search
 and the button that adds music. They stay when one goes down the list. A playlist says that it is one under its name.
@@ -279,6 +280,10 @@ stays at the bottom, under the thumb.
 
 **The page of an album** says who [asks me to rank it](social-rules.md#asking-a-friend), and its button answers them. One that I do not rank is the same page: the same faces, on the songs in their order, and "Rank it".
 
+**Sending a link.** On an iPhone the link goes alone, without words: beside words, AirDrop sends a file of text that opens nothing. Messages draw the page behind the link, which says who asks and what. An email takes the words as its subject.
+
+**A face.** It opens the page of the person wherever the rest of the line leads elsewhere, or nowhere. Two exceptions: where faces are choices, whose ranking to see or whom to ask, and where several share one touch.
+
 **A link from a friend.** Their face, the cover and one button that starts the duels, without an account. The answer comes at the first pause of the duels: a guest first says their name, so that the sender recognises them. Then the two faces, a second of silence, the figure that climbs quickly, then more and more slowly, and the songs that say why. The sender sees the same moment, from Home or from the face with a purple ring.
 
 In Music, a playlist is known by its first four covers.
@@ -317,8 +322,10 @@ the person.
 - My records: the rarest six, each hung on its cover, which stays in sight: the skin says what I won, the cover on what, and its title is whole under it. The metal is not written: its colour says it, and the record in the hand names it. Then "See all 15". A touch takes one in the hand, as large as the screen: it leans under the finger, leads to its ranking,
   and changes its skin.
 - My skins: one card, with its name in it, that says what they are for, and opens [them all](#what-changes-the-most). It has no button of its own, since the whole of it is one. A row of them, drawn first, looked like the records a second time.
-- Skins just won are told right under my name, in the same line as on Home: the red dot led here, and what it is about must be in sight.
-- Without a record yet: the way to the first one, and nothing else but the skins just won, if there are some. Without an account, the button to create one is under the name, only once there are duels to keep.
+- Skins just won are told right under my name, in the same line as on Home: the red dot led here, and what it is about must be in sight, with the same dot on it.
+- Without a record yet: the way to the first one, and nothing else but the skins just won, if there are some. Without an account, the button to create one is under the name, only once there are duels to keep, with how long they are kept without it.
+- Whoever left the sign-up before the end finds here what it would have asked: "Choose your name", as long as theirs is the one drawn for them, and, after twenty duels, whether the ratings should show. A guest gets this last question too, once.
+- Sending my page, or a story that leads to it, when it is closed: the phone asks first whether to [open it for a day](social-rules.md#who-sees-a-profile). Until when is then written under my name, and closing it sooner is in the settings.
 
 **The map of tastes.** The whole screen, opened on me and those around me rather than on everyone. The words about niche and mainstream come first, over the top of it, with the line where my friends are, and a button to share them. They leave as soon as a finger moves the map,
 and come back with "Find me". Two fingers go from the cloud of everyone to each person; one touch does it too when nobody can be told apart yet. A person touched comes at the bottom, while the map stays alive behind: how much we agree, the song that says why, and the way to
@@ -332,7 +339,7 @@ their page. Pulled down, they go. The map never shows only the void above or und
 - In the app, the record in the hand turns with the finger, and the metal catches the light as the phone tilts. A touch on it plays the animation of its skin; a touch beside it closes it, as the cross does. Mine has a button to share it, at the top right.
 
 **The stories.** The same images as [on the site](pages.md#stories), drawn by the phone. The button is where there is something to show: at the top right of a record in the hand, of the answers to a link, of an agreement just revealed, of the five favourites and of the map; in the sheet that invites, for a
-ranking. The image takes the screen, with one button under it that opens the menu of the phone; the link is copied along. A challenge after a record carries the picture of the record.
+ranking. The image takes the screen, with one button under it that opens the menu of the phone; the link is copied along.
 
 **The widget.** On the home screen of the phone, small or medium: one thing to do, which changes through the day. One turn out of two, the next duel, on the same music as the one of Home. Between two duels, one of these: the album of the week until its record is won, my mix, an album to discover;
 and, coming back twice as often, a final that waits, or a record ten duels away at most. A touch opens exactly what is shown, the app closed or open: that very duel, first in line. On the lock screen, a ring: how many duels are left before the next record.

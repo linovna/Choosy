@@ -32,8 +32,8 @@ export async function beSomeone() {
   if (session.get() === null) session.set(token);
 }
 
-async function bring({ kind, id }: Pick) {
-  const report = await api.importPlaylist(deezerLink(kind, id), false);
+async function bring({ kind, id, isHidden }: Pick) {
+  const report = await api.importPlaylist(deezerLink(kind, id), false, isHidden);
   queries.setQueryData(playlistQuery(report.playlist.playlist_id).queryKey, report.playlist);
   return report;
 }

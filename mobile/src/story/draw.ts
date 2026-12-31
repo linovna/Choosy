@@ -1,5 +1,4 @@
-import type { RecordName } from "@choosy/shared/api";
-import { HEIGHT, paintChallenge, paintStory, WIDTH, type Pen, type Story, type StoryTools } from "@choosy/shared/story";
+import { HEIGHT, paintStory, WIDTH, type Pen, type Story, type StoryTools } from "@choosy/shared/story";
 import { BricolageGrotesque_700Bold } from "@expo-google-fonts/bricolage-grotesque/700Bold";
 import { AlphaType, ColorType, ImageFormat, Skia, TileMode, type SkImage, type SkTypefaceFontProvider } from "@shopify/react-native-skia";
 import { Directory, File, Paths } from "expo-file-system";
@@ -76,6 +75,3 @@ async function draw(height: number, paint: (pen: Pen) => Promise<void>): Promise
 const HOST = SITE.replace(/^https?:\/\//, "");
 
 export const drawStory = (story: Story) => draw(HEIGHT, (pen) => paintStory(pen, tools, story, HOST));
-
-export const drawChallenge = (won: { record: RecordName; skin: string | null; ranking: number; title: string; cover: string | null }) =>
-  draw(WIDTH, (pen) => paintChallenge(pen, tools, won));

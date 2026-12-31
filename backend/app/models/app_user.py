@@ -20,6 +20,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.config import get_settings
 from app.core.security import NO_PASSWORD
+from app.core.usernames import is_drawn
 from app.db.base import Base
 
 if TYPE_CHECKING:
@@ -76,6 +77,8 @@ class AppUser(Base):
     is_suggested: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=true())
     # Who sees the profile, with the playlists and albums that are not hidden.
     visibility: Mapped[str] = mapped_column(Text, nullable=False, server_default="public")
+    # Everyone sees it until then, whatever `visibility` says: it closes by itself, since nothing reads it afterwards.
+    open_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Deleted after a while, unless the visitor turns it into a real account.
     is_guest: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     # The day of the account, null for a guest; `created_at` is the arrival, as a guest for those who came that way.
@@ -98,6 +101,10 @@ class AppUser(Base):
     @property
     def has_password(self) -> bool:
         return not self.password_hash.startswith(NO_PASSWORD)
+
+    @property
+    def has_drawn_name(self) -> bool:
+        return is_drawn(self.username)
 
     @property
     def runs_choosy(self) -> bool:

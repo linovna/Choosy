@@ -24,6 +24,13 @@ export function emailError(error: Error | null): string | null {
 }
 
 /** Said to a guest who signs in, then only if it failed. */
+/** An address that Apple made to hide the real one: it says nothing to whoever reads it. */
+export const isHiddenByApple = (email: string) => email.endsWith("@privaterelay.appleid.com"); // not shown
+export const HIDDEN_BY_APPLE = phrase("Address hidden by Apple");
+
+/** To a guest of the mobile app: `PHONE_GUEST_TTL`, in `backend/app/services/auth_service.py`. */
+export const GUEST_KEPT = phrase("Without an account, it is all erased after two months without opening the app.");
+
 export const COMES_ALONG = phrase("What you ranked here comes with you.");
 export const LEFT_BEHIND = phrase("You are signed in, but what you ranked before could not be added");
 

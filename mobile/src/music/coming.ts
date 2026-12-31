@@ -8,6 +8,8 @@ export interface Pick {
   id: number;
   title: string;
   cover?: string | null;
+  /** Only I see how I rank it. Not told, only the favourite tracks of someone are hidden. */
+  isHidden?: boolean;
 }
 
 /** The same for what was picked and for the ranking it becomes. */

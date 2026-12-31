@@ -9,6 +9,7 @@ import { Row } from "@/design/row";
 import { Words } from "@/design/words";
 import { ahead } from "@/device/ahead";
 import type { FriendLine } from "@/people/circle";
+import { FaceTo } from "@/people/face-to";
 
 /** A friend, what there is to say of them, and how much we agree. `isTight`: among all of them. */
 export const FriendRow = memo(function FriendRow({ friend: { person, line, score, toReveal }, isTight = false }: { friend: FriendLine; isTight?: boolean }) {
@@ -28,7 +29,7 @@ export const FriendRow = memo(function FriendRow({ friend: { person, line, score
   );
   return (
     <Row
-      before={<Face person={person} size={isTight ? 42 : 54} />}
+      before={toReveal ? <FaceTo person={person} size={isTight ? 42 : 54} /> : <Face person={person} size={isTight ? 42 : 54} />}
       title={person.username}
       detail={line}
       after={after}

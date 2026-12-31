@@ -209,7 +209,7 @@ function Everything({ profile, onRefresh, onChange }: { profile: DeezerProfile; 
   const groups = useMemo(() => {
     const mine = new Set(playlists?.filter((p) => p.role === "owner").map((p) => `${p.kind}/${p.deezer_id}`));
     const pickable = (list: DeezerProfile["albums"]): Pickable[] =>
-      list.map((l) => ({ kind: l.kind, id: l.deezer_id, title: l.title, author: l.author, cover: l.picture_big ?? l.picture_med, isMine: mine.has(`${l.kind}/${l.deezer_id}`) }));
+      list.map((l) => ({ kind: l.kind, id: l.deezer_id, title: l.title, author: l.author, cover: l.picture_big ?? l.picture_med, isLoved: l.is_loved, isMine: mine.has(`${l.kind}/${l.deezer_id}`) }));
     const loved = profile.playlists.find((p) => p.is_loved);
     return {
       albums: pickable(profile.albums),
