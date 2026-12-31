@@ -122,7 +122,7 @@ and the rings of Home, the duel that divides, what comes after a dose, the notic
 - Its songs leave the [final](#the-final), hence the favourites of the profile, and come back as they were with it.
 - Others see it as before: archiving is about what is suggested to me, [hiding](social-rules.md#who-sees-a-profile) about who sees it. What is
   "put away" is music that I do not have, and that is no longer proposed.
-- In Music, it only shows under the filter "Archived", or when it is looked for by its name. "Start over" takes it out.
+- It is archived from its own menu or from its line in Music, where it then only shows under the filter "Archived", or when it is looked for by its name. "Start over" takes it out.
 
 ## The duel that divides
 

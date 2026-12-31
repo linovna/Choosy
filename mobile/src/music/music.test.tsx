@@ -38,6 +38,23 @@ test("what is archived shows only among the archived ones", async () => {
   expect(screen.queryByText("Fresh")).toBeNull();
 });
 
+test("a line archives its ranking from its menu, and leaves the list", async () => {
+  session.set("a-token");
+  jest.spyOn(api, "me").mockResolvedValue({ is_guest: false } as never);
+  let kept = MINE;
+  jest.spyOn(api, "playlists").mockImplementation(async () => kept);
+  const update = jest.spyOn(api, "updatePlaylist").mockImplementation(async (id, change) => {
+    kept = kept.map((p) => (p.playlist_id === id ? ({ ...p, ...change } as Playlist) : p));
+    return kept.find((p) => p.playlist_id === id)!;
+  });
+  await inApp(<Music />);
+  await waitFor(() => expect(screen.getByText("Fresh")).toBeOnTheScreen());
+  const { playlist_id } = MINE.find((p) => p.title === "Fresh")!;
+  await userEvent.press(screen.getAllByRole("menuitem", { name: "Archive" })[listed(MINE, { order: "last", kind: null, step: null }).findIndex((p) => p.playlist_id === playlist_id)]!);
+  expect(update).toHaveBeenCalledWith(playlist_id, { is_archived: true });
+  await waitFor(() => expect(screen.queryByText("Fresh")).toBeNull());
+});
+
 test("a filter leaves some lines, and the search finds a song", async () => {
   session.set("a-token");
   jest.spyOn(api, "me").mockResolvedValue({ is_guest: false } as never);
