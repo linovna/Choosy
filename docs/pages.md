@@ -280,6 +280,7 @@ The rating of each track along the duels: the ratings the ranking showed at the 
 
 - "Update from Deezer", in the menu, also in Your music, takes the latest tracks and keeps the ranking. It then lists the new tracks,
   those that are back with their rating, and those that left. The menu of a playlist says when it was last done.
+  A song that Deezer only gave [another number](adr/005-playlist-update.md) keeps its place and its duels, and is not in these lists.
 - "Make a playlist of it", in the menu of the app, on my own ranking once it has a duel: a file of the songs in my order, with the steps to put it on Deezer through a service of transfer, Soundiiz up to 200 songs, Tune My Music beyond, which stops at 500 for free. The list can be copied as text too. Choosy cannot write to Deezer itself ([ADR-001](adr/001-OAuth_removal.md)).
 - "Start over", in the menu, forgets the ranking and its duels, once confirmed.
 - "Share", only the icon everyone knows, opens "Who else should rank it?": [my friends](social-rules.md#asking-a-friend), the closest first, on two rows that go on to the side, with a search from nine on. Under each, "Ranked it" or "Asked".

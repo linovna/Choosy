@@ -333,8 +333,12 @@ class FinalService:
         if replaces is not None:
             erased = self._erase(db, user_id=user_id, comparison_id=replaces)
             if (erased.track_a_id, erased.track_b_id) != pair:
+                pair = self._numbers_of_today(db, user_id, pair)
+            if (erased.track_a_id, erased.track_b_id) != pair:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Not the same duel")
         final = self._open_final(db, user_id)
+        if not final.ratings.keys() >= {*pair}:
+            pair = self._numbers_of_today(db, user_id, pair)
         # A finalist that lost its place while its duel was on screen is still in a ranking: the answer counts.
         if not final.ratings.keys() >= {*pair}:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Track not found in your final")
@@ -345,8 +349,8 @@ class FinalService:
             after = Final(final.contenders, [*final.duels, Duel(*pair, result, is_last=True)])
         saved = FinalComparison(
             user_id=user_id,
-            track_a_id=track_a_id,
-            track_b_id=track_b_id,
+            track_a_id=pair[0],
+            track_b_id=pair[1],
             result=result,
             key=key,
             is_last=after.duels[-1].is_last,
@@ -384,6 +388,16 @@ class FinalService:
         duel, tracks = self._next_duel(db, final, waiting, also=[p.track_id for p in move.around] if move else ())
         playable = is_playable(duel.track_a) and is_playable(duel.track_b)
         return SavedAnswer(comparison_id, tuple(before), tuple(shown), final, duel if playable else None, move, tracks)
+
+    @staticmethod
+    def _numbers_of_today(db: Session, user_id: int, pair: tuple[int, int]) -> tuple[int, int]:
+        """A phone may answer with the number that a song had before Deezer gave it another one."""
+        former = select(PlaylistTrack.former_track_id, PlaylistTrack.track_id).join(Playlist)
+        today = dict(
+            db.execute(former.where(Playlist.user_id == user_id, PlaylistTrack.former_track_id.in_(pair))).all()
+        )
+        first, second = (today.get(t, t) for t in pair)
+        return (first, second) if first != second else pair
 
     @staticmethod
     def _id_of(db: Session, *, user_id: int, key: str) -> int | None:

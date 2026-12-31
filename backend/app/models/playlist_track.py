@@ -1,4 +1,4 @@
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, Text
+from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Index, Integer, Text
 from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -39,6 +39,8 @@ class PlaylistTrack(Base):
     # Null for a track in the ranking. "gone": it left the Deezer playlist. "removed": the owner
     # took it out here. An update brings both back, with their rating, if they are in the Deezer playlist.
     hidden: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Its number until Deezer gave it another one: a phone may still send an answer with it. See `recording_service`.
+    former_track_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
     playlist = relationship("Playlist", back_populates="playlist_tracks")
     track = relationship("Track", back_populates="playlist_tracks")

@@ -72,6 +72,12 @@ def media_of(payload: dict[str, Any]) -> dict[str, str | None]:
     }
 
 
+def isrc_of(payload: dict[str, Any]) -> str | None:
+    """The code of the recording, the same under every number that Deezer gives it."""
+    isrc = payload.get("isrc")
+    return isrc.strip().upper() or None if isinstance(isrc, str) else None
+
+
 class PreviewService:
     """
     Keeps preview URLs playable with as few Deezer requests as possible: one request renews every
@@ -126,8 +132,8 @@ class PreviewService:
         preview alone, the device asks, since what can be heard depends on the country (ADR-003)."""
         bare = db.scalars(select(Track).where(Track.track_id.in_(payloads), Track.cover_url.is_(None)).limit(MAX_TWINS))
         for track in bare.all():
-            isrc = payloads[track.track_id].get("isrc")
-            if not isinstance(isrc, str) or not isrc:
+            isrc = isrc_of(payloads[track.track_id])
+            if not isrc:
                 continue
             db.commit()
             try:
@@ -157,3 +163,4 @@ class PreviewService:
         if media["preview_url"] or is_stale(track):  # an empty answer does not erase a preview that still plays
             track.preview_url = media["preview_url"]
         track.cover_url = media["cover_url"] or track.cover_url
+        track.isrc = isrc_of(payload) or track.isrc

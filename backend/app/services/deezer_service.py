@@ -249,9 +249,13 @@ class DeezerService:
         tracks = embedded.get("data") or []
         # The album comes with its first 25 tracks only.
         if len(tracks) < int(album.get("nb_tracks") or 0):
-            tracks = self._get_all(f"{DEEZER_API_BASE}/album/{album_id}/tracks?limit={PAGE_SIZE}")
+            tracks = self.get_album_tracks(album_id)
         # Those of the longer list do not say which album they are from.
         return album, [{**t, "album": album} for t in tracks]
+
+    def get_album_tracks(self, album_id: int) -> list[dict[str, Any]]:
+        """With their ISRC, which those that come with the album do not have."""
+        return self._get_all(f"{DEEZER_API_BASE}/album/{album_id}/tracks?limit={PAGE_SIZE}")
 
     def get_tracks(self, kind: Kind, deezer_id: int) -> list[dict[str, Any]]:
         if kind == "album":

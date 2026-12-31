@@ -308,6 +308,20 @@ def test_only_tracks_of_the_final_are_accepted(client, auth, rankings):
     assert res["rating_a_after"] > res["rating_a_before"] and res["rating_b_after"] < res["rating_b_before"]
 
 
+def test_an_answer_with_a_number_that_deezer_replaced_counts(client, auth, rankings, deezer):
+    duel = client.get(f"{API}/final/next", headers=auth).json()
+    a = duel["track_a"]["track"]["track_id"]
+    deezer.tracks = [
+        deezer_track(900 if t == a else t, isrc=f"TEST{t}") for t in range(a // 10 * 10 + 1, a // 10 * 10 + 9)
+    ]
+    assert client.post(f"{API}/playlists/{rankings[a // 10 - 1]}/sync", headers=auth).json()["added"] == []
+    res = submit(client, auth, duel)
+    assert res.status_code == 200, res.text
+    assert 900 in {f["track"]["track_id"] for f in final_of(client, auth)["finalists"]}
+    # Changed for a "much better", as the phone then does.
+    assert submit(client, auth, duel, "A+", replaces=res.json()["comparison_id"]).status_code == 200
+
+
 def test_expired_previews_are_renewed_before_the_duel(client, auth, rankings, deezer, session_factory):
     duel = client.get(f"{API}/final/next", headers=auth).json()
     with session_factory() as db:

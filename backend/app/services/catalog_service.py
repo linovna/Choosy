@@ -16,7 +16,7 @@ from app.core.language import Said, say, spoken
 from app.models.album import Album
 from app.models.track import Track
 from app.services.deezer_service import DeezerService
-from app.services.preview_service import expires_at, media_of
+from app.services.preview_service import expires_at, isrc_of, media_of
 
 NO_PREVIEW = Said("No audio preview on Deezer")
 
@@ -51,6 +51,7 @@ def track_values(t: dict[str, Any]) -> dict[str, Any]:
         "artist": str(artist.get("name") or "").strip() or "Unknown artist",
         "album": str(album.get("title") or "").strip() or "Unknown album",
         "duration_sec": duration_of(t),
+        "isrc": isrc_of(t),
         **media_of(t),
     }
 
@@ -105,6 +106,8 @@ def save_tracks(
     dialect = sqlite if db.get_bind().dialect.name == "sqlite" else postgresql
     insert = dialect.insert(Track.__table__)
     changes = {column: insert.excluded[column] for column in tracks[0] if column != "track_id"}
+    # The songs that come with an album do not say theirs.
+    changes["isrc"] = func.coalesce(insert.excluded.isrc, Track.isrc)
     db.execute(
         insert.on_conflict_do_update(index_elements=["track_id"], set_=changes),
         sorted(tracks, key=lambda values: values["track_id"]),

@@ -85,6 +85,7 @@ def deezer_track(track_id: int, **overrides) -> dict:
         "artist": {"name": f"Artist {track_id}"},
         "album": {"id": track_id // 100, "title": "Album", "cover_big": f"https://covers.test/{track_id}.jpg"},
         "duration": 200,
+        "isrc": f"TEST{track_id}",
         "preview": preview_url(track_id),
         "readable": True,
         **overrides,
@@ -100,6 +101,9 @@ class FakeDeezer:
         self.artists: list[dict] = []
         self.released: dict[int, list[dict]] = {}
         self.library: dict[str, list[dict]] = {"albums": [], "playlists": []}
+        # Asked one by one: what is told of a song, and those that Deezer no longer knows.
+        self.known: dict[int, dict] = {}
+        self.dead: set[int] = set()
         self.private = False
         self.down = False
         self.calls: list[str] = []
@@ -157,9 +161,15 @@ class FakeDeezer:
         self._count(kind)
         return list(self.library[kind])
 
+    def get_album_tracks(self, album_id: int) -> list[dict]:
+        self._count("album tracks")
+        return self.tracks
+
     def get_track(self, track_id: int) -> dict:
         self._count("track")
-        return deezer_track(track_id, release_date="1999-10-12")
+        if track_id in self.dead:
+            raise HTTPException(status_code=404, detail="Not found on Deezer, or not public")
+        return self.known.get(track_id) or deezer_track(track_id, release_date="1999-10-12")
 
     def get_same_recording(self, isrc: str) -> dict:
         self._count(f"isrc {isrc}")
@@ -207,6 +217,7 @@ def fake_deezer(monkeypatch) -> FakeDeezer:
     monkeypatch.setattr(DeezerService, "get_playlist", lambda _self, i: fake.get_playlist(i))
     monkeypatch.setattr(DeezerService, "get_playlist_tracks", lambda _self, i: fake.get_tracks(i))
     monkeypatch.setattr(DeezerService, "get_album", lambda _self, i: fake.get_album(i))
+    monkeypatch.setattr(DeezerService, "get_album_tracks", lambda _self, i: fake.get_album_tracks(i))
     monkeypatch.setattr(
         DeezerService, "search_albums", lambda _self, text, limit: fake.search_albums(text, limit=limit)
     )

@@ -219,6 +219,7 @@ erDiagram
         bigint album_id FK "nullable"
         int album_position "nullable"
         date release_date "nullable, asked once someone listens"
+        text isrc "of the recording, whatever its number; nullable"
         int duration_sec
         text preview_url "nullable"
         text cover_url "nullable"
@@ -357,6 +358,7 @@ erDiagram
         int losses
         int draws
         text hidden "null, gone or removed"
+        bigint former_track_id "its number before Deezer replaced it, nullable"
     }
     comparison {
         int comparison_id PK

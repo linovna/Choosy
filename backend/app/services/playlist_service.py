@@ -16,6 +16,7 @@ from app.core.moderation import why_not_titled
 from app.core.names import plain
 from app.core.ranking import PODIUM_FROM, is_provisional
 from app.models.album import Album
+from app.models.album_ranking import AlbumRanking
 from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.invite import Invite
@@ -43,6 +44,7 @@ from app.services.catalog_service import (
 from app.services.deezer_service import DeezerService
 from app.services.put_away_service import not_put_away
 from app.services.rating_service import TrackRating, standout_one_in, tie_groups
+from app.services.recording_service import RecordingService
 
 logger = logging.getLogger(__name__)
 
@@ -490,6 +492,7 @@ class PlaylistService:
         """
         Follows the Deezer playlist without losing the ranking: ratings and duels are never erased.
         The title and the cover of a playlist are left alone, since the user can change them here.
+        A song that Deezer only gave another number is the same one: it is neither gone nor added.
         """
         playlist = self.get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
         album_id, deezer_id = playlist.album_id, playlist.deezer_id
@@ -501,6 +504,10 @@ class PlaylistService:
             info, payload = None, deezer.get_playlist_tracks(deezer_id)
         rows = catalog_tracks(payload, ImportIssues())
 
+        recordings = RecordingService()
+        replaced = recordings.find(db, playlist=playlist, rows=rows, deezer=deezer)
+
+        same_rankings = recordings.rankings_of(db, playlist) if replaced else []
         self.lock(db, playlist_id)
         if info:
             # Corrected for everyone; the others get the change in their ranking when they update it.
@@ -508,6 +515,10 @@ class PlaylistService:
         else:
             save_tracks(db, rows)
         db.flush()
+        if replaced:
+            recordings.replace(db, playlist_ids=same_rankings, found=replaced)
+            # The common ranking is computed again at the next visit, with the new numbers.
+            db.execute(delete(AlbumRanking).where(AlbumRanking.album_id == album_id))
         links = {
             pt.track_id: pt
             for pt in db.scalars(

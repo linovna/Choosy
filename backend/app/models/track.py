@@ -28,6 +28,8 @@ class Track(Base):
     album_position: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # That of its album. A playlist of Deezer does not tell it: `TrackService.release_date` asks once someone listens.
     release_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # The recording, whatever its number on Deezer. Null: saved before it was kept, or Deezer did not tell it yet.
+    isrc: Mapped[str | None] = mapped_column(Text, nullable=True)
     duration_sec: Mapped[int] = mapped_column(Integer, nullable=False)
     preview_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     cover_url: Mapped[str | None] = mapped_column(Text, nullable=True)
