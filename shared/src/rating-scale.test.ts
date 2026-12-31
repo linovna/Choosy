@@ -13,6 +13,11 @@ test("close ratings stay close, in the middle", () => {
   expect(ratingScale([800]).place(800)).toBeCloseTo(0.5);
 });
 
+test("thousands of songs along their duels", () => {
+  const { place } = ratingScale(Array.from({ length: 600_000 }, (_, i) => 500 + (i % 1001)));
+  expect([500, 1500].map(place)).toEqual([0, 1]);
+});
+
 test("a few round lines, whatever the spread", () => {
   for (const spread of [0, 130, 333, 750, 1900, 9000]) {
     const { place, ticks } = ratingScale([612.5, 612.5 + spread]);

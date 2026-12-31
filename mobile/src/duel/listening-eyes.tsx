@@ -1,19 +1,20 @@
 import { useMe } from "@choosy/shared/queries";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet } from "react-native";
-import Animated, { Easing, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { feel } from "@/device/feel";
-import { useMeasured } from "@/device/player";
 import { useBeat } from "@/duel/beat";
 import type { Side } from "@/duel/card";
 import { cornerOf } from "@/duel/picture";
-import { Eyes, type EyesHandle } from "@/mascot/eyes";
+import { Eyes, prepareEyes, type EyesHandle } from "@/mascot/eyes";
 
 /** In ms: they only come for someone who takes the time to listen. */
 export const LONG = 4000;
 /** A silence shorter than this, in ms, is only the way from one song to the other. */
 const SILENCE = 700;
+/** By then, in ms, the card is in place and the song has started: a good moment to get them ready. */
+const READY = 1500;
 
 /** In points: small, they only watch. */
 const HEIGHT = 52;
@@ -57,17 +58,23 @@ export function ListeningEyes(props: Props) {
     const timer = setTimeout(() => setLong(!isQuiet), isQuiet ? SILENCE : LONG);
     return () => clearTimeout(timer);
   }, [heard, isChosen]);
+  const { data: me } = useMe();
+  const skin = me?.eyes_skin;
+  const isListening = heard !== null && !isChosen;
+  useEffect(() => {
+    if (!isListening) return;
+    const timer = setTimeout(() => prepareEyes(skin), READY);
+    return () => clearTimeout(timer);
+  }, [isListening, skin]);
   const isOut = isLong && !isChosen;
   const [isThere, setThere] = useState(false);
   if (isOut && !isThere) setThere(true);
-  return isThere && <Standing {...props} isOut={isOut} onGone={() => setThere(false)} />;
+  return isThere && <Standing {...props} skin={skin} isOut={isOut} onGone={() => setThere(false)} />;
 }
 
-function Standing({ heard, won, isChosen, size, over, pokes, isOut, onGone }: Props & { isOut: boolean; onGone: () => void }) {
-  const { data: me } = useMe();
+function Standing({ heard, won, isChosen, size, over, pokes, skin, isOut, onGone }: Props & { skin: string | null | undefined; isOut: boolean; onGone: () => void }) {
   const isStill = useReducedMotion();
   const eyes = useRef<EyesHandle>(null);
-  useMeasured(isOut && !isStill);
   const beat = useBeat(isOut && heard !== null);
 
   /** 0 behind the card, 1 standing on its edge. */
@@ -127,7 +134,6 @@ function Standing({ heard, won, isChosen, size, over, pokes, isOut, onGone }: Pr
     return () => clearTimeout(timer);
   }, [pokes, isOut, isStill, up]);
 
-  const lids = useDerivedValue(() => ({ top: 0, bottom: 0, across: 1 + beat.value * SQUASH * 0.6, high: 1 - beat.value * SQUASH }));
   /** They stay on the straight part of the edge. */
   const least = cornerOf(size) + WIDTH / 2 - 8;
   const place = useAnimatedStyle(() => ({
@@ -135,11 +141,14 @@ function Standing({ heard, won, isChosen, size, over, pokes, isOut, onGone }: Pr
     transform: [
       { translateX: Math.max(least, Math.min(size - least, (size * over.value) / 100)) - WIDTH / 2 },
       { translateY: -HEIGHT * (1 - BEHIND) * (isStill ? 1 : up.value) + beat.value * NODS },
+      // The whole of them, not their drawing: that would be made again at each nod.
+      { scaleX: 1 + beat.value * SQUASH * 0.6 },
+      { scaleY: 1 - beat.value * SQUASH },
     ],
   }));
   return (
     <Animated.View hitSlop={10} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.eyes, place]}>
-      <Eyes ref={eyes} height={HEIGHT} skin={me?.eyes_skin} life="calm" lids={lids} isOnlySeen />
+      <Eyes ref={eyes} height={HEIGHT} skin={skin} life="calm" isOnlySeen />
     </Animated.View>
   );
 }

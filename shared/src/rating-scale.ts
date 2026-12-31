@@ -13,8 +13,12 @@ export interface RatingScale {
 
 /** A scale that fits these ratings, at least one. */
 export function ratingScale(ratings: number[]): RatingScale {
-  const low = Math.min(...ratings);
-  const high = Math.max(...ratings);
+  // Not `Math.min(...ratings)`: a playlist of thousands of songs has more ratings along its duels than a function takes arguments.
+  let [low, high] = [Infinity, -Infinity];
+  for (const rating of ratings) {
+    if (rating < low) low = rating;
+    if (rating > high) high = rating;
+  }
   const span = Math.max(high - low, MIN_SPAN);
   const bottom = (low + high - span) / 2;
   const step = STEPS.find((s) => span / s <= 4) ?? Math.ceil(span / 4000) * 1000;

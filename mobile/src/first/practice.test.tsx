@@ -20,7 +20,6 @@ jest.mock("@/device/player", () => {
     },
     usePreviewStatus: () => "idle",
     usePlayingTrackId: () => null,
-    useMeasured: jest.fn(),
     useSound: jest.fn(),
   };
 });

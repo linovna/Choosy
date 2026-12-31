@@ -17,13 +17,13 @@ function songsOf({ track_a, track_b, starts }: LineDuel) {
 
 /**
  * Has the songs to come on the phone. First the one that a finger will want to compare with the one that plays, then the one that
- * starts the next duel. The one that plays comes by itself: it is only kept for when it plays again.
+ * starts the next duel, even after a pause. The one that plays comes by itself: it is only kept for when it plays again.
  */
 function loadSongs(line: Answerable) {
   const { duel, behind, outcome } = line.get();
   const known = (one: LineDuel | undefined) => (one?.isAudible ? songsOf(one) : []);
   const [first, other] = outcome ? [] : known(duel);
-  const next = behind?.isPause ? [] : known(behind);
+  const next = known(behind);
   player.prepare([other, ...next.slice(0, outcome ? 2 : 1), first].filter((song) => song !== undefined));
 }
 
@@ -41,7 +41,7 @@ async function playFirst(songs: ReturnType<typeof songsOf>, isGone: () => boolea
 /** In ms: the page has first what it shows. */
 export const AFTER_PAGE = 1500;
 
-/** On a page that only shows a duel: its two songs, which a finger may play there, then the one that starts the next duel, are there before one asks for them. */
+/** On a page that only shows a duel, or during a pause before one: its two songs, which a finger may play there, then the one that starts the next duel, are there before one asks for them. */
 export function useMusicAhead(line: Answerable, isOn: boolean) {
   const { duel, behind, outcome } = useLine(line);
   const isKnown = isOn && !outcome && !!duel?.isAudible;
@@ -135,7 +135,7 @@ export function useMusic(line: Answerable, isOn: boolean) {
   }, [starting, line]);
 
   // The next one is loaded meanwhile, to start with its card.
-  const next = isOn && behind?.isAudible && !behind.isPause ? behind.id : undefined;
+  const next = isOn && behind?.isAudible ? behind.id : undefined;
   const isAnswered = !!outcome;
   useEffect(() => {
     if (next !== undefined && !isQuiet() && (isAnswered || started.current === line.get().duel?.id)) loadSongs(line);

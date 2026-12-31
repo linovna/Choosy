@@ -25,7 +25,7 @@ import { Fact, type FactOf } from "@/duel/fact";
 import { Climb, GOAL_HEIGHT, useClimb } from "@/duel/goal";
 import { Hesitation, useHesitation } from "@/duel/hesitation";
 import { useReminder } from "@/duel/lessons";
-import { useMusic } from "@/duel/music";
+import { useMusic, useMusicAhead } from "@/duel/music";
 import { Reminder } from "@/duel/reminder";
 import { StrongTip, useStrongTip } from "@/duel/strong-tip";
 import { backToPages, goBack, useGoBack } from "@/pages/go-home";
@@ -103,6 +103,7 @@ export function DuelScreen({ line, title, about, under, factOf = albumOf, hasArt
   useSound(isFocused);
   useEffect(() => (isFocused ? line.open() : undefined), [isFocused, line]);
   useMusic(line, isFocused && !over);
+  useMusicAhead(line, isFocused && !!over);
   const stay = useAwake(isFocused && !over);
 
   const climb = useClimb(answers);

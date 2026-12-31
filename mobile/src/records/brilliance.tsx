@@ -2,7 +2,8 @@ import { facetsOf, svgOf, type SkinName } from "@choosy/shared/trophies/skins";
 import { Group, Image, LinearGradient, Path, Rect, Skia, vec, type SkImage } from "@shopify/react-native-skia";
 import { useEffect, useMemo } from "react";
 import { PixelRatio } from "react-native";
-import { Easing, interpolate, useDerivedValue, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
+import { interpolate, useDerivedValue, useReducedMotion, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { onClock } from "@/design/clock";
 import { paintSvg } from "@/records/picture";
 
 /** How long a diamond shines when it is touched, in ms. */
@@ -90,14 +91,24 @@ const STAR = Skia.Path.MakeFromSVGString("M0-1Q0 0 1 0Q0 0 0 1Q0 0-1 0Q0 0 0-1Z"
 /** One comes now and then, in s: each has its moment in this time. */
 const ROUND = 12;
 const LASTS = 1;
+const APART = 1.35;
 
 /** The sparks of a diamond: one now and then on its own, all of them when it is touched. */
 export function Sparks({ size, corner, shining }: InPlace) {
   const isStill = useReducedMotion();
   const time = useSharedValue(0);
   useEffect(() => {
-    if (!isStill) time.set(withRepeat(withTiming(ROUND, { duration: ROUND * 1000, easing: Easing.linear }), -1));
-    return () => time.set(0);
+    if (isStill) return;
+    const end = onClock((ms) => {
+      const now = (ms / 1000) % ROUND;
+      const isBetween = (now - 1) % APART > LASTS || now < 1 || now > 1 + SPARKS.length * APART;
+      // Between two sparks, nothing changes: nothing is drawn again.
+      time.set(isBetween ? 0 : now);
+    });
+    return () => {
+      end();
+      time.set(0);
+    };
   }, [time, isStill]);
   return SPARKS.map((_, i) => <Spark key={i} at={i} size={size} corner={corner} shining={shining} time={time} />);
 }
@@ -105,7 +116,7 @@ export function Sparks({ size, corner, shining }: InPlace) {
 function Spark({ at, size, corner, shining, time }: InPlace & { at: number; time: SharedValue<number> }) {
   const { x, y, wide, colour } = SPARKS[at]!;
   const transform = useDerivedValue(() => {
-    const alone = (time.value - 1 - at * 1.35) / LASTS;
+    const alone = (time.value - 1 - at * APART) / LASTS;
     // Each one leaves the heart of the diamond for its place.
     const thrown = shining.value * (SHINES / 800) - at * 0.11 - 0.3;
     const isThrown = shining.value > 0;

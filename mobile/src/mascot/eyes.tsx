@@ -61,19 +61,14 @@ const CLASSIC =
   `<circle data-k="pupil" fill="${INK}"/><circle data-k="glint" fill="${colors.text}"/><circle data-k="spark" fill="${colors.text}"/>` +
   `<g transform="scale(${R})"><path d="${SHINE.stroke}" fill="none" stroke="${colors.text}" stroke-width="${SHINE.width}" stroke-linecap="round"/><circle cx="${SHINE.dot.cx}" cy="${SHINE.dot.cy}" r="${SHINE.dot.r}" fill="${colors.text}"/></g>`;
 
-/** Two eyes and their stars, on a picture drawn again when something of them has changed. */
-class Scene {
-  private readonly eyes: { parts: EyeParts<Part>; paint: (canvas: SkCanvas) => void }[];
-  private readonly stars = new Set<Part>();
-  private isAsked = false;
-  readonly mascot: Mascot;
+/** Two eyes of a skin, read and ready to be moved. */
+class Pair {
+  readonly eyes: { parts: EyeParts<Part>; paint: (canvas: SkCanvas) => void }[];
+  /** Whoever draws them now is told when something of them has changed. */
+  changed: () => void = () => undefined;
 
-  constructor(
-    name: EyesName,
-    isStill: boolean,
-    private readonly show: (picture: SkPicture) => void,
-  ) {
-    const changed = () => this.ask();
+  constructor(readonly name: EyesName) {
+    const changed = () => this.changed();
     const skin = name === "eyes" ? undefined : EYE_SKINS[name];
     const ball = pathOf(`M-${R} 0A${R} ${R} 0 1 0 ${R} 0A${R} ${R} 0 1 0 -${R} 0Z`)!;
     this.eyes = ([0, 1] as const).map((eye) => {
@@ -97,11 +92,48 @@ class Scene {
         },
       };
     });
+  }
+
+  /** Reading a skin takes longer than a drawing of the screen: those that nobody shows any more are kept for the next time. */
+  private static readonly free = new Map<EyesName, Pair>();
+  static take(name: EyesName) {
+    const known = Pair.free.get(name);
+    Pair.free.delete(name);
+    return known ?? new Pair(name);
+  }
+  static isReady = (name: EyesName) => Pair.free.has(name);
+  leave() {
+    this.changed = () => undefined;
+    Pair.free.set(this.name, this);
+  }
+}
+
+/** Two eyes and their stars, on a picture drawn again when something of them has changed. */
+class Scene {
+  private readonly pair: Pair;
+  private readonly stars = new Set<Part>();
+  private isAsked = false;
+  private isGone = false;
+  readonly mascot: Mascot;
+
+  constructor(
+    name: EyesName,
+    isStill: boolean,
+    private readonly show: (picture: SkPicture) => void,
+  ) {
+    this.pair = Pair.take(name);
+    this.pair.changed = () => this.ask();
     this.mascot = new Mascot(
-      this.eyes.map(({ parts }) => parts),
+      this.pair.eyes.map(({ parts }) => parts),
       { radius: R, still: isStill, star: (isWhite) => this.star(isWhite) },
     );
     this.paint();
+  }
+
+  destroy() {
+    this.mascot.destroy();
+    this.isGone = true;
+    this.pair.leave();
   }
 
   private star(isWhite: boolean) {
@@ -118,18 +150,26 @@ class Scene {
     this.isAsked = true;
     void Promise.resolve().then(() => {
       this.isAsked = false;
-      this.paint();
+      if (!this.isGone) this.paint();
     });
   }
 
   private paint() {
     this.show(
       createPicture((canvas) => {
-        this.eyes.forEach((eye) => eye.paint(canvas));
+        this.pair.eyes.forEach((eye) => eye.paint(canvas));
         this.stars.forEach((star) => star.paint(canvas, new Map()));
       }),
     );
   }
+}
+
+/** Reads a skin and draws it once, while nobody waits: the eyes that come next with it are there at once. */
+export function prepareEyes(skin: string | null | undefined) {
+  const name = eyesOf(skin);
+  requestIdleCallback(() => {
+    if (!Pair.isReady(name)) new Scene(name, true, () => undefined).destroy();
+  });
 }
 
 /** The eyes of Choosy. A touch makes them jump, or now and then play another mood. They stay at rest with "reduce motion". */
@@ -142,11 +182,12 @@ export function Eyes({ height, skin, life = "lively", isOnlySeen = false, isAway
   const scale = height / VIEW.height;
 
   useEffect(() => {
-    const { mascot: made } = new Scene(name, isReduced || life === "still", (next) => picture.set(next));
+    const scene = new Scene(name, isReduced || life === "still", (next) => picture.set(next));
+    const made = scene.mascot;
     mascot.current = made;
     if (life === "calm" || life === "lively") made.live(life === "lively" ? LIVELY : CALM);
     return () => {
-      made.destroy();
+      scene.destroy();
       mascot.current = null;
     };
   }, [name, life, isReduced, picture]);

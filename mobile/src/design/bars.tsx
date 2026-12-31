@@ -1,27 +1,32 @@
 import type { PlayerState } from "@choosy/shared/player";
 import { useEffect, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
+import { onClock, swing } from "@/design/clock";
 import { colors } from "@/design/theme";
+
+const HIGH = 15;
 
 /** What says that a song is heard. */
 export function Bars({ color = colors.text }: { color?: string }) {
+  const isStill = useReducedMotion();
+  const ms = useSharedValue(0);
+  useEffect(() => (isStill ? undefined : onClock((now) => ms.set(now))), [isStill, ms]);
   return (
     <View style={styles.bars} accessible={false}>
       {[0.25, 0.7, 0.45].map((from, i) => (
-        <One key={i} from={from} delay={i * 130} color={color} />
+        <One key={i} from={from} delay={i * 130} color={color} ms={ms} />
       ))}
     </View>
   );
 }
 
-function One({ from, delay, color }: { from: number; delay: number; color: string }) {
-  const isStill = useReducedMotion();
-  const high = useSharedValue(from);
-  useEffect(() => {
-    if (!isStill) high.set(withDelay(delay, withRepeat(withTiming(from > 0.5 ? 0.25 : 1, { duration: 420, easing: Easing.inOut(Easing.quad) }), -1, true)));
-  }, [isStill, from, delay, high]);
-  const moved = useAnimatedStyle(() => ({ height: 15 * high.value }));
+function One({ from, delay, color, ms }: { from: number; delay: number; color: string; ms: SharedValue<number> }) {
+  // Moved behind the edge of its place, not made shorter: a height would lay the screen out again at each drawing.
+  const moved = useAnimatedStyle(() => {
+    const high = from + ((from > 0.5 ? 0.25 : 1) - from) * swing(ms.value - delay, 420);
+    return { transform: [{ translateY: HIGH * (1 - high) }] };
+  });
   return <Animated.View style={[styles.one, { backgroundColor: color }, moved]} />;
 }
 
@@ -69,8 +74,8 @@ function Dot({ delay, color }: { delay: number; color: string }) {
 }
 
 const styles = StyleSheet.create({
-  bars: { flexDirection: "row", alignItems: "flex-end", gap: 3, height: 15 },
+  bars: { flexDirection: "row", gap: 3, height: HIGH, overflow: "hidden" },
+  one: { width: 3, height: HIGH, borderRadius: 2 },
   dots: { alignItems: "center" },
   dot: { width: 4, height: 4, borderRadius: 2 },
-  one: { width: 3, borderRadius: 2 },
 });
