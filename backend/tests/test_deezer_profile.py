@@ -86,3 +86,24 @@ def test_a_link_says_what_it_leads_to(client, auth, deezer):
     assert opened("https://www.deezer.com/album/12").json() == {"kind": "album", "deezer_id": 12}
     assert opened("hello").status_code == 400
     assert deezer.calls == []
+
+
+@pytest.mark.parametrize(
+    ("is_loved", "chosen", "is_hidden"),
+    [(True, None, True), (True, False, False), (False, None, False), (False, True, True)],
+)
+def test_favourites_start_hidden_unless_chosen(client, auth, deezer, monkeypatch, is_loved, chosen, is_hidden):
+    info = {**deezer.get_playlist(5), "is_loved_track": is_loved}
+    monkeypatch.setattr(deezer, "get_playlist", lambda _id: info)
+    body = {"link": "https://www.deezer.com/playlist/5"} | ({} if chosen is None else {"is_hidden": chosen})
+    res = client.post(f"{API}/playlists/import", json=body, headers=auth)
+    assert res.json()["playlist"]["is_hidden"] is is_hidden
+    # Taken again, it stays as it was.
+    again = client.post(f"{API}/playlists/import", json=body | {"overwrite": True}, headers=auth)
+    assert again.json()["playlist"]["is_hidden"] is is_hidden
+
+
+def test_the_favourites_are_told_from_the_other_playlists(client, auth, library):
+    library.library["playlists"][1]["is_loved_track"] = True
+    playlists = client.put(URL, json={"deezer_id": 2529}, headers=auth).json()["playlists"]
+    assert [(p["title"], p["is_loved"]) for p in playlists] == [("Ski", True), ("Hits", False)]

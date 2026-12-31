@@ -289,9 +289,13 @@ class PlaylistService:
         link: str,
         overwrite: bool,
         deezer: DeezerService,
+        is_hidden: bool | None = None,
         count_songs: Callable[[int], None] = lambda _songs: None,
     ) -> ImportResult:
-        """``count_songs``: told how many a playlist brings, before they are saved. Raises when it is too many."""
+        """
+        ``is_hidden``: None when the person did not choose. The favourites of a profile are then hidden, being personal.
+        ``count_songs``: told how many a playlist brings, before they are saved. Raises when it is too many.
+        """
         kind, deezer_id = deezer.parse_link(link)
         same = select(Playlist).where(Playlist.user_id == user_id, same_music(kind, deezer_id))
         existing = db.scalar(same)
@@ -303,6 +307,7 @@ class PlaylistService:
         db.commit()  # gives the connection back meanwhile
         issues = ImportIssues()
         rows: dict[int, dict[str, Any]] = {}
+        is_personal = False
         if kind == "album":
             if overwrite:
                 # Before the album, in the same order as an update: they would block each other.
@@ -316,10 +321,12 @@ class PlaylistService:
             count_songs(len(rows))
             durations = {track_id: duration_of(t) for track_id, t in rows.items()}
             values = _deezer_values(deezer_id, info)
+            is_personal = bool(info.get("is_loved_track"))
 
         try:
             existing = db.scalar(same) if overwrite else None
-            is_hidden = existing.is_hidden if existing else False
+            if is_hidden is None:
+                is_hidden = existing.is_hidden if existing else is_personal
             # The links already sent still work, and remember who was asked and who answered.
             links, answers, asks = self._links(db, existing.playlist_id) if existing else ([], [], [])
             if existing:

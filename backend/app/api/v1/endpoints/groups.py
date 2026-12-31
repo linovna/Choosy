@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Path, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.v1.endpoints.playlists import ranked_public
-from app.core.dependencies import get_current_user, get_registered_user, limited
+from app.core.dependencies import get_current_user, get_registered_user, is_in_app, limited
 from app.core.limits import ASK, FIND_GROUPS, JOIN_GROUP, NEW_ACCOUNT, NEW_GROUP
 from app.db.session import get_db
 from app.models.app_user import AppUser
@@ -126,9 +126,9 @@ def end_group(
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(limited(NEW_ACCOUNT))],
 )
-def join_as_guest(code: str = Code, db: Session = Depends(get_db)) -> GuestJoined:
+def join_as_guest(code: str = Code, db: Session = Depends(get_db), in_app: bool = Depends(is_in_app)) -> GuestJoined:
     """A guest account in the group, for someone signed out."""
-    return GroupService().join_as_guest(db, code=code)
+    return GroupService().join_as_guest(db, code=code, in_app=in_app)
 
 
 @router.post("/{code}/join", response_model=GroupPage, dependencies=[Depends(limited(JOIN_GROUP))])

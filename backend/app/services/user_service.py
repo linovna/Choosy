@@ -1,4 +1,5 @@
 from collections.abc import Mapping, Sequence
+from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, status
 from sqlalchemy import delete, select
@@ -59,6 +60,7 @@ class UserService:
         current_password: str | None,
         is_suggested: bool | None,
         visibility: str | None,
+        open_hours: int | None,
         socials: Mapping[str, str | None],
     ) -> AppUser:
         if user.is_guest:
@@ -80,6 +82,10 @@ class UserService:
         if visibility is not None:
             figures_service.lock_rankings_of(db, user.user_id)
             user.visibility = visibility
+            # A choice made for good replaces the one made for now.
+            user.open_until = None
+        if open_hours is not None:
+            user.open_until = datetime.now(UTC) + timedelta(hours=open_hours) if open_hours else None
         for network, name in socials.items():
             if name is not None:
                 setattr(user, network, name or None)

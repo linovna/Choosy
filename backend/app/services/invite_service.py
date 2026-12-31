@@ -33,7 +33,7 @@ from app.schemas.profiles import PodiumTrack
 from app.schemas.social import UserSummary
 from app.services.access import compared_by_link, opened_by_link
 from app.services.compatibility_service import MIN_TRACKS, Compatibility, Opinion, compare, opinions
-from app.services.demo_service import INVITED_GUEST_TTL, clean_up, new_guest
+from app.services.demo_service import clean_up, invited_guest
 from app.services.friend_service import FriendService, blocked_with
 from app.services.playlist_service import PlaylistService
 from app.services.profile_service import ProfileService
@@ -137,23 +137,30 @@ class InviteService:
         )
 
     def start(self, db: Session, *, user: AppUser, token: str) -> InviteStarted:
-        """From now on, the sender and those who answer can compare with them."""
+        """
+        From now on, the sender and those who answer can compare with them. Friends at once if the link offers it, the
+        first time only: whoever ended this friendship may still use the link. A guest is, once they have an account.
+        """
         invite = self.read(db, token=token, reader=user)
-        sender_id = invite.user_id
+        sender_id, befriends = invite.user_id, invite.befriends and not user.is_guest
         playlist_id = PlaylistService().same_for(db, source=invite.playlist, user_id=user.user_id).playlist_id
         if user.user_id != sender_id and not db.get(InviteAnswer, (token, user.user_id)):
-            db.add(InviteAnswer(token=token, user_id=user.user_id))
+            user_id = user.user_id
+            db.add(InviteAnswer(token=token, user_id=user_id))
             try:
                 db.commit()
             except IntegrityError:
                 db.rollback()  # pressed twice
+            else:
+                if befriends:
+                    FriendService().befriend(db, user_id=user_id, other_id=sender_id)
         return InviteStarted(playlist_id=playlist_id)
 
-    def start_as_guest(self, db: Session, *, token: str) -> InviteStarted:
+    def start_as_guest(self, db: Session, *, token: str, in_app: bool = False) -> InviteStarted:
         """Even without the demo: a guest who was invited comes for this music only."""
         self.read(db, token=token)
         clean_up(db)
-        user, access_token = new_guest(db, ttl=INVITED_GUEST_TTL)
+        user, access_token = invited_guest(db, in_app=in_app)
         started = self.start(db, user=user, token=token)
         return InviteStarted(playlist_id=started.playlist_id, access_token=access_token)
 

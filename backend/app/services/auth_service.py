@@ -13,6 +13,7 @@ from app.models.apple_account import AppleAccount
 from app.models.device import Device
 from app.models.playlist import Playlist
 from app.services import activity_service, figures_service
+from app.services.friend_service import FriendService
 
 # Of a guest of the mobile app, since they last came: a phone is only theirs, and nobody expects an app to forget
 # what they did.
@@ -86,6 +87,8 @@ class AuthService:
         user.password_hash = password_hash
         user.last_login_at = datetime.now(UTC)
         self._save(db, now_counted=guest_id, user=user, apple_sub=apple_sub)
+        if guest_id is not None:
+            FriendService().befriend_by_links(db, user_id=guest_id)
         return user
 
     def change_password(self, db: Session, *, user: AppUser, new: str) -> str:

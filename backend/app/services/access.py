@@ -1,6 +1,7 @@
 """Who may open which ranking and which profile: every query goes through these. The rules: docs/social-rules.md."""
 
 from collections.abc import Collection
+from datetime import UTC, datetime
 
 from sqlalchemy import ColumnElement, and_, false, or_, select
 from sqlalchemy.orm import InstrumentedAttribute, aliased
@@ -24,6 +25,13 @@ def played_by(user_id: int) -> ColumnElement[bool]:
     return Comparison.playlist_id.in_(select(Playlist.playlist_id).where(accessible_to(user_id)))
 
 
+def open_to_everyone() -> ColumnElement[bool]:
+    """The people whose profile anyone may see, for good or for now. Guests are outside of it."""
+    return and_(
+        AppUser.is_guest.is_(False), or_(AppUser.visibility == "public", AppUser.open_until > datetime.now(UTC))
+    )
+
+
 def open_to(viewer: AppUser) -> ColumnElement[bool]:
     """The people whose profile someone may see. The only rule of visibility; guests are outside of it."""
     if viewer.is_guest:
@@ -33,7 +41,7 @@ def open_to(viewer: AppUser) -> ColumnElement[bool]:
         AppUser.user_id.not_in(blocked_with(viewer.user_id)),
         or_(
             AppUser.user_id == viewer.user_id,
-            AppUser.visibility == "public",
+            open_to_everyone(),
             and_(AppUser.visibility == "friends", AppUser.user_id.in_(friends_of(viewer.user_id))),
         ),
     )
@@ -84,7 +92,10 @@ def counted_for_everyone() -> ColumnElement[bool]:
 
 
 def shown_to_everyone() -> ColumnElement[bool]:
-    """The rankings anyone with an account may see: what may be used without naming the people behind them."""
+    """
+    The rankings anyone with an account may see: what may be used without naming the people behind them. Not those of a
+    profile open for a while only: what is counted is stored, and nothing would take them out in time.
+    """
     return and_(drawn_without_a_name(), Playlist.user.has(AppUser.visibility == "public"))
 
 

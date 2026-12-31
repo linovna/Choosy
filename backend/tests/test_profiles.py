@@ -1,3 +1,5 @@
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from conftest import code_of, deezer_track, refresh_figures, sign_up
 from sqlalchemy import update
@@ -411,3 +413,45 @@ def test_who_is_not_suggested(client, auth, people, session_factory):
         db.execute(update(AppUser).where(AppUser.username == "zoe").values(is_active=False))
         db.commit()
     assert suggested(client, auth) == {}
+
+
+# --- a closed profile, opened for a while ---
+
+
+def open_for(client, auth, hours) -> dict:
+    res = client.patch(f"{API}/users/me", json={"open_hours": hours}, headers=auth)
+    assert res.status_code == 200, res.text
+    return res.json()
+
+
+def is_open(client, auth, username) -> bool:
+    return not profile(client, auth, username)["hidden"]
+
+
+def test_a_closed_profile_opens_for_a_while_and_closes_by_itself(client, auth, session_factory):
+    max_auth = sign_up(client, "max")
+    show_to(client, auth, "private")
+    assert not is_open(client, max_auth, "lea")
+    me = open_for(client, auth, 24)
+    assert me["visibility"] == "private", "the lasting choice stays"
+    until = datetime.fromisoformat(me["open_until"])
+    assert timedelta(hours=23) < until - datetime.now(UTC) <= timedelta(hours=24)
+    assert is_open(client, max_auth, "lea")
+
+    with session_factory() as db:
+        db.execute(update(AppUser).where(AppUser.username == "lea").values(open_until=datetime.now(UTC)))
+        db.commit()
+    assert not is_open(client, max_auth, "lea")
+    assert client.get(f"{API}/users/me", headers=auth).json()["open_until"] is None
+
+
+def test_it_can_be_closed_sooner_or_replaced_by_a_lasting_choice(client, auth):
+    max_auth = sign_up(client, "max")
+    show_to(client, auth, "friends")
+    open_for(client, auth, 24)
+    assert open_for(client, auth, 0)["open_until"] is None
+    assert not is_open(client, max_auth, "lea")
+    open_for(client, auth, 24)
+    show_to(client, auth, "private")
+    assert not is_open(client, max_auth, "lea")
+    assert client.patch(f"{API}/users/me", json={"open_hours": 1000}, headers=auth).status_code == 422

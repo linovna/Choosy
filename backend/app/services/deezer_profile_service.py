@@ -92,4 +92,5 @@ def _public_playlist(playlist: dict[str, Any], deezer_user_id: int) -> DeezerLis
         picture_med=playlist.get("picture_medium"),
         picture_big=playlist.get("picture_big"),
         is_followed=creator.get("id") != deezer_user_id,
+        is_loved=bool(playlist.get("is_loved_track")),
     )

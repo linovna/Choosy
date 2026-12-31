@@ -79,6 +79,10 @@ def coming(
     return None if device is None else Coming(country, "site", device)
 
 
+def is_in_app(x_app_version: Annotated[str | None, Header(include_in_schema=False)] = None) -> bool:
+    return x_app_version is not None
+
+
 def visitor(request: Request) -> str:
     """Where a request comes from, hashed."""
     address = request.client.host if request.client else ""

@@ -20,7 +20,7 @@ from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.models.user_skin import UserSkin
 from app.services import figures_service
-from app.services.friend_service import blocked_with
+from app.services.friend_service import FriendService, blocked_with
 from app.services.matchup_service import MatchupService
 from app.services.put_away_service import PutAwayService
 from app.services.user_service import delete_users
@@ -52,15 +52,22 @@ class GuestService:
             guest_id = guest_of(db, token)
             if guest_id is None:
                 return None
-            self._give(db, guest_id=guest_id, user_id=user_id)
+            links = self._give(db, guest_id=guest_id, user_id=user_id)
             db.commit()
-            return True
         except Exception:
             db.rollback()
             logger.exception("What a guest did could not go to their account")
             return False
+        try:
+            FriendService().befriend_by_links(db, user_id=user_id, tokens=links)
+        except Exception:
+            # The page of the result still offers it.
+            db.rollback()
+            logger.exception("A guest could not become the friend of who invited them")
+        return True
 
-    def _give(self, db: Session, *, guest_id: int, user_id: int) -> None:
+    def _give(self, db: Session, *, guest_id: int, user_id: int) -> list[str]:
+        """Gives the links that they answered as a guest."""
         figures_service.lock_rankings_of(db, guest_id, user_id)
         people = db.scalars(
             select(AppUser)
@@ -73,7 +80,7 @@ class GuestService:
         guest, user = by_id.get(guest_id), by_id[user_id]
         # Sent twice, or made an account meanwhile: there is nothing left to give.
         if not guest or not guest.is_guest:
-            return
+            return []
         self._give_rankings(db, guest, user)
 
         # Two finals do not add up: each has its own finalists, and its favourites are on the profile.
@@ -91,7 +98,7 @@ class GuestService:
         user.record_skin = user.record_skin or guest.record_skin
         user.eyes_skin = user.eyes_skin or guest.eyes_skin
         user.deezer_profile_id = user.deezer_profile_id or guest.deezer_profile_id
-        self._give_answers(db, guest_id=guest_id, user_id=user_id)
+        links = self._give_answers(db, guest_id=guest_id, user_id=user_id)
         PutAwayService().give(db, guest_id=guest_id, user_id=user_id)
         db.execute(
             update(Feedback).where(Feedback.user_id == guest_id).values(user_id=user_id), execution_options=UNSYNCED
@@ -109,6 +116,7 @@ class GuestService:
         db.expire_all()
         # Their days stay in the totals as those of the guest they were: nothing of them is counted twice.
         delete_users(db, [guest_id])
+        return links
 
     @staticmethod
     def _give_rankings(db: Session, guest: AppUser, user: AppUser) -> None:
@@ -139,19 +147,23 @@ class GuestService:
         figures_service.recount(db, Playlist.playlist_id.in_(moved))
 
     @staticmethod
-    def _give_answers(db: Session, *, guest_id: int, user_id: int) -> None:
+    def _give_answers(db: Session, *, guest_id: int, user_id: int) -> list[str]:
         """To the links of others: not to one's own, nor to one already answered, nor to someone blocked since."""
         answered = select(InviteAnswer.token).where(InviteAnswer.user_id == user_id)
         closed = select(Invite.token).where(or_(Invite.user_id == user_id, Invite.user_id.in_(blocked_with(user_id))))
-        db.execute(
-            update(InviteAnswer)
-            .where(
+        given = db.scalars(
+            select(InviteAnswer.token).where(
                 InviteAnswer.user_id == guest_id, InviteAnswer.token.not_in(answered), InviteAnswer.token.not_in(closed)
             )
+        ).all()
+        db.execute(
+            update(InviteAnswer)
+            .where(InviteAnswer.user_id == guest_id, InviteAnswer.token.in_(given))
             # The account has its own name. With one here, it would also count among those that the links brought.
             .values(user_id=user_id, name=None),
             execution_options=UNSYNCED,
         )
+        return list(given)
 
 
 def _was_given(guest: AppUser, ranking: Playlist) -> bool:
