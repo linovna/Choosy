@@ -33,7 +33,7 @@ export function News({ news, onOpen, isMarked = false }: { news: HomeNews; onOpe
     <Pressable accessibilityRole="button" accessibilityLabel={detail ? `${title}. ${detail}` : title} onPress={open} style={({ pressed }) => [styles.line, pressed && styles.pressed]}>
       <View>
         {news.kind === "skin" ? <SkinPictures names={news.names} size={44} /> : <Faces people={news.people.slice(0, 3)} size={44} />}
-        {isMarked && <Badge count={news.kind === "skin" ? news.names.length : news.people.length} at={{ top: -4, left: 34 }} />}
+        {isMarked && <Badge count={news.kind === "skin" ? news.names.length : news.people.length} at={{ top: -4, right: -4, left: "auto" }} />}
       </View>
       <View style={styles.words}>
         <Words kind="strong" numberOfLines={1}>

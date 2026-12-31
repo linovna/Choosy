@@ -102,7 +102,7 @@ export function Me() {
       {/* Whoever left the sign-up before the end still has the name drawn for them. */}
       {me?.has_drawn_name && !me.is_guest && (
         <View style={styles.asked}>
-          <Row before={<Icon name="pencil" size={26} />} title={t("Choose your name")} detail={t("Your friends find you with it.")} after={<Icon name="next" size={20} color={colors.quiet} />} onPress={() => router.push("/settings/name")} />
+          <Row before={<Icon name="pencil" size={26} />} title={t("Choose your name")} detail={t("For your friends to find you")} after={<Icon name="next" size={20} color={colors.quiet} />} onPress={() => router.push("/settings/name")} />
         </View>
       )}
       {!wasAsked && duels !== undefined && duels >= NUMBERS_FROM && (

@@ -215,6 +215,7 @@ export const account: French = {
   // What an account changes.
   "Without an account, it is all erased after two months without opening the app.": "Sans compte, tout s'efface après deux mois sans ouvrir l'app.",
   "Choose your name": "Choisir ton nom",
+  "For your friends to find you": "Pour que tes amis te trouvent",
   "Address hidden by Apple": "Adresse masquée par Apple",
   "Apple made this address to hide yours: {email}. It leads to your own.": "Apple a créé cette adresse pour cacher la tienne : {email}. Elle mène à la tienne.",
 };

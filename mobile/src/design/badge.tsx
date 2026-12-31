@@ -1,11 +1,11 @@
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, type ViewStyle } from "react-native";
 import { colors } from "@/design/theme";
 import { Words } from "@/design/words";
 
 const SIZE = 18;
 const DOT = 10;
 
-type Place = { top: number; left: number };
+type Place = Pick<ViewStyle, "top" | "left" | "right">;
 
 /** Something waits for me, on the corner of an icon, someone or skins just won: a dot, with how many from two on. Nothing at zero. `at`: where, on something larger than an icon. What it is on says the number to VoiceOver. */
 export function Badge({ count, at }: { count: number; at?: Place }) {

@@ -73,7 +73,7 @@ function Privacy({ me }: { me: User }) {
   const end = closesAt(me);
   const { public: everyone, friends, private: nobody } = VISIBILITIES;
   return (
-    <Group hasIcons note={t(VISIBILITIES[me.visibility].about)}>
+    <Group hasIcons note={end ? undefined : t(VISIBILITIES[me.visibility].about)}>
       <ChoiceLine icon="eye" title={t("Who sees my page")} among={{ public: t(everyone.name), friends: t(friends.name), private: t(nobody.name) }} chosen={me.visibility} onChange={(visibility) => change({ visibility })} />
       {me.visibility !== "public" &&
         (end ? (
