@@ -28,7 +28,7 @@ export const home: French = {
   "Practice duels": "Duels d'essai",
   "Skip the practice": "Passer les duels d'essai",
   "Touch a cover to hear it": "Touche une pochette pour l'écouter",
-  "One side, then the other.": "D'un côté, puis de l'autre.",
+  "Touch it again to stop.": "Touche-la encore pour arrêter.",
   "Swipe towards the one you prefer": "Swipe vers le titre que tu préfères",
   "The other song goes dark.": "L'autre titre s'assombrit.",
   "Much better? Swipe further": "Bien mieux ? Swipe plus loin",

@@ -33,7 +33,7 @@ export function Practice({ last, onDone }: { last: string; onDone: () => void })
   const insets = useSafeAreaInsets();
   const { size, top } = useCardSize();
   const [line] = useState(() => new PracticeLine());
-  const { duel, outcome, answers } = useLine(line);
+  const { duel, answers } = useLine(line);
   const { choose, answer } = useAnswers(line, { isWhole: true, isPractice: true });
   const [now, setNow] = useState(0);
   const step = STEPS[now]!;
@@ -60,7 +60,7 @@ export function Practice({ last, onDone }: { last: string; onDone: () => void })
 
   const b = (words: ReactNode) => <Words kind="strong">{words}</Words>;
   const said: Record<Step, [title: string, under: ReactNode]> = {
-    listen: [t("Touch a cover to hear it"), t("One side, then the other.")],
+    listen: [t("Touch a cover to hear it"), t("Touch it again to stop.")],
     choose: [t("Swipe towards the one you prefer"), t("The other song goes dark.")],
     strong: [t("Much better? Swipe further"), <HowFar />],
     others: [t("Can’t decide?"), <Others />],
@@ -101,12 +101,12 @@ export function Practice({ last, onDone }: { last: string; onDone: () => void })
               )}
             </Animated.View>
           </View>
-          {/* Each button comes with the step that explains it. */}
+          {/* Each button comes with the step that explains it. A result still on screen does not hold them. */}
           {now >= at("others") && step !== "leave" && (
             <Low bottom={Math.max(insets.bottom - 4, 16)}>
               {now >= at("undo") && <Round icon="undo" name={t("Undo")} isOff={answers.length === 0} isDim={answers.length === 0} onPress={() => (feel.touch(), line.undo(), did("undo"))} />}
-              <Round icon="equal" name={t("Equal")} isOff={!!outcome} isDim={false} onPress={() => (answer("D"), did("others"))} />
-              <Round icon="skip" name={t("Skip")} isOff={!!outcome} isDim={false} onPress={() => (answer("S"), did("others"))} />
+              <Round icon="equal" name={t("Equal")} isOff={false} isDim={false} onPress={() => (line.goOn(), answer("D"), did("others"))} />
+              <Round icon="skip" name={t("Skip")} isOff={false} isDim={false} onPress={() => (line.goOn(), answer("S"), did("others"))} />
             </Low>
           )}
           {step === "leave" && (
