@@ -79,11 +79,19 @@ function Half({ side, size, height, isInside, cover, isFlipped, look }: { side: 
   // Until it comes, what is behind the card shows on each side of the seam.
   if (!cover && isInside) return <Group clip={shape}><Fill blendMode="clear" /></Group>;
   return (
-    <Group clip={shape} layer={<Paint><ColorMatrix matrix={matrix} /></Paint>}>
-      <Fill color={colors.raised} />
-      <Group transform={place} origin={vec(size / 2, height / 2)}>
-        {cover && <Image image={cover} x={0} y={-OUT} width={size} height={height + 2 * OUT} fit="cover" />}
-      </Group>
+    <Group clip={shape}>
+      {/* The light is that of the cover alone: on the whole half, it would first be drawn aside, each time that the card moves. */}
+      {cover ? (
+        <Group transform={place} origin={vec(size / 2, height / 2)}>
+          <Image image={cover} x={0} y={-OUT} width={size} height={height + 2 * OUT} fit="cover">
+            <ColorMatrix matrix={matrix} />
+          </Image>
+        </Group>
+      ) : (
+        <Fill color={colors.raised}>
+          <ColorMatrix matrix={matrix} />
+        </Fill>
+      )}
       <Group transform={[{ scaleY: 0.62 }]} origin={corner}>
         <Circle c={corner} r={size}>
           <RadialGradient c={corner} r={size} colors={["rgba(10, 8, 14, 0.84)", "rgba(10, 8, 14, 0.5)", "rgba(10, 8, 14, 0)"]} positions={[0, 0.45, 1]} />

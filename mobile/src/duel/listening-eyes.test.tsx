@@ -3,12 +3,11 @@ import type { SharedValue } from "react-native-reanimated";
 import { ListeningEyes, LONG } from "@/duel/listening-eyes";
 
 jest.mock("@choosy/shared/queries", () => ({ useMe: () => ({ data: undefined }) }));
-jest.mock("@/device/player", () => ({ useMeasured: jest.fn() }));
 jest.mock("@/duel/picture", () => ({ cornerOf: () => 30 }));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn() } }));
 jest.mock("@/mascot/eyes", () => {
   const { Text } = jest.requireActual<typeof import("react-native")>("react-native");
-  return { Eyes: () => <Text>eyes</Text> };
+  return { Eyes: () => <Text>eyes</Text>, prepareEyes: jest.fn() };
 });
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());

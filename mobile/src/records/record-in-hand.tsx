@@ -2,9 +2,10 @@ import { AT_REST, posed, staged, type Pose } from "@choosy/shared/trophies/momen
 import { MOTIONS } from "@choosy/shared/trophies/motions";
 import { nextAct, svgOf, titleOfWorn, trophyStage } from "@choosy/shared/trophies/skins";
 import { Canvas, ColorMatrix, createPicture, Group, Image, LinearGradient, Paint, Picture, Rect, vec, type SkPicture } from "@shopify/react-native-skia";
+import { useIsFocused } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import { cancelAnimation, Easing, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from "react-native-reanimated";
+import { cancelAnimation, Easing, useAnimatedReaction, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { feel } from "@/device/feel";
 import { Brilliance, SHINES, Sparks } from "@/records/brilliance";
@@ -37,7 +38,9 @@ export function RecordInHand({ size, record, skin, ranking, tint, isOnShow = fal
   const image = useMemo(() => recordImage({ record, skin, ranking, tint }, size), [record, skin, ranking, tint, size]);
   const lean = useSharedValue({ x: 0, y: 0 });
   const isStill = useReducedMotion();
-  const tilt = useTilt();
+  /** Under another screen, it does not follow the phone and does not shine. */
+  const isSeen = useIsFocused();
+  const tilt = useSharedValue({ x: 0, y: 0 });
   /** How it is to the light: leant by the finger, or with the phone. */
   const to = useDerivedValue(() => ({ x: lean.value.x + tilt.value.x, y: lean.value.y + tilt.value.y }));
   /** From 0 to 1, while a diamond shines. */
@@ -144,32 +147,45 @@ export function RecordInHand({ size, record, skin, ranking, tint, isOnShow = fal
   const middle = vec(whole / 2, whole / 2);
 
   return (
-    <GestureDetector gesture={gesture}>
-      <Canvas style={{ width: whole, height: whole, margin: -corner }} accessible accessibilityRole="image" accessibilityLabel={titleOfWorn(skin)}>
-        <Group origin={middle} transform={transform}>
-          <Group layer>
-            <Group transform={moved} opacity={seen} layer={<Paint><ColorMatrix matrix={lit} /></Paint>}>
-              <Group opacity={still}>
-                <Image image={image} x={corner} y={corner} width={size} height={size} />
+    <>
+      {isSeen && <Tilted tilt={tilt} />}
+      <GestureDetector gesture={gesture}>
+        <Canvas style={{ width: whole, height: whole, margin: -corner }} accessible accessibilityRole="image" accessibilityLabel={titleOfWorn(skin)}>
+          <Group origin={middle} transform={transform}>
+            <Group layer>
+              <Group transform={moved} opacity={seen} layer={<Paint><ColorMatrix matrix={lit} /></Paint>}>
+                <Group opacity={still}>
+                  <Image image={image} x={corner} y={corner} width={size} height={size} />
+                </Group>
+                <Picture picture={moving} />
               </Group>
-              <Picture picture={moving} />
+              {/* Only on the record itself, whatever its shape. */}
+              <Group blendMode="srcATop" opacity={brightness}>
+                <Rect x={-whole} y={-whole} width={3 * whole} height={3 * whole} transform={light}>
+                  <LinearGradient
+                    start={vec(corner, corner)}
+                    end={vec(corner + size, corner + size)}
+                    colors={["rgba(0,0,0,0.35)", "rgba(255,255,255,0)", "rgba(255,255,255,0.55)", "rgba(255,255,255,0)", "rgba(0,0,0,0.35)"]}
+                    positions={[0, 0.35, 0.5, 0.65, 1]}
+                  />
+                </Rect>
+              </Group>
+              {record === "diamond" && <Brilliance skin={skin} size={size} corner={corner} to={to} shining={shining} />}
             </Group>
-            {/* Only on the record itself, whatever its shape. */}
-            <Group blendMode="srcATop" opacity={brightness}>
-              <Rect x={-whole} y={-whole} width={3 * whole} height={3 * whole} transform={light}>
-                <LinearGradient
-                  start={vec(corner, corner)}
-                  end={vec(corner + size, corner + size)}
-                  colors={["rgba(0,0,0,0.35)", "rgba(255,255,255,0)", "rgba(255,255,255,0.55)", "rgba(255,255,255,0)", "rgba(0,0,0,0.35)"]}
-                  positions={[0, 0.35, 0.5, 0.65, 1]}
-                />
-              </Rect>
-            </Group>
-            {record === "diamond" && <Brilliance skin={skin} size={size} corner={corner} to={to} shining={shining} />}
+            {record === "diamond" && isSeen && <Sparks size={size} corner={corner} shining={shining} />}
           </Group>
-          {record === "diamond" && <Sparks size={size} corner={corner} shining={shining} />}
-        </Group>
-      </Canvas>
-    </GestureDetector>
+        </Canvas>
+      </GestureDetector>
+    </>
   );
+}
+
+/** Reads how the phone is held for as long as it is there. */
+function Tilted({ tilt }: { tilt: SharedValue<{ x: number; y: number }> }) {
+  const now = useTilt();
+  useAnimatedReaction(
+    () => now.value,
+    (at) => tilt.set(at),
+  );
+  return null;
 }

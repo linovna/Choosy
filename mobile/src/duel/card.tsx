@@ -4,9 +4,10 @@ import { t } from "@choosy/shared/i18n";
 import { useEffect, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
-  cancelAnimation, Easing, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, type SharedValue,
+  cancelAnimation, Easing, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming, type SharedValue,
 } from "react-native-reanimated";
 import { Bars } from "@/design/bars";
+import { onClock, swing } from "@/design/clock";
 import { soft, TITLE_FONT } from "@/design/theme";
 import { Words } from "@/design/words";
 import { usePreviewStatus } from "@/device/player";
@@ -164,16 +165,15 @@ export function DuelCard({ duel, size, height = size, isInside = false, place, o
   // One that is heard beats, and the other one steps back.
   const [first, second] = heard;
   useEffect(() => {
+    const ends: (() => void)[] = [];
     for (const side of [0, 1] as const) {
       const isHeard = side ? second : first;
       const isOther = side ? first : second;
       lit[side].set(withTiming(isOther && !isHeard && won === null ? 0.55 : 1, { duration: 300 }));
-      if (isHeard && !isStill) beat[side].set(withRepeat(withTiming(1.022, { duration: 520, easing: Easing.inOut(Easing.quad) }), -1, true));
-      else {
-        cancelAnimation(beat[side]);
-        beat[side].set(withTiming(1, { duration: 200 }));
-      }
+      if (isHeard && !isStill) ends.push(onClock((ms) => beat[side].set(1 + 0.022 * swing(ms, 520))));
+      else beat[side].set(withTiming(1, { duration: 200 }));
     }
+    return () => ends.forEach((end) => end());
     // The values of a card stay the same as long as it lives.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [first, second, won, isStill]);
