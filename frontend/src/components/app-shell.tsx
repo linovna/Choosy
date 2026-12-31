@@ -141,7 +141,7 @@ const MusicList = memo(function MusicList({ playlists = [] }: { playlists?: Play
   return (
     // As far as the edge of the side bar, where its scrollbar stays clear of the titles.
     <ul className="scrollbar-slim -mr-4 -ml-1 min-h-0 flex-1 overflow-y-auto pr-2.5 pl-1">
-      {byKind(playlists).flatMap(({ items }) => items).map((p) => (
+      {byKind(playlists.filter((p) => !p.is_archived)).flatMap(({ items }) => items).map((p) => (
         <li key={p.playlist_id} className="group/item relative">
           <RankCover playlist={p} isSmall isRepeated className="absolute top-1/2 left-3 z-10 -translate-y-1/2" coverClassName="size-12 rounded-lg" />
           <NavLink to={`/playlists/${p.playlist_id}`} className={musicClass} {...onIntent(() => prefetchPlaylist(client, p))}>
