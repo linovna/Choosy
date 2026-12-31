@@ -177,6 +177,35 @@ def test_a_track_gone_from_the_deezer_playlist_is_renewed_alone(client, auth, de
     assert deezer.calls == ["tracks", "track"]
 
 
+def test_a_track_that_lost_its_cover_takes_that_of_the_same_recording(client, auth, deezer):
+    hole = {"id": 1, "title": "Album", "cover_big": "https://covers.test/images/cover//500x500.jpg"}
+    lost = [deezer_track(i, preview="", readable=False, isrc=f"FR{i}", album=hole) for i in (101, 102)]
+    deezer.tracks = [*lost, deezer_track(103, preview="", isrc="FR103")]
+    playlist_id = import_playlist(client, auth).json()["playlist"]["playlist_id"]
+    deezer.calls.clear()
+    for _ in range(3):
+        play(client, auth, playlist_id)
+    assert deezer.calls == ["tracks", "isrc FR101", "isrc FR102"], "once, and not for a preview alone"
+    rows = client.get(f"{API}/playlists/{playlist_id}/tracks", headers=auth).json()
+    media = {r["track"]["track_id"]: r["track"] for r in rows}
+    assert media[101]["cover_url"] == "https://covers.test/900.jpg"
+    assert media[101]["title"] == "Track 101" and media[101]["preview_url"]
+    assert media[103]["preview_url"] is None
+
+
+def test_deezer_is_asked_once_when_a_track_came_out(client, auth, deezer, playlist_id):
+    deezer.calls.clear()
+    for _ in range(2):
+        res = client.get(f"{API}/tracks/101/release", headers=auth)
+        assert res.json() == {"release_date": "1999-10-12"}
+    assert deezer.calls == ["track"]
+    rows = client.get(f"{API}/playlists/{playlist_id}/tracks", headers=auth).json()
+    assert {r["track"]["track_id"]: r["track"]["release_date"] for r in rows}[101] == "1999-10-12"
+    sync(client, auth, playlist_id)
+    assert client.get(f"{API}/tracks/101/release", headers=auth).json()["release_date"] == "1999-10-12"
+    assert client.get(f"{API}/tracks/999/release", headers=auth).status_code == 404
+
+
 def test_previews_left_out_by_deezer_come_back(client, auth, deezer, session_factory):
     deezer.tracks = [deezer_track(i, preview="") for i in (101, 102, 103, 104)]
     playlist_id = import_playlist(client, auth).json()["playlist"]["playlist_id"]

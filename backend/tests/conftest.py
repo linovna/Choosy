@@ -149,7 +149,11 @@ class FakeDeezer:
 
     def get_track(self, track_id: int) -> dict:
         self._count("track")
-        return deezer_track(track_id)
+        return deezer_track(track_id, release_date="1999-10-12")
+
+    def get_same_recording(self, isrc: str) -> dict:
+        self._count(f"isrc {isrc}")
+        return deezer_track(900, isrc=isrc)
 
     def _count(self, kind: str) -> None:
         if self.down:
@@ -203,6 +207,7 @@ def fake_deezer(monkeypatch) -> FakeDeezer:
     monkeypatch.setattr(DeezerService, "get_user_albums", lambda _self, _i: fake.get_library("albums"))
     monkeypatch.setattr(DeezerService, "get_user_playlists", lambda _self, _i: fake.get_library("playlists"))
     monkeypatch.setattr(DeezerService, "get_track", lambda _self, i: fake.get_track(i))
+    monkeypatch.setattr(DeezerService, "get_same_recording", lambda _self, isrc: fake.get_same_recording(isrc))
     return fake
 
 

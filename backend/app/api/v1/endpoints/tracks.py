@@ -7,7 +7,7 @@ from app.core.dependencies import get_current_user, limited
 from app.core.limits import OPENED_DEEZER, PREVIEW
 from app.db.session import get_db
 from app.models.app_user import AppUser
-from app.schemas.tracks import TrackPreview
+from app.schemas.tracks import TrackPreview, TrackRelease
 from app.services import activity_service
 from app.services.deezer_service import DeezerService
 from app.services.preview_service import DEEZER_TIMEOUT_SECONDS
@@ -28,6 +28,19 @@ def get_track_preview(
     if not url:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No preview for this track")
     return TrackPreview(preview_url=url)
+
+
+@router.get("/{track_id}/release", response_model=TrackRelease, dependencies=[Depends(limited(PREVIEW))])
+def get_track_release(
+    track_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> TrackRelease:
+    """When its album came out, for a track of a playlist that does not say it."""
+    deezer = DeezerService(timeout=DEEZER_TIMEOUT_SECONDS)
+    return TrackRelease(
+        release_date=TrackService().release_date(db, viewer=current_user, track_id=track_id, deezer=deezer)
+    )
 
 
 @router.post(

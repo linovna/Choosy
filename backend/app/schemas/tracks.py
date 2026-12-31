@@ -1,3 +1,5 @@
+from datetime import date
+
 from pydantic import BaseModel, Field
 
 
@@ -9,6 +11,7 @@ class TrackPublic(BaseModel):
     duration_sec: int
     preview_url: str | None = None
     cover_url: str | None = None
+    release_date: date | None = Field(default=None, description="Null too when Deezer was not asked yet")
 
     model_config = {"from_attributes": True}
 
@@ -30,3 +33,7 @@ class PlaylistTrackPublic(BaseModel):
 
 class TrackPreview(BaseModel):
     preview_url: str
+
+
+class TrackRelease(BaseModel):
+    release_date: date | None = Field(description="Null: Deezer does not know")
