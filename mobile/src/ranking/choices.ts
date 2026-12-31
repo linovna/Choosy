@@ -115,7 +115,7 @@ export function useRankingChoices(playlist: Playlist | undefined, onGone: () => 
             isDangerous: true,
             isApart: true,
             onPress: () =>
-              ask({ title: t("Start {title} over?", { title }), detail: t("Its ranking and the {duels} will be forgotten. This cannot be undone.", { duels }), yes: t("Start over") }, () =>
+              ask({ title: t("Start {title} over?", { title }), detail: t(kind === "album" ? "You lose your ranking of this album, and {duels}. This cannot be undone." : "You lose your ranking of this playlist, and {duels}. This cannot be undone.", { duels }), yes: t("Start over") }, () =>
                 startOver.mutate(deezerLink(kind, playlist.deezer_id), {
                   ...failed,
                   onSuccess: ({ playlist: fresh }) => router.replace({ pathname: "/ranking/[id]", params: { id: fresh.playlist_id } }),
@@ -130,7 +130,7 @@ export function useRankingChoices(playlist: Playlist | undefined, onGone: () => 
       isDangerous: true,
       isApart: nb_comparisons === 0,
       onPress: () =>
-        ask({ title: t("Remove {name}?", { name: title }), detail: nb_comparisons > 0 ? t("Its ranking and the {duels} will be lost. Nothing changes on Deezer.", { duels }) : t("Nothing changes on Deezer."), yes: t("Remove") }, () => {
+        ask({ title: t("Remove {name}?", { name: title }), detail: nb_comparisons > 0 ? t(kind === "album" ? "You lose your ranking of this album, and {duels}. Nothing changes on Deezer." : "You lose your ranking of this playlist, and {duels}. Nothing changes on Deezer.", { duels }) : t("Nothing changes on Deezer."), yes: t("Remove") }, () => {
           remove.mutate(undefined, {
             ...failed,
             onSuccess: () => {

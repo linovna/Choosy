@@ -18,10 +18,13 @@ class DeezerListPublic(BaseModel):
     picture_med: str | None = None
     picture_big: str | None = None
     is_followed: bool = Field(default=False, description="A playlist made by someone else")
+    is_loved: bool = Field(default=False, description="The playlist where Deezer puts all the songs they love")
 
 
 class DeezerProfilePublic(BaseModel):
     deezer_id: int
     name: str
     albums: list[DeezerListPublic] = Field(description="Favourite albums, the latest added first")
-    playlists: list[DeezerListPublic] = Field(description="Public playlists, their own first")
+    playlists: list[DeezerListPublic] = Field(
+        description="Public playlists: the songs they love, their own, then the others"
+    )

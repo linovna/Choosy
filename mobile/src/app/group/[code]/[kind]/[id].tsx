@@ -51,7 +51,7 @@ export default function GroupRanking() {
       id={id}
       picture={shown.picture_med}
       header={
-        <TopOf title={title} by={artist} sleeve={<Cover url={picture} size={COVER} corner={6} />} />
+        <TopOf title={title} by={artist} artist={kind === "album" ? artist : undefined} sleeve={<Cover url={picture} size={COVER} corner={6} />} />
       }
       versions={versions}
       // Before two of them rank it enough, mine or the songs in their order: never an empty page.

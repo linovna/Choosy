@@ -20,12 +20,15 @@ import { Words } from "@/design/words";
 import { CoverEntry, Entry } from "@/music/entry";
 import { KINDS, listed, ORDERS, STEPS, type Kind, type Order, type Shown, type Step } from "@/music/filters";
 import { Page } from "@/pages/page";
+import { PageScroll } from "@/pages/page-scroll";
+import { useForget } from "@/pages/forget";
 import { OpenPage } from "@/pages/pager";
 
 /** On this phone: whether I look at covers or at lines. */
 const VIEW = "music-view";
 const GAP = 8;
 const COLUMNS = 3;
+const USUAL: Shown = { order: "last", kind: null, step: null };
 
 type Item = Match | Playlist[];
 
@@ -36,10 +39,16 @@ export function Music() {
   const openPage = use(OpenPage);
   const toSearch = () => openPage("Search"); // not shown
   const width = useRoom();
-  const [shown, setShown] = useState<Shown>({ order: "last", kind: null, step: null });
+  const [shown, setShown] = useState<Shown>(USUAL);
   const [inCovers, setInCovers] = useState(() => kept.getItemSync(VIEW) === "covers");
   /** What is typed; null when the search is closed. */
   const [typed, setTyped] = useState<string | null>(null);
+  const scroll = use(PageScroll);
+  useForget(() => {
+    setShown(USUAL);
+    setTyped(null);
+    scroll.current?.();
+  });
   const text = typed?.trim() ?? "";
   const sought = useDebounced(text, 250);
   const { data: songs = [] } = useQuery({ ...songSearchQuery(sought), enabled: sought.length > 0, placeholderData: keepPreviousData });

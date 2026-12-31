@@ -679,6 +679,11 @@ export interface Album {
   nb_friends: number;
 }
 
+/** One of all those of an artist. */
+export interface ArtistAlbum extends Album {
+  release_date: string | null;
+}
+
 /** Why an album is suggested. */
 export interface Reason {
   kind: "friends" | "artist" | "taste";
@@ -974,6 +979,8 @@ export interface DeezerList {
   picture_big: string | null;
   /** A playlist made by someone else. */
   is_followed: boolean;
+  /** Where Deezer puts all the songs they love. Unknown to an older server. */
+  is_loved?: boolean;
 }
 
 export interface DeezerProfile {
@@ -1155,6 +1162,8 @@ export const api = {
   searchAlbums: (q: string) => request<Album[]>("GET", `/albums?q=${encodeURIComponent(q)}`),
   /** Among all those of Deezer, whose quota is shared by everyone: once the typing stops, not at each letter. */
   searchDeezer: (q: string) => request<Album[]>("GET", `/albums/deezer?q=${encodeURIComponent(q)}`),
+  /** All of them but the singles, the latest first. From Deezer too. */
+  albumsOfArtist: (name: string) => request<ArtistAlbum[]>("GET", `/albums/artist?name=${encodeURIComponent(name)}`),
   album: (id: number) => request<AlbumRanking>("GET", `/albums/${id}`),
 
   toRank: () => request<Suggestions>("GET", "/suggestions"),

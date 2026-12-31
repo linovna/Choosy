@@ -1,8 +1,9 @@
 import { api, type DeezerProfile } from "@choosy/shared/api";
-import { normalize } from "@choosy/shared/format";
+import { normalize, plural } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { deezerIdIn } from "@choosy/shared/kinds";
 import { deezerProfileQuery, meQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
+import { duelsForRecords } from "@choosy/shared/rules";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useDeferredValue, useMemo, useState } from "react";
@@ -31,6 +32,15 @@ import { useSharedValue } from "react-native-reanimated";
 const MOST = 20;
 /** Up to there, the whole wall is seen at a glance. */
 const SEARCH_FROM = 13;
+/** From that many songs, it is said what ranking them takes. */
+const LONG = 100;
+
+/** What there is to know of the songs they love before ranking them. */
+function saidOfLoved(nb: number) {
+  const songs = plural(nb, "song");
+  if (nb < LONG) return songs;
+  return t("{songs}: gold takes about {duels}. You can start anyway and stop whenever you like, your ranking is kept.", { songs, duels: plural(duelsForRecords(nb)[0]!.duels, "duel") });
+}
 
 /** What someone has on Deezer, to pick what they want to rank. */
 export default function FromDeezer() {
@@ -200,17 +210,24 @@ function Everything({ profile, onRefresh, onChange }: { profile: DeezerProfile; 
     const mine = new Set(playlists?.filter((p) => p.role === "owner").map((p) => `${p.kind}/${p.deezer_id}`));
     const pickable = (list: DeezerProfile["albums"]): Pickable[] =>
       list.map((l) => ({ kind: l.kind, id: l.deezer_id, title: l.title, author: l.author, cover: l.picture_big ?? l.picture_med, isMine: mine.has(`${l.kind}/${l.deezer_id}`) }));
-    return { albums: pickable(profile.albums), own: pickable(profile.playlists.filter((p) => !p.is_followed)), followed: pickable(profile.playlists.filter((p) => p.is_followed)) };
+    const loved = profile.playlists.find((p) => p.is_loved);
+    return {
+      albums: pickable(profile.albums),
+      loved: loved && { item: { ...pickable([loved])[0]!, title: t("Loved tracks // on Deezer") }, words: saidOfLoved(loved.nb_tracks) },
+      own: pickable(profile.playlists.filter((p) => !p.is_followed && p !== loved)),
+      followed: pickable(profile.playlists.filter((p) => p.is_followed)),
+    };
   }, [profile, playlists]);
-  const nbPlaylists = groups.own.length + groups.followed.length;
+  const nbPlaylists = (groups.loved ? 1 : 0) + groups.own.length + groups.followed.length;
   const hasBoth = groups.albums.length > 0 && nbPlaylists > 0;
-  const [kind, setKind] = useState<"albums" | "playlists">(opensOn(groups.albums.length, nbPlaylists));
+  const [kind, setKind] = useState<"albums" | "playlists">(opensOn(groups.albums.length, nbPlaylists, groups.loved !== undefined));
   const [search, setSearch] = useState("");
   const needle = normalize(useDeferredValue(search));
   const found = (list: Pickable[]) => list.filter((l) => normalize(`${l.title} ${l.author ?? ""}`).includes(needle));
   const shown = found(kind === "albums" ? groups.albums : groups.own);
   const followed = kind === "playlists" ? found(groups.followed) : [];
-  const isEmpty = shown.length + followed.length === 0;
+  const loved = kind === "playlists" && groups.loved && found([groups.loved.item]).length > 0 ? groups.loved : undefined;
+  const isEmpty = !loved && shown.length + followed.length === 0;
   const text = search.trim();
   const empty =
     !groups.albums.length && !nbPlaylists
@@ -241,6 +258,7 @@ function Everything({ profile, onRefresh, onChange }: { profile: DeezerProfile; 
       ]}
     >
       <PickWall
+        first={loved}
         items={shown}
         // Those of others come after mine, not behind one more choice.
         after={kind === "playlists" ? { title: t("Followed playlists"), items: followed } : undefined}

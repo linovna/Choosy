@@ -30,6 +30,8 @@ const COLUMNS = 3;
 const GAP = 3;
 
 interface PickWallProps {
+  /** Before them, alone on its line, with what there is to say of it. */
+  first?: { item: Pickable; words: string };
   items: Pickable[];
   /** Others under them, with their name above. */
   after?: { title: string; items: Pickable[] };
@@ -46,7 +48,7 @@ interface PickWallProps {
 }
 
 /** Covers to touch, then one button that adds them all. What is picked stays so while the wall shows something else. */
-export function PickWall({ items, after, most, hasNames = false, header, footer, empty, pull }: PickWallProps) {
+export function PickWall({ first, items, after, most, hasNames = false, header, footer, empty, pull }: PickWallProps) {
   const own = useSharedValue(0);
   const { taken, moved, letGo, lower, looking } = usePull(pull?.at ?? own, pull?.onRefresh);
   const onScroll = useAnimatedScrollHandler({ onScroll: ({ contentOffset }) => moved(contentOffset.y), onBeginDrag: taken, onEndDrag: letGo });
@@ -65,8 +67,8 @@ export function PickWall({ items, after, most, hasNames = false, header, footer,
   const size = (width - (COLUMNS - 1) * GAP) / COLUMNS;
 
   const rows = useMemo(
-    () => [...inRows(items), ...(after?.items.length ? [{ key: after.title, title: after.title }, ...inRows(after.items)] : [])],
-    [items, after],
+    () => [...(first ? [{ key: keyOf(first.item), first }] : []), ...inRows(items), ...(after?.items.length ? [{ key: after.title, title: after.title }, ...inRows(after.items)] : [])],
+    [first, items, after],
   );
 
   const toggle = useCallback(
@@ -89,7 +91,9 @@ export function PickWall({ items, after, most, hasNames = false, header, footer,
         data={rows}
         keyExtractor={({ key }) => key}
         renderItem={({ item: row }) =>
-          "title" in row ? (
+          "first" in row ? (
+            <First {...row.first} isPicked={picked.has(row.key)} isOff={isPending || !!row.first.item.isMine || (isFull && !picked.has(row.key))} onToggle={toggle} />
+          ) : "title" in row ? (
             <Words kind="heading" style={styles.part}>
               {row.title}
             </Words>
@@ -130,7 +134,7 @@ export function PickWall({ items, after, most, hasNames = false, header, footer,
   );
 }
 
-type Row = { key: string; title: string } | { key: string; items: Pickable[] };
+type Row = { key: string; first: NonNullable<PickWallProps["first"]> } | { key: string; title: string } | { key: string; items: Pickable[] };
 const inRows = (items: Pickable[]): Row[] =>
   Array.from({ length: Math.ceil(items.length / COLUMNS) }, (_, i) => {
     const some = items.slice(i * COLUMNS, (i + 1) * COLUMNS);
@@ -138,6 +142,32 @@ const inRows = (items: Pickable[]): Row[] =>
   });
 
 const Separator = () => <View style={styles.between} />;
+
+function First({ item, words, isPicked, isOff, onToggle }: { item: Pickable; words: string; isPicked: boolean; isOff: boolean; onToggle: (item: Pickable) => void }) {
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={[item.title, words, item.isMine && t("in my music")].filter(Boolean).join(", ")}
+      accessibilityState={{ checked: isPicked, disabled: isOff }}
+      disabled={isOff}
+      onPress={() => onToggle(item)}
+      style={({ pressed }) => [styles.first, isPicked && styles.chosen, pressed && styles.pressed, isOff && !isPicked && styles.pale]}
+    >
+      <Cover url={item.cover} size={84} corner={6} />
+      <View style={styles.told}>
+        <Words kind="strong">{item.title}</Words>
+        <Words kind="small" quiet>
+          {item.isMine ? t("In my music") : words}
+        </Words>
+      </View>
+      {isPicked && (
+        <Animated.View entering={ZoomIn.springify().damping(14).stiffness(320)} style={styles.mark}>
+          <Icon name="check" size={19} width={3} />
+        </Animated.View>
+      )}
+    </Pressable>
+  );
+}
 
 interface TileProps {
   item: Pickable;
@@ -184,6 +214,10 @@ const Tile = memo(function Tile({ item, size, hasName, isPicked, isOff, isPale, 
 
 const styles = StyleSheet.create({
   line: { flexDirection: "row", gap: GAP },
+  first: { flexDirection: "row", alignItems: "center", gap: 14, marginHorizontal: SIDE, marginBottom: 14, padding: 12, borderRadius: 20, borderWidth: 2, borderColor: colors.card, backgroundColor: colors.card },
+  chosen: { borderColor: colors.purple },
+  told: { flex: 1, minWidth: 0, gap: 3 },
+  mark: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: colors.purple },
   part: { paddingTop: 30, paddingBottom: 14, paddingHorizontal: SIDE },
   between: { height: GAP },
   pressed: { opacity: 0.7 },

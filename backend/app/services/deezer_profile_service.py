@@ -52,7 +52,7 @@ class DeezerProfileService:
             deezer_id=deezer_id,
             name=str(person.get("name") or "Deezer"),
             albums=[_public_album(a) for a in current.values()],
-            playlists=sorted(found, key=lambda p: p.is_followed),
+            playlists=sorted(found, key=lambda p: (p.is_followed, not p.is_loved)),
         )
 
 
@@ -92,4 +92,6 @@ def _public_playlist(playlist: dict[str, Any], deezer_user_id: int) -> DeezerLis
         picture_med=playlist.get("picture_medium"),
         picture_big=playlist.get("picture_big"),
         is_followed=creator.get("id") != deezer_user_id,
+        # That of someone else can be followed too: it is then a playlist like any other.
+        is_loved=playlist.get("is_loved_track") is True and creator.get("id") == deezer_user_id,
     )

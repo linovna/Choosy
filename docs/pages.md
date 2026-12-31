@@ -199,7 +199,8 @@ Someone's favourite albums and public playlists, to pick those they want to rank
 bury the home page and the profile, and take the quota of Deezer from everyone.
 
 - The same wall of covers as for a first album. Badges show the albums, the latest added first, then their own playlists, then
-  those they follow. The search counts what it finds under each badge.
+  those they follow. The songs they love come before everything among the playlists, alone on their line in the app. From a hundred songs on, it says there how many duels gold takes, and that one can start anyway and stop at any time.
+  The search counts what it finds under each badge.
 - Nothing is picked at first. Twenty at a time at most, told once reached. What is already in "Your music" is dimmed and cannot
   be picked. Singles, empty playlists and albums that left Deezer are left out.
 - "Start ranking" imports them a few at once, says how far it is, then opens the first duel, like the first albums.
@@ -217,7 +218,7 @@ From top to bottom: what it is and what the others think of it, the actions, the
 
 - Cover, title, who made it on Deezer, number of tracks, length. The title is level with the top of the cover, which
   starts a duel as everywhere, unless the ranking is someone else's. On its corner, how far the ranking is, then its [record](ranking-rules.md#records), as on
-  the home page, but in a slightly thicker ring.
+  the home page, but in a slightly thicker ring. Pointed at, or touched, it says how much of the way to the next record is done, and how many duels are left.
 - Under the name, how many people rank it, from two on: a small sign and the number, which says it in words when pointed at, [never who](social-rules.md#common-ranking-of-an-album).
 - The header stays low
 - The halo behind the header takes the colours of the track being heard, then those of the playlist again.
@@ -278,6 +279,7 @@ The rating of each track along the duels: the ratings the ranking showed at the 
 
 - "Update from Deezer", in the menu, also in Your music, takes the latest tracks and keeps the ranking. It then lists the new tracks,
   those that are back with their rating, and those that left. The menu of a playlist says when it was last done.
+- "Make a playlist of it", in the menu of the app, on my own ranking once it has a duel: a file of the songs in my order, with the steps to put it on Deezer through a service of transfer, Soundiiz up to 200 songs, Tune My Music beyond, which stops at 500 for free. The list can be copied as text too. Choosy cannot write to Deezer itself ([ADR-001](adr/001-OAuth_removal.md)).
 - "Start over", in the menu, forgets the ranking and its duels, once confirmed.
 - "Share", only the icon everyone knows, opens "Who else should rank it?": [my friends](social-rules.md#asking-a-friend), the closest first, on two rows that go on to the side, with a search from nine on. Under each, "Ranked it" or "Asked".
   Once one is chosen, one button asks, opens their ranking, or takes back what was asked. From two on, "As a group" [makes one](#group) with them, those who already ranked it included. A guest is invited to create an account instead.
@@ -339,6 +341,11 @@ One field for everything: an album, to see how everyone ranks it or to be the fi
 - A ranked album says by how many people, or friends when it does not count for everyone yet, and its text opens its common ranking. Any other says "Not ranked yet", and its text opens the same page, with its songs.
 - An album already in my music only shows among one's own rankings. With "Albums", it is with the others, a small tick on its cover and nothing about its progress.
 - The search is in the address, so that Back finds it again.
+
+### The albums of an artist
+
+In the app, a touch on the name of an artist opens all their albums, from the page of an album, the sheet of a song, "More from" on Home, and the search when it is a name. The albums first, then the shorter records, the latest first; no single, which has nothing to rank. Mine show their progress.
+A name opens nothing where the whole line already plays or opens something, nor on the cards of a duel.
 
 ## Album, by everyone
 

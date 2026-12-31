@@ -44,6 +44,7 @@ export const albumSearchQuery = (q: string) =>
 export const deezerSearchQuery = (q: string) =>
   // Asked once: neither Back nor a failure sends it again.
   queryOptions({ queryKey: ["albums", "deezer", q], queryFn: () => api.searchDeezer(q), staleTime: 10 * 60_000, retry: false });
+export const artistQuery = (name: string) => queryOptions({ queryKey: ["artist", name], queryFn: () => api.albumsOfArtist(name), staleTime: 60 * 60_000, retry: false });
 /**
  * Without one, it is only asked for after `meQuery` says there is. Soon old: one leaves to make a playlist public on Deezer, and it is asked again on the
  * way back. Not at once either: it was read when the profile was chosen, and each time takes several requests to Deezer.

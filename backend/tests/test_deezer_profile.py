@@ -40,6 +40,20 @@ def test_a_profile_is_read_then_remembered(client, auth, library):
     assert client.get(f"{API}/playlists", headers=auth).json() == []
 
 
+def test_the_songs_they_love_come_first(client, auth, library):
+    library.library["playlists"] += [
+        {"id": 7, "title": "Loved tracks", "nb_tracks": 1243, "is_loved_track": True, "creator": {"id": 2529}},
+        {"id": 8, "title": "Of a friend", "nb_tracks": 90, "is_loved_track": True, "creator": {"id": 9}},
+    ]
+    playlists = client.put(URL, json={"deezer_id": 2529}, headers=auth).json()["playlists"]
+    assert [(p["title"], p["is_loved"]) for p in playlists] == [
+        ("Loved tracks", True),
+        ("Ski", False),
+        ("Hits", False),
+        ("Of a friend", False),
+    ]
+
+
 def test_an_album_that_left_deezer_is_replaced_or_left_out(client, auth, library):
     gone = {"nb_tracks": 9, "available": False}
     library.library["albums"] += [

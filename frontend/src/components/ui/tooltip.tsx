@@ -7,6 +7,9 @@ interface TooltipProps {
   side?: "top" | "bottom" | "right";
   /** What the arrow points at, when it is only a part of the control. */
   anchor?: RefObject<Element | null>;
+  /** Opened by something else than the pointer or the keyboard, such as a finger. `onOpenChange` then says when it is over. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   /** The control it explains: it keeps its own accessible name. */
   children: ReactElement;
 }
@@ -16,13 +19,15 @@ interface TooltipProps {
  * Shown on hover or keyboard focus. It stays open through a click, so a toggle shows its new state. Not for a control
  * that opens a menu or a dialog: the focus they give back would reopen it.
  */
-export function Tooltip({ content, side, anchor, children }: TooltipProps) {
+export function Tooltip({ content, side, anchor, open: isOpen, onOpenChange, children }: TooltipProps) {
   const hovered = useRef(false);
   return (
     <TooltipPrimitive.Root
+      open={isOpen}
       onOpenChange={(open, details) => {
         // The duel page takes the focus off a clicked button: the pointer is still on it.
-        if (!open && details.reason === "trigger-focus" && hovered.current) details.cancel();
+        if (!open && details.reason === "trigger-focus" && hovered.current) return details.cancel();
+        onOpenChange?.(open);
       }}
     >
       <TooltipPrimitive.Trigger

@@ -157,4 +157,12 @@ export const music: French = {
   "{tracks}, {duels} played": "{tracks}, {duels}",
   "Want to hear the whole album? This opens it on Deezer.": "Envie d'écouter tout l'album ? Ce bouton l'ouvre sur Deezer.",
   "Want to hear the whole playlist? This opens it on Deezer.": "Envie d'écouter toute la playlist ? Ce bouton l'ouvre sur Deezer.",
+
+  // An artist, and the songs they love on Deezer.
+  "All the albums of {artist}": "Tous les albums de {artist}",
+  "See all their albums": "Voir tous ses albums",
+  "{n} albums": ["{n} album", "{n} albums"],
+  "No album by that name on Deezer": "Aucun album à ce nom sur Deezer",
+  "Loved tracks // on Deezer": "Coups de cœur",
+  "{songs}: gold takes about {duels}. You can start anyway and stop whenever you like, your ranking is kept.": "{songs} : il faut environ {duels} pour l'or. Tu peux commencer quand même et t'arrêter quand tu veux, ton classement est gardé.",
 };

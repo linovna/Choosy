@@ -1,6 +1,6 @@
 import type { Album, Person } from "@choosy/shared/api";
 import { discoverQuery, useDiscover } from "@choosy/shared/discover";
-import { plural } from "@choosy/shared/format";
+import { normalize, plural } from "@choosy/shared/format";
 import { phrase, t } from "@choosy/shared/i18n";
 import { myAlbums, searched } from "@choosy/shared/music-list";
 import { albumSearchQuery, deezerSearchQuery, groupSearchQuery, peopleSearchQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
@@ -31,6 +31,7 @@ import { Entry } from "@/music/entry";
 import { Page } from "@/pages/page";
 import { copiedLink, FromLink, isLink } from "@/pages/from-link";
 import { PageScroll } from "@/pages/page-scroll";
+import { useForget } from "@/pages/forget";
 import { useIsCurrent } from "@/pages/pager";
 import { listenOnDeezer } from "@/ranking/choices";
 
@@ -53,6 +54,12 @@ export function Search() {
   const [only, setOnly] = useState<Scope>("all");
   const hint = useHint();
   const client = useQueryClient();
+  const scroll = use(PageScroll);
+  useForget(() => {
+    setTyped(null);
+    setOnly("all");
+    scroll.current?.();
+  });
   return (
     <Page
       title={t("Search // a page")}
@@ -110,7 +117,7 @@ function Before({ onPaste }: { onPaste: (link: string) => void }) {
   );
 }
 
-const Side = ({ icon }: { icon: "music" | "link" }) => (
+const Side = ({ icon }: { icon: "music" | "link" | "covers" }) => (
   <View style={styles.side}>
     <Icon name={icon} size={24} />
   </View>
@@ -121,6 +128,7 @@ type Scope = keyof typeof SCOPES;
 
 /** `only`: one kind of result, in full. */
 function Results({ text, only, onOnly }: { text: string; only: Scope; onOnly: (only: Scope) => void }) {
+  const router = useRouter();
   const has = (scope: Scope) => only === "all" || only === scope;
   const few = <T,>(scope: Scope, found: T[] | undefined): T[] => (only === "all" ? (found ?? []).slice(0, FEW) : only === scope ? (found ?? []) : []);
   const { data: me } = useMe();
@@ -143,6 +151,8 @@ function Results({ text, only, onOnly }: { text: string; only: Scope; onOnly: (o
   const isAsked = askedDeezer === text;
   const others = isAsked && has("albums") ? (deezer.data ?? []).filter((album) => !seen.has(album.album_id)) : [];
   const isComing = asked !== text || here.isFetching || foundPeople.isFetching || foundGroups.isFetching || (has("albums") && text.length >= DEEZER_FROM && (!isAsked || deezer.isFetching));
+  // Of an artist, the search only gives the closest ones.
+  const artist = [...(here.data ?? []), ...others, ...mine.map(({ playlist }) => playlist)].find((found) => found.artist && normalize(found.artist) === normalize(text))?.artist;
   const isEmpty = mine.length + albums.length + others.length + people.length + groups.length === 0;
   const error = here.error ?? foundPeople.error ?? foundGroups.error ?? (isAsked ? deezer.error : null);
   const scopes = (Object.keys(SCOPES) as Scope[]).filter((scope) => canSeePeople || scope !== "people");
@@ -152,6 +162,9 @@ function Results({ text, only, onOnly }: { text: string; only: Scope; onOnly: (o
       <View style={styles.scopes}>
         <Chips among={names} value={t(SCOPES[only])} onChange={(name) => onOnly(scopes[names.indexOf(name)]!)} />
       </View>
+      {artist && has("albums") && (
+        <Row before={<Side icon="covers" />} title={t("All the albums of {artist}", { artist })} after={<Icon name="next" size={20} color={colors.quiet} />} onPress={() => router.push({ pathname: "/artist", params: { name: artist } })} />
+      )}
       {mine.map(({ playlist }) => (
         <Entry key={playlist.playlist_id} playlist={playlist} />
       ))}
@@ -169,13 +182,14 @@ function Results({ text, only, onOnly }: { text: string; only: Scope; onOnly: (o
   );
 }
 
-function AlbumFound({ album, nbPeople = 0 }: { album: Found; nbPeople?: number }) {
+/** `by`: said instead of its artist, where they all have the same. */
+export function AlbumFound({ album, by = album.artist, nbPeople = 0 }: { album: Found; by?: string; nbPeople?: number }) {
   const open = useOpenAlbum();
   return (
     <Row
       before={<Cover url={album.picture_med} size={50} corner={4} />}
       title={album.title}
-      detail={[album.artist, nbPeople > 0 && t("ranked by {people}", { people: plural(nbPeople, "person", "people") })].filter(Boolean).join(", ")}
+      detail={[by, nbPeople > 0 && t("ranked by {people}", { people: plural(nbPeople, "person", "people") })].filter(Boolean).join(", ")}
       onPressIn={() => ahead.to({ pathname: "/album/[id]", params: { id: album.album_id, people: nbPeople } })}
       onPress={() => open(album, nbPeople)}
     />

@@ -6,9 +6,9 @@ import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { colors } from "@/design/theme";
 import { Words } from "@/design/words";
 
-type Name = "listen" | "people";
-/** Kept on this phone. */
-const KEYS: Record<Name, string> = { listen: "listen-told", people: "people-told" };
+type Name = "listen" | "people" | "ring";
+/** Those that open by themselves, once: kept on this phone. */
+const KEYS: Partial<Record<Name, string>> = { listen: "listen-told", people: "people-told" };
 /** The page first settles, then the bubble goes by itself, in ms. */
 const TOLD = { after: 900, for: 7000 };
 
@@ -29,17 +29,19 @@ export function WithBubbles({ children }: { children: ReactNode }) {
   return <OneBubble value={useMemo(() => ({ told, tell }), [told])}>{children}</OneBubble>;
 }
 
-/** A bubble of the page. The first time that what it explains is there, it opens by itself, once: that of Deezer first, the other one on a later page. */
+/** A bubble of the page. The first time that what it explains is there, it opens by itself, once: that of Deezer first, that of the people on a later page. That of the ring waits for a touch. */
 export function useBubble(name: Name, isThere = true) {
   const { told, tell } = useContext(OneBubble);
   const isOpen = told === name;
   useEffect(() => {
-    if (!isThere || kept.getItemSync(KEYS[name]) || (name === "people" && !kept.getItemSync(KEYS.listen))) return;
+    const key = KEYS[name];
+    if (!isThere || !key || kept.getItemSync(key) || (name === "people" && !kept.getItemSync(KEYS.listen!))) return;
     const coming = setTimeout(() => tell((now) => now ?? name), TOLD.after);
     return () => clearTimeout(coming);
   }, [name, isThere, tell]);
   useEffect(() => {
-    if (isOpen) kept.setItemSync(KEYS[name], "yes");
+    const key = KEYS[name];
+    if (isOpen && key) kept.setItemSync(key, "yes");
   }, [isOpen, name]);
   return { isOpen, toggle: () => tell(isOpen ? null : name), close: () => tell((now) => (now === name ? null : now)) };
 }

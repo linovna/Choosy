@@ -1,4 +1,4 @@
-import { tn } from "@choosy/shared/format";
+import { plural, tn } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { MIX_DUELS } from "@choosy/shared/mix";
 import { nameOf } from "@choosy/shared/record-names";
@@ -45,7 +45,7 @@ export default function HowItWorks() {
         <Words>{t("Your very first set of duels is shorter: {duels} duels, to see what it gives.", { duels: RULES.FIRST_SET_DUELS })}</Words>
       </Said>
       <Said title={t("Records")}>
-        <Words>{t("A ranking wins a record once every one of its songs has played enough.")}</Words>
+        <Words>{t("A ranking wins a record once every one of its songs has played enough. A duel counts for both of its songs, so for an album of {songs} songs:", { songs: SONGS })}</Words>
         <View style={styles.card}>
           {duelsForRecords(SONGS).map(({ name, rounds, duels }) => (
             <View key={name} accessible accessibilityLabel={t("{record}: {rounds} duels for each song, {duels} in all for {songs} songs", { record: nameOf(name), rounds, duels, songs: SONGS })} style={styles.record}>
@@ -57,9 +57,9 @@ export default function HowItWorks() {
                 </Words>
               </View>
               <View style={styles.many}>
-                <Words kind="heading">{duels}</Words>
+                <Words kind="heading">{plural(duels, "duel")}</Words>
                 <Words kind="small" quiet>
-                  {tn(SONGS, "for {n} song", "for {n} songs")}
+                  {t("in all")}
                 </Words>
               </View>
             </View>

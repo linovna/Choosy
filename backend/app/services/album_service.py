@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import math
 import random
-from collections.abc import Callable, Collection
-from datetime import UTC, datetime, timedelta
+from collections.abc import Callable, Collection, Sequence
+from datetime import UTC, date, datetime, timedelta
 from itertools import zip_longest
+from typing import Any
 
 from sqlalchemy import func, or_, select, union_all
 from sqlalchemy.exc import IntegrityError
@@ -21,7 +22,7 @@ from app.models.app_user import AppUser
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
-from app.schemas.albums import AlbumPublic, AlbumRanking, AlbumTrackPublic
+from app.schemas.albums import AlbumPublic, AlbumRanking, AlbumTrackPublic, ArtistAlbum
 from app.schemas.tracks import TrackPublic
 from app.services.access import counted_for_everyone, ranked_by_friends
 from app.services.catalog_service import ImportIssues, get_album
@@ -31,6 +32,8 @@ from app.services.put_away_service import put_away
 from app.services.rating_service import TrackRating, count_favourites, tie_groups
 
 MAX_RESULTS = 24
+# Among those that Deezer finds for the name of an artist, to tell the one meant from those that look like it.
+ARTISTS_COMPARED = 10
 # What the page of the search shows before a word: a draw of those that many people rank, and of all the others.
 MOST_RANKED = 200
 DRAWN_AMONG_MOST_RANKED = 20
@@ -99,7 +102,7 @@ class AlbumService:
         random.shuffle(albums)
         return albums
 
-    def search_deezer(self, db: Session, *, viewer: AppUser, text: str, deezer: DeezerService) -> list[AlbumPublic]:
+    def search_deezer(self, db: Session, *, viewer: AppUser, text: str, deezer: DeezerService) -> Sequence[AlbumPublic]:
         db.commit()  # gives the connection back while Deezer answers
         # A single has nothing to rank.
         found = {
@@ -107,11 +110,39 @@ class AlbumService:
             for a in deezer.search_albums(text, limit=MAX_RESULTS)
             if isinstance(a.get("id"), int) and int(a.get("nb_tracks") or 0) >= 2
         }
+        return self._of_deezer(db, viewer, found)
+
+    def of_artist(self, db: Session, *, viewer: AppUser, name: str, deezer: DeezerService) -> list[ArtistAlbum]:
+        """
+        Everything an artist released but the singles, which have nothing to rank: the albums, then the shorter records,
+        the latest first. A track only keeps the name of its artist: of those who share it, the one most people follow.
+        """
+        db.commit()  # gives the connection back while Deezer answers
+        meant = [
+            a
+            for a in deezer.search_artists(name, limit=ARTISTS_COMPARED)
+            if isinstance(a.get("id"), int) and plain(str(a.get("name") or "")) == plain(name)
+        ]
+        if not meant:
+            return []
+        # Its accents and capitals first: "Tanaë" is not "Tanae".
+        artist = max(meant, key=lambda a: (a.get("name") == name, int(a.get("nb_fan") or 0)))
+        released = [
+            {**a, "artist": artist}
+            for a in deezer.get_artist_albums(artist["id"])
+            if isinstance(a.get("id"), int) and a.get("record_type") != "single"
+        ]
+        released.sort(key=lambda a: str(a.get("release_date") or ""), reverse=True)
+        released.sort(key=lambda a: a.get("record_type") != "album")
+        return self._of_deezer(db, viewer, {a["id"]: a for a in released})
+
+    def _of_deezer(self, db: Session, viewer: AppUser, found: dict[int, dict[str, Any]]) -> list[ArtistAlbum]:
+        """By their id, with who ranks them here."""
         known = db.execute(select(Album.album_id, Album.nb_people).where(Album.album_id.in_(found)))
         people = {known_id: nb_people for known_id, nb_people in known}
         friends = self._friends(db, viewer, among=found)
         return [
-            AlbumPublic(
+            ArtistAlbum(
                 album_id=album_id,
                 title=str(a.get("title") or "Untitled"),
                 artist=str((a.get("artist") or {}).get("name") or "Unknown artist"),
@@ -119,6 +150,7 @@ class AlbumService:
                 picture_big=a.get("cover_big"),
                 nb_people=people.get(album_id, 0),
                 nb_friends=friends.get(album_id, 0),
+                release_date=_day(a.get("release_date")),
             )
             for album_id, a in found.items()
         ]
@@ -246,6 +278,14 @@ class AlbumService:
             nb_people=album.nb_people,
             nb_friends=friends.get(album.album_id, 0),
         )
+
+
+def _day(text: object) -> date | None:
+    """Deezer writes 0000-00-00 for a date it does not know."""
+    try:
+        return date.fromisoformat(str(text))
+    except ValueError:
+        return None
 
 
 def _is_old(saved: SavedRanking) -> bool:

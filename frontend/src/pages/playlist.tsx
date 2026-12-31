@@ -38,6 +38,7 @@ import { t } from "@choosy/shared/i18n";
 import { authorOf } from "@choosy/shared/kinds";
 import { usePlayingTrackId } from "@/lib/player";
 import { albumQuery, groupsAboutQuery, historyQuery, tracksQuery, usePlaylist } from "@choosy/shared/queries";
+import { wayToNext } from "@choosy/shared/next-up";
 import { PODIUM_FROM, rarityOf, recordOf } from "@choosy/shared/ranking";
 import { metalOf } from "@choosy/shared/record-names";
 import { keyOf, useSongs } from "@choosy/shared/versions";
@@ -189,6 +190,7 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
   const mine = useMine(playlist);
   const badge = useRef<HTMLDivElement>(null);
   const [dressing, setDressing] = useState(false);
+  const [isTold, tell] = useState(false);
   const { record, next, progress } = recordOf(playlist);
   // Its owner changes the look of its record by touching it.
   const canDress = role === "owner" && record !== undefined;
@@ -205,10 +207,19 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
       <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-5 sm:grid-rows-[1fr_auto] sm:gap-x-7 sm:gap-y-3 xl:grid-cols-[auto_minmax(0,1fr)_auto]">
         <Tooltip
           anchor={badge}
+          open={isTold}
+          onOpenChange={tell}
           content={
             <TooltipLines
               title={<span className="inline-block first-letter:uppercase">{reached}</span>}
-              detail={next && <span className="inline-block first-letter:uppercase">{t("{record} at {n} duels per track", { record: metalOf(next.name), n: next.rounds })}</span>}
+              detail={
+                next && (
+                  <>
+                    <span className="block">{wayToNext(playlist)}</span>
+                    <span className="inline-block first-letter:uppercase">{t("{record} at {n} duels per track", { record: metalOf(next.name), n: next.rounds })}</span>
+                  </>
+                )
+              }
             />
           }
         >
@@ -220,14 +231,13 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
               <RankCover playlist={playlist} isRepeated coverClassName={cn("w-28 sm:w-36", COVER_NOTCH)} />
             )}
             <RankingBadge ref={badge} isMain playlist={playlist} skin={role === "viewer" ? playlist.owner.record_skin : undefined} className={NOTCH_BADGE} />
-            {canDress && (
-              <button
-                type="button"
-                onClick={() => setDressing(true)}
-                aria-label={t("Skin of the record")}
-                className={cn(NOTCH_BADGE, "cursor-pointer rounded-full")}
-              />
-            )}
+            {/* A pointer already saw how far it is: a finger has only the touch for it, and the skin is in the menu too. */}
+            <button
+              type="button"
+              onClick={({ nativeEvent }) => (canDress && (nativeEvent as PointerEvent).pointerType !== "touch" ? setDressing(true) : tell(true))}
+              aria-label={canDress ? t("Skin of the record") : wayToNext(playlist)}
+              className={cn(NOTCH_BADGE, "cursor-pointer rounded-full")}
+            />
           </div>
         </Tooltip>
         <div className="min-w-0 xl:row-span-2">

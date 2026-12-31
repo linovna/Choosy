@@ -89,9 +89,11 @@ export default function Layout() {
               <Stack.Screen name="ranking/[id]/song" options={SHEET} />
               <Stack.Screen name="ranking/[id]/edit" options={SHEET} />
               <Stack.Screen name="ranking/[id]/invite" options={SHEET} />
+              <Stack.Screen name="ranking/[id]/export" options={SHEET} />
               <Stack.Screen name="reveal/[token]" options={{ presentation: "fullScreenModal", animation: "fade" }} />
               <Stack.Screen name="answers/[token]" />
               <Stack.Screen name="album/[id]/index" />
+              <Stack.Screen name="artist" />
               <Stack.Screen name="groups" />
               <Stack.Screen name="group/new" options={SHEET} />
               <Stack.Screen name="group/[code]/index" />
