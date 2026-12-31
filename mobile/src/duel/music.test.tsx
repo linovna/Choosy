@@ -86,6 +86,15 @@ test("a song that cannot be heard leaves the place to the other one", async () =
   expect(heard()).toEqual([4, "playing"]);
 });
 
+test("a song that ends plays again when the other one cannot be heard", async () => {
+  const { line } = lineOf({ duel: duel(0, 0, song(1), song(2, "broken")) });
+  await listenTo(line);
+  await act(async () => phone.end());
+  expect(heard()).toEqual([1, "playing"]);
+  // The card still says it of the other one.
+  expect(phone.getStateOf(2).status).toBe("error");
+});
+
 test("a duel shown on Home has its two songs ahead, then the one that starts the next", async () => {
   jest.useFakeTimers();
   phone.prepare.mockClear();

@@ -110,9 +110,9 @@ export class SplitLine implements Answerable {
 
   private forget() {
     this.key = null;
-    const { duel } = this.state;
+    const { duel, outcome } = this.state;
     // Another card: the one that was answered keeps its winner whole.
-    if (duel) this.show({ ...duel, id: newId() }, null);
+    if (duel) this.show({ ...duel, id: newId(), undone: outcome?.verdict }, null);
     this.tell(null);
   }
 

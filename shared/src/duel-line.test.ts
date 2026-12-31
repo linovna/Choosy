@@ -151,6 +151,7 @@ test("undo brings the duel back at once, whether its answer has left or not", as
   expect(submit).toHaveBeenCalledTimes(1);
   expect(undo).toHaveBeenCalledTimes(1);
   expect(it.get().answers).toEqual([]);
+  expect(it.get().duel?.undone).toBeDefined();
 });
 
 test("a skipped song is not in the next duel", async () => {

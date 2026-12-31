@@ -162,7 +162,7 @@ Lino's rule: a touch plays, a swipe chooses.
 
 | Gesture | What it does |
 |---|---|
-| touch a cover | plays it, or stops it; never chooses |
+| touch a cover | plays it, or stops it; never chooses. The cover is the one under the finger, on its side of the seam, which leans |
 | hold a cover, either side | the song being heard goes twice as fast until the finger leaves, "Speed ×2" says so; the same finger can then choose |
 | swipe towards a song | the seam follows the finger, the other song goes dark; let go past "This one", or with a quick flick, it is chosen |
 | swipe further | much better. The first three times, a few words under the card say what it does and how far to swipe (`mobile/src/duel/strong-tip.tsx`) |
@@ -173,10 +173,10 @@ On Home, the small card is swiped in the same way; a swipe anywhere else on the 
 
 **The duels are played in music.** One of the two songs starts by itself, with the first duel and with each one after it, in a mix and in the final too. The side is drawn, since [the song heard first may have an advantage](ranking/answers.md). When it ends, the
 other one plays, back and forth. The song chosen goes on while its result shows, the other one stops at once; the next duel then brings its own, loaded ahead. A touch on the cover that plays stops it, and the next duels stay silent until a cover is touched again: headphones unplugged
-or a call count as that touch. A new session, an hour later, plays again. A song without an excerpt leaves its turn to the other one. Nothing starts by itself on the small card of Home, which nobody asked for, nor with VoiceOver, whose voice it would cover.
+or a call count as that touch. A new session, an hour later, plays again. A song that cannot be heard leaves its turn to the other one, and its side of the card says so: one still answers. Nothing starts by itself on the small card of Home, which nobody asked for, nor with VoiceOver, whose voice it would cover.
 
 **While one listens**, over the whole screen, there is something to look at, and nothing that weighs on the choice. After four seconds with the same song, one quiet line comes under
-the card: the year and the place of the song in its album, or the name of the album when the ranking has several; never what others think of it. The eyes come up behind the card at the same moment, between the two songs. They look at the other song, then at the one heard, nod with its bass, and watch where the finger goes.
+the card: the year and the place of the song in its album, or the name of the album and its year when the ranking has several; never what others think of it. It opens the song on Deezer: no gesture on the cover does, all are taken. The eyes come up behind the card at the same moment, between the two songs. They look at the other song, then at the one heard, nod with its bass, and watch where the finger goes.
 Touched, they play one of their moods, and now and then duck behind the card first. With the answer, they look at the song chosen, jump and dive: they are pleased, whatever it is. On Android, which would ask for the microphone to tell what it plays, they nod to a calm beat of their own. Where the card leaves them no room, they do not come. The card does not turn with the phone: drawing it again and again took ten times more of the processor than a duel in silence.
 
 The screen stays on while a duel is there, since one listens without touching it; after ten minutes without a touch, the phone sleeps as usual.
@@ -192,7 +192,7 @@ What makes one want another one, without points nor a streak to keep:
 - **Each answer says what it changed**, from the first duel: the winner takes its place among its neighbours, under the card. It goes on while the next duel is already there.
 - **What is at stake is said before**: "First place at stake". Never which of the two is ahead, which would weigh on the choice.
 
-**The bottom of the duel.** Three round buttons, each with its sign and one word: "Undo", always in its place and pale when there is nothing to undo, "Equal" in the middle as between the two songs, and "Skip". The first three times that one stays ten seconds in front of a duel, a few words under the card say what these two are for.
+**The bottom of the duel.** Three round buttons, each with its sign and one word: "Undo", always in its place and pale when there is nothing to undo, "Equal" in the middle as between the two songs, and "Skip". After "Undo", the duel that comes back says what the answer was, until another one is given: "Your choice" or "Much better" next to the title of the song chosen, or a ring around "Equal" or "Skip". The first three times that one stays ten seconds in front of a duel, a few words under the card say what these two are for.
 
 **One thing to learn at a time.** The first two answers over the whole screen are confirmed, not that of the small card of Home, which leaves for the duels, and nothing else is explained meanwhile. Then what "Equal" and "Skip" are for, and what a "much better" does, the first three times one makes it, are never told less than three choices apart: what comes too early waits for its next occasion.
 
@@ -240,6 +240,8 @@ a presence that must never be in the way; the site has room for that at all time
 **The sound.** On a phone it is never sure. Opening the app cuts nothing: the music of another app stops with the first duel, or the first preview touched, once, and comes back when one leaves. In silent mode, what starts by itself says nothing, and a preview that is touched is heard. A song
 never starts nor stops dead, two are never heard together, and it stops when headphones are unplugged, when a call comes and when one leaves the screen. A duel must be as good without any sound: the title, then the cover, are enough to remember a song one loves.
 A song that is on the phone starts at once: the one that a finger will want to compare, and the one of the next duel, are loaded while another is heard. On Home, those of the next duel are loaded a moment after the page, then the song of the day, once nothing else is left to load. A song that is not there yet is played as it comes, never waited for whole, and the others leave it the network until it is heard. The links of Deezer live 15 minutes: one that is over is asked again without being tried.
+Wherever a song is played, one knows where it is: nothing when it starts at once, three dots where the bars will be when it takes longer (`mobile/src/design/bars.tsx`), and "Cannot be heard for now" in place of its second line when it fails, until it is tried again or one leaves.
+On the page of an album or of a playlist, the end of a song starts the next one shown, down to the last, past those that cannot be heard; not under another screen.
 
 **Show the ratings.** The app shows no rating, since the order says enough. For those who like figures, a switch in the settings, off at first, adds them: the rating at the right of each song in every ranking, that of the moment under the finger on the chart, and under each place in the sheet of a song.
 For everyone, whose ranking has no rating, it is how popular the song is out of ten, as on the site. After an answer, the line of the winner says each change beside what it changed: the places it went up next to its place, the points it won next to its rating. Never on the two cards before the choice. It is kept on the phone, not in the account. It is also asked once, [right after an account is made](pages.md#the-numbers).

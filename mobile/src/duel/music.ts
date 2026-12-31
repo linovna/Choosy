@@ -27,6 +27,17 @@ function loadSongs(line: Answerable) {
   player.prepare([other, ...next.slice(0, outcome ? 2 : 1), first].filter((song) => song !== undefined));
 }
 
+/** The first of these songs that can be heard, unless something else happens meanwhile. */
+async function playFirst(songs: ReturnType<typeof songsOf>, isGone: () => boolean, onTry?: () => void) {
+  for (const { track_id, preview_url } of songs) {
+    const playing = player.play(track_id, preview_url);
+    onTry?.();
+    await playing;
+    const { trackId, status } = player.getState();
+    if (isGone() || trackId !== track_id || status !== "error") return;
+  }
+}
+
 /** In ms: the page has first what it shows. */
 export const AFTER_PAGE = 1500;
 
@@ -82,8 +93,8 @@ export function useMusic(line: Answerable, isOn: boolean) {
         const { duel, outcome } = line.get();
         if (!duel || outcome) return;
         const songs = songsOf(duel);
-        const next = songs.find((song) => song.track_id !== trackId) ?? songs[0];
-        if (next) void player.play(next.track_id, next.preview_url);
+        // The same one again when the other cannot be heard.
+        void playFirst([...songs.filter((song) => song.track_id !== trackId), ...songs.filter((song) => song.track_id === trackId)], () => line.get().duel !== duel);
       }),
     ];
     return () => {
@@ -114,13 +125,7 @@ export function useMusic(line: Answerable, isOn: boolean) {
         loadSongs(line);
         return;
       }
-      for (const { track_id, preview_url } of songs) {
-        const playing = player.play(track_id, preview_url);
-        loadSongs(line);
-        await playing;
-        const { trackId, status } = player.getState();
-        if (isGone || trackId !== track_id || status !== "error") return;
-      }
+      await playFirst(songs, () => isGone, () => loadSongs(line));
     };
     const end = onceInFront(() => void start());
     return () => {
