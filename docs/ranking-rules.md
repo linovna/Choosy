@@ -160,6 +160,7 @@ Ten duels a day (`GOAL`), and the days in a row when they were played. It asks n
 - **An answer given without the network** counts for the day it was given, up to a week late (`LATEST`), even if it mends a streak. A clock that shows a day no place on Earth has is not followed.
 - **Not counted**: a duel skipped, or taken back, from the day it was given to, even past midnight. The goal can then be to reach again. Deleting a ranking or starting it over takes nothing back.
 - **One missed day is forgiven**, by itself, when no other was in the seven days before (`REST_EVERY`). It is not counted as a day. Two in a row, or a second one in the same week, end the streak.
+- **What is kept**: how many duels each day, for as long as the account.
 - **Today is never missing**: until it is over, the streak is what it was yesterday.
 
 Ten is one round of an ordinary album: about two minutes, and half of what comes before a [pause](#dose) in a long playlist. More would make a chore of it, and tire the ears.

@@ -58,6 +58,11 @@ export default function Settings() {
         ))}
         <Line icon="lock" title={t("Privacy")} after={<Icon name="out" size={18} color={colors.quiet} />} onPress={() => void Linking.openURL(`${SITE}/privacy`)} />
       </Group>
+      {me.is_admin && (
+        <Group hasIcons>
+          <Line icon="chart" title={t("Admin")} onPress={() => router.push("/admin")} />
+        </Group>
+      )}
       <Group hasIcons>
         <Line icon="leave" title={t("Sign out")} isDeed onPress={leave} />
       </Group>

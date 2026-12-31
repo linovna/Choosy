@@ -2,6 +2,7 @@ import { ArrowDownRightIcon, ArrowUpRightIcon } from "lucide-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { PlotFrame } from "@/components/plot";
 import { daysNamed, scaleOf } from "@/lib/admin";
+import { changeOf } from "@choosy/shared/admin";
 import type { AdminDayFigure, AdminDeezer, AdminFigure } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { compact, exact, formatShortDay, percent } from "@choosy/shared/format";
@@ -64,11 +65,10 @@ export function Tile({ label, value, before, isShare = false, detail, button }: 
 }
 
 function Change({ now, before, isShare }: { now: number | null; before: number | null; isShare: boolean }) {
-  if (now === null || before === null) return <>Nothing to compare with</>;
+  const change = changeOf({ now, before }, isShare);
+  if (change === null || before === null) return <>Nothing to compare with</>;
   const past = `${isShare ? percent(before) : compact(before)} before`;
-  const change = Math.round((isShare ? now - before : now / before - 1) * 100);
-  // From nothing, there is no share to give.
-  if (change === 0 || (before === 0 && !isShare)) return <>{past}</>;
+  if (change === 0) return <>{past}</>;
   const Arrow = change > 0 ? ArrowUpRightIcon : ArrowDownRightIcon;
   return (
     <>

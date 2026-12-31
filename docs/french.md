@@ -76,4 +76,4 @@ t("Open // a button")                                                // what fol
 `node shared/scripts/texts.ts` lists what is left to translate, everywhere or under a path: `… texts.ts mobile/src/home`.
 `shared/src/french.test.ts` fails when a text is shown without `t`, when a sentence has no French, and when a French one is no longer said.
 
-The pages of who runs Choosy (`/admin`) stay in English.
+The pages of who runs Choosy (`/admin`), on the site and in the app, stay in English. Only the way to them, in the settings, is translated.

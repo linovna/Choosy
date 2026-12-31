@@ -683,6 +683,8 @@ guests there are now, the people on the taste map, the size of the database. Cou
   phone. "Close" erases it. The tab has the number of those to read.
 - **System**: size of the database against its limit and its largest tables, state of the taste map, version.
 
+**In the app**, the same figures and the same decisions, from the end of the settings, [as a phone needs them](mobile-design.md#what-changes-the-most).
+
 Days are those of universal time, for everyone: in France, they end at one or two in the morning.
 
 ## How it works

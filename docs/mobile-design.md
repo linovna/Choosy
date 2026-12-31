@@ -370,9 +370,17 @@ of others that one follows come after one's own, under their name, rather than b
 - The people blocked, if any.
 - What this phone keeps: [Show the ratings](#what-changes-the-most); the [notifications](social-rules.md#what-a-phone-is-told), on their own page, with a switch for each kind ("My friends", "My music", "My duels of the day"; a guest has all but the first); the language, that of the phone until another one is chosen, and the screens change at once.
 - How it works, [ideas and help](pages.md#settings), each on its own sheet, and the privacy page of the site.
+- "Admin", for those who [run Choosy](social-rules.md#administrators) only.
 - Signing out.
 
 My account holds the picture, the name, the email, the password and the networks, each changed on its own sheet. Deleting it is there too, last, away from what one changes every day: it asks for the password, or for Apple when there is [none](social-rules.md#signing-in-with-apple). The margin of the ratings is a setting of the site only.
+
+**The admin pages.** One opens them on a phone to know whether something waits, and whether all is well. So the first screen says how many people were reported and how many messages came, then the four main figures, each with how it moved; the rest is one line each, behind.
+
+- One figure a line, never a table. A touch opens its days on a screen of their own, where a finger goes along the bars and the day under it is read above. The period is the same on all of these screens.
+- A person reported, or a message, is a card with what was said and what can be done. Their name leads to their page.
+- The album of the week and the song of the day are lists, the current one first and larger; what can be done is in the menu of each line, and the search takes the whole screen.
+- **What does not come back asks first**: closing reports or a message, which erases them, suspending, and changing what everyone has on Home at this moment. Restoring someone, or changing what is only planned, does not ask. Deleting a music for everyone is where it already was, in the menu of its ranking.
 
 ## What stays on the site
 

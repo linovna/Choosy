@@ -10,7 +10,7 @@ import ts from "typescript";
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
 /** The pages of who runs Choosy and of who builds it, the articles written whole in each language, the drawings, and what the French is made with. */
-const NEVER = /^(frontend\/src\/(pages\/how-it-works-(maths|tastes)|components\/how-it-works-references|pages\/admin|components\/admin-|lib\/admin|components\/count|test\/)|mobile\/src\/(app\/workshop|test)\/|shared\/src\/(fr\/|i18n|trophies\/(?!skins)|eyes\/(?!names)))/;
+const NEVER = /^(frontend\/src\/(pages\/how-it-works-(maths|tastes)|components\/how-it-works-references|pages\/admin|components\/admin-|lib\/admin|components\/count|test\/)|mobile\/src\/(app\/workshop|app\/admin|admin|test)\/|shared\/src\/(admin|fr\/|i18n|trophies\/(?!skins)|eyes\/(?!names)))/;
 /** At the end of a line that only looks like a text. */
 const NOT_SHOWN = "// not shown";
 /** Said the same in both languages. */
